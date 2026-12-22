@@ -79,13 +79,40 @@ local spinKick: { Key } = { -- full turn, right leg lands forward
 	} },
 }
 
+local palmBlast: { Key } = { -- gather energy at the hip, then thrust both palms forward
+	{ t = 0.24, ease = "out", pose = {
+		Root = { -6, -48, 0 }, P = { 0, -0.6, 0.35 }, W = { -8, -26, 0 }, N = { 8, 68, 0 },
+		RS = { -22, 0, 14 }, RE = { 82, 0, 0 }, LS = { 42, -38, 0 }, LE = { 78, 0, 0 },
+		RH = { 30, 0, 14 }, RK = { -62, 0, 0 }, LH = { 48, 0, -10 }, LK = { -58, 0, 0 },
+	} },
+	{ t = 0.36, ease = "linear", pose = {
+		Root = { -8, -56, 0 }, P = { 0, -0.72, 0.45 }, W = { -10, -30, 0 }, N = { 8, 80, 0 },
+		RS = { -30, 0, 14 }, RE = { 88, 0, 0 }, LS = { 38, -44, 0 }, LE = { 84, 0, 0 },
+		RH = { 34, 0, 14 }, RK = { -70, 0, 0 }, LH = { 54, 0, -10 }, LK = { -66, 0, 0 },
+	} },
+	{ t = 0.43, ease = "back", pose = {
+		Root = { -16, 0, 0 }, P = { 0, -0.55, -0.8 }, W = { -6, 0, 0 }, N = { 18, 0, 0 },
+		RS = { 110, 14, 0 }, RE = { 4, 0, 0 }, LS = { 110, -14, 0 }, LE = { 4, 0, 0 },
+		RH = { -32, 0, 6 }, RK = { -16, 0, 0 }, LH = { 66, 0, -4 }, LK = { -56, 0, 0 },
+	} },
+	{ t = 0.8, ease = "linear", pose = {
+		Root = { -12, 0, 0 }, P = { 0, -0.5, -0.55 }, W = { -2, 0, 0 }, N = { 12, 0, 0 },
+		RS = { 102, 14, 0 }, RE = { 10, 0, 0 }, LS = { 102, -14, 0 }, LE = { 10, 0, 0 },
+		RH = { -30, 0, 6 }, RK = { -16, 0, 0 }, LH = { 60, 0, -4 }, LK = { -52, 0, 0 },
+	} },
+}
+
 local Moves = {}
+Moves.COMBO = 4 -- list entries after this one are special moves
+Moves.WAVE = 5
+Moves.wave = { cooldown = 7, length = 80, steps = 16, stepTime = 0.032, startWidth = 6, endWidth = 24 }
 Moves.COMBO_RESET = 1.3
 Moves.list = {
 	{ duration = 0.44, impact = 0.13, lock = 0.33, damage = 5, push = 14, lift = 0, dash = 20, limb = "R", keys = cross },
 	{ duration = 0.44, impact = 0.13, lock = 0.33, damage = 5, push = 14, lift = 0, dash = 20, limb = "L", keys = mirror(cross) },
 	{ duration = 0.52, impact = 0.19, lock = 0.42, damage = 8, push = 10, lift = 30, dash = 18, limb = "R", keys = uppercut },
 	{ duration = 0.8, impact = 0.32, lock = 1.25, damage = 17, push = 90, lift = 38, dash = 38, limb = "F", keys = spinKick },
+	{ duration = 1.15, impact = 0.47, lock = 1.1, damage = 30, push = 95, lift = 48, dash = 0, limb = "R", keys = palmBlast },
 } :: { Move }
 
 Moves.flinch = { -- victim reaction

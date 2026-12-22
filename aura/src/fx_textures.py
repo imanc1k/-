@@ -43,3 +43,11 @@ x, y = grid(512); r = np.hypot(x, y); z = x*0+.5
 f = sum(noise(x*2.4*2**o+20, y*2.4*2**o+20, z, 2, 60+o)/2**o for o in range(5))
 al = np.clip(ss(.95, .2, r+.38*f)*(.72+.5*f), 0, 1)*ss(1, .85, r)
 sh = np.clip(.80+.30*noise(x*2.4+20, y*2.4+20.5, z, 2, 60)+.12*y, 0, 1); save("fx_dust", np.dstack([sh, sh, sh, al]))
+
+# White versions, so the game can tint them any colour.
+x, y = grid(512); r = np.hypot(x, y)
+def white(name, I): save(name, np.dstack([np.ones(I.shape+(3,)), np.clip(I, 0, 1)]))
+white("fx_ring_white", (np.exp(-((r-.86)/.018)**2)*1.3+.45*np.exp(-((r-.85)/.055)**2))*ss(1, .95, r))
+white("fx_glow_white", np.exp(-(r/.12)**2)+.55*np.exp(-r/.17)*ss(1, .5, r))
+for n in ("fx_impact",):
+    a = cv2.imread(f"{out}/{n}.png", -1)[..., 3].astype(float)/255; white(n+"_white", a)

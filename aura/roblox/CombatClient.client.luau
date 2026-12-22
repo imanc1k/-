@@ -114,6 +114,10 @@ local function swing(character: Model, index: number)
 	local names = LIMBS[move.limb]
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 	if limb and limb:IsA("BasePart") then FX.trail(limb, move.duration) end
+	if index == Moves.WAVE then
+		FX.waveCharge(root, move.impact)
+		return
+	end
 	local aura = hasAura(character)
 	task.delay(math.max(move.impact - 0.07, 0), function()
 		if root.Parent then FX.swing(root, index, aura) end
@@ -192,24 +196,25 @@ end
 type Hit = { target: Model?, position: Vector3, direction: Vector3, index: number, attacker: Player, damage: number }
 
 local function onHit(hit: Hit)
-	local heavy = hit.index == 4
+	local heavy = hit.index >= 4
 	local attackerCharacter = hit.attacker.Character
 	local aura = hasAura(attackerCharacter)
 	local mine = hit.attacker == player
 	local victim = hit.target ~= nil and hit.target == player.Character
 
-	FX.impact(hit.position, hit.direction, hit.index, aura)
+	local wave = hit.index == Moves.WAVE
+	if wave then FX.goldImpact(hit.position) else FX.impact(hit.position, hit.direction, hit.index, aura) end
 	FX.damageNumber(hit.position, hit.damage, heavy)
 
 	local pause = if heavy then 0.13 elseif hit.index == 3 then 0.08 else 0.05 -- hit stop
 	local p = attackerCharacter and playing[attackerCharacter]
-	if p then p.freeze = pause end
+	if p and not wave then p.freeze = pause end
 	if hit.target then
 		FX.flash(hit.target)
 		local rig = getRig(hit.target)
 		if rig then flinching[hit.target] = { time = -pause, rig = rig } end
 	end
-	if heavy then
+	if heavy and not wave then
 		local ignore: { Instance } = {}
 		if hit.target then table.insert(ignore, hit.target) end
 		if attackerCharacter then table.insert(ignore, attackerCharacter) end
@@ -227,11 +232,21 @@ local function onHit(hit: Hit)
 	end
 end
 
-remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
+remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
 	if kind == "swing" then
 		if a then swing(a, b) end -- nil if that character is not streamed in
 	elseif kind == "hit" then
 		onHit(a)
+	elseif kind == "wave" then
+		FX.wave(a, Moves.wave, if b then { b } else {})
+		local camera = workspace.CurrentCamera
+		if c == player then
+			FX.punchFov(-14, 0.9)
+			FX.screenFlash()
+		end
+		if c == player or (camera and (camera.CFrame.Position - a.Position).Magnitude < 110) then
+			FX.shake(if c == player then 2.2 else 1.2, 0.8)
+		end
 	elseif kind == "push" then
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -244,19 +259,34 @@ end)
 
 -- Input ----------------------------------------------------------------------
 local index, last, holding = 0, 0, false
+local busyUntil, waveReady = 0, 0
 
 local function attack()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 	local now = os.clock()
+	if now < busyUntil then return end
 	local since = now - last
 	if index > 0 and since < Moves.list[index].lock then return end
-	index = if since > Moves.COMBO_RESET or index == #Moves.list then 1 else index + 1
+	index = if since > Moves.COMBO_RESET or index == Moves.COMBO then 1 else index + 1
 	last = now
 	swing(character, index) -- play at once, the server confirms the hit
 	remote:FireServer()
 	lunge(character, index)
+end
+
+local function castWave()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
+	local now = os.clock()
+	if now < busyUntil or now < waveReady then return end
+	busyUntil = now + Moves.list[Moves.WAVE].lock
+	waveReady = now + Moves.wave.cooldown
+	index = 0
+	swing(character, Moves.WAVE)
+	remote:FireServer("wave")
 end
 
 RunService.Heartbeat:Connect(function()
@@ -269,29 +299,44 @@ gui.ResetOnSpawn = false
 gui.Enabled = UserInputService.TouchEnabled
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local button = Instance.new("TextButton")
-button.AnchorPoint = Vector2.new(1, 1)
-button.Size = UDim2.fromOffset(84, 84)
-button.BackgroundColor3 = Color3.fromRGB(45, 14, 16)
-button.BackgroundTransparency = 0.2
-button.Text = "УДАР"
-button.TextColor3 = Color3.fromRGB(255, 220, 215)
-button.TextSize = 20
-button.Font = Enum.Font.GothamBold
-button.Parent = gui
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(1, 0)
-corner.Parent = button
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(255, 90, 80)
-stroke.Thickness = 3
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = button
+local function roundButton(text: string, fill: Color3, edge: Color3): TextButton
+	local b = Instance.new("TextButton")
+	b.AnchorPoint = Vector2.new(1, 1)
+	b.Size = UDim2.fromOffset(84, 84)
+	b.BackgroundColor3 = fill
+	b.BackgroundTransparency = 0.2
+	b.Text = text
+	b.TextColor3 = Color3.new(1, 1, 1):Lerp(edge, 0.15)
+	b.TextSize = 18
+	b.Font = Enum.Font.GothamBold
+	b.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = b
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = edge
+	stroke.Thickness = 3
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = b
+	return b
+end
+local button = roundButton("УДАР", Color3.fromRGB(45, 14, 16), Color3.fromRGB(255, 90, 80))
+local waveButton = roundButton("ВОЛНА", Color3.fromRGB(50, 32, 5), Color3.fromRGB(255, 200, 40))
+waveButton.Activated:Connect(castWave)
+RunService.Heartbeat:Connect(function() -- cooldown countdown
+	local left = waveReady - os.clock()
+	local text = if left > 0 then tostring(math.ceil(left)) else "ВОЛНА"
+	if waveButton.Text ~= text then
+		waveButton.Text = text
+		waveButton.BackgroundTransparency = if left > 0 then 0.6 else 0.2
+	end
+end)
 
 local function layout() -- sit left of the default jump button, which is larger on tablets
 	local size = gui.AbsoluteSize
 	local small = math.min(size.X, size.Y) <= 500
 	button.Position = if small then UDim2.new(1, -115, 1, -18) else UDim2.new(1, -195, 1, -100)
+	waveButton.Position = button.Position - UDim2.fromOffset(98, 0)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
@@ -306,6 +351,7 @@ button.InputBegan:Connect(function(input)
 	end
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.R then castWave() end
 	if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
 		holding = true
 		attack()

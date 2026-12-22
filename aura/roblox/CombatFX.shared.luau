@@ -14,6 +14,9 @@ local ID = {
 	Ring = "rbxassetid://__RING__",
 	Energy = "rbxassetid://__ENERGY__",
 	Beam = "rbxassetid://__BEAM__",
+	RingWhite = "rbxassetid://__RINGWHITE__",
+	GlowWhite = "rbxassetid://__GLOWWHITE__",
+	ImpactWhite = "rbxassetid://__IMPACTWHITE__",
 	HitSound = "rbxassetid://__HITSOUND__",
 	Whoosh = "rbxassetid://__WHOOSH__",
 	Thunder = "rbxassetid://__THUNDER__",
@@ -342,6 +345,173 @@ function FX.finisher(position: Vector3, aura: boolean, ignore: { Instance })
 	light.Parent = base
 	tween(light, 0.6, { Brightness = 0 })
 	FX.sound(base, "Thunder", 1, 1)
+end
+
+-- Golden wave -------------------------------------------------------------------
+local ORANGE, YELLOW = Color3.fromRGB(255, 95, 10), Color3.fromRGB(255, 210, 25)
+
+function FX.waveCharge(root: BasePart, time: number) -- light gathers at the right hip
+	local a = Instance.new("Attachment")
+	a.Position = Vector3.new(1.3, -0.4, 0.6)
+	a.Parent = root
+	local light = Instance.new("PointLight")
+	light.Color = YELLOW
+	light.Range = 16
+	light.Brightness = 0
+	light.Parent = a
+	tween(light, time, { Brightness = 9 })
+	for _, props in {
+		{ Texture = ID.GlowWhite, Rate = 40, Lifetime = NumberRange.new(0.15), Speed = NumberRange.new(0), Size = NumberSequence.new(1.6, 3.2), LockedToPart = true, ZOffset = 1 },
+		{ Texture = ID.RingWhite, Rate = 14, Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = NumberSequence.new(7, 0.3), LockedToPart = true, ZOffset = 1 },
+	} :: { { [string]: any } } do
+		local e = Instance.new("ParticleEmitter")
+		for key, value in props do
+			(e :: any)[key] = value
+		end
+		e.Color = ColorSequence.new(YELLOW, ORANGE)
+		e.LightEmission = 1
+		e.LightInfluence = 0
+		e.Brightness = 3
+		e.Transparency = NumberSequence.new(0.6, 0)
+		e.Parent = a
+		task.delay(time, function() e.Enabled = false end)
+	end
+	Debris:AddItem(a, time + 0.35)
+end
+
+function FX.goldImpact(position: Vector3)
+	local part = anchor(CFrame.new(position), Vector3.one * 0.2, 2)
+	local gold = ColorSequence.new(YELLOW, ORANGE)
+	burst(part, 1, {
+		Texture = ID.ImpactWhite, Color = gold, Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
+		Size = NumberSequence.new(6, 13), Transparency = NumberSequence.new(0, 1), Brightness = 4, ZOffset = 2,
+	})
+	burst(part, 24, {
+		Texture = ID.GlowWhite, Color = gold, Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = NumberRange.new(0.25, 0.6),
+		Speed = NumberRange.new(25, 60), SpreadAngle = Vector2.new(180, 180), Drag = 4, Size = NumberSequence.new(1.4, 0), Squash = NumberSequence.new(2), Brightness = 4,
+	})
+	FX.sound(part, "HitSound", 1, 0.65)
+end
+
+-- A widening blast that runs along `origin`: rock walls on both sides, rings, neon shards and speed lines.
+function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance })
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	local steps, stepLength = wave.steps, wave.length / wave.steps
+
+	local head = anchor(origin, Vector3.one * 0.2, 3)
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 170, 40)
+	light.Range = 50
+	light.Brightness = 14
+	light.Parent = head
+	burst(head, 2, {
+		Texture = ID.ImpactWhite, Color = ColorSequence.new(YELLOW, ORANGE), Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0),
+		Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(5, 14), Transparency = NumberSequence.new(0, 1), Brightness = 4, ZOffset = 2,
+	})
+	FX.sound(head, "Thunder", 1, 1.15)
+	FX.sound(head, "Whoosh", 1, 0.6)
+	tween(head, steps * wave.stepTime, { CFrame = origin * CFrame.new(0, 4, -wave.length) }, Enum.EasingStyle.Linear)
+	task.delay(steps * wave.stepTime, function() tween(light, 0.7, { Brightness = 0 }) end)
+
+	local function neon(className: string, cf: CFrame, size: Vector3, color: Color3, life: number): BasePart
+		local p = Instance.new(className) :: BasePart
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Material = Enum.Material.Neon
+		p.Color = color
+		p.Size = size
+		p.CFrame = cf
+		p.Parent = workspace
+		Debris:AddItem(p, life)
+		return p
+	end
+
+	task.spawn(function()
+		for i = 1, steps do
+			local k = i / steps
+			local half = (wave.startWidth + (wave.endWidth - wave.startWidth) * k) / 2
+			local color = ORANGE:Lerp(YELLOW, math.min(k * 1.6, 1))
+			local at = origin * CFrame.new(0, 0, -i * stepLength)
+			local floor = workspace:Raycast(at.Position + Vector3.new(0, 6, 0), Vector3.new(0, -24, 0), params)
+			local groundY = if floor then floor.Position.Y else at.Position.Y - 3
+			local base = CFrame.new(at.Position.X, groundY, at.Position.Z) * origin.Rotation
+
+			-- shards: a spiky star that bursts out and leans along the blast
+			local core = base * CFrame.new(0, half * 0.75, 0)
+			local spin = rng:NextNumber(0, 2 * math.pi)
+			for j = 1, 4 do
+				local angle = spin + j * math.pi / 2 + rng:NextNumber(-0.35, 0.35)
+				local length = half * rng:NextNumber(0.9, 1.35)
+				local thick = half * rng:NextNumber(0.28, 0.45)
+				local out = core:VectorToWorldSpace(Vector3.new(math.cos(angle), math.sin(angle), -0.55).Unit)
+				local pose = CFrame.lookAlong(core.Position, out) * CFrame.Angles(0, 0, rng:NextNumber(0, 6.28))
+				local shard = neon(if j % 2 == 0 then "WedgePart" else "CornerWedgePart", pose, Vector3.new(thick, thick, 0.5) * 0.4, color, 0.75)
+				shard.Transparency = 0.05
+				tween(shard, 0.12, { Size = Vector3.new(thick, thick * 0.6, length), CFrame = pose * CFrame.new(0, 0, -length * 0.5) }, Enum.EasingStyle.Back)
+				task.delay(0.28 + k * 0.1, function()
+					tween(shard, 0.32, { Size = Vector3.new(0.05, 0.05, length * 1.3), Transparency = 1, CFrame = pose * CFrame.new(0, 0, -length * 0.9) })
+				end)
+			end
+
+			-- ring standing across the path
+			local ringSize = half * 2.3
+			local ring = anchor(core, Vector3.new(ringSize * 0.5, ringSize * 0.5, 0.05), 0.8)
+			for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+				local d = Instance.new("Decal")
+				d.Face = face
+				d.Texture = ID.RingWhite
+				d.Color3 = Color3.new(color.R * 2.5, color.G * 2.5, color.B * 2.5)
+				d.Parent = ring
+				task.delay(0.2, function() tween(d, 0.5, { Transparency = 1 }) end)
+			end
+			tween(ring, 0.6, { Size = Vector3.new(ringSize * 1.15, ringSize * 1.15, 0.05), CFrame = core * CFrame.new(0, 0, -3) })
+
+			-- speed lines
+			for _ = 1, 3 do
+				local angle, radius = rng:NextNumber(0, math.pi), half * rng:NextNumber(0.9, 1.7)
+				local start = base * CFrame.new(math.cos(angle) * radius, math.sin(angle) * radius + 0.5, rng:NextNumber(-3, 3))
+				local line = neon("Part", start, Vector3.new(0.12, 0.12, rng:NextNumber(5, 12)), YELLOW, 0.5)
+				tween(line, 0.45, { CFrame = start * CFrame.new(0, 0, -rng:NextNumber(16, 30)), Transparency = 1, Size = Vector3.new(0.03, 0.03, 14) })
+			end
+
+			-- jagged rock walls, taller towards the far end
+			if floor then
+				local rockColor = floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
+				for side = -1, 1, 2 do
+					for n = 1, 2 do
+						local height = (1.6 + 7 * k) * rng:NextNumber(0.75, 1.2)
+						local width = 1.6 + 2.2 * k
+						local pose = base * CFrame.new(side * (half + rng:NextNumber(-0.3, 0.9)), height * 0.3, (n - 1.5) * stepLength * 0.5)
+							* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6.28), 0) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), 0, rng:NextNumber(-0.25, 0.25))
+						local rock = neon(if n == 1 then "WedgePart" else "CornerWedgePart", pose - Vector3.new(0, height, 0), Vector3.new(width, height, width * 1.2), rockColor, 3.4)
+						rock.Material = Enum.Material.Slate
+						rock.CastShadow = true
+						tween(rock, 0.14, { CFrame = pose }, Enum.EasingStyle.Back)
+						task.delay(1.9 + k * 0.4, function() tween(rock, 0.8, { CFrame = pose - Vector3.new(0, height * 1.3, 0) }) end)
+					end
+					-- loose pebbles, simulated on this device only
+					local pebble = neon("Part", base * CFrame.new(side * (half + 1), 1.5, 0), Vector3.one * rng:NextNumber(0.35, 0.9), rockColor, 2.6)
+					pebble.Material = Enum.Material.Slate
+					pebble.Anchored = false
+					pebble.CanCollide = true
+					pebble.AssemblyLinearVelocity = origin:VectorToWorldSpace(Vector3.new(side * rng:NextNumber(10, 26), rng:NextNumber(16, 38), -rng:NextNumber(5, 25)))
+					pebble.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-15, 15), rng:NextNumber(-15, 15), rng:NextNumber(-15, 15))
+				end
+				local dust = anchor(base * CFrame.new(0, 0.8, 0), Vector3.new(half * 2, 0.2, 2), 2.4)
+				burst(dust, 3, {
+					Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.7, Color = ColorSequence.new(Color3.fromRGB(170, 135, 100)),
+					Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(4, 12), SpreadAngle = Vector2.new(60, 60), Drag = 3,
+					Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(2 + 3 * k, 5 + 7 * k), Transparency = NumberSequence.new(0.55, 1),
+				})
+			end
+			task.wait(wave.stepTime)
+		end
+	end)
 end
 
 -- Screen feel ------------------------------------------------------------------
