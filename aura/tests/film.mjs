@@ -1,0 +1,38 @@
+// Turns the JSON of film.luau into pictures. node film.mjs FILM.json MESHES.json OUT_DIR [all | 10,40,75] [width height scale]
+import { createRequire } from 'node:module'
+import { createServer } from 'node:http'
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright')
+const [, , film, meshes, out, which = 'all', width = 960, height = 540, scale = 1, part = '0/1'] = process.argv
+const AURA = new URL('..', import.meta.url).pathname
+const FILES = { GLOWWHITE: 'fx_glow_white', RINGWHITE: 'fx_ring_white', DUST: 'fx_dust', ATOMCRACK: 'atom_crack', SHELLFIRE: 'shell_fire_4x4', SIGILFIRE: 'sigil_fire', FIRESPARK: 'fire_spark', FIRERING: 'fire_ring', SHELLICE: 'shell_ice_4x4', ICEFLAKE: 'ice_flake', FROSTRING: 'frost_ring',
+  SHELLATOM: 'shell_atom_4x4', SIGILATOM: 'sigil_atom', ATOMSPARK: 'atom_spark', ATOMRING: 'atom_ring', SLASH: 'fx_slash', SLASHMIRROR: 'fx_slash_mirror', IMPACT: 'fx_impact', CRACK: 'fx_crack', SPARK: 'aura_spark', RING: 'aura_ring', ENERGY: 'aura_energy_flipbook_4x4', BEAM: 'aura_lightning_beam',
+  RAYFULL: 'rain_ray', RAYBROKEN: 'rain_ray_broken', RAYSTAR: 'rain_star', RAYDISC: 'rain_disc', RAYRING: 'rain_ring', RAYSPIKES: 'rain_spikes', RAYSPLASH: 'rain_splash', FIRECRACK: 'fire_crack', ICEFROST: 'ice_frost', DRAGONFIRE: 'dragon_fire_4x4', IMPACTWHITE: 'fx_impact_white', ICEORB: 'ice_orb', ICESPARK: 'ice_spark',
+  ICEFLARE: 'ice_flare', ICEFLOOR: 'ice_floor', ICECLOUD: 'ice_cloud', FLOW: 'ult_flow', AIM: 'ult_aim', BOOMFIRE: 'boom_fire_4x4', CIRCLEFIRE: 'ult_circle_fire', GROUNDFIRE: 'ult_ground_fire', BOOMICE: 'boom_ice_4x4', CIRCLEICE: 'ult_circle_ice', GROUNDICE: 'ult_ground_ice', BOOMATOM: 'boom_atom_4x4',
+  CIRCLEATOM: 'ult_circle_atom', GROUNDATOM: 'ult_ground_atom', CUBECOSMOS: 'cube_cosmos', CUBEGLASS: 'cube_glass', GALAXY: 'ult_galaxy', BURST: 'ult_burst' }
+const json = readFileSync(film, 'utf8'), textures = {}
+for (const [, name] of json.matchAll(/\["([A-Z]{3,})",/g)) {
+  if (!FILES[name] || !existsSync(`${AURA}textures/${FILES[name]}.png`)) throw Error('no picture for ' + name)
+  textures[name] = FILES[name] + '.png'
+}
+const server = createServer((q, r) => {
+  const p = q.url === '/' ? `${AURA}tests/film.html` : q.url === '/film.json' ? film : q.url === '/meshes.json' ? meshes : q.url.startsWith('/textures/') ? AURA + q.url.slice(1) : null
+  if (!p) return r.writeHead(404).end()
+  r.writeHead(200, { 'content-type': p.endsWith('html') ? 'text/html' : 'application/octet-stream' }).end(readFileSync(p))
+}).listen(0)
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const page = await browser.newPage()
+page.on('console', m => console.log(m.text()))
+await page.goto(`http://localhost:${server.address().port}/`)
+const count = await page.evaluate(o => init(o), { width: +width, height: +height, scale: +scale, textures })
+mkdirSync(out, { recursive: true })
+const [mine, of] = part.split('/').map(Number), start = Date.now()
+const list = which === 'all' ? [...Array(count).keys()].filter(i => i % of === mine) : which.split(',').map(Number).filter(i => i < count)
+let most = [0, 0, 0]
+for (const i of list) {
+  const [url, n] = await page.evaluate(([i, q]) => picture(i, q), [i, 0.93])
+  most = most.map((x, k) => Math.max(x, n[k]))
+  writeFileSync(`${out}/${String(i).padStart(4, '0')}.jpg`, Buffer.from(url.split(',')[1], 'base64'))
+}
+console.log(`${list.length} pictures of ${count}, ${((Date.now() - start) / list.length).toFixed(0)} ms each, at most ${most[0]} solid and ${most[1]} clear triangles in ${most[2]} things`)
+await browser.close(); server.close()

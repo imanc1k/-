@@ -388,7 +388,7 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: stri
 	tween(light, time, { Brightness = 9 })
 	for _, props in {
 		{ Texture = ID.GlowWhite, Rate = 40, Lifetime = NumberRange.new(0.15), Speed = NumberRange.new(0), Size = NumberSequence.new(1.6, 3.2), LockedToPart = true, ZOffset = 1 },
-		{ Texture = ID.RingWhite, Rate = 14, Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = NumberSequence.new(7, 0.3), LockedToPart = true, ZOffset = 1 },
+		{ Texture = ID.RingWhite, Rate = 14, Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = NumberSequence.new(3.6, 0.3), LockedToPart = true, ZOffset = 1 },
 	} :: { { [string]: any } } do
 		local e = Instance.new("ParticleEmitter")
 		for key, value in props do

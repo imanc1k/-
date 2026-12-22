@@ -32,7 +32,7 @@ local Ult = {}
 
 task.spawn(function() -- the big pictures must be there before the first ultimate
 	local list: { Instance } = {}
-	local ids = { "rbxassetid://__CUBECOSMOS__", "rbxassetid://__CUBEGLASS__", "rbxassetid://__GALAXY__" }
+	local ids = { "rbxassetid://__CUBECOSMOS__", "rbxassetid://__CUBEGLASS__", "rbxassetid://__GALAXY__", "rbxassetid://__BURST__" }
 	for _, s in STYLES do
 		table.insert(ids, s.boom)
 		table.insert(ids, s.ground)
@@ -353,14 +353,14 @@ end
 
 -- Atom: a glass cube with a galaxy inside. A square opens above the raised hands and becomes a cube, it flies to the place, bursts into plates
 -- that close to a huge cube, glows, presses itself together while it spins faster and faster, and goes off as a turning galaxy.
-local COSMOS, GLASS, GALAXY = "rbxassetid://__CUBECOSMOS__", "rbxassetid://__CUBEGLASS__", "rbxassetid://__GALAXY__" -- made in Blender: src/atom_cube.py
+local COSMOS, GLASS, GALAXY, BURST = "rbxassetid://__CUBECOSMOS__", "rbxassetid://__CUBEGLASS__", "rbxassetid://__GALAXY__", "rbxassetid://__BURST__" -- src/cube_textures.py
 local frameMesh = ReplicatedStorage:WaitForChild("CubeFrame")
-local HAND, SMALL, BIG, HIGH = 8.2, 4.4, 17, 13.5 -- height above the caster, size there, full size, height above the target
-local FLY, FULL, PRESS, TINY = 0.45, 1.1, 1.85, 2.65 -- seconds after the throw: it arrives, is a cube again, starts to shrink, is as small as it gets
+local HAND, SMALL, BIG, TIGHT, HIGH = 8.2, 4.4, 17, 7.5, 13.5 -- height above the caster, size there, full size, pressed together, height above the target
+local FLY, FULL, PRESS, TINY = 0.45, 1.05, 1.6, 2.3 -- seconds after the throw: it arrives, is a cube again, starts to shrink, is pressed together and only shines
 local CORNER = CFrame.Angles(math.atan(1 / math.sqrt(2)), 0, 0) * CFrame.Angles(0, 0, math.pi / 4) -- stands on one corner
 local FACES = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0), CFrame.Angles(math.pi / 2, 0, 0), CFrame.Angles(-math.pi / 2, 0, 0) }
 type Cube = {
-	frame: BasePart, faces: { { part: Part, images: { ImageLabel }, turn: CFrame, depth: number } }, core: Part, halo: Part, glare: ParticleEmitter, light: PointLight,
+	frame: BasePart, faces: { { part: Part, images: { ImageLabel }, turn: CFrame, depth: number, clear: number } }, core: Part, halo: Part, glare: ParticleEmitter, star: ParticleEmitter, light: PointLight,
 	at: Vector3, angle: number, thrown: boolean,
 }
 local cubes: { [Model]: Cube } = {}
@@ -383,17 +383,23 @@ local function newCube(at: Vector3, life: number): Cube
 	frame.Parent = workspace
 	Debris:AddItem(frame, life)
 	local core, halo = sphere(at, 0.1, s.pale, 0, life), sphere(at, 0.1, s.main, 0.55, life)
+	local middle = Instance.new("Attachment")
+	middle.Parent = core
+	local function light(texture: string, bright: number, rate: number, life_: number, spin: number, front: number): ParticleEmitter -- always faces the camera
+		return emitter(middle, {
+			Texture = texture, Color = ColorSequence.new(s.pale, s.main), LightEmission = 1, Brightness = bright, Rate = rate, Lifetime = NumberRange.new(life_), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = front,
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-spin, spin), Size = NumberSequence.new(0),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+		})
+	end
 	local cube: Cube = {
 		frame = frame, faces = {}, core = core, halo = halo, light = Instance.new("PointLight"), at = at, angle = 0, thrown = false,
-		glare = emitter(core, { -- soft light around the middle
-			Texture = GLOW, Color = ColorSequence.new(s.pale, s.main), LightEmission = 1, Brightness = 2, Rate = 16, Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = 2,
-			Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(1), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1) }),
-		}),
+		glare = light(GLOW, 2, 16, 0.22, 0, -2), star = light(BURST, 1.7, 12, 0.4, 90, -5), -- behind the glass: the cube stands out against its own light
 	}
-	for _, layer in { { 0.93, COSMOS, 1.5 }, { 1, GLASS, 1.7 } } do
+	for _, layer in { { 0.93, COSMOS, 1.5, 0.28 }, { 1, GLASS, 1.7, 0 } } do -- the space inside lets the light through
 		for i, turn in FACES do
 			local part, images = Power.picture(layer[2], layer[3], life)
-			table.insert(cube.faces, { part = part, images = images, turn = turn * CFrame.Angles(0, 0, i * math.pi / 2), depth = layer[1] :: number })
+			table.insert(cube.faces, { part = part, images = images, turn = turn * CFrame.Angles(0, 0, i * math.pi / 2), depth = layer[1] :: number, clear = layer[4] :: number })
 		end
 	end
 	cube.light.Color, cube.light.Range, cube.light.Brightness = s.main, 50, 0
@@ -401,8 +407,8 @@ local function newCube(at: Vector3, life: number): Cube
 	return cube
 end
 
--- size: of the glass, heart: of the light in the middle, alpha: how much of the glass is there
-local function place(cube: Cube, cf: CFrame, size: Vector3, heart: number, alpha: number)
+-- size: of the glass, heart: of the light in the middle, alpha: how much of the glass is there, shining: width of the rays around it
+local function place(cube: Cube, cf: CFrame, size: Vector3, heart: number, alpha: number, shining: number)
 	cube.at = cf.Position
 	cube.frame.Size, cube.frame.CFrame, cube.frame.Transparency = size * 1.01, cf, 1 - alpha
 	for _, f in cube.faces do
@@ -410,12 +416,13 @@ local function place(cube: Cube, cf: CFrame, size: Vector3, heart: number, alpha
 		local across = Vector3.new(math.abs(f.turn.RightVector:Dot(size)), math.abs(f.turn.UpVector:Dot(size)), 0.05)
 		f.part.Size = Vector3.new(math.max(across.X * f.depth, 0.05), math.max(across.Y * f.depth, 0.05), 0.05)
 		f.part.CFrame = cf * f.turn * CFrame.new(0, 0, -math.abs(out:Dot(size)) / 2 * f.depth)
-		for _, image in f.images do image.ImageTransparency = 1 - alpha end
+		for _, image in f.images do image.ImageTransparency = 1 - alpha * (1 - f.clear) end
 	end
 	local at = CFrame.new(cube.at)
 	cube.core.Size, cube.core.CFrame = Vector3.one * math.max(heart, 0.05), at
 	cube.halo.Size, cube.halo.CFrame = Vector3.one * math.max(heart * 1.7, 0.05), at
-	cube.glare.Size = NumberSequence.new(heart * 5.5, heart * 7)
+	cube.glare.Size = NumberSequence.new(heart * 5.5 + shining * 0.3, heart * 7 + shining * 0.4)
+	cube.star.Size = NumberSequence.new(shining * 0.8, shining)
 	cube.light.Brightness = math.min(heart * 3, 14)
 end
 local function remove(cube: Cube)
@@ -423,7 +430,7 @@ local function remove(cube: Cube)
 	for _, f in cube.faces do f.part:Destroy() end
 	cube.halo:Destroy()
 	cube.core.Transparency = 1
-	cube.glare.Enabled = false
+	cube.glare.Enabled, cube.star.Enabled = false, false
 	cube.light.Enabled = false
 end
 
@@ -443,7 +450,7 @@ local function rays(s: Style, count: number, life: number): Rays -- blades of li
 	middle.Parent = hub
 	local list = {}
 	for i = 1, count do
-		local z = 1 - 2 * (i - 0.5) / count
+		local z = 1 - 1.1 * (i - 0.5) / count -- upwards: blades that hit the floor look like panes
 		local tip, b = Instance.new("Attachment"), Instance.new("Beam")
 		tip.Parent = hub
 		b.Attachment0, b.Attachment1 = middle, tip
@@ -481,7 +488,7 @@ function Ult.charge(character: Model, root: BasePart, time: number)
 		local size = SMALL * (0.8 + 0.2 * t)
 		-- first a square seen from behind the caster, then it gets its depth and rises on one corner
 		place(cube, (facing + root.Position + up(HAND)):Lerp(CFrame.new(root.Position + up(HAND)) * CFrame.Angles(0, cube.angle, 0) * facing * CORNER, turn),
-			Vector3.new(math.max(open, 0.03), 0.25 + 0.75 * math.max(open, 0), math.max(deep, 0.02)) * size, 1.5 * ease(0.4, 1, t) * (1 + 0.08 * math.sin(os.clock() * 30)), 1)
+			Vector3.new(math.max(open, 0.03), 0.25 + 0.75 * math.max(open, 0), math.max(deep, 0.02)) * size, 1.5 * ease(0.4, 1, t) * (1 + 0.08 * math.sin(os.clock() * 30)), 1, 16 * ease(0.35, 1, t))
 	end, function()
 		pull.Enabled = false
 		task.delay(0.7, function() -- never thrown: the caster went down
@@ -530,26 +537,37 @@ local function flare(at: Vector3, color: Color3) -- one bright pulse for everybo
 end
 
 local function galaxy(ground: Vector3, s: Style, R: number) -- the blast itself: turning spirals of light and cloud
+	local hub = FX.anchor(CFrame.new(ground + up(13)), Vector3.one * 0.2, 2.8)
+	for _, g in { { GALAXY, 3.3, 2.1, -95, 1.5, -8 }, { GALAXY, 1.9, 1.7, -190, 1.8, -4 }, { BURST, 6, 0.9, 40, 2, 2 }, { GLOW, 4.6, 0.7, 0, 1.6, 0 } } do -- these face everybody: picture, width, seconds, spin, brightness, how far in front
+		local wide = R * (g[2] :: number)
+		FX.burst(hub, 1, {
+			Texture = g[1], Color = if g[1] == GALAXY then ColorSequence.new(Color3.new(1, 1, 1)) else ColorSequence.new(s.pale, s.main), Lifetime = NumberRange.new(g[3] :: number), Speed = NumberRange.new(0),
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(g[4] :: number), Brightness = g[5], ZOffset = g[6],
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, wide * 0.1), NumberSequenceKeypoint.new(0.1, wide * 0.5), NumberSequenceKeypoint.new(0.3, wide * 0.82), NumberSequenceKeypoint.new(1, wide) }),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.15), NumberSequenceKeypoint.new(1, 1) }),
+		})
+	end
 	local discs = {}
-	for i, d in { { 0.9, 2.7, 0 }, { 7, 2.1, 0.16 }, { 13, 1.4, -0.22 } } do
-		local part, images = Power.picture(GALAXY, 2.4, 2.1)
+	for i, d in { { 0.9, 2.7, 0 }, { 9, 1.8, 0.2 } } do
+		local part, images = Power.picture(GALAXY, 1.5, 2.1)
 		table.insert(discs, { part = part, images = images, high = d[1], wide = R * d[2], lean = CFrame.Angles(d[3], i * 2, d[3] * 0.7) })
 	end
 	local puffs = {}
-	for i = 0, 11 do -- three arms of clouds
+	for i = 0, 8 do -- three arms of clouds
 		local p = FX.anchor(CFrame.new(ground), Vector3.one * 3, 3.4)
-		local size = 9 + (i % 4) * 1.6
-		table.insert(puffs, { part = p, arm = (i % 3) * 2 * math.pi / 3, k = (math.floor(i / 3) + 0.7) / 4, puff = emitter(p, {
-			Texture = s.boom, Color = ColorSequence.new(s.cloud), LightEmission = 0.25, Brightness = s.shine, Rate = 6, Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Lifetime = NumberRange.new(0.8, 1.2),
-			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Rotation = NumberRange.new(-40, 40), RotSpeed = NumberRange.new(-12, 12), Size = NumberSequence.new(size * 0.8, size * 1.3),
+		local size = 8 + (i % 4) * 1.6
+		table.insert(puffs, { part = p, arm = (i % 3) * 2 * math.pi / 3, k = (math.floor(i / 3) + 0.6) / 4, puff = emitter(p, {
+			Texture = s.boom, Color = ColorSequence.new(s.pale, s.main), LightEmission = 0.7, Brightness = s.shine, Rate = 7, Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Lifetime = NumberRange.new(0.7, 1.1),
+			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-40, 40), Size = NumberSequence.new(size * 0.8, size * 1.4),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.35), NumberSequenceKeypoint.new(1, 1) }),
 		}) })
 	end
 	local comets = {}
-	for i = 1, 6 do
-		local p = sphere(ground, 1.6, s.pale, 0, 2.6)
-		table.insert(comets, { part = p, trail = streak(p, 1.6, 0.45, s.pale, s.main), start = i * math.pi / 3, high = 4 + (i % 3) * 5 })
+	for i = 1, 8 do
+		local p = sphere(ground, 0.9, s.pale, 0, 2.6)
+		table.insert(comets, { part = p, trail = streak(p, 0.9, 0.5, s.pale, s.main), start = i * math.pi / 4, high = 3 + (i % 4) * 4 })
 	end
-	local blades = rays(s, 16, 2)
+	local blades = rays(s, 20, 2)
 	during(2, function(t)
 		local age = t * 2
 		local grown = 1 - (1 - math.min(age / 0.75, 1)) ^ 3
@@ -577,6 +595,8 @@ local function galaxy(ground: Vector3, s: Style, R: number) -- the blast itself:
 	end, function() end)
 end
 
+Ult.PRESS = PRESS -- the camera of the caster looks closer from here on
+
 local function nuke(character: Model?, ground: Vector3)
 	local data, s = Moves.powers.atom.ult, STYLES.atom
 	local time, R = data.time, data.radius
@@ -591,7 +611,7 @@ local function nuke(character: Model?, ground: Vector3)
 	c.thrown = true
 	local from, start = c.at, c.angle
 	local spin = CFrame.identity
-	local blades = rays(s, 16, time + 0.2)
+	local blades = rays(s, 26, time + 0.2)
 	local tail = streak(c.core, 2.2, 0.3, s.pale, s.main)
 	local _, pull = suck(center, s, R * 1.5, 0, time)
 	local winders = {}
@@ -618,25 +638,25 @@ local function nuke(character: Model?, ground: Vector3)
 	during(time, function(t, dt)
 		local age = t * time
 		local press, tiny = ease(PRESS, TINY, age) ^ 1.6, ease(TINY, time, age)
-		start += dt * (if age < FLY then 14 elseif age < FULL then 5 else 2 + 26 * press)
+		start += dt * (if age < FLY then 14 elseif age < FULL then 5 else 2 + 22 * press)
 		spin = CFrame.Angles(0, start, 0) * CORNER
 		if age < FLY then
 			local k = age / FLY
-			place(c, CFrame.new(from:Lerp(center, k ^ 1.4) + up(5 * math.sin(k * math.pi))) * spin, Vector3.one * SMALL * (1 - 0.35 * k), 1.5, 1)
+			place(c, CFrame.new(from:Lerp(center, k ^ 1.4) + up(5 * math.sin(k * math.pi))) * spin, Vector3.one * SMALL * (1 - 0.35 * k), 1.5, 1, 16 + 10 * k)
 			return
 		end
-		local at = center - up(5 * press)
-		local shake = tiny * 0.35
-		local size = if age < FULL then BIG else BIG + (2.4 - BIG) * press - 1.4 * tiny
-		local heart = 1.2 + 2.6 * ease(FLY, PRESS, age) - 1.6 * press + 2.2 * tiny ^ 2 + 0.15 * math.sin(age * 34)
-		if age > time - 0.07 then size, heart = 0.3, 0.6 end -- falls into one point just before it goes off
-		place(c, CFrame.new(at + Vector3.new(rng:NextNumber(-shake, shake), rng:NextNumber(-shake, shake), rng:NextNumber(-shake, shake))) * spin, Vector3.one * math.max(size, 0.1), heart, ease(FULL - 0.16, FULL, age))
+		local at = center - up(3.5 * press)
+		local shake = tiny * 0.45
+		local size = if age < FULL then BIG else BIG + (TIGHT - BIG) * press - 1.6 * tiny
+		local heart = 1.6 + 2.4 * ease(FLY, PRESS, age) - 1.8 * press + 2.4 * tiny ^ 2 + 0.15 * math.sin(age * 34)
 		local light = ease(FULL, PRESS, age)
-		shine(blades, CFrame.new(at) * CFrame.Angles(0.3, start * 0.4, 0), 10 + 14 * light + 26 * press, 2 + 2.5 * light + 1.5 * press, 0.35 * light + 0.45 * press)
+		if age > time - 0.07 then size, heart = 0.3, 0.6 end -- falls into one point just before it goes off
+		place(c, CFrame.new(at + Vector3.new(rng:NextNumber(-shake, shake), rng:NextNumber(-shake, shake), rng:NextNumber(-shake, shake))) * spin, Vector3.one * math.max(size, 0.1), heart, ease(FULL - 0.16, FULL, age), 24 + 14 * light + 22 * press + 26 * tiny)
+		shine(blades, CFrame.new(at) * CFrame.Angles(0.12, start * 0.4, 0), 12 + 16 * light + 30 * press, 2 + 3 * light + 2.5 * press, 0.35 * light + 0.5 * press)
 		for i, w in winders do
 			local k = ease(PRESS - 0.35, time - 0.1, age)
 			if k <= 0 then continue end
-			local a = i * 2.1 + 15 * k + 9 * k * k
+			local a = i * 4.2 + 15 * k + 9 * k * k -- `lean` turns by 2.1 already: one third of a circle apart
 			w.part.CFrame = CFrame.new(at) * w.lean * CFrame.new(math.cos(a) * (17 * (1 - k) + 1), 0, math.sin(a) * (17 * (1 - k) + 1))
 			w.part.Transparency = 0
 			if not w.trail then w.trail = streak(w.part, 0.9, 0.35, s.pale, s.main) end
@@ -657,8 +677,8 @@ local function nuke(character: Model?, ground: Vector3)
 		galaxy(ground, s, R)
 		flat(ground + up(0.2), s.ground, 10, R * 2.5, 0.2, 5.2, 1.3)
 		pillar(ground, s, 130, 30, 0.9)
-		crater(ground, s, R * 0.62, 22, 4)
-		booms(ground + up(2.5), s, 12, 12, 46, 0.06, 1.3)
+		task.delay(0.12, crater, ground, s, R * 0.62, 22, 3.9) -- after the flash
+		booms(ground + up(2), s, 9, 9, 50, 0.04, 1)
 		for i = 0, 3 do task.delay(i * 0.1, shockRing, ground + up(0.6 + i * 7), 8, R * 3.8 - i * 20, 0.9, s.pale, s.deep) end
 		embers(ground + up(2), s, 70, 88, 1.5)
 		mist(ground, s, R, 26, 3)

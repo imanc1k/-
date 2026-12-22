@@ -1,11 +1,19 @@
-"""Pictures and frame of the atom cube for the game, made in Blender. Usage: cube_textures.py what (glass, cosmos, galaxy, frame) [size samples]
-Pictures go to textures/, the frame to models/cube_frame.glb. Only the glass is painted with numbers: it has to be clear in the middle."""
+"""Pictures and frame of the atom cube for the game, made in Blender. Usage: cube_textures.py what (glass, burst, cosmos, galaxy, frame) [size samples]
+Pictures go to textures/, the frame to models/cube_frame.glb. The glass and the star of rays are painted with numbers: they have to be clear and soft."""
 import sys; WHAT = sys.argv[1]; SIZE, SPP = (int(x) for x in (sys.argv[2:4]+['512', '32'][len(sys.argv[2:4]):]))
 RAW = '/tmp/cube/raw_%s.png' % WHAT; sys.argv = [sys.argv[0], RAW, WHAT, str(SIZE), str(SIZE), str(SPP)]
 sys.path.insert(0, __file__.rsplit('/', 1)[0]); from fx_scene import *
 from PIL import Image
 ROOT = __file__.rsplit('/', 2)[0]
 def save(rgb, alpha, name): Image.fromarray((np.clip(np.dstack([rgb, alpha]), 0, 1)*255).round().astype(np.uint8), 'RGBA').save(f'{ROOT}/textures/{name}.png')
+if WHAT == 'burst': # blades of light in all directions, white: the game gives it a colour
+    n = SIZE*2; y, x = (np.mgrid[0:n, 0:n]+.5)/n*2-1; r, a = np.hypot(x, y), np.arctan2(y, x); g = np.random.default_rng(11); light = np.zeros((n, n))
+    for i in range(84): # every fourth one is a broad one
+        at, broad = (i+g.uniform(-.7, .7))/84*2*np.pi-np.pi, i % 4 == 0
+        wide, long, power = g.uniform(.03, .075) if broad else g.uniform(.006, .02), g.uniform(.6, 1.05) if broad else g.uniform(.3, 1.), g.uniform(.6, 1.3)
+        d = np.abs((a-at+np.pi) % (2*np.pi)-np.pi); light += power*np.exp(-(d/(wide*(1+.012/(r+.02))))**2)*np.clip(1-r/long, 0, 1)**1.2*np.clip(r*9, 0, 1)**.5
+    light = light*1.1+1.5*np.exp(-(r/.075)**2)+.55*np.exp(-r/.13)*np.clip(1-r, 0, 1); light = 1-np.exp(-light*1.2); light *= np.clip((1-r)*8, 0, 1)
+    light = light.reshape(SIZE, 2, SIZE, 2).mean((1, 3)); save(np.ones((SIZE, SIZE, 3)), light, 'ult_burst'); sys.exit()
 if WHAT == 'glass': # light bent at the edges falls apart into its colours, two reflections run across
     n = SIZE; y, x = np.mgrid[0:n, 0:n]/(n-1); out = np.zeros((n, n, 3)); r = np.random.default_rng(4); bell = lambda d, w: np.exp(-(d/w)**2)
     def soft(t, k): return np.interp(t, np.linspace(0, 1, k), r.uniform(0, 1, k)**1.5) # how strong a band is along the side
@@ -45,6 +53,8 @@ elif WHAT == 'galaxy': # the blast seen from above: three arms of glowing clouds
     col = n.ramp(n.m('DIVIDE', r, 32.), (0., lin((255, 235, 255))), (.16, lin((255, 140, 250))), (.38, lin((205, 45, 255))), (.7, lin((95, 45, 255))), (1., lin((40, 60, 255))))
     finish(m, n('ShaderNodeEmission', _Color=col, _Strength=n.m('ADD', n.m('MULTIPLY', disc, 2.3), n.m('MULTIPLY', heart, 1.4)))); bpy.ops.mesh.primitive_plane_add(size=74); bpy.context.object.data.materials.append(m)
 sc.render.image_settings.file_format = 'PNG'; bpy.ops.render.render(write_still=True)
-a = np.asarray(Image.open(RAW).convert('RGB'), np.float32)/255; top = a.max(2); low, gain = {'cosmos': (.0, 1.15), 'galaxy': (.012, 1.15)}[WHAT]; alpha = np.clip((top-low)*gain, 0, 1)**.85
+a = np.asarray(Image.open(RAW).convert('RGB'), np.float32)/255
+if WHAT == 'galaxy': a = np.clip(a+a[..., 2:]*(.24, .13, 0), 0, 1) # pure blue would become a flat patch in the game
+top = a.max(2); low, gain = {'cosmos': (.0, 1.15), 'galaxy': (.012, 1.15)}[WHAT]; alpha = np.clip((top-low)*gain, 0, 1)**.85
 if WHAT == 'cosmos': alpha = np.clip(alpha, .22, 1) # never quite empty
 save(np.clip(a/np.maximum(top, .02)[..., None], 0, 1)*np.clip(top/np.maximum(alpha, .02), 0, 1)[..., None], alpha, {'cosmos': 'cube_cosmos', 'galaxy': 'ult_galaxy'}[WHAT])

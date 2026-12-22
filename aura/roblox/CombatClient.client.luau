@@ -429,6 +429,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 		end
 		if c == "ult" and a and a == player.Character then
 			FX.widen(14, p.time)
+			if b == "atom" then task.delay(Ult.PRESS, FX.widen, -14, p.time - Ult.PRESS) end -- closer while the cube gets small
 			task.delay(p.time, FX.punchFov, 16, 0.8)
 			task.delay(p.time, FX.screenFlash)
 		end

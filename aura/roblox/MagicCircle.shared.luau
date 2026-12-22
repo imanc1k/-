@@ -189,7 +189,7 @@ end
 function OPENINGS.atom(s, size, life)
 	local rings, electrons = {}, {}
 	for _ = 1, if size >= RICH then 3 else 2 do table.insert(rings, plate(s, life, false)) end
-	local dot = math.clamp(size * 0.045, 0.25, 1.3)
+	local dot = math.clamp(size * 0.045, 0.25, 0.9)
 	for _ = 1, if size >= RICH then 3 else 1 do
 		local p = bar(s.pale, life)
 		p.Shape = Enum.PartType.Ball
@@ -206,7 +206,7 @@ function OPENINGS.atom(s, size, life)
 			show(p, cf * CFrame.new(0, (i - 1) * size * 0.035 * k, 0) * tumble * CFrame.Angles(0, age * (if i % 2 == 0 then 1.5 else -0.8), 0), width, width, (if i == 1 then 0.95 else 0.7) * math.clamp(age * 8, 0, 1) * (1 - closing))
 		end
 		for i, e in electrons do
-			local orbit = CFrame.Angles(0, i * math.pi / 3 * 2, 0) * CFrame.Angles((1 - k) * 1.3 + 0.1, 0, 0)
+			local orbit = CFrame.Angles(0, i * math.pi / 3 * 2, 0) * CFrame.Angles((1 - k) * 1.3 + 0.03, 0, 0)
 			local angle = age * 9 + i * 2.1
 			e.part.CFrame = cf * orbit * CFrame.new(math.cos(angle) * scale * 0.49, 0, math.sin(angle) * scale * 0.49)
 			e.part.Transparency = closing
@@ -255,9 +255,11 @@ function Circle.open(where: Place, kind: string?, size: number, life: number, sp
 		complete = true -- open: a ring runs outwards and sparks jump off
 		spot.CFrame = cf
 		spot.Size = Vector3.new(size * 0.7, 0.1, size * 0.7)
-		FX.burst(spot, 1, {
+		local middle = Instance.new("Attachment") -- the part is wide for the sparks, the ring has to start in one point
+		middle.Parent = spot
+		FX.burst(middle, 1, {
 			Texture = RING, Color = ColorSequence.new(s.pale, s.main), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, EmissionDirection = Enum.NormalId.Top, Lifetime = NumberRange.new(0.35),
-			Speed = NumberRange.new(0.05), Size = NumberSequence.new(size * 0.85, size * 1.35), Transparency = NumberSequence.new(0.1, 1), Brightness = 2.5, Shape = Enum.ParticleEmitterShape.Sphere,
+			Speed = NumberRange.new(0.05), Size = NumberSequence.new(size * 0.85, size * 1.35), Transparency = NumberSequence.new(0.1, 1), Brightness = 2.5,
 		})
 		FX.burst(spot, math.floor(math.clamp(size * 0.8, 7, 24)), {
 			Texture = GLOW, Color = ColorSequence.new(s.pale, s.main), Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(4, 14), SpreadAngle = Vector2.new(180, 180), Drag = 2,
