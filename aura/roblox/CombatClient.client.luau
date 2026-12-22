@@ -17,6 +17,7 @@ local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("StatusFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local Ult = require(ReplicatedStorage:WaitForChild("UltFX")) :: any
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local Circle = require(ReplicatedStorage:WaitForChild("MagicCircle")) :: any
 local Aim = require(ReplicatedStorage:WaitForChild("UltAim")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
@@ -143,6 +144,21 @@ RunService.PreSimulation:Connect(function(dt)
 		local pose = Moves.sample(p.index, t, p.previous, p.kind)
 		p.last = pose
 		applyPose(p.rig, pose, (if p.previous then 1 else smooth(0, 0.1, t)) * (1 - smooth(0.7, 1, t)))
+	end
+	for target, c in Ult.captives do -- in the glass cube: anchored by the server, how they float, turn and shrink is drawn here
+		local rig = getRig(target)
+		if not target.Parent or not rig then
+			Ult.captives[target] = nil
+			continue
+		end
+		local cf, size, pose = Ult.hold(c)
+		c.time = (c.time or 0) + dt
+		if math.abs(size - (c.size or 1)) > 0.015 then -- not every frame, it touches every part of the body
+			c.size = size
+			target:ScaleTo(c.scale * size)
+		end
+		c.root.CFrame = cf
+		applyPose(rig, pose, smooth(0, 0.2, c.time))
 	end
 end)
 
@@ -406,7 +422,7 @@ local function onHit(hit: Hit)
 	if mine or victim then
 		FX.shake(if heavy then 2.6 else 0.7, if heavy then 0.55 else 0.18)
 		FX.punchFov(if heavy then 16 else 4, if heavy then 0.6 else 0.22)
-		if heavy then FX.screenFlash() end
+		if heavy and not (kind == "atom" and hit.index == Moves.ULT_END) then FX.screenFlash() end -- that one stays violet
 	elseif heavy and camera and (camera.CFrame.Position - hit.position).Magnitude < 70 then
 		FX.shake(1, 0.4)
 	end
@@ -419,8 +435,11 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 		onHit(a)
 	elseif kind == "dash" then
 		if a then dash(a, b) end
+	elseif kind == "cage" then -- a: caster, b: everyone the glass cube has seized
+		if a then Ult.cage(a, b) end
 	elseif kind == "power" then -- a: caster, b: character kind, c: "skill" or "ult", d: place
 		if c == "ult" then Ult.play(a, b, d.Position) else Power.play(a, b, d) end
+		if c == "ult" and b == "atom" then return end -- shakes the screen by itself: when it goes off depends on who is in it
 		local p = Moves.powers[b][c]
 		local near = (workspace.CurrentCamera.CFrame.Position - d.Position).Magnitude < 150
 		if near then
@@ -429,7 +448,6 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 		end
 		if c == "ult" and a and a == player.Character then
 			FX.widen(14, p.time)
-			if b == "atom" then task.delay(Ult.PRESS, FX.widen, -14, p.time - Ult.PRESS) end -- closer while the cube gets small
 			task.delay(p.time, FX.punchFov, 16, 0.8)
 			task.delay(p.time, FX.screenFlash)
 		end
@@ -497,7 +515,7 @@ local ready: { [string]: number } = { wave = 0, rain = 0, skill = 0, ult = 0, da
 local function attack()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
+	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") or Scene.running() then return end
 	local now = os.clock()
 	if now < busyUntil then return end
 	local since = now - last
@@ -521,7 +539,7 @@ end
 local function cast(name: string, move: number, aim: Vector3?)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
+	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") or Scene.running() then return end
 	local now = os.clock()
 	if not player:GetAttribute("Has_" .. name) then return end -- not bought yet
 	if now < busyUntil or now < ready[name] then return end
@@ -544,7 +562,7 @@ end
 local function tryDash()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not humanoid or humanoid.Health <= 0 or humanoid.Sit or character:GetAttribute("Stunned") then return end
+	if not character or not humanoid or humanoid.Health <= 0 or humanoid.Sit or character:GetAttribute("Stunned") or Scene.running() then return end
 	local now = os.clock()
 	if now < busyUntil or now < ready.dash then return end
 	ready.dash = now + Moves.dash.cooldown

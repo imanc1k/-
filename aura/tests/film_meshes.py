@@ -7,7 +7,7 @@ import numpy as np
 KIND = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}
 WIDTH = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 models, out = Path(__file__).parent.parent / 'models', {}
-for file in ('ice_lance', 'dragon_head', 'cube_frame'):
+for file in ('ice_lance', 'dragon_head', 'cube_frame', 'vortex'):
     data = (models / f'{file}.glb').read_bytes()
     size = struct.unpack('<I', data[12:16])[0]
     head, body = json.loads(data[20:20 + size]), data[28 + size:]

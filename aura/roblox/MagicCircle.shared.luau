@@ -259,7 +259,7 @@ function Circle.open(where: Place, kind: string?, size: number, life: number, sp
 		middle.Parent = spot
 		FX.burst(middle, 1, {
 			Texture = RING, Color = ColorSequence.new(s.pale, s.main), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, EmissionDirection = Enum.NormalId.Top, Lifetime = NumberRange.new(0.35),
-			Speed = NumberRange.new(0.05), Size = NumberSequence.new(size * 0.85, size * 1.35), Transparency = NumberSequence.new(0.1, 1), Brightness = 2.5,
+			Speed = NumberRange.new(0.05), Size = NumberSequence.new(size * 0.45, size * 0.72), Transparency = NumberSequence.new(0.1, 1), Brightness = 2.5, -- the size of a particle is half its width
 		})
 		FX.burst(spot, math.floor(math.clamp(size * 0.8, 7, 24)), {
 			Texture = GLOW, Color = ColorSequence.new(s.pale, s.main), Lifetime = NumberRange.new(0.35, 0.8), Speed = NumberRange.new(4, 14), SpreadAngle = Vector2.new(180, 180), Drag = 2,
@@ -279,7 +279,7 @@ local function echoes(cf: CFrame, kind: string?, size: number, speed: number, ti
 	local e = emitter(FX.anchor(cf, Vector3.one * 0.2, time + 1.2), {
 		Texture = RING, Color = ColorSequence.new(s.pale, s.main), LightEmission = 0.8, Brightness = 1.8, Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 		EmissionDirection = if speed > 0 then Enum.NormalId.Top else Enum.NormalId.Bottom, Rate = 7, Lifetime = NumberRange.new(0.8), Speed = NumberRange.new(math.abs(speed)), SpreadAngle = Vector2.zero,
-		Size = NumberSequence.new(size, size * 0.8), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+		Size = NumberSequence.new(size * 0.5, size * 0.4), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.45), NumberSequenceKeypoint.new(1, 1) }),
 	})
 	task.delay(time, function() e.Enabled = false end)
 end
@@ -295,7 +295,7 @@ function Circle.drop(at: Vector3, kind: string, scale: number) -- where somethin
 	local s = STYLES[kind] or STYLES.normal
 	FX.burst(FX.anchor(CFrame.new(at), Vector3.one * 0.2, 0.8), 1, {
 		Texture = RING, Color = ColorSequence.new(s.pale, s.main), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0.05),
-		Size = NumberSequence.new(scale, 7 * scale), Transparency = NumberSequence.new(0.1, 1), Brightness = 2.5,
+		Size = NumberSequence.new(0.5 * scale, 3.5 * scale), Transparency = NumberSequence.new(0.1, 1), Brightness = 2.5,
 	})
 end
 
@@ -343,11 +343,11 @@ function Circle.cast(root: BasePart, kind: string, time: number) -- under the fe
 end
 
 -- Ultimate: a huge circle on the floor, a second one turning above it and six small ones around.
-function Circle.ult(ground: Vector3, kind: string, size: number, life: number)
+function Circle.ult(ground: Vector3, kind: string, size: number, life: number, lid: number?) -- lid: the second circle stays at this height
 	local start = os.clock()
 	Circle.open(CFrame.new(ground + Vector3.new(0, 0.18, 0)), kind, size, life)
 	task.delay(0.15, Circle.open, function(): CFrame
-		return CFrame.new(ground + Vector3.new(0, 3 + 1.6 * (os.clock() - start), 0)) * CFrame.Angles(0, (os.clock() - start) * 1.6, 0)
+		return CFrame.new(ground + Vector3.new(0, lid or 3 + 1.6 * (os.clock() - start), 0)) * CFrame.Angles(0, (os.clock() - start) * 1.6, 0)
 	end, kind, size * 0.52, life * 0.85)
 	for i = 1, 6 do -- one after another, all the way round
 		task.delay(0.12 + i * 0.05, Circle.open, function(): CFrame

@@ -352,6 +352,22 @@ function M:PivotTo(cf)
 	local offset = cf * self:GetPivot():Inverse()
 	for _, d in if part(self) then { self } else self:GetDescendants() do if part(d) then d.CFrame = offset * at(d) end end
 end
+function M:GetScale() return self._scale or 1 end
+function M:ScaleTo(s)
+	assert(self._class.is.Model and type(s) == "number" and s > 0, "ScaleTo")
+	local k, middle = s / self:GetScale(), self:GetPivot()
+	for _, d in self:GetDescendants() do
+		if part(d) then
+			local offset = middle:Inverse() * at(d)
+			d._p.Size, d._p.CFrame = d.Size * k, middle * (offset.Rotation + offset.Position * k)
+		elseif d._class.is.Attachment then
+			d._p.CFrame = at(d).Rotation + at(d).Position * k
+		elseif d._class.name == "Motor6D" then
+			d._p.C0, d._p.C1 = d.C0.Rotation + d.C0.Position * k, d.C1.Rotation + d.C1.Position * k
+		end
+	end
+	self._scale = s
+end
 function M:GetFullName() return if self._parent then self._parent:GetFullName() .. "." .. self.Name else self.Name end
 function M:Play() self._p.IsPlaying = nil end
 function M:Stop() end
@@ -666,6 +682,7 @@ function Sim.join(name: string, cf: CFrame, colors: any?): (any, any)
 	local player = new("Player")
 	player.Name = name
 	new("PlayerGui", player).Name = "PlayerGui"
+	new("PlayerScripts", player).Name = "PlayerScripts"
 	Sim.player = Sim.player or player
 	if Sim.player == player then players.LocalPlayer = player end
 	player.Parent = players

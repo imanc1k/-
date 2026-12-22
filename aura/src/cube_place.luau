@@ -1,4 +1,4 @@
--- Takes the frame of the glass cube out of what Studio's 3D importer left in Workspace (cube_set.glb) and moves it to ReplicatedStorage.
+-- Takes the shapes of the atom ultimate out of what Studio's 3D importer left in Workspace (cube_set.py) and moves them to ReplicatedStorage.
 -- Prints the ids of the uploaded pictures for the placeholders of the injector.
 -- Usage: lune run cube_place.luau IN.rbxl OUT.rbxl [test]
 -- `test`: a copy for trying things out in Studio. Every ability is there at once, the player stands in front of the dummies, no boss. Never publish it.
@@ -6,19 +6,23 @@ local fs, process, roblox = require("@lune/fs"), require("@lune/process"), requi
 local game = roblox.deserializePlace(fs.readFile(process.args[1]))
 local storage, world = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
 
+local SHAPES = { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep" }
 for _, model in world:GetChildren() do
-	local frame = if model.ClassName == "Model" then model:FindFirstChild("CubeFrame", true) else nil
-	if not frame then continue end
+	if model.ClassName ~= "Model" or not (model:FindFirstChild("CubeFrame", true) or model:FindFirstChild("VortexMain", true)) then continue end
 	for _, part in model:GetDescendants() do
-		if part.ClassName == "MeshPart" and part ~= frame then print(string.upper(string.sub(part.Name, 5)) .. "=" .. string.match(tostring(part.TextureID), "%d+")) end
+		if part.ClassName ~= "MeshPart" then continue end
+		if not table.find(SHAPES, part.Name) then
+			print(string.upper(string.sub(part.Name, 5)) .. "=" .. string.match(tostring(part.TextureID), "%d+"))
+			continue
+		end
+		local old = storage:FindFirstChild(part.Name)
+		if old then old:Destroy() end
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+		part.Parent = storage
 	end
-	local old = storage:FindFirstChild("CubeFrame")
-	if old then old:Destroy() end
-	frame.Anchored, frame.CanCollide, frame.CanQuery, frame.CanTouch = true, false, false, false
-	frame.Parent = storage
 	model:Destroy()
 end
-assert(storage:FindFirstChild("CubeFrame"), "CubeFrame is missing")
+for _, name in SHAPES do assert(storage:FindFirstChild(name), name .. " is missing") end
 
 if process.args[3] == "test" then
 	local data = storage:FindFirstChild("BossData")

@@ -9,9 +9,11 @@ local V3, CF = R.Vector3, R.CFrame
 local place = R.deserializePlace(fs.readFile(process.env.PLACE or "/tmp/place/ready.rbxl"))
 local storage = Sim.game:GetService("ReplicatedStorage")
 for _, name in { "IceLance", "DragonHead" } do Sim.import(place:GetService("ReplicatedStorage"):FindFirstChild(name), storage) end
-local frame = Sim.new("MeshPart")
-frame.Name = "CubeFrame"
-frame.Parent = storage
+for _, name in { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep" } do -- film.mjs draws the real shapes
+	local mesh = Sim.new("MeshPart")
+	mesh.Name = name
+	mesh.Parent = storage
+end
 for _, item in place:GetService("Lighting"):GetChildren() do if item.ClassName == "BloomEffect" then Sim.import(item, Sim.game:GetService("Lighting")) end end
 Sim.modules()
 
@@ -72,12 +74,18 @@ local function press(name: string) -- the button on the screen; the ultimate goe
 		input.Position = V3.new(600, 500, 0)
 		buttons[6].InputBegan:Fire(input)
 		Sim.advance(0.1)
+		local drag = process.env.DRAG -- "x,y" in pixels: aims somewhere else than at the nearest enemy
+		if drag then
+			local x, y = string.match(drag, "(%-?%d+),(%-?%d+)")
+			input.Position = V3.new(600 + tonumber(x) :: number, 500 + tonumber(y) :: number, 0)
+			Sim.game:GetService("UserInputService").InputChanged:Fire(input)
+		end
 		Sim.game:GetService("UserInputService").InputEnded:Fire(input)
 	else
 		buttons[if name == "wave" then 2 elseif name == "rain" then 3 else 5].Activated:Fire()
 	end
 end
-local LENGTH = { wave = 6, rain = 9.5, skill = 8, ult = 13 }
+local LENGTH = { wave = 6, rain = 9.5, skill = 8, ult = 16 }
 local function hurtSince(from: number): (number, number)
 	local hits, total = 0, 0
 	for i = from, #Sim.sent do
@@ -90,10 +98,90 @@ end
 if film then
 	require("./film")(Sim, process.args, function()
 		reset(wanted)
+		if process.env.CROWD then -- all of them in one place
+			for i, m in dummies do
+				local r = m:FindFirstChild("HumanoidRootPart")
+				r.CFrame, r.Anchored = CF.new(({ 0, -4.5, 4 })[i], 3, ({ -22, -25, -26 })[i]) * CF.Angles(0, math.pi, 0), true
+			end
+		end
 		Sim.advance(3)
 	end, press, hero, LENGTH)
 	for _, e in Sim.errors do print("ERROR", e) end
 	return
+end
+
+-- The atom ultimate tells a story: whoever stands there is lifted into the glass cube, shrinks with it and does not survive it.
+local function story()
+	local remote = storage:FindFirstChild("Combat")
+	local function throw(name: string, immortal: boolean, crowd: number)
+		reset("atom", "ult")
+		local target: any, others = nil, {}
+		for _, m in Sim.workspace:GetChildren() do
+			local h = m.ClassName == "Model" and m ~= hero and m:FindFirstChildOfClass("Humanoid")
+			if not h or h.Health <= 0 then continue end
+			if (h:GetAttribute("Immortal") == true) == immortal and not target then target = m else table.insert(others, m) end
+		end
+		local body, h = target:FindFirstChild("HumanoidRootPart"), target:FindFirstChildOfClass("Humanoid")
+		local home = body.CFrame
+		root.CFrame = CF.lookAt(home.Position + V3.new(0, 0, 18), home.Position)
+		for i = 1, crowd do -- they stay until the cube takes them
+			local r = others[i]:FindFirstChild("HumanoidRootPart")
+			r.CFrame, r.Anchored = home + V3.new(4 * i, 0, 3), true
+		end
+		local caged, high, small, seen, most, film_ = 0, 0, 1, {}, 0, false
+		press("ult")
+		Sim.advance(9, function()
+			local n = 0
+			for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m:GetAttribute("Caged") then n += 1 end end
+			most = math.max(most, n)
+			if Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable then film_ = true end
+			if not target.Parent then return end
+			if target:GetAttribute("Caged") then caged += 1 end
+			high, small = math.max(high, body.CFrame.Position.Y - home.Position.Y), math.min(small, target:GetScale())
+		end)
+		check(`{name}: lifted into the cube`, caged > 60 and high > 2.5, string.format("%.1f studs", high))
+		check(`{name}: shrinks with it`, small < 0.45, string.format("to %.2f", small))
+		check(`{name}: all of them`, most == crowd + 1, `{most} caught`)
+		check(`{name}: the camera shows it`, film_)
+		if immortal then
+			Sim.advance(4)
+			local shown = target:FindFirstChild("Head").LocalTransparencyModifier == 0
+			check(`{name}: an immortal one is back`, target.Parent and target:GetScale() == 1 and shown and not body.Anchored and not target:GetAttribute("Caged") and (body.CFrame.Position - home.Position).Magnitude < 18, -- it may be after the hero already
+				string.format("scale %.2f, shown %s, anchored %s, %.1f studs away", target:GetScale(), tostring(shown), tostring(body.Anchored), (body.CFrame.Position - home.Position).Magnitude))
+		else
+			check(`{name}: dead`, h.Health <= 0)
+			Sim.advance(4)
+		end
+		local camera = Sim.workspace.CurrentCamera
+		check(`{name}: camera and buttons are back`, camera.CameraType == R.Enum.CameraType.Custom and player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
+		Sim.advance(4)
+	end
+	throw("cube", false, 0)
+	throw("cube, immortal", true, 0)
+	throw("cube, crowd", false, 2)
+
+	-- the own hero is the one inside: another player threw it
+	reset("atom", "ult")
+	local other = dummies[1]
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero then other = m end end
+	local place_ = V3.new(root.CFrame.Position.X, 0, root.CFrame.Position.Z)
+	local _, height = Moves.cube(1)
+	remote:FireAllClients("power", other, "atom", "ult", CF.new(place_))
+	Sim.advance(0.55)
+	root.Anchored = true
+	remote:FireAllClients("cage", other, { { target = hero, from = root.CFrame, seat = CF.new(place_ + V3.new(0, height, 0)) } })
+	local small, film_ = 1, false
+	Sim.advance(6, function()
+		small = math.min(small, hero:GetScale())
+		if Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable then film_ = true end
+	end)
+	root.Anchored = false
+	Sim.advance(8)
+	check("inside oneself: shrinks and is seen", small < 0.45 and film_)
+	check("inside oneself: everything is back", hero:GetScale() == 1 and hero:FindFirstChild("Head").LocalTransparencyModifier == 0 and Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("cube: no errors", #Sim.errors == 0)
+	Sim.errors = {}
 end
 
 for _, kind in if process.args[1] then { process.args[1] } else { "dragon", "ice", "atom", "normal" } do
@@ -117,6 +205,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "dragon", "ice
 		for _, e in Sim.errors do print("ERROR", e) end
 		Sim.errors = {}
 	end
+	if kind == "atom" then story() end
 end
 for text, n in Sim.warnings do print("warning", n, text) end
 print(if fails == 0 then "ALL PASSED" else fails .. " FAILED")

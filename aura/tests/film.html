@@ -3,7 +3,7 @@
 // Draws the frames of film.luau about the way Roblox does: linear light, sorted transparent triangles, bloom, colour correction.
 const lin = x => x <= 0 ? 0 : Math.pow(x, 2.2)
 let gl, W, H, S, meshes, layers = {}, prog = {}, buf = {}, fbo = {}, film
-const FLOOR = 600
+const FLOOR = 600, LAMP = 14
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 c; layout(location=3) in vec4 m; layout(location=4) in vec4 g; layout(location=5) in float gt;
 uniform mat4 vp; out vec3 P, N; out vec4 C, M, G; out float T;
@@ -20,8 +20,8 @@ void main(){
   }
   if (M.x<.5 || M.x>1.5) {
     vec3 l=vec3(.115,.128,.2)+vec3(.62,.6,.62)*max(dot(n,normalize(vec3(.45,.8,.4))),0.);
-    for (int i=0;i<count;i++){ vec3 d=lp[i].xyz-P; float k=max(1.-dot(d,d)/(lp[i].w*lp[i].w),0.); l+=lc[i].rgb*k*k*(.35+.65*max(dot(n,normalize(d)),0.)); }
-    c*=l;
+    for (int i=0;i<count;i++){ vec3 d=lp[i].xyz-P; float k=max(1.-length(d)/lp[i].w,0.); l+=lc[i].rgb*pow(k,1.6)*(.8+.2*max(dot(n,normalize(d)),0.)); } // measured on pictures from Studio
+    c*=M.x>1.5?l:min(l,vec3(1.5)); // bodies take much less of a near lamp than the floor
   }
   float fog=M.x>1.5?smoothstep(90.,260.,length(P-eye)):0.;
   o=vec4(mix(c,vec3(.012,.012,.035),fog),1.);
@@ -117,7 +117,7 @@ function draw(index) {
       out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, col[0] * boost, col[1] * boost, col[2] * boost, alpha, layer === undefined ? (mat == 1 ? 1 : 0) : 0, 0, layer ?? 0, emission || 0, 0, 0, 0, 0, 0)
     }
   }
-  const s = FLOOR / 2; for (const [x, z] of [[-s,-s],[-s,s],[s,s],[-s,-s],[s,s],[s,-s]]) solid.push(x, 0, z, 0, 1, 0, .062, .068, .115, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0)
+  const s = FLOOR / 2; for (const [x, z] of [[-s,-s],[-s,s],[s,s],[-s,-s],[s,s],[s,-s]]) solid.push(x, 0, z, 0, 1, 0, .04, .043, .066, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0)
   for (const p of f.p) {
     if (p[19] > .985 && p[20] != 2) { body(solid, p); continue }
     const v = []; body(v, p, p[20] == 2 ? -2 : -1, 0); items.push([Math.hypot(p[4] - eye[0], p[5] - eye[1], p[6] - eye[2]), v])
@@ -141,7 +141,7 @@ function draw(index) {
     if (orient == 1) Y = [0, 1, 0]
     else if (orient == 2) { Y = unit(way); X = unit(cross(Y, sub(eye, [x, y, z]))) }
     else if (orient == 3) { const n = unit(way); X = unit(cross(Math.abs(n[1]) > .9 ? [1, 0, 0] : [0, 1, 0], n)); Y = cross(n, X) }
-    const co = Math.cos(rot), si = Math.sin(rot), w = size / 2 * Math.pow(2, -squash), h = size / 2 * Math.pow(2, squash), to = unit(sub(eye, [x, y, z])), P = [x + to[0]*zoff, y + to[1]*zoff, z + to[2]*zoff]
+    const co = Math.cos(rot), si = Math.sin(rot), w = size * Math.pow(2, -squash), h = size * Math.pow(2, squash), to = unit(sub(eye, [x, y, z])), P = [x + to[0]*zoff, y + to[1]*zoff, z + to[2]*zoff]
     const col = [lin(r) * bright, lin(g) * bright, lin(b) * bright, alpha], v = [], cx = cell % grid, cy = Math.floor(cell / grid)
     for (const [a, c] of [[-1,1],[-1,-1],[1,-1],[-1,1],[1,-1],[1,1]]) {
       const p = a * w * co - c * h * si, q = a * w * si + c * h * co
@@ -166,7 +166,7 @@ function draw(index) {
   gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE)
   let p = prog.solid; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'), false, vp); gl.uniform3fv(p.u('eye'), eye)
   const lights = f.l.sort((a, b) => b[6] * Math.min(b[7], 8) - a[6] * Math.min(a[7], 8)).slice(0, 10), lp = new Float32Array(40), lc = new Float32Array(40)
-  lights.forEach((l, i) => { lp.set([l[0], l[1], l[2], l[6]], i * 4); const k = Math.min(l[7], 12) * .55; lc.set([lin(l[3]) * k, lin(l[4]) * k, lin(l[5]) * k, 0], i * 4) })
+  lights.forEach((l, i) => { lp.set([l[0], l[1], l[2], l[6]], i * 4); const k = l[7] * LAMP; lc.set([lin(l[3]) * k, lin(l[4]) * k, lin(l[5]) * k, 0], i * 4) })
   gl.uniform1i(p.u('count'), lights.length); gl.uniform4fv(p.u('lp'), lp); gl.uniform4fv(p.u('lc'), lc)
   gl.bindVertexArray(buf.solid.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.solid.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(solid), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, solid.length / STRIDE)
   p = prog.clear; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'), false, vp); gl.uniform3fv(p.u('eye'), eye); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, buf.tex); gl.uniform1i(p.u('tex'), 0)

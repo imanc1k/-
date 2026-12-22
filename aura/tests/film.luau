@@ -40,6 +40,8 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 	local root = hero:FindFirstChild("HumanoidRootPart")
 	local VIEW = { play = { 25, -13, 0, 3 }, side = { 46, -12, 62, 9 }, far = { 60, -20, 25, 8 }, close = { 15, -8, 25, 3 }, show = { 19, -11, 24, 3 } } -- distance, pitch, yaw, height looked at
 	local v = VIEW[view or "play"]
+	local own = string.split(view or "", ",") -- or four numbers of your own
+	if #own == 4 then v = { tonumber(own[1]), tonumber(own[2]), tonumber(own[3]), tonumber(own[4]) } :: any end
 	local focus = root.CFrame.Position
 	Sim.look = function()
 		if view == "side" or view == "far" then focus = V3.new(0, 3, if name == "ult" then -14 else -8) else focus = focus:Lerp(root.CFrame.Position, 0.15) end
@@ -89,12 +91,24 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 		for _, o in Sim.workspace:GetDescendants() do
 			local class, parent = o.ClassName, o.Parent
 			if o:IsA("BasePart") then
-				if o.Transparency > 0.99 or o.Name == "Baseplate" then continue end
+				local clear = 1 - (1 - o.Transparency) * (1 - o.LocalTransparencyModifier)
+				if clear > 0.99 or o.Name == "Baseplate" then continue end
+				local glow = parent:FindFirstChildOfClass("Highlight")
+				local fill = if glow and glow.Enabled then 1 - glow.FillTransparency else 0
+				local color = if fill > 0 then o.Color:Lerp(glow.FillColor, fill) else o.Color
 				local p = { if class == "MeshPart" then (if parent.ClassName == "Model" then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
 				add(p, o.Size.X, o.Size.Y, o.Size.Z)
 				frameOf(p, o.CFrame)
-				add(p, o.Color.R, o.Color.G, o.Color.B, 1 - o.Transparency, MATERIAL[o.Material] or 0)
+				add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 else MATERIAL[o.Material] or 0)
 				table.insert(f.p, p)
+				if o.Name ~= "Head" then continue end
+				for x = -1, 1, 2 do -- eyes, to see where somebody looks
+					local eye = { "ball" }
+					add(eye, o.Size.X * 0.15, o.Size.Y * 0.24, o.Size.Z * 0.1)
+					frameOf(eye, o.CFrame * CF.new(o.Size.X * 0.17 * x, o.Size.Y * 0.08, -o.Size.Z * 0.47))
+					add(eye, 0.05, 0.04, 0.08, 1 - clear, 0)
+					table.insert(f.p, eye)
+				end
 			elseif class == "Decal" or class == "Texture" then
 				if parent:IsA("BasePart") and o.Transparency < 0.996 then
 					local cf, w, h = side(parent, o.Face)
@@ -180,7 +194,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 	end
 	Sim.advance(0.3, seen)
 	press(name)
-	Sim.advance(({ wave = 2.6, rain = 4.6, skill = 4.2, ult = 7.4 })[name], seen)
+	Sim.advance(({ wave = 2.6, rain = 4.6, skill = 4.2, ult = if kind == "atom" then 13.8 else 7.4 })[name], seen)
 	fs.writeFile(out, serde.encode("json", { fps = rate, frames = frames }))
 	print(#frames, "frames")
 end

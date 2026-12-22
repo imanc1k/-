@@ -9,7 +9,7 @@ const FILES = { GLOWWHITE: 'fx_glow_white', RINGWHITE: 'fx_ring_white', DUST: 'f
   SHELLATOM: 'shell_atom_4x4', SIGILATOM: 'sigil_atom', ATOMSPARK: 'atom_spark', ATOMRING: 'atom_ring', SLASH: 'fx_slash', SLASHMIRROR: 'fx_slash_mirror', IMPACT: 'fx_impact', CRACK: 'fx_crack', SPARK: 'aura_spark', RING: 'aura_ring', ENERGY: 'aura_energy_flipbook_4x4', BEAM: 'aura_lightning_beam',
   RAYFULL: 'rain_ray', RAYBROKEN: 'rain_ray_broken', RAYSTAR: 'rain_star', RAYDISC: 'rain_disc', RAYRING: 'rain_ring', RAYSPIKES: 'rain_spikes', RAYSPLASH: 'rain_splash', FIRECRACK: 'fire_crack', ICEFROST: 'ice_frost', DRAGONFIRE: 'dragon_fire_4x4', IMPACTWHITE: 'fx_impact_white', ICEORB: 'ice_orb', ICESPARK: 'ice_spark',
   ICEFLARE: 'ice_flare', ICEFLOOR: 'ice_floor', ICECLOUD: 'ice_cloud', FLOW: 'ult_flow', AIM: 'ult_aim', BOOMFIRE: 'boom_fire_4x4', CIRCLEFIRE: 'ult_circle_fire', GROUNDFIRE: 'ult_ground_fire', BOOMICE: 'boom_ice_4x4', CIRCLEICE: 'ult_circle_ice', GROUNDICE: 'ult_ground_ice', BOOMATOM: 'boom_atom_4x4',
-  CIRCLEATOM: 'ult_circle_atom', GROUNDATOM: 'ult_ground_atom', CUBECOSMOS: 'cube_cosmos', CUBEGLASS: 'cube_glass', GALAXY: 'ult_galaxy', BURST: 'ult_burst' }
+  CIRCLEATOM: 'ult_circle_atom', GROUNDATOM: 'ult_ground_atom', CUBECOSMOS: 'cube_cosmos', CUBEGLASS: 'cube_glass', GALAXY: 'ult_galaxy', BURST: 'ult_burst', VORTEX: 'ult_vortex_4x4' }
 const json = readFileSync(film, 'utf8'), textures = {}
 for (const [, name] of json.matchAll(/\["([A-Z]{3,})",/g)) {
   if (!FILES[name] || !existsSync(`${AURA}textures/${FILES[name]}.png`)) throw Error('no picture for ' + name)
