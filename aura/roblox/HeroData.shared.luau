@@ -1,0 +1,193 @@
+-- The ten heroes: names, colours, prices and the numbers of their powers. Shared by the server (rules), the clients (effects) and the buttons.
+-- The first three keep their older powers (wave, rain, skill, ult) in CombatServer; everything with a `hit` here is played by HeroPowers and the *Hero effects.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
+
+local Heroes = {}
+Heroes.SLOTS = { "wave", "rain", "skill", "four", "five", "ult" }
+Heroes.KEYS = { wave = "R", rain = "T", skill = "G", four = "Z", five = "B", ult = "X" }
+Heroes.order = { "dragon", "ice", "atom", "demon", "bolt", "water", "earth", "wind", "light", "poison" }
+
+local function rgb(r: number, g: number, b: number): Color3 return Color3.fromRGB(r, g, b) end
+
+-- hit / last: { damage, push, lift, heavy? }. impact: seconds from the button to the release, lock: until the next action, cd: cooldown.
+-- time: how long it lasts, radius: of the damage, range: how far away it may be aimed (0: around or straight ahead of the caster).
+local function P(name: string, about: string, cd: number, pose: { any }, hit: { any }, last: { any }?, more: { [string]: any }?): any
+	local out: any = { name = name, about = about, cd = cd, pose = pose[1], duration = pose[2], impact = pose[3], lock = pose[4], hit = hit, last = last or hit, range = 0 }
+	for key, value in more or {} do out[key] = value end
+	return out
+end
+local function old(name: string, about: string): any return { name = name, about = about } end
+
+Heroes.list = {
+	dragon = {
+		tag = "DragonArms", name = "ОГОНЬ", price = 0, about = "Боец ближнего боя. Удары поджигают врага.",
+		pale = rgb(255, 214, 120), main = rgb(255, 125, 35), deep = rgb(205, 32, 4), dark = rgb(60, 10, 4),
+		powers = {
+			wave = old("ВОЛНА", "Огненный дракон бежит вперёд"),
+			rain = old("МЕТЕОРЫ", "Метеориты сыплются из круга в небе"),
+			skill = old("ВИХРЬ", "Огненный смерч уносит врагов"),
+			four = P("КОМЕТА", "Летишь вперёд в пламени", 7, { "dash", 0.5, 0.1, 0.4 }, { 14, 40, 34, true }, { 3, 4, 0 }, { length = 34, width = 9, time = 0.34, trail = 2.4 }),
+			five = P("ДЫХАНИЕ", "Дракон из-за плеча жжёт всё перед тобой", 13, { "point", 2.4, 0.4, 2.1 }, { 4, 6, 3 }, { 12, 60, 34, true }, { length = 32, angle = 26, time = 1.8, ticks = 7 }),
+			ult = old("ДРАКОН", "Великий дракон выходит из-под земли"),
+		},
+	},
+	ice = {
+		tag = "IceMode", name = "ЛЁД", price = 0, about = "Замедляет и замораживает. В руках два ледяных шара.",
+		pale = rgb(225, 248, 255), main = rgb(110, 205, 255), deep = rgb(30, 100, 235), dark = rgb(6, 22, 70),
+		powers = {
+			wave = old("ВОЛНА", "Ледяная волна вперёд"),
+			rain = old("КОПЬЯ", "Ледяные копья падают с неба"),
+			skill = old("КУПОЛ", "Ледяной купол бережёт, потом взрывается"),
+			four = P("СФЕРЫ", "Бросаешь оба ледяных шара, они взрываются шипами", 8, { "throw", 0.7, 0.28, 0.6 }, { 15, 24, 20 }, { 15, 40, 34, true }, { range = 48, radius = 10, time = 0.42, gap = 0.2 }),
+			five = P("ХРЕБЕТ", "Из земли вырастает огромный ледяной хребет", 12, { "slam", 1.1, 0.52, 1 }, { 28, 40, 60, true }, { 28, 40, 60, true }, { length = 56, width = 13, time = 0.55, stay = 3.2 }),
+			ult = old("ЛЕДНИК", "Поле замерзает, сверху падает ледяная глыба"),
+		},
+	},
+	atom = {
+		tag = "AtomMode", name = "АТОМ", price = 0, about = "Копит заряды на враге и взрывает их.",
+		pale = rgb(240, 200, 255), main = rgb(190, 70, 255), deep = rgb(85, 25, 225), dark = rgb(24, 5, 60),
+		powers = {
+			wave = old("ВОЛНА", "Волна распада"),
+			rain = old("БОМБЫ", "Атомные бомбы из круга в небе"),
+			skill = old("ДЫРА", "Чёрная дыра затягивает врагов"),
+			four = P("ЛУЧ", "Луч распада из ладони, веди его за врагом", 10, { "point", 1.9, 0.34, 1.7 }, { 4, 6, 0 }, { 10, 60, 30, true }, { length = 62, width = 6, time = 1.4, ticks = 7 }),
+			five = P("СКАЧОК", "Прыжок сквозь пространство, на старом месте взрыв", 8, { "blink", 0.6, 0.16, 0.5 }, { 16, 60, 36, true }, { 10, 40, 20 }, { range = 38, radius = 11 }),
+			ult = old("ЯДЕРКА", "Стеклянный куб сжимает врагов и взрывается"),
+		},
+	},
+	demon = {
+		tag = "DemonMode", name = "ДЕМОН", price = 1, about = "Каждый удар возвращает тебе немного здоровья.",
+		pale = rgb(255, 170, 190), main = rgb(255, 40, 90), deep = rgb(150, 0, 45), dark = rgb(26, 2, 14), trait = "Вампир",
+		powers = {
+			wave = P("КОГТИ", "Когти бездны разрывают землю перед тобой", 7, { "sweep", 0.7, 0.26, 0.6 }, { 26, 46, 34, true }, nil, { length = 46, width = 13, time = 0.42 }),
+			rain = P("ШИПЫ", "Кровавые шипы лезут из-под земли", 11, { "command", 1.2, 0.46, 0.9 }, { 6, 4, 26 }, { 13, 40, 66, true }, { range = 48, radius = 15, time = 1.05, ticks = 4 }),
+			skill = P("ЦЕПИ", "Адские цепи хватают врагов и тащат к тебе", 12, { "pull", 1.1, 0.24, 0.95 }, { 8, 0, 0 }, { 14, 26, 46, true }, { range = 40, most = 4, fly = 0.26, time = 0.4 }),
+			four = P("ТЕНЬ", "Уходишь в тень и выходишь за спиной врага", 8, { "blink", 0.75, 0.2, 0.6 }, { 20, 56, 30, true }, nil, { range = 42, radius = 8 }),
+			five = P("ОКО", "Око бездны открывается и стреляет лучами", 16, { "sky", 1.2, 0.5, 0.9 }, { 5, 6, 0 }, { 12, 50, 36, true }, { reach = 46, time = 3.2, ticks = 7, most = 3 }),
+			ult = P("БЕЗДНА", "Руки из-под земли утаскивают врагов вниз", 1, { "kneel", 1.6, 0.6, 1.5 }, { 5, 6, 0 }, { 88, 60, 95, true }, { range = 60, radius = 19, most = 8, time = 4.6, grab = 0.75, drag = 1.7, under = 2.9 }),
+		},
+	},
+	bolt = {
+		tag = "BoltMode", name = "МОЛНИЯ", price = 1, about = "Самый быстрый. От ударов молния бьёт и по соседям.",
+		pale = rgb(255, 252, 214), main = rgb(255, 214, 50), deep = rgb(110, 80, 255), dark = rgb(20, 14, 70), trait = "Скорость",
+		powers = {
+			wave = P("ЦЕПЬ", "Молния прыгает от врага к врагу", 6, { "point", 0.6, 0.18, 0.5 }, { 20, 26, 20 }, nil, { range = 48, jump = 24, most = 5, gap = 0.07 }),
+			rain = P("ГРОЗА", "Туча бьёт молниями по площади", 12, { "sky", 1.2, 0.42, 0.9 }, { 7, 8, 14 }, { 20, 50, 60, true }, { range = 50, radius = 15, time = 2.3, ticks = 9 }),
+			skill = P("ШАР", "Медленная шаровая молния бьёт всех вокруг", 13, { "throw", 0.8, 0.32, 0.65 }, { 4, 4, 4 }, { 16, 60, 40, true }, { speed = 17, time = 2.8, ticks = 8, radius = 14 }),
+			four = P("ВСПЫШКА", "Мгновенно летишь молнией сквозь врагов", 6, { "dash", 0.45, 0.06, 0.35 }, { 16, 20, 30 }, nil, { length = 38, width = 9 }),
+			five = P("ПОЛЕ", "Вокруг тебя бьют разряды", 16, { "ward", 0.9, 0.3, 0.6 }, { 4, 3, 4 }, { 10, 60, 30, true }, { radius = 16, time = 4, ticks = 8 }),
+			ult = P("КОПЬЁ", "Огромное копьё-молния падает с неба", 1, { "nuke", 2, 1.12, 1.9 }, { 6, 10, 20 }, { 74, 95, 70, true }, { range = 60, radius = 24, time = 0.42, after = 1.5, ticks = 6 }),
+		},
+	},
+	water = {
+		tag = "WaterMode", name = "ВОДА", price = 1, about = "Топит, смывает и лечит себя.",
+		pale = rgb(214, 252, 255), main = rgb(40, 190, 255), deep = rgb(0, 90, 200), dark = rgb(2, 26, 70), trait = "Живая вода",
+		powers = {
+			wave = P("ЦУНАМИ", "Огромная волна смывает всех на пути", 8, { "palm", 1, 0.42, 0.9 }, { 24, 95, 34, true }, nil, { length = 62, width = 24, time = 1.35 }),
+			rain = P("ГЕЙЗЕРЫ", "Струи воды бьют из-под земли", 11, { "command", 1.2, 0.46, 0.9 }, { 10, 8, 72 }, nil, { range = 48, radius = 15, time = 1.5, ticks = 7 }),
+			skill = P("ВОРОНКА", "Водоворот затягивает и крутит врагов", 13, { "stomp", 1, 0.36, 0.8 }, { 4, 34, 2 }, { 12, 50, 60, true }, { range = 44, radius = 17, time = 2.6, ticks = 7 }),
+			four = P("АКУЛА", "Акула плывёт под землёй и кусает врага", 9, { "point", 0.8, 0.22, 0.6 }, { 26, 50, 58, true }, nil, { range = 50, radius = 8, time = 0.75 }),
+			five = P("ПУЗЫРЬ", "Ловишь врага в пузырь, а сам лечишься", 14, { "pull", 0.9, 0.24, 0.7 }, { 4, 0, 0 }, { 14, 20, 24, true }, { range = 46, time = 2.6, heal = 22 }),
+			ult = P("ЛЕВИАФАН", "Водяной дракон хватает врагов и ныряет", 1, { "command", 1.6, 0.62, 1.4 }, { 5, 26, 10 }, { 66, 80, 70, true }, { range = 60, radius = 22, time = 4.2, ticks = 6, most = 6 }),
+		},
+	},
+	earth = {
+		tag = "EarthMode", name = "ЗЕМЛЯ", price = 1, about = "Медленный, но крепкий: урон по тебе меньше.",
+		pale = rgb(255, 226, 160), main = rgb(214, 140, 60), deep = rgb(120, 66, 24), dark = rgb(44, 26, 14), trait = "Каменная кожа",
+		powers = {
+			wave = P("СТОЛБЫ", "Каменные столбы вырастают один за другим", 7, { "stomp", 0.85, 0.34, 0.75 }, { 26, 26, 74, true }, nil, { length = 50, width = 11, time = 0.6 }),
+			rain = P("ВАЛУНЫ", "Три валуна вылетают из земли и летят во врага", 11, { "command", 1.3, 0.5, 1 }, { 12, 34, 30, true }, nil, { range = 52, radius = 9, count = 3, gap = 0.28, time = 0.55 }),
+			skill = P("РАЗЛОМ", "Землетрясение вокруг места удара", 14, { "kneel", 1.2, 0.42, 1 }, { 4, 6, 16 }, { 14, 40, 64, true }, { range = 36, radius = 20, time = 2.2, ticks = 6 }),
+			four = P("БРОНЯ", "Камни закрывают тебя: урон втрое меньше", 18, { "ward", 0.9, 0.34, 0.6 }, { 14, 70, 34, true }, nil, { time = 7, radius = 12, armor = 0.35 }),
+			five = P("КУЛАК", "Каменный кулак бьёт врага из-под земли", 10, { "rise", 0.9, 0.3, 0.75 }, { 28, 16, 100, true }, nil, { range = 46, radius = 9, time = 0.16 }),
+			ult = P("ЛАДОНИ", "Две каменные ладони хлопают вместе с врагом", 1, { "clap", 2.6, 1.86, 2.4 }, { 5, 10, 0 }, { 84, 70, 60, true }, { range = 60, radius = 15, time = 0.5, early = 1.86 }),
+		},
+	},
+	wind = {
+		tag = "WindMode", name = "ВЕТЕР", price = 1, about = "Прыгает выше и раскидывает врагов дальше всех.",
+		pale = rgb(240, 255, 248), main = rgb(140, 245, 200), deep = rgb(40, 170, 150), dark = rgb(8, 50, 48), trait = "Лёгкий шаг",
+		powers = {
+			wave = P("ЛЕЗВИЯ", "Три лезвия из воздуха летят вперёд", 6, { "crescent", 0.8, 0.24, 0.6 }, { 10, 30, 14 }, nil, { length = 64, width = 9, time = 0.5, count = 3, gap = 0.14 }),
+			rain = P("ВАКУУМ", "Втягивает врагов в точку и разрывает", 12, { "pull", 1.3, 0.3, 1.1 }, { 4, 46, 6 }, { 18, 110, 50, true }, { range = 48, radius = 19, time = 1.1, ticks = 4 }),
+			skill = P("ТАНЕЦ", "Крутишься, а вокруг летают лезвия", 11, { "spin", 1.7, 0.14, 1.5 }, { 5, 8, 8 }, { 10, 90, 44, true }, { radius = 12, time = 1.4, ticks = 6 }),
+			four = P("ПРЫЖОК", "Взлетаешь и падаешь на врагов", 8, { "leap", 1.25, 0.12, 1.1 }, { 22, 70, 50, true }, nil, { range = 44, radius = 13, time = 0.8, height = 26 }),
+			five = P("ПУШКА", "Сжатый воздух уносит врага далеко-далеко", 9, { "palm", 0.95, 0.4, 0.8 }, { 18, 190, 40, true }, nil, { length = 72, width = 9, time = 0.42 }),
+			ult = P("ТАЙФУН", "Огромный смерч поднимает всех в воздух", 1, { "command", 1.6, 0.6, 1.4 }, { 5, 30, 14 }, { 58, 130, 80, true }, { range = 60, radius = 24, time = 4.4, ticks = 8, most = 8 }),
+		},
+	},
+	light = {
+		tag = "LightMode", name = "СВЕТ", price = 1, about = "Понемногу лечится сам. Крылья и нимб.",
+		pale = rgb(255, 253, 235), main = rgb(255, 215, 110), deep = rgb(255, 150, 30), dark = rgb(90, 50, 10), trait = "Благодать",
+		powers = {
+			wave = P("КОПЬЯ", "Семь копий света летят веером", 6, { "throw", 0.7, 0.28, 0.6 }, { 7, 16, 8 }, nil, { length = 62, width = 7, time = 0.4, count = 7, angle = 34, most = 4 }),
+			rain = P("ЛУЧ", "Луч солнца идёт за врагом", 12, { "sky", 1.3, 0.44, 0.9 }, { 4, 4, 0 }, { 12, 50, 40, true }, { range = 50, radius = 7, time = 2.8, ticks = 9, speed = 13 }),
+			skill = P("КРУГ", "Святой круг лечит тебя и жжёт врагов", 16, { "kneel", 1, 0.36, 0.8 }, { 3, 4, 0 }, { 10, 50, 40, true }, { radius = 14, time = 5, ticks = 10, heal = 4 }),
+			four = P("КРЫЛЬЯ", "Рывок на крыльях, перья ранят врагов", 7, { "dash", 0.6, 0.08, 0.45 }, { 15, 30, 30 }, nil, { length = 40, width = 10, time = 0.36 }),
+			five = P("ЩИТ", "Щит рассвета держит всё, потом взрывается светом", 17, { "ward", 0.9, 0.24, 0.6 }, { 20, 90, 40, true }, nil, { radius = 14, time = 2.8 }),
+			ult = P("МЕЧ", "Меч величиной с башню падает с неба", 1, { "sky", 2.2, 0.62, 1.9 }, { 24, 60, 40, true }, { 72, 60, 80, true }, { range = 60, radius = 15, time = 1.5, cross = 34 }),
+		},
+	},
+	poison = {
+		tag = "PoisonMode", name = "ЯД", price = 1, about = "Каждый удар отравляет: урон идёт сам.",
+		pale = rgb(220, 255, 140), main = rgb(130, 230, 30), deep = rgb(110, 30, 160), dark = rgb(20, 34, 8), trait = "Отрава",
+		powers = {
+			wave = P("ПЛЕВОК", "Кислотная бомба и едкая лужа", 6, { "throw", 0.7, 0.28, 0.6 }, { 14, 30, 26 }, { 2, 0, 0 }, { range = 50, radius = 10, time = 0.5, stay = 3.6, ticks = 6 }),
+			rain = P("ЛОЗЫ", "Колючие лозы держат врагов на месте", 12, { "kneel", 1.1, 0.42, 0.9 }, { 5, 0, 0 }, { 9, 30, 40, true }, { range = 46, radius = 14, time = 2.2, ticks = 4, most = 6 }),
+			skill = P("ТУМАН", "Ядовитое облако травит и замедляет", 14, { "ward", 0.9, 0.3, 0.6 }, { 3, 0, 0 }, nil, { range = 42, radius = 16, time = 5, ticks = 10 }),
+			four = P("ЗМЕЯ", "Гигантская змея бросается вперёд", 8, { "point", 0.8, 0.2, 0.65 }, { 24, 50, 34, true }, nil, { length = 40, width = 9, time = 0.28 }),
+			five = P("РОЙ", "Рой ос гонится за врагом", 15, { "command", 1, 0.42, 0.7 }, { 3, 2, 0 }, nil, { range = 52, time = 3.8, ticks = 10, radius = 7, speed = 24 }),
+			ult = P("ГИДРА", "Три головы гидры встают из болота", 1, { "command", 1.7, 0.6, 1.5 }, { 7, 14, 14 }, { 44, 70, 60, true }, { range = 60, radius = 23, time = 4.8, ticks = 7 }),
+		},
+	},
+} :: { [string]: any }
+
+-- Poses and damage of everything above go to the same table as the blows, so a hit is always (hero, number).
+function Heroes.index(slot: string): number
+	return Moves.POWERS + 2 * ((table.find(Heroes.SLOTS, slot) :: number) - 1)
+end
+local ULT = Heroes.index("ult")
+function Heroes.slot(index: number): string? -- which button a number of a hit belongs to
+	return Heroes.SLOTS[(index - Moves.POWERS) // 2 + 1]
+end
+function Heroes.isUlt(index: number): boolean
+	return index == Moves.ULT or index == Moves.ULT_END or index >= ULT
+end
+for kind, hero in Heroes.list do
+	hero.kind = kind
+	for _, slot in Heroes.SLOTS do
+		local p = hero.powers[slot]
+		p.slot, p.kind = slot, kind
+		if not p.hit then continue end
+		local index = Heroes.index(slot)
+		for i, h in { p.hit, p.last } do
+			Moves.kits[kind][index + i - 1] = {
+				duration = p.duration, impact = p.impact, lock = p.lock, damage = h[1], push = h[2], lift = h[3], heavy = h[4], dash = 0, limb = "R", keys = Moves.poses[p.pose],
+			}
+		end
+	end
+end
+-- The older powers of the first three heroes: which number and which cooldown.
+local OLD = {
+	wave = { Moves.WAVE, Moves.wave.cooldown }, rain = { Moves.RAIN, Moves.rain.cooldown }, skill = { Moves.SKILL, Moves.skill.cooldown }, ult = { Moves.ULT, Moves.ult.cooldown },
+}
+function Heroes.move(kind: string, slot: string): (number, number) -- number of the move, cooldown
+	local hero = Heroes.list[kind]
+	local p = hero and hero.powers[slot]
+	if p and p.hit then return Heroes.index(slot), p.cd end
+	local o = OLD[slot]
+	return if o then o[1] else 0, if o then o[2] else 0
+end
+function Heroes.has(kind: string, slot: string): boolean -- the plain fighter only has the two oldest powers
+	return Heroes.list[kind] ~= nil or slot == "wave" or slot == "rain"
+end
+function Heroes.modeOf(character: Model?): string
+	if character then
+		for kind, hero in Heroes.list do
+			if game:GetService("CollectionService"):HasTag(character, hero.tag) then return kind end
+		end
+	end
+	return "normal"
+end
+
+return Heroes
