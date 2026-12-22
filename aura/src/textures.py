@@ -92,3 +92,5 @@ save("aura_haze", np.dstack([np.full((n,n),.35), np.full((n,n),.68), np.ones((n,
 n = 256; y, x = np.mgrid[0:n, 0:n]; x = (x+.5)/n*2-1; y = (y+.5)/n*2-1; r = np.hypot(x, y)
 sp = np.exp(-(r/.10)**2) + .5*np.exp(-r/.16) + .7*np.exp(-np.abs(x)/.02-np.abs(y)/.25)+.4*np.exp(-np.abs(y)/.02-np.abs(x)/.15)
 save("aura_spark", colorize(sp*ss(1,.5,r)))
+n = 512; y, x = np.mgrid[0:n, 0:n]; x = (x+.5)/n*2-1; y = (y+.5)/n*2-1; r = np.hypot(x, y)
+save("aura_ring", colorize((np.exp(-((r-.82)/.022)**2) + .45*np.exp(-((r-.80)/.07)**2)) * ss(1, .93, r)))
