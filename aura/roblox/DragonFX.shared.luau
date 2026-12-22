@@ -6,8 +6,8 @@ local TweenService = game:GetService("TweenService")
 
 local FIRE, GLOW = "rbxassetid://__DRAGONFIRE__", "rbxassetid://__GLOWWHITE__"
 local COLORS = {
-	Upper = Color3.fromRGB(255, 140, 15), Lower = Color3.fromRGB(225, 88, 8), Mouth = Color3.fromRGB(95, 5, 0),
-	Mane = Color3.fromRGB(255, 72, 5), ManeOuter = Color3.fromRGB(185, 18, 2), Brow = Color3.fromRGB(45, 4, 0),
+	Upper = Color3.fromRGB(205, 82, 6), Lower = Color3.fromRGB(150, 42, 3), Mouth = Color3.fromRGB(95, 5, 0),
+	Mane = Color3.fromRGB(215, 48, 3), ManeOuter = Color3.fromRGB(140, 10, 1), Brow = Color3.fromRGB(45, 4, 0),
 	TeethUpper = Color3.fromRGB(255, 250, 230), TeethLower = Color3.fromRGB(255, 250, 230), Eyes = Color3.fromRGB(255, 255, 235),
 }
 local JAW = { Lower = true, TeethLower = true }
@@ -99,7 +99,7 @@ end
 type Arm = { head: Head, hand: BasePart, root: BasePart, r6: boolean, bite: number }
 type Worn = { arms: { [string]: Arm }, effects: { Instance }, start: number }
 local worn: { [Model]: Worn } = {}
-local SCALE = 1.6
+local SCALE = 0.85
 
 local ARM_PARTS = {
 	R = { "RightHand", "RightLowerArm", "RightUpperArm", "Right Arm" },
@@ -123,7 +123,7 @@ function Dragon.start(character: Model)
 		for i, name in names do
 			local part = character:FindFirstChild(name)
 			if part and part:IsA("BasePart") then
-				table.insert(state.effects, fire(part, if r6 then 40 else 18, if i == 3 then 2.3 else 3, 0.6, -1.5))
+				if i ~= 3 then table.insert(state.effects, fire(part, if r6 then 26 else 13, if i == 2 then 1.3 else 1.7, 0.5, -1)) end
 				if i ~= 2 then table.insert(state.effects, embers(part, 7)) end
 			end
 		end
@@ -165,15 +165,15 @@ RunService.RenderStepped:Connect(function()
 			Dragon.stop(character)
 			continue
 		end
-		local grow = math.min((now - state.start) / 0.25, 1)
+		local grow = math.min((now - state.start) / 0.45, 1)
 		for side, arm in state.arms do
 			local cf = arm.hand.CFrame
 			local fingers = -cf.UpVector
 			-- lean towards where the player faces, so hanging arms do not push the snouts into the floor
-			local mix = fingers + arm.root.CFrame.LookVector * 1.2
+			local mix = fingers + arm.root.CFrame.LookVector * 1.1
 			local forward = if mix.Magnitude > 0.3 then mix.Unit else fingers
-			local outward = arm.root.CFrame.RightVector * (if side == "R" then 0.6 else -0.6)
-			local position = cf.Position + fingers * (if arm.r6 then 0.95 else 0.15) + forward * 0.5 + outward
+			local outward = arm.root.CFrame.RightVector * (if side == "R" then 0.15 else -0.15)
+			local position = cf.Position + fingers * (if arm.r6 then 0.95 else 0.15) + forward * 0.3 + outward
 			local since = now - arm.bite
 			local open = 14 + 7 * math.sin(now * 5 + (if side == "R" then 0 else 2))
 			if since < 0.45 then open = 48 * math.sin(math.clamp(since / 0.45, 0, 1) * math.pi) end
@@ -184,16 +184,16 @@ end)
 
 -- Leaping dragon ---------------------------------------------------------------
 local PATHS = { -- forward / up reach in studs, head size, how wide it coils, seconds
-	{ forward = 13, up = 1.6, size = 2.3, coil = 1.8, time = 0.5 },
-	{ forward = 13, up = 1.6, size = 2.3, coil = 1.8, time = 0.5 },
-	{ forward = 7, up = 14, size = 2.7, coil = 2.4, time = 0.6 },
-	{ forward = 24, up = 5, size = 4, coil = 5, time = 0.85 },
+	{ forward = 13, up = 1.6, size = 1.45, coil = 1.6, time = 0.5 },
+	{ forward = 13, up = 1.6, size = 1.45, coil = 1.8, time = 0.5 },
+	{ forward = 7, up = 14, size = 1.7, coil = 2.4, time = 0.6 },
+	{ forward = 24, up = 5, size = 2.3, coil = 4, time = 0.85 },
 }
 
 local function launch(root: BasePart, index: number, side: number, phase: number)
 	local path = PATHS[index]
 	local frame = root.CFrame
-	local origin = frame * Vector3.new(side * 1.1, 0.6, -1)
+	local origin = frame * Vector3.new(side * 1.1, 0.8, -2.8) -- start ahead of the body so the player stays visible
 	local forward, up, right = frame.LookVector, Vector3.yAxis, frame.RightVector
 	local head = newHead()
 
@@ -274,6 +274,15 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 		local open = if t < 0.62 then 52 * (t / 0.62) else 52 * math.max(1 - (t - 0.62) / 0.14, 0) -- opens wide, then bites
 		poseHead(head, cf, math.max(scale, 0.05), open)
 	end)
+end
+
+function Dragon.roar(character: Model) -- both heads snap open with a puff of fire
+	local state = worn[character]
+	if not state then return end
+	for _, arm in state.arms do arm.bite = os.clock() end
+	for _, e in state.effects do
+		if e:IsA("ParticleEmitter") then e:Emit(if e.Texture == FIRE then 5 else 14) end
+	end
 end
 
 function Dragon.strike(character: Model, root: BasePart, index: number)

@@ -649,8 +649,8 @@ function FX.ray(ground: Vector3, lean: Vector3, scale: number, fall: number)
 		})
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 205, 90)
-		light.Range = math.min(16 * scale, 40)
-		light.Brightness = 7 * scale
+		light.Range = math.min(16 * scale, 34)
+		light.Brightness = math.min(5 * scale, 6)
 		light.Parent = a
 		tween(light, 0.35, { Brightness = 0 })
 		FX.sound(a, "HitSound", 0.3 * scale, rng:NextNumber(1.1, 1.4) / math.max(scale, 1))

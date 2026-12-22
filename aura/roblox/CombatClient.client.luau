@@ -13,15 +13,6 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 
-CollectionService:GetInstanceAddedSignal("DragonArms"):Connect(function(character)
-	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if root and CollectionService:HasTag(character, "DragonArms") then
-		Dragon.start(character)
-		FX.sound(root, "Whoosh", 0.9, 0.55)
-	end
-end)
-CollectionService:GetInstanceRemovedSignal("DragonArms"):Connect(Dragon.stop)
-for _, character in CollectionService:GetTagged("DragonArms") do Dragon.start(character) end
 
 -- Animation ------------------------------------------------------------------
 local R15 = {
@@ -61,7 +52,9 @@ local function getRig(character: Model): Rig?
 	return rig
 end
 
-local function applyPose(rig: Rig, pose: Pose, weight: number)
+local LOWER = { Root = true, RH = true, RK = true, LH = true, LK = true }
+-- `lower` scales the weight of the legs and hips, so a stance can leave running alone.
+local function applyPose(rig: Rig, pose: Pose, weight: number, lower: number?)
 	for key, joint in rig.joints do
 		local d = pose[key]
 		if not d then continue end
@@ -72,7 +65,7 @@ local function applyPose(rig: Rig, pose: Pose, weight: number)
 		local cf = CFrame.fromOrientation(math.rad(x), math.rad(y), math.rad(z))
 		if key == "Root" and pose.P then cf = CFrame.new(pose.P[1], pose.P[2], pose.P[3]) * cf end
 		local basis = rig.basis[key] -- express the pose in the joint's own axes
-		joint.Transform = joint.Transform:Lerp(basis:Inverse() * cf * basis, weight)
+		joint.Transform = joint.Transform:Lerp(basis:Inverse() * cf * basis, if lower and LOWER[key] then weight * lower else weight)
 	end
 end
 
@@ -81,8 +74,31 @@ local function smooth(a: number, b: number, x: number): number
 	return t * t * (3 - 2 * t)
 end
 
--- PreSimulation runs after the Animator, so this layers attacks over walking/idle.
+type Stance = { time: number, weight: number, run: number, on: boolean }
+local stances: { [Model]: Stance } = {}
+
+local function stepStance(character: Model, s: Stance, dt: number)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not character:IsDescendantOf(workspace) or not humanoid or not root or (not s.on and s.weight <= 0) then
+		stances[character] = nil
+		return
+	end
+	local rig = getRig(character)
+	if not rig then return end
+	s.time += dt
+	local active = s.on and humanoid.Health > 0 and not humanoid.Sit
+	s.weight = math.clamp(s.weight + (if active then dt / 0.12 else -dt / 0.25), 0, 1)
+	local velocity = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	local moving = velocity.Magnitude > 1.5 or humanoid.FloorMaterial == Enum.Material.Air
+	s.run = math.clamp(s.run + (if moving then dt / 0.15 else -dt / 0.25), 0, 1)
+	local run = smooth(0, 1, s.run)
+	applyPose(rig, Moves.stance(s.time, run), smooth(0, 1, s.weight), 1 - run)
+end
+
+-- PreSimulation runs after the Animator, so this layers stance and attacks over walking/idle.
 RunService.PreSimulation:Connect(function(dt)
+	for character, s in stances do stepStance(character, s, dt) end
 	for character, f in flinching do
 		f.time += dt
 		if f.time > 0.4 or not character.Parent then
@@ -103,6 +119,27 @@ RunService.PreSimulation:Connect(function(dt)
 		applyPose(p.rig, pose, (if p.previous then 1 else smooth(0, 0.1, t)) * (1 - smooth(0.7, 1, t)))
 	end
 end)
+
+local function dragonOn(character: Model, instant: boolean)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if not root or not CollectionService:HasTag(character, "DragonArms") then return end
+	Dragon.start(character)
+	stances[character] = { time = if instant then Moves.STANCE_ENTER else 0, weight = 0, run = 0, on = true }
+	if instant then return end
+	FX.sound(root, "Whoosh", 0.9, 0.55)
+	task.delay(Moves.STANCE_ENTER * 0.85, function() -- the stance locks in: both dragons roar
+		if Dragon.isOn(character) then
+			Dragon.roar(character)
+			FX.sound(root, "Whoosh", 1, 0.4)
+		end
+	end)
+end
+CollectionService:GetInstanceAddedSignal("DragonArms"):Connect(function(character) dragonOn(character, false) end)
+CollectionService:GetInstanceRemovedSignal("DragonArms"):Connect(function(character)
+	Dragon.stop(character)
+	if stances[character] then stances[character].on = false end
+end)
+for _, character in CollectionService:GetTagged("DragonArms") do task.spawn(dragonOn, character, true) end
 
 local function hasAura(character: Model?): boolean
 	return character ~= nil and CollectionService:HasTag(character, "ElectricAura")

@@ -105,7 +105,7 @@ local function startAura(character: Model)
 		}))
 	end
 	energy(6, 0, -1.5) -- behind the body
-	energy(3, 0.45, 1.5) -- faint layer in front
+	energy(3, if onFire then 0.8 else 0.45, 1.5) -- faint layer in front
 
 	table.insert(loops, emitter(center, {
 		LightEmission = emission,
