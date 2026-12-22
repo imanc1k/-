@@ -44,11 +44,6 @@ function Data.reward(income: number): number -- for beating an enemy: grows with
 	return 20 + income * 5
 end
 
-Data.SHARDS = 3 -- shards of the boss that open the lightning character
-function Data.bossReward(income: number, again: boolean): number -- `again`: the character is already open, so more coins instead of a shard
-	return math.floor((300 + income * 25) * (if again then 1.5 else 1))
-end
-
 function Data.open(item: Item, owned: { [string]: boolean }): boolean -- may be bought now
 	return not owned[item.id] and (item.needs == nil or owned[item.needs] == true)
 end
