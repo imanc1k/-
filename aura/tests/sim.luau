@@ -692,6 +692,8 @@ function Sim.join(name: string, cf: CFrame, colors: any?): (any, any)
 		model:PivotTo(cf)
 		player.Character = model
 		model.Parent = workspace_
+		local view = workspace_.CurrentCamera -- like the engine (seen in Studio): during a film the camera stays with the old body
+		if view.CameraType ~= Enum.CameraType.Scriptable then view.CameraSubject = model:FindFirstChildOfClass("Humanoid") end
 		player.CharacterAdded:Fire(model)
 		return model
 	end

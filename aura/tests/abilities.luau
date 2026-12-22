@@ -125,7 +125,7 @@ local function story()
 		end
 		return list
 	end
-	local function throw(name: string, immortal: boolean, crowd: number)
+	local function throw(name: string, immortal: boolean, crowd: number, far: number)
 		reset("atom", "ult")
 		local target: any, others = nil, {}
 		for _, m in Sim.workspace:GetChildren() do
@@ -135,18 +135,20 @@ local function story()
 		end
 		local body, h = target:FindFirstChild("HumanoidRootPart"), target:FindFirstChildOfClass("Humanoid")
 		local home = body.CFrame
-		root.CFrame = CF.lookAt(home.Position + V3.new(0, 0, 18), home.Position)
+		root.CFrame = CF.lookAt(home.Position + V3.new(0, 0, far), home.Position)
 		for i = 1, crowd do -- they stay until the cube takes them
 			local r = others[i]:FindFirstChild("HumanoidRootPart")
 			r.CFrame, r.Anchored = home + V3.new(4 * i, 0, 3), true
 		end
-		local caged, high, small, most, film_, clean = 0, 0, 1, 0, false, true
+		local caged, high, small, most, film_, clean, closed = 0, 0, 1, 0, false, true, 0
 		for _, one in names() do one.DisplayDistanceType = NAMED end
 		press("ult")
 		Sim.advance(9, function()
 			local n = 0
 			for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m:GetAttribute("Caged") then n += 1 end end
 			most = math.max(most, n)
+			local bars = player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene")
+			if bars then closed = math.max(closed, bars:FindFirstChildOfClass("Frame").Size.Y.Scale) end
 			if Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable then
 				film_ = true
 				if sign.Enabled or h.DisplayDistanceType ~= NAMELESS then clean = false end
@@ -159,6 +161,7 @@ local function story()
 		check(`{name}: shrinks with it`, small < 0.45, string.format("to %.2f", small))
 		check(`{name}: all of them`, most == crowd + 1, `{most} caught`)
 		check(`{name}: the camera shows it, nothing is written in the picture`, film_ and clean)
+		check(`{name}: glides back to the living hero, the screen never closes`, closed > 0.05 and closed < 0.1, string.format("bars %.2f", closed))
 		if immortal then
 			Sim.advance(4)
 			local shown = target:FindFirstChild("Head").LocalTransparencyModifier == 0
@@ -175,9 +178,10 @@ local function story()
 		check(`{name}: names and signs are back`, back)
 		Sim.advance(4)
 	end
-	throw("cube", false, 0)
-	throw("cube, immortal", true, 0)
-	throw("cube, crowd", false, 2)
+	throw("cube", false, 0, 18)
+	throw("cube, immortal", true, 0, 18)
+	throw("cube, crowd", false, 2, 18)
+	throw("cube, from far away", false, 0, 50)
 
 	-- the own hero is the one inside: another player threw it
 	reset("atom", "ult")
@@ -227,6 +231,7 @@ local function story()
 	end)
 	check("dead inside: the camera is with the new body", camera.CameraType == R.Enum.CameraType.Custom and (camera.CFrame.Position - root.CFrame.Position).Magnitude < 45 and flown == 0,
 		string.format("%.1f studs away, %d frames on the way", (camera.CFrame.Position - root.CFrame.Position).Magnitude, flown))
+	check("dead inside: the camera follows the new body, not the dead one", camera.CameraSubject == humanoid)
 	check("dead inside: the buttons are back", player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
 	hero:PivotTo(CF.new(0, 3, 6))
 	Sim.advance(4)
