@@ -244,12 +244,21 @@ function Atom.strike(root: BasePart, index: number)
 		end)
 		sparks(FX.anchor(CFrame.new(at), Vector3.one * 0.2, 1), math.floor(9 * scale), 22, 0.7)
 	end
-	if index == 4 then
-		for i = 1, 4 do
-			task.delay((i - 1) * 0.07, function() pop(frame * Vector3.new(0, 0.3 + i * 0.3, -2.5 - i * 3.6), 0.9 + i * 0.35) end)
+	local floor = frame.Position - Vector3.new(0, 2.9, 0)
+	if index == 4 then -- everything around goes off
+		dome(frame.Position, 3, 25, 0.5, VIOLET, 0.5)
+		Atom.blast(floor, 1.9)
+		for i = 1, 6 do
+			local angle = i / 6 * 2 * math.pi
+			task.delay(0.08 + i * 0.02, pop, frame.Position + Vector3.new(math.cos(angle) * 8, 0.5, math.sin(angle) * 8), 1.2)
 		end
+	elseif index == 3 then -- hammer on the floor
+		Atom.blast(floor + frame.LookVector * 5.5, 1.35)
 	else
-		pop(frame * Vector3.new(if index == 1 then 0.7 elseif index == 2 then -0.7 else 0, if index == 3 then 2.6 else 0.7, -4.2), if index == 3 then 1.25 else 1)
+		local at = frame * Vector3.new(if index == 1 then 0.5 else -0.5, 0.7, -5)
+		pop(at, 1.5)
+		dome(at, 1, 8.5, 0.3, PINK, 0.35)
+		dome(at, 0.6, 4.5, 0.2, PALE, 0)
 	end
 end
 

@@ -104,6 +104,14 @@ function Rain.fireLanding(ground: Vector3, scale: number)
 	if scale > 2 then FX.sound(base, "Thunder", 1, 0.85) end
 end
 
+function Rain.uppercut(root: BasePart) -- a column of fire follows the rising punch
+	local at = root.Position - Vector3.new(0, 2.9, 0) + root.CFrame.LookVector * 3.5
+	Rain.fireLanding(at, 1.15)
+	for i = 0, 3 do
+		task.delay(i * 0.05, function() flames(FX.anchor(CFrame.new(at + Vector3.new(0, 2 + i * 3, 0)), Vector3.new(2, 1, 2), 1.3), 3, 7.5 - i, 4) end)
+	end
+end
+
 function Rain.meteor(ground: Vector3, lean: Vector3, scale: number, fall: number)
 	closing(ground, scale, fall, FLAME)
 	local top = ground + lean * 1.6 + Vector3.new(rng:NextNumber(-4, 4), 38, rng:NextNumber(-4, 4))

@@ -1,4 +1,4 @@
--- Four-hit M1 combo: the server owns timing, hit detection, damage and knockback. Also spawns training dummies.
+-- Four-hit M1 combo, different for every character: the server owns timing, hit detection, damage and knockback. Also spawns training dummies.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
@@ -9,35 +9,141 @@ local COMBO_RESET = Moves.COMBO_RESET
 local rng = Random.new()
 local TOLERANCE = 0.8 -- network jitter allowance on the lock time
 local STUN = 0.55
-local BOX_SIZE, BOX_OFFSET = Vector3.new(7, 7.5, 8), CFrame.new(0, 0.5, -4)
+local REACH = { 7, 7.5, 8 } -- hit box of the plain fighter
 
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Combat"
 remote.Parent = ReplicatedStorage
 
-type State = { index: number, last: number, busyUntil: number, ready: { [string]: number } }
+type State = { kind: string, index: number, last: number, busyUntil: number, ready: { [string]: number } }
 local states: { [Player]: State } = {}
 local stunToken: { [Humanoid]: number } = {}
+
+-- Powers: fire burns, ice slows and freezes, the atom leaves charges.
+type Status = { burnTicks: number, cold: number?, frozen: number?, immuneUntil: number, charges: number, chargedAt: number }
+local statuses: { [Humanoid]: Status } = {}
+
+local function setSpeed(humanoid: Humanoid)
+	local s = statuses[humanoid]
+	humanoid.WalkSpeed = if s and s.frozen then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed else 16
+end
+
+local function thaw(target: Model, humanoid: Humanoid, how: any)
+	local s = statuses[humanoid]
+	if not s or not s.frozen then return end
+	s.frozen = nil
+	s.immuneUntil = os.clock() + Moves.cold.immune
+	local root = target:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then root.Anchored = false end
+	setSpeed(humanoid)
+	remote:FireAllClients("status", target, "frozen", how)
+end
+
+local function statusOf(target: Model, humanoid: Humanoid): Status
+	local old = statuses[humanoid]
+	if old then return old end
+	local new: Status = { burnTicks = 0, cold = nil, frozen = nil, immuneUntil = 0, charges = 0, chargedAt = 0 }
+	statuses[humanoid] = new
+	humanoid.Died:Once(function()
+		thaw(target, humanoid, false)
+		if new.charges > 0 then remote:FireAllClients("status", target, "charge", 0) end
+		if new.cold then remote:FireAllClients("status", target, "cold", false) end
+		new.charges, new.cold = 0, nil -- a running burn ends by itself
+	end)
+	humanoid.Destroying:Once(function()
+		statuses[humanoid] = nil
+		stunToken[humanoid] = nil
+	end)
+	return new
+end
+
+local function setOnFire(target: Model, humanoid: Humanoid, s: Status)
+	local running = s.burnTicks > 0
+	s.burnTicks = Moves.burn.ticks -- another hit only starts the count again
+	if running then return end
+	remote:FireAllClients("status", target, "burn", true)
+	task.spawn(function()
+		while s.burnTicks > 0 do
+			task.wait(Moves.burn.interval)
+			if humanoid.Health <= 0 or not target.Parent then break end
+			s.burnTicks -= 1
+			humanoid:TakeDamage(Moves.burn.damage)
+			remote:FireAllClients("tick", target, Moves.burn.damage)
+		end
+		s.burnTicks = 0
+		if target.Parent then remote:FireAllClients("status", target, "burn", false) end
+	end)
+end
+
+local function chill(target: Model, humanoid: Humanoid, s: Status)
+	local mark = os.clock()
+	if not s.cold then remote:FireAllClients("status", target, "cold", true) end
+	s.cold = mark
+	setSpeed(humanoid)
+	task.delay(Moves.cold.slow, function()
+		if s.cold ~= mark then return end
+		s.cold = nil
+		setSpeed(humanoid)
+		if target.Parent then remote:FireAllClients("status", target, "cold", false) end
+	end)
+end
 
 local function stun(character: Model, humanoid: Humanoid, duration: number)
 	local token = (stunToken[humanoid] or 0) + 1
 	stunToken[humanoid] = token
 	character:SetAttribute("Stunned", true)
-	humanoid.WalkSpeed = 3
+	setSpeed(humanoid)
 	task.delay(duration, function()
 		if stunToken[humanoid] ~= token then return end
 		stunToken[humanoid] = nil
 		character:SetAttribute("Stunned", nil)
-		humanoid.WalkSpeed = 16
+		setSpeed(humanoid)
 	end)
 end
 
-local function applyHit(attacker: Player, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number)
-	local hit = HITS[index]
+local function freeze(target: Model, humanoid: Humanoid, root: BasePart, s: Status)
+	local mark = os.clock()
+	s.frozen = mark
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.Anchored = true
+	stun(target, humanoid, Moves.cold.freeze)
+	remote:FireAllClients("status", target, "frozen", true)
+	task.delay(Moves.cold.freeze, function()
+		if s.frozen == mark then thaw(target, humanoid, false) end
+	end)
+end
+
+local function addCharge(target: Model, humanoid: Humanoid, s: Status)
+	s.charges = math.min(s.charges + 1, Moves.charge.max)
+	local mark = os.clock()
+	s.chargedAt = mark
+	remote:FireAllClients("status", target, "charge", s.charges)
+	task.delay(Moves.charge.time, function()
+		if s.chargedAt ~= mark or s.charges == 0 then return end
+		s.charges = 0
+		if target.Parent then remote:FireAllClients("status", target, "charge", 0) end
+	end)
+end
+
+local function applyHit(attacker: Player, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
+	local hit = Moves.get(kind, index)
 	local heavy = hit.heavy == true
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
 
-	humanoid:TakeDamage(hit.damage)
+	local s = statusOf(target, humanoid)
+	local damage = hit.damage
+	local broken = s.frozen ~= nil
+	if broken then -- any hit breaks the ice
+		damage += Moves.cold.shatter
+		thaw(target, humanoid, "shatter")
+	end
+	if kind == "atom" and heavy and s.charges > 0 then
+		damage += s.charges * Moves.charge.damage
+		remote:FireAllClients("status", target, "detonate", s.charges)
+		s.charges = 0
+	end
+
+	humanoid:TakeDamage(damage)
 	stun(target, humanoid, if heavy then 1 else STUN)
 	remote:FireAllClients("hit", {
 		target = target,
@@ -45,8 +151,22 @@ local function applyHit(attacker: Player, target: Model, humanoid: Humanoid, tar
 		direction = direction,
 		index = index,
 		attacker = attacker,
-		damage = hit.damage,
+		damage = damage,
+		kind = kind,
 	})
+	if humanoid.Health > 0 then
+		if kind == "dragon" then
+			setOnFire(target, humanoid, s)
+		elseif kind == "atom" and not heavy then
+			addCharge(target, humanoid, s)
+		elseif kind == "ice" then
+			chill(target, humanoid, s)
+			if heavy and not broken and os.clock() > s.immuneUntil then
+				freeze(target, humanoid, targetRoot, s)
+				return -- stands still in the block instead of flying away
+			end
+		end
+	end
 
 	local victim = Players:GetPlayerFromCharacter(target)
 	if victim then
@@ -77,19 +197,30 @@ local function eachTarget(box: CFrame, size: Vector3, seen: { [Model]: boolean }
 	end
 end
 
+local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode", atom = "AtomMode" }
+local chosen: { [Player]: string } = {} -- the picked character survives a respawn
+local function modeOf(character: Model): string
+	for mode, tag in MODES do
+		if CollectionService:HasTag(character, tag) then return mode end
+	end
+	return "normal"
+end
+
 local function readyRoot(character: Model): BasePart?
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return nil end
 	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
-local function strike(attacker: Player, character: Model, index: number)
+local function strike(attacker: Player, character: Model, index: number, kind: string)
 	local root = readyRoot(character)
 	if not root then return end
-	eachTarget(root.CFrame * BOX_OFFSET, BOX_SIZE, { [character] = true }, function(target, humanoid, targetRoot)
+	local move = Moves.get(kind, index)
+	local reach = move.reach or REACH
+	eachTarget(root.CFrame * CFrame.new(0, 0.5, if move.around then 0 else -reach[3] / 2), Vector3.new(reach[1], reach[2], reach[3]), { [character] = true }, function(target, humanoid, targetRoot)
 		local away = (targetRoot.Position - root.Position) * Vector3.new(1, 0, 1)
 		local direction = if away.Magnitude > 0.1 then away.Unit else root.CFrame.LookVector
-		applyHit(attacker, target, humanoid, targetRoot, direction, index)
+		applyHit(attacker, target, humanoid, targetRoot, direction, index, kind)
 	end)
 end
 
@@ -99,6 +230,7 @@ local function releaseWave(attacker: Player, character: Model)
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if look.Magnitude < 0.01 then return end
 	local origin = CFrame.lookAlong(root.Position, look.Unit)
+	local kind = modeOf(character)
 	remote:FireAllClients("wave", origin, character, attacker)
 
 	local w = Moves.wave
@@ -109,19 +241,10 @@ local function releaseWave(attacker: Player, character: Model)
 		local height = math.max(width, 9)
 		local box = origin * CFrame.new(0, height / 2 - 4, -(i - 0.5) * stepLength - 1)
 		eachTarget(box, Vector3.new(width, height, stepLength + 2), seen, function(target, humanoid, targetRoot)
-			applyHit(attacker, target, humanoid, targetRoot, look.Unit, Moves.WAVE)
+			applyHit(attacker, target, humanoid, targetRoot, look.Unit, Moves.WAVE, kind)
 		end)
 		task.wait(w.stepTime)
 	end
-end
-
-local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode", atom = "AtomMode" }
-local chosen: { [Player]: string } = {} -- the picked character survives a respawn
-local function modeOf(character: Model): string
-	for mode, tag in MODES do
-		if CollectionService:HasTag(character, tag) then return mode end
-	end
-	return "normal"
 end
 
 -- Barrage of light rays ahead of the caster; every other ray aims at an enemy, the last one is huge.
@@ -166,7 +289,7 @@ local function releaseRain(attacker: Player, character: Model)
 				eachTarget(CFrame.new(ground + Vector3.new(0, 5, 0)), Vector3.new(size, 14, size), { [character] = true }, function(target, humanoid, targetRoot)
 					local away = (targetRoot.Position - ground) * Vector3.new(1, 0, 1)
 					local direction = if away.Magnitude > 0.5 then away.Unit else look.Unit
-					applyHit(attacker, target, humanoid, targetRoot, direction, if final then Moves.RAIN_FINAL else Moves.RAIN)
+					applyHit(attacker, target, humanoid, targetRoot, direction, if final then Moves.RAIN_FINAL else Moves.RAIN, mode)
 				end)
 			end)
 		end
@@ -185,7 +308,7 @@ remote.OnServerEvent:Connect(function(player, action: any)
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 
 	local now = os.clock()
-	local state = states[player] or { index = 0, last = 0, busyUntil = 0, ready = {} }
+	local state = states[player] or { kind = "normal", index = 0, last = 0, busyUntil = 0, ready = {} }
 	states[player] = state
 	if now < state.busyUntil then return end
 
@@ -208,22 +331,28 @@ remote.OnServerEvent:Connect(function(player, action: any)
 		state.busyUntil = now + move.lock * TOLERANCE
 		state.index = 0
 		for _, other in Players:GetPlayers() do
-			if other ~= player then remote:FireClient(other, "swing", character, ability.index) end
+			if other ~= player then remote:FireClient(other, "swing", character, ability.index, modeOf(character)) end
 		end
 		task.delay(move.impact, ability.release, player, character)
 		return
 	end
 
 	local since = now - state.last
-	if state.index > 0 and since < HITS[state.index].lock * TOLERANCE then return end
+	if state.index > 0 and since < Moves.get(state.kind, state.index).lock * TOLERANCE then return end
+	local kind = modeOf(character)
+	if kind ~= state.kind then state.index = 0 end -- a new character starts its own combo
+	state.kind = kind
 	state.index = if since > COMBO_RESET or state.index == Moves.COMBO then 1 else state.index + 1
 	state.last = now
 
 	local index = state.index
 	for _, other in Players:GetPlayers() do
-		if other ~= player then remote:FireClient(other, "swing", character, index) end
+		if other ~= player then remote:FireClient(other, "swing", character, index, kind) end
 	end
-	task.delay(HITS[index].impact, strike, player, character, index)
+	local move = Moves.get(kind, index)
+	for _, moment in move.hits or { move.impact } do
+		task.delay(moment, strike, player, character, index, kind)
+	end
 end)
 
 local function watch(player: Player)

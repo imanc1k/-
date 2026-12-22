@@ -14,6 +14,7 @@ local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
+local Status = require(ReplicatedStorage:WaitForChild("StatusFX")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 
 
@@ -27,7 +28,7 @@ local LIMBS = { R = { "RightHand", "Right Arm" }, L = { "LeftHand", "Left Arm" }
 
 type Pose = { [string]: { number } }
 type Rig = { r6: boolean, joints: { [string]: any }, basis: { [string]: CFrame } }
-type Playing = { index: number, time: number, freeze: number, previous: Pose?, last: Pose?, rig: Rig }
+type Playing = { kind: string, index: number, time: number, freeze: number, previous: Pose?, last: Pose?, rig: Rig }
 local playing: { [Model]: Playing } = {}
 local flinching: { [Model]: { time: number, rig: Rig } } = {}
 local rigs: { [Model]: Rig } = setmetatable({}, { __mode = "k" }) :: any
@@ -112,12 +113,12 @@ RunService.PreSimulation:Connect(function(dt)
 	end
 	for character, p in playing do
 		if p.freeze > 0 then p.freeze -= dt else p.time += dt end
-		local t = p.time / Moves.list[p.index].duration
+		local t = p.time / Moves.get(p.kind, p.index).duration
 		if t >= 1 or not character.Parent then
 			playing[character] = nil
 			continue
 		end
-		local pose = Moves.sample(p.index, t, p.previous)
+		local pose = Moves.sample(p.index, t, p.previous, p.kind)
 		p.last = pose
 		applyPose(p.rig, pose, (if p.previous then 1 else smooth(0, 0.1, t)) * (1 - smooth(0.7, 1, t)))
 	end
@@ -177,53 +178,69 @@ local function modeOf(character: Model?): string
 	return if Ice.isOn(character) then "ice" elseif Dragon.isOn(character) then "dragon" elseif Atom.isOn(character) then "atom" else "normal"
 end
 
-local function swing(character: Model, index: number)
+local GHOST = { dragon = Color3.fromRGB(255, 90, 20), ice = Color3.fromRGB(110, 205, 255), atom = Color3.fromRGB(175, 60, 255) }
+
+local function swing(character: Model, index: number, kind: string)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local move = Moves.list[index]
+	local move = Moves.get(kind, index)
 	local rig = getRig(character)
 	if not root or not move or not rig then return end
 	local old = playing[character]
 	local previous: Pose? = nil
-	if old and old.last and old.time / Moves.list[old.index].duration < 0.85 then
+	if old and old.last and old.time / Moves.get(old.kind, old.index).duration < 0.85 then
 		previous = table.clone(old.last)
 		local r = (previous :: Pose).Root
 		if r then (previous :: Pose).Root = { r[1], (r[2] + 180) % 360 - 180, r[3] } end -- unwind the spin kick
 	end
-	playing[character] = { index = index, time = 0, freeze = 0, previous = previous, rig = rig }
+	playing[character] = { kind = kind, index = index, time = 0, freeze = 0, previous = previous, rig = rig }
 
 	local names = LIMBS[move.limb]
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
-	local dragon = Dragon.isOn(character)
-	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration) end
+	local dragon = kind == "dragon"
+	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[kind]) end
 	if index > Moves.COMBO then
-		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), modeOf(character))
+		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), kind)
 		return
 	end
-	local aura = modeOf(character) ~= "normal"
-	task.delay(math.max(move.impact - 0.07, 0), function()
-		if not root.Parent then return end
-		if dragon then
-			Dragon.strike(character, root, index)
-			FX.sound(root, "Whoosh", if index == 4 then 1 else 0.7, if index == 4 then 0.55 else 0.75)
-		else
-			FX.swing(root, index, aura)
-			if Ice.isOn(character) then Ice.strike(root, index) end
-			if Atom.isOn(character) then Atom.strike(root, index) end
-		end
-	end)
+	for i, moment in move.hits or { move.impact } do
+		task.delay(math.max(moment - 0.07, 0), function()
+			if not root.Parent then return end
+			if dragon then
+				Dragon.strike(character, root, if move.hits then 2 - i % 2 else index) -- a flurry changes hands
+				FX.sound(root, "Whoosh", if index == 4 then 1 else 0.6, if index == 4 then 0.55 else 0.9 + i * 0.1)
+			elseif kind == "atom" then
+				FX.sound(root, "Whoosh", 0.9, if index == 4 then 0.4 else 0.6)
+			else
+				FX.swing(root, index, kind ~= "normal")
+			end
+		end)
+	end
+	if kind ~= "normal" then -- the blow itself
+		task.delay(move.impact, function()
+			if not root.Parent then return end
+			if kind == "ice" then
+				Ice.strike(root, index)
+			elseif kind == "atom" then
+				Atom.strike(root, index)
+			elseif index == 4 then
+				Rain.uppercut(root)
+			end
+			if character == player.Character and (index == 4 or kind == "atom") then FX.shake(if index == 4 then 1.8 else 0.8, 0.3) end
+		end)
+	end
 	if index >= 3 then
 		for i = 1, if index == 4 then 4 else 2 do
 			task.delay(move.impact * 0.45 + i * 0.05, function()
-				if character.Parent then FX.afterimage(character) end
+				if character.Parent then FX.afterimage(character, GHOST[kind]) end
 			end)
 		end
 	end
 end
 
-local function lunge(character: Model, index: number) -- short step into the target
+local function lunge(character: Model, index: number, kind: string) -- short step into the target
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local attachment = root and root:FindFirstChildOfClass("Attachment")
-	local move = Moves.list[index]
+	local move = Moves.get(kind, index)
 	if not root or not attachment then return end
 	task.delay(math.max(move.impact - 0.12, 0), function()
 		if not root.Parent then return end
@@ -282,12 +299,12 @@ local function countHit()
 end
 
 -- Server events ------------------------------------------------------------------
-type Hit = { target: Model?, position: Vector3, direction: Vector3, index: number, attacker: Player, damage: number }
+type Hit = { target: Model?, position: Vector3, direction: Vector3, index: number, attacker: Player, damage: number, kind: string }
 
 local function onHit(hit: Hit)
-	local heavy = Moves.list[hit.index].heavy == true
+	local kind = hit.kind
+	local heavy = Moves.get(kind, hit.index).heavy == true
 	local attackerCharacter = hit.attacker.Character
-	local aura = modeOf(attackerCharacter) ~= "normal"
 	local mine = hit.attacker == player
 	local victim = hit.target ~= nil and hit.target == player.Character
 
@@ -295,15 +312,15 @@ local function onHit(hit: Hit)
 	if hit.index == Moves.RAIN then
 		-- the ray itself is the effect
 	elseif wave then
-		FX.goldImpact(hit.position, 1, modeOf(attackerCharacter))
-	elseif Dragon.isOn(attackerCharacter) or Atom.isOn(attackerCharacter) then
-		FX.goldImpact(hit.position, if heavy then 1.2 elseif hit.index == 3 then 0.8 else 0.6, if Atom.isOn(attackerCharacter) then "atom" else nil)
+		FX.goldImpact(hit.position, 1, kind)
+	elseif kind ~= "normal" then
+		FX.goldImpact(hit.position, if heavy then 1.2 elseif kind == "atom" then 0.9 elseif hit.index == 3 and kind == "ice" then 0.75 else 0.55, kind)
 	else
-		FX.impact(hit.position, hit.direction, hit.index, aura)
+		FX.impact(hit.position, hit.direction, hit.index, false)
 	end
 	FX.damageNumber(hit.position, hit.damage, heavy)
 
-	local pause = if heavy then 0.13 elseif hit.index == 3 then 0.08 else 0.05 -- hit stop
+	local pause = if kind == "dragon" and not heavy then 0.025 elseif kind == "atom" then (if heavy then 0.18 else 0.1) elseif heavy then 0.13 elseif hit.index == 3 then 0.08 else 0.05 -- hit stop
 	local p = attackerCharacter and playing[attackerCharacter]
 	if p and not wave then p.freeze = pause end
 	if hit.target then
@@ -311,11 +328,11 @@ local function onHit(hit: Hit)
 		local rig = getRig(hit.target)
 		if rig then flinching[hit.target] = { time = -pause, rig = rig } end
 	end
-	if heavy and not wave then
+	if heavy and not wave and kind == "normal" then -- the characters bring their own
 		local ignore: { Instance } = {}
 		if hit.target then table.insert(ignore, hit.target) end
 		if attackerCharacter then table.insert(ignore, attackerCharacter) end
-		FX.finisher(hit.position, aura, ignore)
+		FX.finisher(hit.position, false, ignore)
 	end
 
 	local camera = workspace.CurrentCamera
@@ -331,9 +348,14 @@ end
 
 remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: any)
 	if kind == "swing" then
-		if a then swing(a, b) end -- nil if that character is not streamed in
+		if a then swing(a, b, c or "normal") end -- nil if that character is not streamed in
 	elseif kind == "hit" then
 		onHit(a)
+	elseif kind == "status" then -- a: victim, b: which power, c: value
+		if a then Status.set(a, b, c) end
+	elseif kind == "tick" then -- burning
+		local root = a and a:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then FX.damageNumber(root.Position, b, false, Color3.fromRGB(255, 140, 40)) end
 	elseif kind == "ray" then -- a: ground, b: lean, c: scale, d: mode
 		local final = c > 2
 		local fall = Moves.rainFall[d][if final then 2 else 1]
@@ -380,6 +402,7 @@ end)
 
 -- Input ----------------------------------------------------------------------
 local index, last, holding = 0, 0, false
+local lastKind = "normal"
 local busyUntil = 0
 local ready: { [string]: number } = { wave = 0, rain = 0 }
 
@@ -390,12 +413,15 @@ local function attack()
 	local now = os.clock()
 	if now < busyUntil then return end
 	local since = now - last
-	if index > 0 and since < Moves.list[index].lock then return end
+	if index > 0 and since < Moves.get(lastKind, index).lock then return end
+	local kind = modeOf(character)
+	if kind ~= lastKind then index = 0 end -- the server does the same
+	lastKind = kind
 	index = if since > Moves.COMBO_RESET or index == Moves.COMBO then 1 else index + 1
 	last = now
-	swing(character, index) -- play at once, the server confirms the hit
+	swing(character, index, kind) -- play at once, the server confirms the hit
 	remote:FireServer()
-	lunge(character, index)
+	lunge(character, index, kind)
 end
 
 local function cast(name: string, move: number)
@@ -407,7 +433,7 @@ local function cast(name: string, move: number)
 	busyUntil = now + Moves.list[move].lock
 	ready[name] = now + Moves[name].cooldown
 	index = 0
-	swing(character, move)
+	swing(character, move, modeOf(character))
 	remote:FireServer(name)
 end
 

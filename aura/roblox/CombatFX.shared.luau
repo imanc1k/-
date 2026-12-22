@@ -141,7 +141,7 @@ function FX.swing(root: BasePart, index: number, aura: boolean)
 	FX.sound(root, "Whoosh", if index == 4 then 0.9 else 0.5, if index == 4 then 0.75 else 0.95 + index * 0.1)
 end
 
-function FX.trail(limb: BasePart, time: number)
+function FX.trail(limb: BasePart, time: number, color: Color3?)
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	a.Position = Vector3.new(0, 0.6, 0)
 	b.Position = Vector3.new(0, -0.6, 0)
@@ -150,7 +150,7 @@ function FX.trail(limb: BasePart, time: number)
 	local trail = Instance.new("Trail")
 	trail.Attachment0 = a
 	trail.Attachment1 = b
-	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), BLUE)
+	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), color or BLUE)
 	trail.Transparency = NumberSequence.new(0.1, 1)
 	trail.Brightness = 3
 	trail.LightEmission = 1
@@ -162,7 +162,7 @@ function FX.trail(limb: BasePart, time: number)
 	for _, item in { a, b, trail } :: { Instance } do Debris:AddItem(item, time + 0.4) end
 end
 
-function FX.afterimage(character: Model)
+function FX.afterimage(character: Model, color: Color3?)
 	local folder = Instance.new("Folder")
 	folder.Name = "Afterimage"
 	for _, part in character:GetChildren() do
@@ -175,7 +175,7 @@ function FX.afterimage(character: Model)
 			ghost.CanTouch = false
 			ghost.CastShadow = false
 			ghost.Material = Enum.Material.Neon
-			ghost.Color = BLUE
+			ghost.Color = color or BLUE
 			if ghost:IsA("MeshPart") then ghost.TextureID = "" end
 			ghost.Transparency = 0.55
 			ghost.Parent = folder
@@ -198,7 +198,7 @@ function FX.flash(target: Model)
 	Debris:AddItem(h, 0.2)
 end
 
-function FX.damageNumber(position: Vector3, damage: number, heavy: boolean)
+function FX.damageNumber(position: Vector3, damage: number, heavy: boolean, color: Color3?)
 	local holder = anchor(CFrame.new(position + Vector3.new(rng:NextNumber(-1, 1), 2.2, rng:NextNumber(-1, 1))), Vector3.one * 0.1, 1)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(4, 2)
@@ -213,7 +213,7 @@ function FX.damageNumber(position: Vector3, damage: number, heavy: boolean)
 	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.Text = tostring(damage)
-	label.TextColor3 = if heavy then Color3.fromRGB(255, 225, 90) else Color3.new(1, 1, 1)
+	label.TextColor3 = if color then color elseif heavy then Color3.fromRGB(255, 225, 90) else Color3.new(1, 1, 1)
 	label.Rotation = rng:NextNumber(-12, 12)
 	label.Parent = gui
 	local stroke = Instance.new("UIStroke")

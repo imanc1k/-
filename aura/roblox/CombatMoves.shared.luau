@@ -5,7 +5,7 @@
 type V = { number }
 type Pose = { [string]: V }
 type Key = { t: number, ease: string, pose: Pose }
-type Move = { duration: number, impact: number, lock: number, damage: number, heavy: boolean?, push: number, lift: number, dash: number, limb: string, keys: { Key } }
+type Move = { duration: number, impact: number, lock: number, damage: number, heavy: boolean?, push: number, lift: number, dash: number, limb: string, keys: { Key }, hits: { number }?, reach: { number }?, around: boolean? }
 
 local SWAP = { RS = "LS", LS = "RS", RE = "LE", LE = "RE", RH = "LH", LH = "RH", RK = "LK", LK = "RK" }
 local function mirror(keys: { Key }): { Key }
@@ -140,6 +140,194 @@ Moves.list = {
 	{ duration = 1.3, impact = 0.42, lock = 1, damage = 20, heavy = true, push = 55, lift = 60, dash = 0, limb = "R", keys = skyCall },
 } :: { Move }
 
+-- Every character fights in its own way ------------------------------------------
+-- `hits` lists the moments of a flurry, `reach` is { width, height, depth } of the hit box, `around` puts the box around the attacker.
+local function J(d: Pose): Pose -- short form: a plain number is a pitch
+	local out: any = {}
+	for joint, v in d :: any do out[joint] = if type(v) == "number" then { v, 0, 0 } else v end
+	return out
+end
+
+-- Fire: a boxer. Very quick straight punches, a flurry, then a rising dragon punch.
+local fireOut = J({
+	Root = { -12, 34, 0 }, P = { 0, -0.4, -0.6 }, W = { -6, 32, 0 }, N = { 8, -58, 0 }, RS = { 98, -58, 0 }, RE = 0, LS = { 40, 14, -8 }, LE = 122,
+	RH = { -30, -10, 8 }, RK = -16, LH = { 55, 0, -4 }, LK = -52,
+})
+local fireJab: { Key } = {
+	{ t = 0.12, ease = "out", pose = J({
+		Root = { -6, -18, 0 }, P = { 0, -0.35, 0.1 }, W = { -4, -16, 0 }, N = { 4, 30, 0 }, RS = { 10, 0, 20 }, RE = 120, LS = { 60, 20, 0 }, LE = 95,
+		RH = { -20, -10, 10 }, RK = -30, LH = { 45, 0, -6 }, LK = -48,
+	}) },
+	{ t = 0.34, ease = "back", pose = fireOut },
+	{ t = 0.62, ease = "linear", pose = fireOut },
+}
+local fireOutLeft = mirror({ { t = 0, ease = "out", pose = fireOut } })[1].pose
+local fireFlurry: { Key } = {
+	{ t = 0.17, ease = "out", pose = fireOut },
+	{ t = 0.33, ease = "out", pose = fireOutLeft },
+	{ t = 0.5, ease = "back", pose = fireOut },
+	{ t = 0.72, ease = "linear", pose = fireOut },
+}
+local fireRise: { Key } = {
+	{ t = 0.18, ease = "out", pose = J({
+		Root = { -24, -45, 0 }, P = { 0, -0.95, 0 }, W = { -16, -25, 0 }, N = { 24, 50, 0 }, RS = { -20, 0, 18 }, RE = 95, LS = { 65, 15, 0 }, LE = 100,
+		RH = { 66, 0, 10 }, RK = -104, LH = { 74, 0, -10 }, LK = -100,
+	}) },
+	{ t = 0.36, ease = "back", pose = J({
+		Root = { 8, 60, 0 }, P = { 0, 2.4, -0.7 }, W = { 12, 24, 0 }, N = { 16, -50, 0 }, RS = { 170, -20, 0 }, RE = 8, LS = { -30, 0, -22 }, LE = 70,
+		RH = { 80, 0, 0 }, RK = -115, LH = { -12, 0, -4 }, LK = -16,
+	}) },
+	{ t = 0.56, ease = "out", pose = J({
+		Root = { 10, 385, 0 }, P = { 0, 3.6, -0.8 }, W = { 14, 20, 0 }, N = { 18, -30, 0 }, RS = { 174, -10, 0 }, RE = 4, LS = { -36, 0, -28 }, LE = 50,
+		RH = { 60, 0, 0 }, RK = -95, LH = { -16, 0, -4 }, LK = -20,
+	}) },
+	{ t = 0.8, ease = "linear", pose = J({
+		Root = { 2, 390, 0 }, P = { 0, 0.4, -0.6 }, W = { 6, 10, 0 }, N = { 6, -20, 0 }, RS = { 150, 0, 10 }, RE = 20, LS = { -20, 0, -30 }, LE = 50,
+		RH = { 30, 0, 6 }, RK = -50, LH = { 20, 0, -6 }, LK = -45,
+	}) },
+}
+
+-- Ice: a dancer. Never quite touches the floor: sweeping palm, crescent kick, axe kick, pirouette with a slam.
+local iceSweep: { Key } = {
+	{ t = 0.26, ease = "out", pose = J({
+		Root = { 0, 30, 0 }, P = { 0, 0.6, 0.15 }, W = { 0, 28, 0 }, N = { 0, -40, 0 }, RS = { 88, 55, 0 }, RE = 55, LS = { -20, 0, -40 }, LE = 20,
+		RH = { 12, 0, 4 }, RK = -42, LH = { -10, 0, -6 }, LK = -30,
+	}) },
+	{ t = 0.46, ease = "back", pose = J({
+		Root = { -8, -34, 0 }, P = { 0, 0.5, -0.6 }, W = { -2, -30, 0 }, N = { 4, 55, 0 }, RS = { 88, 10, 38 }, RE = 0, LS = { 20, 0, -80 }, LE = 25,
+		RH = { 40, 0, 4 }, RK = -55, LH = { -30, 0, -6 }, LK = -22,
+	}) },
+	{ t = 0.72, ease = "linear", pose = J({
+		Root = { -8, -40, 0 }, P = { 0, 0.55, -0.65 }, W = { -2, -34, 0 }, N = { 4, 60, 0 }, RS = { 86, 4, 48 }, RE = 4, LS = { 16, 0, -84 }, LE = 25,
+		RH = { 38, 0, 4 }, RK = -55, LH = { -32, 0, -6 }, LK = -24,
+	}) },
+}
+local iceCrescent: { Key } = {
+	{ t = 0.24, ease = "out", pose = J({
+		Root = { 0, -38, 0 }, P = { 0, 0.4, 0.1 }, W = { -6, -18, 0 }, N = { 4, 45, 0 }, RS = { 20, 0, 40 }, RE = 60, LS = { 60, 20, -10 }, LE = 60,
+		RH = { 60, 0, 12 }, RK = -110, LH = { 4, 0, -6 }, LK = -18,
+	}) },
+	{ t = 0.44, ease = "back", pose = J({
+		Root = { 22, 34, -6 }, P = { 0, 0.9, -0.5 }, W = { -4, 14, 0 }, N = { -12, -40, 0 }, RS = { -30, 0, 66 }, RE = 12, LS = { 30, 0, -78 }, LE = 20,
+		RH = { 112, -14, 6 }, RK = 0, LH = { -16, 0, -6 }, LK = -14,
+	}) },
+	{ t = 0.72, ease = "linear", pose = J({
+		Root = { 22, 48, -6 }, P = { 0, 0.85, -0.55 }, W = { -4, 18, 0 }, N = { -12, -52, 0 }, RS = { -34, 0, 66 }, RE = 12, LS = { 26, 0, -78 }, LE = 20,
+		RH = { 104, -14, 6 }, RK = -8, LH = { -16, 0, -6 }, LK = -18,
+	}) },
+}
+local iceAxe: { Key } = {
+	{ t = 0.28, ease = "out", pose = J({
+		Root = { 26, 0, 0 }, P = { 0, 1.9, 0 }, W = { -14, 0, 0 }, N = { -10, 0, 0 }, RS = { -20, 0, 80 }, RE = 14, LS = { -20, 0, -80 }, LE = 14,
+		RH = { 138, 0, 2 }, RK = -4, LH = { -20, 0, -4 }, LK = -30,
+	}) },
+	{ t = 0.48, ease = "back", pose = J({
+		Root = { -20, 0, 0 }, P = { 0, 0, -0.9 }, W = { -10, 0, 0 }, N = { 22, 0, 0 }, RS = { -50, 0, 50 }, RE = 14, LS = { -50, 0, -50 }, LE = 14,
+		RH = { 74, 0, 2 }, RK = -6, LH = { -14, 0, -4 }, LK = -46,
+	}) },
+	{ t = 0.74, ease = "linear", pose = J({
+		Root = { -20, 0, 0 }, P = { 0, -0.05, -0.95 }, W = { -10, 0, 0 }, N = { 22, 0, 0 }, RS = { -54, 0, 46 }, RE = 16, LS = { -54, 0, -46 }, LE = 16,
+		RH = { 72, 0, 2 }, RK = -10, LH = { -14, 0, -4 }, LK = -48,
+	}) },
+}
+local iceSlam: { Key } = {
+	{ t = 0.2, ease = "out", pose = J({
+		Root = { 0, -60, 0 }, P = { 0, 0.7, 0 }, W = { -8, -20, 0 }, N = { -6, 20, 0 }, RS = { 60, 40, 0 }, RE = 95, LS = { 60, -40, 0 }, LE = 95,
+		RH = { 30, 0, 4 }, RK = -80, LH = { 4, 0, -4 }, LK = -30,
+	}) },
+	{ t = 0.4, ease = "linear", pose = J({
+		Root = { 0, 190, 0 }, P = { 0, 3, 0 }, W = { 8, 0, 0 }, N = { 8, 0, 0 }, RS = { 20, 0, 108 }, RE = 6, LS = { 20, 0, -108 }, LE = 6,
+		RH = { 50, 0, 4 }, RK = -100, LH = { -10, 0, -4 }, LK = -16,
+	}) },
+	{ t = 0.54, ease = "back", pose = J({
+		Root = { -32, 360, 0 }, P = { 0, -1.15, -0.5 }, W = { -22, 0, 0 }, N = { 40, 0, 0 }, RS = { 76, 0, 14 }, RE = 4, LS = { 76, 0, -14 }, LE = 4,
+		RH = { 118, 0, 10 }, RK = -122, LH = { 30, 0, -10 }, LK = -98,
+	}) },
+	{ t = 0.82, ease = "linear", pose = J({
+		Root = { -30, 360, 0 }, P = { 0, -1.1, -0.5 }, W = { -20, 0, 0 }, N = { 38, 0, 0 }, RS = { 74, 0, 14 }, RE = 8, LS = { 74, 0, -14 }, LE = 8,
+		RH = { 114, 0, 10 }, RK = -120, LH = { 28, 0, -10 }, LK = -96,
+	}) },
+}
+
+-- Atom: slow and heavy. Long wind-up, then a blow that explodes.
+local atomPalm: { Key } = {
+	{ t = 0.36, ease = "out", pose = J({
+		Root = { 6, -38, 0 }, P = { 0, 0.55, 0.6 }, W = { 4, -26, 0 }, N = { -4, 58, 0 }, RS = { -24, 0, 34 }, RE = 112, LS = { 82, 14, 0 }, LE = 14,
+		RH = { 10, 0, 8 }, RK = -50, LH = { 34, 0, -6 }, LK = -60,
+	}) },
+	{ t = 0.46, ease = "back", pose = J({
+		Root = { -18, 26, 0 }, P = { 0, 0.25, -1.2 }, W = { -8, 26, 0 }, N = { 16, -46, 0 }, RS = { 100, -48, 0 }, RE = 0, LS = { -46, 0, -34 }, LE = 50,
+		RH = { -36, 0, 6 }, RK = -30, LH = { 58, 0, -4 }, LK = -80,
+	}) },
+	{ t = 0.76, ease = "linear", pose = J({
+		Root = { -16, 28, 0 }, P = { 0, 0.25, -1.1 }, W = { -8, 28, 0 }, N = { 14, -48, 0 }, RS = { 98, -50, 0 }, RE = 4, LS = { -46, 0, -36 }, LE = 50,
+		RH = { -36, 0, 6 }, RK = -34, LH = { 56, 0, -4 }, LK = -80,
+	}) },
+}
+local atomHammer: { Key } = {
+	{ t = 0.4, ease = "out", pose = J({
+		Root = { 18, 0, 0 }, P = { 0, 2.2, 0.2 }, W = { 14, 0, 0 }, N = { -6, 0, 0 }, RS = { 172, 14, 0 }, RE = 42, LS = { 172, -14, 0 }, LE = 42,
+		RH = { 30, 0, 6 }, RK = -95, LH = { 16, 0, -6 }, LK = -80,
+	}) },
+	{ t = 0.5, ease = "back", pose = J({
+		Root = { -30, 0, 0 }, P = { 0, -0.6, -0.8 }, W = { -24, 0, 0 }, N = { 34, 0, 0 }, RS = { 72, 16, 0 }, RE = 6, LS = { 72, -16, 0 }, LE = 6,
+		RH = { 92, 0, 10 }, RK = -104, LH = { 52, 0, -10 }, LK = -94,
+	}) },
+	{ t = 0.8, ease = "linear", pose = J({
+		Root = { -28, 0, 0 }, P = { 0, -0.55, -0.8 }, W = { -22, 0, 0 }, N = { 32, 0, 0 }, RS = { 70, 16, 0 }, RE = 10, LS = { 70, -16, 0 }, LE = 10,
+		RH = { 90, 0, 10 }, RK = -102, LH = { 50, 0, -10 }, LK = -92,
+	}) },
+}
+local atomCritical: { Key } = {
+	{ t = 0.3, ease = "out", pose = J({
+		Root = { -14, 0, 0 }, P = { 0, 0.9, 0 }, W = { -24, 0, 0 }, N = { -18, 0, 0 }, LS = { 66, -34, 0 }, LE = 88, RS = { 66, 34, 0 }, RE = 88,
+		LH = { 86, 0, -8 }, LK = -112, RH = { 78, 0, 8 }, RK = -108,
+	}) },
+	{ t = 0.46, ease = "linear", pose = J({
+		Root = { -18, 0, 0 }, P = { 0, 1.5, 0 }, W = { -28, 0, 0 }, N = { -22, 0, 0 }, LS = { 70, -38, 0 }, LE = 94, RS = { 70, 38, 0 }, RE = 94,
+		LH = { 94, 0, -8 }, LK = -120, RH = { 86, 0, 8 }, RK = -116,
+	}) },
+	{ t = 0.55, ease = "back", pose = J({
+		Root = { 14, 0, 0 }, P = { 0, 2.4, 0 }, W = { 18, 0, 0 }, N = { 20, 0, 0 }, LS = { 10, 0, -114 }, LE = 6, RS = { 10, 0, 114 }, RE = 6,
+		LH = { -8, 0, -16 }, LK = -26, RH = { 14, 0, 16 }, RK = -44,
+	}) },
+	{ t = 0.82, ease = "linear", pose = J({
+		Root = { 10, 0, 0 }, P = { 0, 1.8, 0 }, W = { 14, 0, 0 }, N = { 14, 0, 0 }, LS = { 10, 0, -106 }, LE = 10, RS = { 10, 0, 106 }, RE = 10,
+		LH = { -6, 0, -14 }, LK = -30, RH = { 14, 0, 14 }, RK = -46,
+	}) },
+}
+
+Moves.kits = {
+	dragon = {
+		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 3, push = 10, lift = 0, dash = 18, limb = "R", keys = fireJab },
+		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 3, push = 10, lift = 0, dash = 18, limb = "L", keys = mirror(fireJab) },
+		{ duration = 0.62, impact = 0.1, hits = { 0.1, 0.2, 0.31 }, lock = 0.45, damage = 2, push = 6, lift = 0, dash = 16, limb = "R", keys = fireFlurry },
+		{ duration = 0.9, impact = 0.28, lock = 1, damage = 12, heavy = true, push = 40, lift = 62, dash = 30, limb = "R", keys = fireRise },
+	},
+	ice = {
+		{ duration = 0.52, impact = 0.21, lock = 0.42, damage = 6, push = 6, lift = 0, dash = 8, limb = "R", reach = { 7, 8, 14 }, keys = iceSweep },
+		{ duration = 0.54, impact = 0.21, lock = 0.43, damage = 6, push = 6, lift = 0, dash = 10, limb = "F", reach = { 7, 8, 14 }, keys = iceCrescent },
+		{ duration = 0.68, impact = 0.31, lock = 0.55, damage = 8, push = 8, lift = 16, dash = 14, limb = "F", reach = { 7, 9, 17 }, keys = iceAxe },
+		{ duration = 0.98, impact = 0.5, lock = 1.15, damage = 10, heavy = true, push = 60, lift = 30, dash = 0, limb = "R", reach = { 18, 9, 19 }, keys = iceSlam },
+	},
+	atom = { -- the first two pull the victim in
+		{ duration = 0.74, impact = 0.32, lock = 0.6, damage = 9, push = -7, lift = 0, dash = 26, limb = "R", reach = { 10, 9, 11 }, keys = atomPalm },
+		{ duration = 0.74, impact = 0.32, lock = 0.6, damage = 9, push = -7, lift = 0, dash = 26, limb = "L", reach = { 10, 9, 11 }, keys = mirror(atomPalm) },
+		{ duration = 0.86, impact = 0.41, lock = 0.75, damage = 12, push = 4, lift = 22, dash = 20, limb = "R", reach = { 13, 9, 12 }, keys = atomHammer },
+		{ duration = 1.05, impact = 0.54, lock = 1.5, damage = 14, heavy = true, push = 105, lift = 45, dash = 0, limb = "R", reach = { 24, 14, 24 }, around = true, keys = atomCritical },
+	},
+} :: { [string]: { Move } }
+
+-- What a hit leaves on the victim.
+Moves.burn = { damage = 2, ticks = 6, interval = 0.5 }
+Moves.cold = { slow = 2.5, speed = 8, freeze = 1.8, shatter = 14, immune = 3.5 } -- a heavy ice hit freezes, the next hit breaks the ice
+Moves.charge = { max = 5, time = 6, damage = 6 } -- one charge per hit, a heavy atom hit sets them all off
+
+function Moves.get(kind: string?, index: number): Move
+	local kit = if kind then Moves.kits[kind] else nil
+	return kit and kit[index] or Moves.list[index]
+end
+
 Moves.flinch = { -- victim reaction
 	Root = { 14, 12, 0 }, P = { 0, -0.1, 0.3 }, W = { 18, 14, 6 }, N = { 26, 18, 8 },
 	RS = { 35, 0, 35 }, RE = { 45, 0, 0 }, LS = { 30, 0, -35 }, LE = { 50, 0, 0 },
@@ -169,8 +357,8 @@ local function sampleKeys(keys: { Key }, t: number, previous: Pose?): Pose
 	return from
 end
 
-function Moves.sample(index: number, t: number, previous: Pose?): Pose
-	return sampleKeys(Moves.list[index].keys, t, previous)
+function Moves.sample(index: number, t: number, previous: Pose?, kind: string?): Pose
+	return sampleKeys(Moves.get(kind, index).keys, t, previous)
 end
 
 -- Dragon stance ----------------------------------------------------------------

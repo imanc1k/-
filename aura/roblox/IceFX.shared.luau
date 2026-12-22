@@ -270,6 +270,13 @@ function Ice.land(character: Model) -- frost, shock ring, shards
 end
 
 -- Punches in ice mode: crystals burst out of the floor in front of the player.
+-- { ahead, aside, delay, size } of every spike that breaks out of the floor
+local LINES = {
+	{ { 5, 0.6, 0, 4.6 }, { 8.5, 0, 0.05, 5.2 }, { 12.5, -0.6, 0.1, 5.8 } },
+	{ { 5, -0.6, 0, 4.6 }, { 8.5, 0, 0.05, 5.2 }, { 12.5, 0.6, 0.1, 5.8 } },
+	{ { 4.5, 0, 0, 5.4 }, { 8, 0, 0.05, 6.4 }, { 11.5, 0, 0.1, 7.4 }, { 15.5, 0, 0.15, 8.4 } },
+	{ { 4.5, 0, 0, 6 }, { 8, 3, 0.05, 6 }, { 8, -3, 0.05, 6 }, { 10, 0, 0.08, 8 }, { 13, 6, 0.12, 7 }, { 13, -6, 0.12, 7 }, { 16.5, 0, 0.16, 10 }, { 17, 8, 0.18, 7.5 }, { 17, -8, 0.18, 7.5 } },
+}
 function Ice.strike(root: BasePart, index: number)
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if look.Magnitude < 0.01 then return end
@@ -277,12 +284,16 @@ function Ice.strike(root: BasePart, index: number)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = if root.Parent then { root.Parent } else {}
-	for i = 1, if index == 4 then 5 else 1 do
-		task.delay((i - 1) * 0.06, function()
-			local spot = root.Position + look * (if index == 4 then 3 + i * 3.4 else 5.5)
+	-- a line of ice runs ahead of the blow; the slam sends out three
+	local side = Vector3.new(-look.Z, 0, look.X)
+	local list = LINES[index]
+	local from = root.Position
+	for _, spike in list do
+		task.delay(spike[3], function()
+			local spot = from + look * spike[1] + side * spike[2]
 			local floor = workspace:Raycast(spot + Vector3.new(0, 1, 0), Vector3.new(0, -14, 0), params)
 			if not floor then return end
-			local size = if index == 4 then 5 + i * 1.3 elseif index == 3 then 6.5 else 4.5
+			local size = spike[4]
 			local part = anchor(CFrame.new(floor.Position + Vector3.new(0, size * 0.38, 0)), Vector3.one * 0.2, workspace)
 			Debris:AddItem(part, 1.5)
 			burst(part, 1, {
@@ -290,7 +301,7 @@ function Ice.strike(root: BasePart, index: number)
 				Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(0.6), Speed = NumberRange.new(0), Size = NumberSequence.new(size),
 				Rotation = NumberRange.new(-8, 8), Brightness = 1.5,
 			})
-			burst(part, 5, {
+			burst(part, if index == 4 then 3 else 4, {
 				Texture = ID.Flake, Lifetime = NumberRange.new(0.5, 1), Speed = NumberRange.new(5, 14), SpreadAngle = Vector2.new(60, 60), Drag = 2,
 				Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-120, 120), Size = NumberSequence.new(0.9, 0.2), Brightness = 2,
 			})
