@@ -1,6 +1,7 @@
 -- Client-side visual effects for combat. Everything here is cosmetic and cleans itself up.
 local Debris = game:GetService("Debris")
 local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -13,7 +14,8 @@ local ID = {
 	Spark = "rbxassetid://__SPARK__",
 	Ring = "rbxassetid://__RING__",
 	Energy = "rbxassetid://__ENERGY__",
-	Beam = "rbxassetid://__BEAM__",
+	Bolt = "rbxassetid://__BOLT__", -- src/light_textures.py
+	BoltB = "rbxassetid://__BOLTB__",
 	RayFull = "rbxassetid://__RAYFULL__",
 	RayBroken = "rbxassetid://__RAYBROKEN__",
 	RayStar = "rbxassetid://__RAYSTAR__",
@@ -48,6 +50,29 @@ task.spawn(function() -- load everything up front so the first hit is not invisi
 	game:GetService("ContentProvider"):PreloadAsync(list)
 end)
 
+-- A beam is a plain white plank until its picture has reached the graphics card, and a flash of lightning is over by then.
+-- So a speck of every beam picture hangs in front of the camera all the time, too small and too faint to be seen.
+task.spawn(function()
+	local speck = Instance.new("Part")
+	speck.Name, speck.Transparency, speck.Size = "BeamPictures", 1, Vector3.one * 0.1
+	speck.Anchored, speck.CanCollide, speck.CanQuery, speck.CanTouch, speck.CastShadow = true, false, false, false, false
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	b.Position = Vector3.new(0, 0.04, 0)
+	a.Parent, b.Parent = speck, speck
+	for _, id in { ID.Bolt, ID.BoltB, "rbxassetid://__STREAM__", "rbxassetid://__FLOW__" } do
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1, beam.Texture, beam.Segments = a, b, id, 1
+		beam.Width0, beam.Width1, beam.Transparency, beam.FaceCamera = 0.04, 0.04, NumberSequence.new(0.97), true
+		beam.Parent = speck
+	end
+	speck.Parent = workspace
+	while true do
+		local camera = workspace.CurrentCamera
+		if camera then speck.CFrame = camera.CFrame * CFrame.new(0, 0, -6) end
+		task.wait(0.4)
+	end
+end)
+
 local function tween(item: Instance, time: number, goal: { [string]: any }, style: Enum.EasingStyle?)
 	TweenService:Create(item, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
 end
@@ -80,6 +105,17 @@ local function burst(parent: Instance, count: number, props: { [string]: any })
 end
 
 FX.anchor, FX.burst = anchor, burst -- also used by RainFX
+
+local ROCKS = { "RockA", "RockB", "RockC" } -- src/rock_meshes.py, the first one is a splinter with its point up
+function FX.rock(cf: CFrame, size: Vector3, color: Color3, life: number, kind: number?): BasePart -- a broken stone, it stays where it is until somebody moves it
+	local mesh = ReplicatedStorage:FindFirstChild(ROCKS[kind or rng:NextInteger(1, #ROCKS)])
+	local rock = (if mesh then mesh:Clone() else Instance.new("Part")) :: BasePart
+	rock.Anchored, rock.CanCollide, rock.CanQuery, rock.CanTouch, rock.CastShadow = true, false, false, false, false
+	rock.Material, rock.Color, rock.Size, rock.CFrame = Enum.Material.Slate, color, size, cf
+	rock.Parent = workspace
+	Debris:AddItem(rock, life)
+	return rock
+end
 
 function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	local s = Instance.new("Sound")
@@ -277,14 +313,15 @@ local function lightningStrike(ground: Vector3, width: number)
 			local beam = Instance.new("Beam")
 			beam.Attachment0 = a
 			beam.Attachment1 = b
-			beam.Texture = ID.Beam
+			beam.Texture = if i % 2 == 0 then ID.Bolt else ID.BoltB
 			beam.TextureMode = Enum.TextureMode.Stretch
+			beam.Color = ColorSequence.new(Color3.fromRGB(200, 222, 255))
 			beam.LightEmission = 1
 			beam.LightInfluence = 0
 			beam.Brightness = 6
 			beam.FaceCamera = true
-			beam.Width0 = width * 1.4
-			beam.Width1 = width
+			beam.Width0 = width * 2.2
+			beam.Width1 = width * 1.5
 			beam.CurveSize0 = rng:NextNumber(-8, 8)
 			beam.CurveSize1 = rng:NextNumber(-8, 8)
 			beam.Segments = 16
@@ -327,11 +364,8 @@ function FX.finisher(position: Vector3, aura: boolean, ignore: { Instance })
 			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
 			local up = ground + out * radius
 			local pose = CFrame.lookAt(up, up + out) * CFrame.Angles(math.rad(rng:NextNumber(25, 50)), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.4, 0.4))
-			local rock = anchor(pose - Vector3.new(0, size * 1.6, 0), Vector3.new(size * 1.3, size, size * 1.5), 3)
-			rock.Transparency = 0
+			local rock = FX.rock(pose - Vector3.new(0, size * 1.6, 0), Vector3.new(size * 1.3, size * 1.2, size * 1.5), floor.Instance.Color:Lerp(Color3.new(0.1, 0.1, 0.12), 0.35), 3)
 			rock.CastShadow = true
-			rock.Material = Enum.Material.Slate
-			rock.Color = floor.Instance.Color:Lerp(Color3.new(0.1, 0.1, 0.12), 0.35)
 			task.delay((ring - 1) * 0.05, function() tween(rock, 0.16, { CFrame = pose }, Enum.EasingStyle.Back) end)
 			task.delay(1.7 + rng:NextNumber(0, 0.4), function() tween(rock, 0.7, { CFrame = pose - Vector3.new(0, size * 2, 0) }) end)
 		end
@@ -388,7 +422,7 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: stri
 	tween(light, time, { Brightness = 9 })
 	for _, props in {
 		{ Texture = ID.GlowWhite, Rate = 40, Lifetime = NumberRange.new(0.15), Speed = NumberRange.new(0), Size = NumberSequence.new(1.6, 3.2), LockedToPart = true, ZOffset = 1 },
-		{ Texture = ID.RingWhite, Rate = 14, Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = NumberSequence.new(7, 0.3), LockedToPart = true, ZOffset = 1 },
+		{ Texture = ID.RingWhite, Rate = 14, Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = NumberSequence.new(3.6, 0.3), LockedToPart = true, ZOffset = 1 },
 	} :: { { [string]: any } } do
 		local e = Instance.new("ParticleEmitter")
 		for key, value in props do
@@ -533,13 +567,13 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 						if ice then height, width = height * 1.45, width * 0.62 end -- slender crystals instead of boulders
 						local pose = base * CFrame.new(side * (half + rng:NextNumber(-0.3, 0.9)), height * 0.3, (n - 1.5) * stepLength * 0.5)
 							* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6.28), 0) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), 0, rng:NextNumber(-0.25, 0.25))
-						local rock = neon(if n == 1 then "WedgePart" else "CornerWedgePart", pose - Vector3.new(0, height, 0), Vector3.new(width, height, width * 1.2), rockColor, 3.4)
-						if ice then
+						local deep, block = pose - Vector3.new(0, height, 0), Vector3.new(width, height, width * 1.2)
+						local rock = if ice then neon(if n == 1 then "WedgePart" else "CornerWedgePart", deep, block, rockColor, 3.4) else FX.rock(deep, block, rockColor, 3.4, 1)
+						if not ice then
+							rock.CastShadow = true
+						else
 							rock.Transparency = 0.12
 							if n == 1 then rock.Color = near:Lerp(far, rng:NextNumber(0.15, 0.6)) else rock.Material = Enum.Material.Ice end
-						else
-							rock.Material = Enum.Material.Slate
-							rock.CastShadow = true
 						end
 						tween(rock, 0.14, { CFrame = pose }, Enum.EasingStyle.Back)
 						task.delay(1.9 + k * 0.4, function() tween(rock, 0.8, { CFrame = pose - Vector3.new(0, height * 1.3, 0) }) end)
@@ -583,8 +617,7 @@ end
 
 -- Light rain ----------------------------------------------------------------------
 -- One ray: star in the sky -> disc -> ray hits the ground -> ring fades while the ray breaks into dashes.
-function FX.ray(ground: Vector3, lean: Vector3, scale: number, fall: number)
-	local top = ground + lean + Vector3.new(0, 20 + 4 * scale, 0)
+function FX.ray(ground: Vector3, top: Vector3, scale: number, fall: number) -- `top`: a point of the magic circle
 	local axis = (top - ground).Unit
 	local flat = CFrame.lookAlong(top, axis, Vector3.xAxis) -- front face points up the ray
 
@@ -737,12 +770,25 @@ RunService:BindToRenderStep("CombatShake", Enum.RenderPriority.Camera.Value + 1,
 	camera.CFrame *= CFrame.new(math.noise(t, 1) * p, math.noise(t, 9) * p, 0) * CFrame.Angles(0, 0, math.noise(t, 17) * p * 0.03)
 end)
 
-local baseFov = 70
+local baseFov, wide = 70, 0
 function FX.punchFov(amount: number, time: number)
 	local camera = workspace.CurrentCamera
 	if not camera then return end
-	camera.FieldOfView = baseFov - amount
-	tween(camera, time, { FieldOfView = baseFov }, Enum.EasingStyle.Quint)
+	camera.FieldOfView = baseFov + wide - amount
+	tween(camera, time, { FieldOfView = baseFov + wide }, Enum.EasingStyle.Quint)
+end
+
+local widenings = 0
+function FX.widen(amount: number, time: number) -- shows more of the sky for a while
+	widenings += 1
+	local mine = widenings
+	wide = amount
+	tween(workspace.CurrentCamera, 0.45, { FieldOfView = baseFov + wide })
+	task.delay(time, function()
+		if widenings ~= mine then return end
+		wide = 0
+		tween(workspace.CurrentCamera, 0.6, { FieldOfView = baseFov })
+	end)
 end
 
 function FX.screenFlash() -- one soft pulse, no strobing

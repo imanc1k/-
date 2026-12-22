@@ -310,13 +310,12 @@ function Dragon.wave(origin: CFrame, wave: { [string]: number })
 	end, wave.steps * wave.stepTime + 0.15, function(t) return 2 + 3.4 * t end, 12, 0.72)
 end
 
--- The last blow of the fire rain: a dragon spirals out of the sky into the ground.
-function Dragon.dive(ground: Vector3, time: number)
+-- The last blow of the fire rain: a dragon breaks out of the magic circle and spirals into the ground.
+function Dragon.dive(ground: Vector3, top: Vector3, time: number)
 	local phase = rng:NextNumber(0, 2 * math.pi)
 	fly(function(t)
-		local left = 1 - t
-		local angle, radius = phase + left * 5.5, 15 * left
-		return ground + Vector3.new(math.cos(angle) * radius, 36 * (1 - t ^ 1.7), math.sin(angle) * radius)
+		local angle, radius = phase - t * 6.5, 10 * math.sin(math.min(t, 1) * math.pi)
+		return top:Lerp(ground, t ^ 1.7) + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 	end, time, function(t) return 3.2 + 0.8 * t end, 12, 0.8)
 end
 

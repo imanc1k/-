@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
 local world = workspace:WaitForChild("Tycoon")
 local player = Players.LocalPlayer
@@ -143,13 +144,20 @@ local function refresh()
 		local cost = pad:GetAttribute("Price") or 0
 		pad.Color = if coins >= cost then GREEN else RED
 		pad.Transparency = if coins >= cost then 0 else 0.35
+		local own = pad:FindFirstChild("Board")
+		local card = own and own:FindFirstChild("Card")
+		local edge, text = card and card:FindFirstChild("Edge"), card and card:FindFirstChild("Price")
+		if edge and text then -- green: can be bought right now
+			edge.Color = if coins >= cost then GREEN else RED
+			text.TextColor3 = if coins >= cost then Color3.fromRGB(150, 255, 170) else Color3.fromRGB(255, 215, 90)
+		end
 		local item = Data.byId[pad.Name]
 		if item and cost < price then best, price = pad, cost end
 	end
 	local core = base:FindFirstChild("Core")
 	local collect = core and core:FindFirstChild("Collect") :: BasePart?
 	local board = collect and collect:FindFirstChild("Board")
-	local sum = board and board:FindFirstChild("Price") :: TextLabel?
+	local sum = board and board:FindFirstChild("Price", true) :: TextLabel?
 	if sum then sum.Text = Data.text(bank) end
 	if not best then
 		if pads and income > 0 then goalLabel.Text = "База построена полностью!" end
@@ -247,7 +255,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 	local root = rootOf()
 	local at = goalAt
-	path.Enabled = at ~= nil and root ~= nil and (at - root.Position).Magnitude > 6
+	path.Enabled = at ~= nil and root ~= nil and (at - root.Position).Magnitude > 6 and not Scene.running()
 	if at and root then
 		from.WorldPosition = root.Position - Vector3.new(0, 2, 0)
 		to.WorldPosition = at + Vector3.new(0, 0.8, 0)

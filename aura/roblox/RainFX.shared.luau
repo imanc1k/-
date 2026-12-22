@@ -112,9 +112,9 @@ function Rain.uppercut(root: BasePart) -- a column of fire follows the rising pu
 	end
 end
 
-function Rain.meteor(ground: Vector3, lean: Vector3, scale: number, fall: number)
+-- Everything falls from `top`, a point of the magic circle.
+function Rain.meteor(ground: Vector3, top: Vector3, scale: number, fall: number)
 	closing(ground, scale, fall, FLAME)
-	local top = ground + lean * 1.6 + Vector3.new(rng:NextNumber(-4, 4), 38, rng:NextNumber(-4, 4))
 	local size = 1.5 * scale
 	local rock = FX.anchor(CFrame.lookAt(top, ground), Vector3.one * size, fall + 1)
 	rock.Shape = Enum.PartType.Ball
@@ -200,10 +200,9 @@ end
 
 Rain.spear, Rain.shatter = spear, shatter
 
-function Rain.lance(ground: Vector3, lean: Vector3, scale: number, fall: number)
+function Rain.lance(ground: Vector3, top: Vector3, scale: number, fall: number)
 	local final = scale > 2
 	closing(ground, scale, fall, CYAN)
-	local top = ground + lean * 1.3 + Vector3.new(rng:NextNumber(-3, 3), if final then 48 else 34, rng:NextNumber(-3, 3))
 	local axis = (top - ground).Unit
 	local length = 8.5 * scale
 	local folder, place = spear(top, axis, length, rng:NextNumber(0, 6.28))

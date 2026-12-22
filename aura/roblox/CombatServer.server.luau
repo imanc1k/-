@@ -317,6 +317,11 @@ local function releaseRain(_: Player, character: Model)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = bodies
 
+	local below = workspace:Raycast(center + Vector3.new(0, 8, 0), Vector3.new(0, -40, 0), params)
+	local foot = if below then below.Position else center - Vector3.new(0, 2.9, 0)
+	local sky = CFrame.lookAlong(foot + Vector3.new(0, rain.sky, 0), look.Unit) * CFrame.Angles(-math.rad(rain.tilt), 0, 0)
+	remote:FireAllClients("sky", sky, mode)
+	task.wait(rain.open) -- the magic circle opens first, everything falls out of it
 	for i = 1, rain.count + 1 do
 		local final = i > rain.count
 		if final then task.wait(0.3) end
@@ -337,8 +342,8 @@ local function releaseRain(_: Player, character: Model)
 			local ground = floor.Position
 			local fall = Moves.rainFall[mode][if final then 2 else 1]
 			local scale = if final then rain.finalScale else rng:NextNumber(0.8, 1.2)
-			local out = (ground - center) * Vector3.new(0.45, 0, 0.45)
-			remote:FireAllClients("ray", ground, if final then Vector3.zero else out, scale, mode)
+			local over = sky:PointToObjectSpace(Vector3.new(ground.X, sky.Position.Y, ground.Z)) * Vector3.new(0.75, 0, 0.75)
+			remote:FireAllClients("ray", ground, if final then sky.Position else sky * over, scale, mode)
 			task.delay(fall, function()
 				local size = 7 * scale
 				eachTarget(CFrame.new(ground + Vector3.new(0, 5, 0)), Vector3.new(size, 14, size), { [character] = true }, function(target, humanoid, targetRoot)
@@ -369,6 +374,63 @@ local function inward(center: Vector3, full: number): (Vector3) -> Vector3 -- we
 	return function(p)
 		local way = (center - p) * Vector3.new(1, 0, 1)
 		return if way.Magnitude > 0.1 then way.Unit * math.min(way.Magnitude / full, 1) else Vector3.zero
+	end
+end
+
+-- The glass cube of the atom ultimate: takes hold of everyone close to `place` and lifts them into it. Nobody can hurt them in there, except the blast.
+type Caged = { target: Model, humanoid: Humanoid, root: BasePart, far: number, from: CFrame, seat: CFrame }
+local function cage(caster: Model, casterRoot: BasePart, place: Vector3, p: any): { Caged }
+	local found: { Caged } = {}
+	eachTarget(CFrame.new(place + Vector3.new(0, 6, 0)), Vector3.new(p.catch * 2, 20, p.catch * 2), { [caster] = true }, function(target, humanoid, root)
+		local far = ((root.Position - place) * Vector3.new(1, 0, 1)).Magnitude
+		if far > p.catch or target:GetAttribute("Radius") or (shields[humanoid] or 0) > os.clock() or workspace:GetAttribute("Cutscene") then return end -- the boss does not fit
+		table.insert(found, { target = target, humanoid = humanoid, root = root, far = far, from = root.CFrame, seat = root.CFrame })
+	end)
+	table.sort(found, function(a, b) return a.far < b.far end)
+	while #found > p.most do table.remove(found) end
+
+	local way = (casterRoot.Position - place) * Vector3.new(1, 0, 1) -- everyone looks at the caster in there
+	local facing = CFrame.lookAlong(Vector3.zero, if way.Magnitude > 1 then way.Unit else -casterRoot.CFrame.LookVector)
+	local _, height, seats = Moves.cube(#found)
+	local list = {}
+	for i, c in found do
+		local seat = seats[i]
+		c.seat = CFrame.new(place + Vector3.new(0, height, 0)) * facing * CFrame.new(-seat[1], seat[2], seat[3])
+		thaw(c.target, c.humanoid, false)
+		c.root.AssemblyLinearVelocity = Vector3.zero
+		c.root.Anchored = true
+		c.target:SetAttribute("Caged", true)
+		stun(c.target, c.humanoid, p.time - p.grip + 0.2)
+		shield(c.humanoid, p.time - p.grip + 0.2)
+		table.insert(list, { target = c.target, from = c.from, seat = c.seat })
+	end
+	remote:FireAllClients("cage", caster, list) -- before anything moves here: the clients draw the way up
+	task.delay(p.lift - p.grip, function()
+		for _, c in found do if c.root.Parent and c.root.Anchored then c.root.CFrame = c.seat end end
+	end)
+	return found
+end
+
+local function blast(caster: Model, place: Vector3, caught: { Caged }, p: any) -- nobody survives in the cube
+	for _, c in caught do
+		if not c.root.Parent or c.humanoid.Health <= 0 then continue end
+		shields[c.humanoid] = nil
+		applyHit(caster, c.target, c.humanoid, c.root, Vector3.yAxis, Moves.ULT_END, "atom")
+		local immortal = c.humanoid:GetAttribute("Immortal")
+		if c.humanoid.Health > 0 and not immortal and not workspace:GetAttribute("Cutscene") then c.humanoid:TakeDamage(c.humanoid.MaxHealth) end
+		c.root.AssemblyLinearVelocity = Vector3.zero
+		if c.humanoid.Health <= 0 then
+			c.root.Anchored = false
+			continue
+		end
+		local rest = if immortal then p.vortex else 1 -- an immortal dummy comes back when the vortex is gone
+		c.root.CFrame = c.from
+		shield(c.humanoid, rest)
+		stun(c.target, c.humanoid, rest)
+		task.delay(rest, function()
+			c.target:SetAttribute("Caged", nil)
+			if c.root.Parent then c.root.Anchored = false end
+		end)
 	end
 end
 
@@ -414,9 +476,25 @@ local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } =
 			end
 			area(character, center, p.radius * 0.7, Moves.SKILL_END, "atom", outward(center))
 		end,
-		ult = function(character, _, origin, p)
-			task.wait(p.time)
-			area(character, origin.Position, p.radius, Moves.ULT_END, "atom", outward(origin.Position))
+		ult = function(character, root, origin, p)
+			local place = origin.Position
+			task.wait(p.grip) -- the cube flies there and opens
+			local caught = cage(character, root, place, p)
+			local rest = p.time - p.grip
+			local player, humanoid = Players:GetPlayerFromCharacter(character), character:FindFirstChildOfClass("Humanoid")
+			if #caught == 0 then
+				rest -= p.press - p.seal
+			elseif humanoid then -- the caster watches it, nobody may use that
+				shield(humanoid, rest + Moves.ULT_WATCH)
+				local state = player and states[player]
+				if state then state.busyUntil = os.clock() + rest + Moves.ULT_WATCH - 0.3 end
+			end
+			for _ = 1, p.ticks do -- the others are dragged below the cube
+				area(character, place, p.radius, Moves.ULT, "atom", inward(place, 10))
+				task.wait(rest / p.ticks)
+			end
+			blast(character, place, caught, p)
+			area(character, place, p.radius, Moves.ULT_END, "atom", outward(place))
 		end,
 	},
 }
@@ -531,9 +609,15 @@ end)
 
 local function watch(player: Player)
 	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+		if humanoid then
+			humanoid.Died:Once(function() -- the powers go out with the hero; `chosen` brings them back after the respawn
+				for _, tag in MODES do CollectionService:RemoveTag(character, tag) end
+			end)
+		end
 		task.wait(0.8) -- let the body load on the clients first
 		local mode = chosen[player]
-		if mode and player.Character == character and modeOf(character) == "normal" then CollectionService:AddTag(character, mode) end
+		if mode and player.Character == character and modeOf(character) == "normal" and not (humanoid and humanoid.Health <= 0) then CollectionService:AddTag(character, mode) end
 	end)
 end
 Players.PlayerAdded:Connect(watch)
@@ -630,7 +714,7 @@ local function spawnDummy(info: Dummy)
 	local function again()
 		if gone then return end
 		gone = true
-		task.wait(3)
+		task.wait(if dummy:GetAttribute("Caged") then Moves.powers.atom.ult.vortex + 0.5 else 3) -- not into the middle of the vortex
 		dummies[dummy] = nil
 		dummy:Destroy()
 		spawnDummy(info)

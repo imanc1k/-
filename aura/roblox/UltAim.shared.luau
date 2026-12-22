@@ -45,6 +45,22 @@ local function nearest(s: Session): Vector3 -- closest enemy, those in front of 
 	return s.root.Position + ahead * 22
 end
 
+-- The cursor lies on somebody's body: they are meant, not the floor far behind them.
+local function under(s: Session, ray: Ray): Vector3?
+	local best, score = nil :: Vector3?, 1
+	for _, item in workspace:GetChildren() do
+		local humanoid = item:IsA("Model") and item ~= s.character and item:FindFirstChildOfClass("Humanoid")
+		local root = humanoid and item:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not humanoid or not root or humanoid.Health <= 0 or ((root.Position - s.root.Position) * FLAT).Magnitude > s.range then continue end
+		local way = root.Position - ray.Origin
+		local depth = way:Dot(ray.Direction)
+		if depth <= 0 then continue end
+		local miss = (way - ray.Direction * depth).Magnitude / (3 + depth * 0.03) -- a little more room far away
+		if miss < score then best, score = root.Position, miss end
+	end
+	return best
+end
+
 local function pointed(s: Session): Vector3
 	local camera = workspace.CurrentCamera
 	local offset: Vector3
@@ -60,6 +76,8 @@ local function pointed(s: Session): Vector3
 	else
 		local mouse = UserInputService:GetMouseLocation()
 		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+		local body = under(s, ray)
+		if body then return body end
 		local down = s.root.Position.Y - 2.9 - ray.Origin.Y
 		if ray.Direction.Y > -0.02 or down > 0 then
 			offset = ray.Direction * FLAT * 1000

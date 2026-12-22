@@ -205,7 +205,7 @@ end
 local function charge(w: Worn, count: number)
 	clear(w.charges)
 	for i = 1, count do
-		local ball = part(Vector3.one * (0.5 + 0.06 * count), if i % 2 == 0 then Color3.fromRGB(225, 85, 255) else Color3.fromRGB(240, 215, 255), 0, w.folder)
+		local ball = part(Vector3.one * (0.34 + 0.03 * count), if i % 2 == 0 then Color3.fromRGB(200, 60, 245) else Color3.fromRGB(135, 60, 250), 0, w.folder) -- small and deep violet: pale ones melt into one white blot
 		ball.Shape = Enum.PartType.Ball
 		ball.Material = Enum.Material.Neon
 		table.insert(w.charges, ball)

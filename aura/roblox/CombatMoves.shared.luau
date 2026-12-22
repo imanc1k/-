@@ -125,7 +125,9 @@ Moves.COMBO = 4 -- list entries after this one are special moves
 Moves.WAVE = 5
 Moves.RAIN = 6
 Moves.RAIN_FINAL = 7
-Moves.rain = { cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, finalScale = 2.3 }
+-- open: seconds for the magic circle, sky: its height above the floor (low enough to be seen from behind the caster), circle: its width,
+-- tilt: degrees its lower side is turned to the caster
+Moves.rain = { open = 0.55, sky = 19, circle = 34, tilt = 14, cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, finalScale = 2.3 }
 -- Seconds a projectile of the rain is in the air: { ordinary, last one }. The damage lands with it.
 Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.4, 0.75 }, atom = { 0.35, 0.8 }, ice = { 0.28, 0.45 } }
 Moves.wave = { cooldown = 7, length = 80, steps = 16, stepTime = 0.032, startWidth = 6, endWidth = 24 }
@@ -324,11 +326,27 @@ Moves.dash = { cooldown = 1.6, speed = 62, time = 0.18 } -- a short hop of about
 Moves.skill = { cooldown = 14 }
 Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by landing hits: `gain` per point of damage
 -- time: how long it lasts, radius: of the damage, ahead: distance from the caster
+-- The atom ultimate is a glass cube. Seconds after the throw: `grip` everyone within `catch` studs is seized, they are up in the air at `lift`, the glass
+-- has closed round them at `seal`, from `press` on the cube spins and shrinks together with them until it is only a `point`, it goes off at `time`.
+-- A vortex turns there for `vortex` seconds more. The time from `seal` to `press` is left out if nobody was caught.
 Moves.powers = {
 	dragon = { skill = { time = 2.4, ticks = 8, radius = 7, ahead = 6, length = 34 }, ult = { time = 3.2, ticks = 8, radius = 22 } },
 	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.7, radius = 26 } },
-	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 1, radius = 28 } },
+	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 5.2, radius = 28, ticks = 4, catch = 13, most = 6, grip = 0.55, lift = 1.55, seal = 1.75, press = 3.4, point = 4.85, vortex = 6 } },
 } :: { [string]: { [string]: any } }
+
+Moves.ULT_WATCH = 3.6 -- seconds after the blast until the caster of the atom ultimate has the camera back, if there was somebody in the cube
+-- The glass cube for `count` victims: how big it is, how high its middle hangs above the floor and where everyone is in it: { right, up, back } as the caster sees it.
+function Moves.cube(count: number): (number, number, { V })
+	local size = if count == 1 then 10 elseif count <= 2 then 12.5 elseif count <= 4 then 15 else 17
+	local seats: { V } = {}
+	for i = 1, count do
+		local angle = (i - 1) / count * 2 * math.pi + (if count % 2 == 0 then 0 else math.pi / 2)
+		local far = if count == 1 then 0 else size * 0.235
+		table.insert(seats, { math.cos(angle) * far, 0.35, math.sin(angle) * far })
+	end
+	return size, size / 2 + 1.8, seats
+end
 
 local dashKeys: { Key } = {
 	{ t = 0.25, ease = "out", pose = J({
@@ -374,6 +392,39 @@ local nukeKeys: { Key } = {
 		RH = { 10, 0, 6 }, RK = -40, LH = { -4, 0, -6 }, LK = -26,
 	}) },
 }
+local captiveKeys: { Key } = { -- `t` in seconds after the throw
+	{ t = 0.95, ease = "out", pose = J({ -- torn off the floor, arms fly up
+		Root = { 16, 0, 0 }, W = { 14, 0, 0 }, N = { 24, 0, 0 }, RS = { 48, 0, 104 }, RE = 34, LS = { 30, 0, -112 }, LE = 26, RH = { 26, 0, 10 }, RK = -58, LH = { -16, 0, -10 }, LK = -30,
+	}) },
+	{ t = 1.5, ease = "linear", pose = J({
+		Root = { 8, 0, 0 }, W = { 6, 0, 0 }, N = { 6, 0, 0 }, RS = { 26, 0, 76 }, RE = 40, LS = { 36, 0, -80 }, LE = 34, RH = { -10, 0, 8 }, RK = -34, LH = { 22, 0, -8 }, LK = -52,
+	}) },
+	{ t = 1.85, ease = "out", pose = J({ -- hangs there, does not understand yet
+		Root = { 0, 0, 0 }, W = { 0, 0, 0 }, N = { -14, 0, 0 }, RS = { 22, 0, 34 }, RE = 46, LS = { 22, 0, -34 }, LE = 46, RH = { 12, 0, 5 }, RK = -30, LH = { -4, 0, -5 }, LK = -22,
+	}) },
+	{ t = 2.14, ease = "out", pose = J({ -- looks to the left, one hand on the glass
+		Root = { 0, 8, 0 }, W = { 0, 16, 0 }, N = { 6, 42, 0 }, RS = { 26, 0, 26 }, RE = 62, LS = { 84, 26, -14 }, LE = 22, RH = { 14, 0, 5 }, RK = -36, LH = { -6, 0, -6 }, LK = -20,
+	}) },
+	{ t = 2.42, ease = "linear", pose = J({
+		Root = { 0, 9, 0 }, W = { 0, 17, 0 }, N = { 0, 46, 0 }, RS = { 24, 0, 24 }, RE = 64, LS = { 88, 28, -14 }, LE = 16, RH = { 10, 0, 5 }, RK = -30, LH = { -2, 0, -6 }, LK = -26,
+	}) },
+	{ t = 2.74, ease = "out", pose = J({ -- and to the right
+		Root = { 0, -8, 0 }, W = { 0, -16, 0 }, N = { 6, -42, 0 }, LS = { 26, 0, -26 }, LE = 62, RS = { 84, -26, 14 }, RE = 22, LH = { 14, 0, -5 }, LK = -36, RH = { -6, 0, 6 }, RK = -20,
+	}) },
+	{ t = 3.02, ease = "linear", pose = J({
+		Root = { 0, -9, 0 }, W = { 0, -17, 0 }, N = { 0, -46, 0 }, LS = { 24, 0, -24 }, LE = 64, RS = { 88, -28, 14 }, RE = 16, LH = { 10, 0, -5 }, LK = -30, RH = { -2, 0, 6 }, RK = -26,
+	}) },
+	{ t = 3.3, ease = "out", pose = J({ -- both hands against the front pane
+		Root = { -6, 0, 0 }, W = { -4, 0, 0 }, N = { 8, 0, 0 }, RS = { 96, -6, 12 }, RE = 18, LS = { 96, 6, -12 }, LE = 18, RH = { 16, 0, 6 }, RK = -44, LH = { -10, 0, -6 }, LK = -28,
+	}) },
+	{ t = 3.75, ease = "linear", pose = J({ -- the light comes
+		Root = { -4, 0, 0 }, W = { -8, 0, 0 }, N = { -6, 0, 0 }, RS = { 118, -18, 10 }, RE = 62, LS = { 118, 18, -10 }, LE = 62, RH = { 30, 0, 6 }, RK = -60, LH = { 14, 0, -6 }, LK = -48,
+	}) },
+	{ t = 4.4, ease = "linear", pose = J({ -- rolled up into a ball
+		Root = { -16, 0, 0 }, W = { -30, 0, 0 }, N = { -34, 0, 0 }, RS = { 62, 32, 0 }, RE = 112, LS = { 62, -32, 0 }, LE = 112, RH = { 108, 0, 4 }, RK = -124, LH = { 102, 0, -4 }, LK = -120,
+	}) },
+}
+local captiveMirrored = mirror(captiveKeys)
 Moves.list[Moves.DASH] = { duration = 0.34, impact = 0, lock = 0, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = dashKeys }
 local function power(kind: string, index: number, move: Move) Moves.kits[kind][index] = move end
 power("dragon", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 3, push = 16, lift = 24, dash = 0, limb = "R", keys = palmBlast })
@@ -386,8 +437,8 @@ power("ice", Moves.ULT, { duration = 1.2, impact = 0.61, lock = 1.5, damage = 8,
 power("ice", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 34, heavy = true, push = 70, lift = 50, dash = 0, limb = "R", keys = iceSlam })
 power("atom", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 2, push = 30, lift = 6, dash = 0, limb = "R", keys = palmBlast })
 power("atom", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 8, heavy = true, push = 55, lift = 45, dash = 0, limb = "R", keys = palmBlast })
-power("atom", Moves.ULT, { duration = 2.1, impact = 1.2, lock = 2.1, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = nukeKeys })
-power("atom", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 55, heavy = true, push = 110, lift = 60, dash = 0, limb = "R", keys = nukeKeys })
+power("atom", Moves.ULT, { duration = 2.1, impact = 1.2, lock = 2.1, damage = 2, push = 24, lift = 5, dash = 0, limb = "R", keys = nukeKeys })
+power("atom", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 100, heavy = true, push = 110, lift = 60, dash = 0, limb = "R", keys = nukeKeys })
 
 -- What the cave boss does to a player: a bolt, the head slam, the breath, the ring on the floor.
 Moves.kits.boss = {
@@ -461,6 +512,17 @@ end
 
 function Moves.sample(index: number, t: number, previous: Pose?, kind: string?): Pose
 	return sampleKeys(Moves.get(kind, index).keys, t, previous)
+end
+
+-- Whole-body pose of somebody in the glass cube, `age` seconds after the throw; every second one looks the other way first.
+function Moves.captive(age: number, number: number): Pose
+	local pose = table.clone(sampleKeys(if number % 2 == 0 then captiveMirrored else captiveKeys, age, nil)) -- behind the last key it is the key itself
+	local kick, tremble = math.sin(age * 5.2 + number), if age > 3.3 then 3.5 * math.sin(age * 47 + number) else 0
+	for joint, amount in { RH = 9, LH = -9, RK = -8, LK = 8, RS = 4, LS = -4 } do -- nothing under the feet
+		local v = pose[joint]
+		pose[joint] = { v[1] + amount * kick + tremble, v[2], v[3] }
+	end
+	return pose
 end
 
 -- Dragon stance ----------------------------------------------------------------

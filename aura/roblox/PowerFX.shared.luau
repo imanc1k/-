@@ -81,7 +81,30 @@ local function streak(part: BasePart, width: number, life: number, a: Color3, b:
 	return t
 end
 
-Power.tween, Power.during, Power.emitter, Power.sphere, Power.shockRing, Power.streak = tween, during, emitter, sphere, shockRing, streak -- also used by UltFX
+-- A glowing picture on both sides of an invisible plate. The front of the part shows it, the top of the part is its top.
+local function picture(texture: string, bright: number, life: number): (Part, { ImageLabel })
+	local part = FX.anchor(CFrame.new(0, -500, 0), Vector3.new(1, 1, 0.05), life)
+	local images = {}
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = face
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+		gui.CanvasSize = Vector2.new(512, 512)
+		gui.LightInfluence = 0
+		gui.Brightness = bright
+		gui.Parent = part
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Size = UDim2.fromScale(1, 1)
+		image.Image = texture
+		image.Parent = gui
+		table.insert(images, image)
+	end
+	return part, images
+end
+
+-- also used by MagicCircle and UltFX
+Power.tween, Power.during, Power.emitter, Power.sphere, Power.shockRing, Power.streak, Power.picture = tween, during, emitter, sphere, shockRing, streak, picture
 
 -- Dash: a puff at the feet and a few streaks, nothing big. ---------------------------
 function Power.dash(character: Model, root: BasePart, color: Color3)

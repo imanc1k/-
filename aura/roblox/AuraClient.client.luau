@@ -200,7 +200,13 @@ local function startAura(character: Model, tag: string)
 	local started = os.clock()
 	local fading: number? = nil
 	local lean = 0
-	local connection = RunService.RenderStepped:Connect(function(dt: number)
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function(dt: number)
+		if not root:IsDescendantOf(workspace) then -- the body is gone: nothing may stay behind on the floor
+			connection:Disconnect()
+			folder:Destroy()
+			return
+		end
 		local now = os.clock()
 		local age = now - started
 		local grow = math.clamp(age / 0.35, 0, 1)
@@ -315,8 +321,10 @@ local DELAY = { [FIRE_TAG] = 0.8, [ICE_TAG] = Moves.ICE_LAND, [ATOM_TAG] = Moves
 local shown: { [Model]: string } = {}
 local function sync(character: Model, instant: boolean)
 	local want: string? = nil
-	for tag in DELAY do
-		if CollectionService:HasTag(character, tag) then want = tag end
+	if character:IsDescendantOf(workspace) then -- a removed body keeps its tags
+		for tag in DELAY do
+			if CollectionService:HasTag(character, tag) then want = tag end
+		end
 	end
 	if shown[character] == want then return end
 	shown[character] = want :: any

@@ -298,7 +298,7 @@ local function watch(start: number)
 	local camera = workspace.CurrentCamera
 	if not camera then return end
 	scene, skip = true, false
-	local oldType, oldPlace, oldView = camera.CameraType, camera.CFrame, camera.FieldOfView
+	local oldType, oldPlace = camera.CameraType, camera.CFrame
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local offset = if root then root.CFrame:ToObjectSpace(oldPlace) else nil
@@ -323,7 +323,7 @@ local function watch(start: number)
 	task.wait(0.32)
 	RunService:UnbindFromRenderStep("BossScene")
 	camera.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
-	camera.FieldOfView = oldView
+	camera.FieldOfView = 70 -- not the old one: an effect may have widened it just then
 	if offset and root and root.Parent then camera.CFrame = root.CFrame * offset end
 	curtains(false)
 	hold(false)

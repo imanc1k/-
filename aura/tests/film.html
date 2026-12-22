@@ -1,0 +1,190 @@
+<!doctype html><meta charset="utf-8"><title>film</title><body style="margin:0;background:#000"><canvas id="c"></canvas><canvas id="o"></canvas>
+<script>
+// Draws the frames of film.luau about the way Roblox does: linear light, sorted transparent triangles, bloom, colour correction.
+const lin = x => x <= 0 ? 0 : Math.pow(x, 2.2)
+let gl, W, H, S, meshes, layers = {}, prog = {}, buf = {}, fbo = {}, film
+const FLOOR = 600, LAMP = 14
+const VS = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 c; layout(location=3) in vec4 m; layout(location=4) in vec4 g; layout(location=5) in float gt;
+uniform mat4 vp; out vec3 P, N; out vec4 C, M, G; out float T;
+void main(){ P=p; N=n; C=c; M=m; G=g; T=gt; gl_Position=vp*vec4(p,1.); }`
+const SOLID = `#version 300 es
+precision highp float; in vec3 P, N; in vec4 C, M; out vec4 o; uniform vec3 eye; uniform int count; uniform vec4 lp[10], lc[10];
+float hash(vec2 q){ return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453); }
+void main(){
+  vec3 c=C.rgb, n=normalize(N);
+  if (M.x>1.5) { // the floor of the training ground: dark tiles, a yellow ring
+    vec2 q=P.xz/4., t=floor(q), f=abs(fract(q)-.5); float line=smoothstep(.47,.5,max(f.x,f.y));
+    c*=(.72+.5*hash(t))*(1.-.45*line)*(.9+.2*hash(floor(P.xz*6.)));
+    float r=length(P.xz-vec2(0.,-16.)); c=mix(c,vec3(.9,.45,.02),smoothstep(.8,.6,abs(r-46.)));
+  }
+  if (M.x<.5 || M.x>1.5) {
+    vec3 l=vec3(.115,.128,.2)+vec3(.62,.6,.62)*max(dot(n,normalize(vec3(.45,.8,.4))),0.);
+    for (int i=0;i<count;i++){ vec3 d=lp[i].xyz-P; float k=max(1.-length(d)/lp[i].w,0.); l+=lc[i].rgb*pow(k,1.6)*(.8+.2*max(dot(n,normalize(d)),0.)); } // measured on pictures from Studio
+    c*=M.x>1.5?l:min(l,vec3(1.5)); // bodies take much less of a near lamp than the floor
+  }
+  float fog=M.x>1.5?smoothstep(90.,260.,length(P-eye)):0.;
+  o=vec4(mix(c,vec3(.012,.012,.035),fog),1.);
+}`
+const CLEAR = `#version 300 es
+precision highp float; precision highp sampler2DArray; in vec3 P, N; in vec4 C, M, G; in float T; out vec4 o; uniform sampler2DArray tex; uniform vec3 eye;
+void main(){ // M: u, v, layer, emission; negative layer: no picture, -2: force field
+  vec4 t=M.z<-.5?vec4(1.):texture(tex,M.xyz);
+  float a=C.a*t.a; vec3 c=C.rgb*t.rgb;
+  if (M.z<-1.5) { float k=1.-abs(dot(normalize(N),normalize(eye-P))); a*=.12+.9*k*k; }
+  if (G.z>G.x) a*=1.-mix(G.y,G.w,clamp((T-G.x)/(G.z-G.x),0.,1.));
+  if (a<.002) discard;
+  o=vec4(c*a,a*(1.-M.w));
+}`
+const FULL = `#version 300 es
+out vec2 u; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); u=p*.5+.5; gl_Position=vec4(p,0.,1.); }`
+const BLUR = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D a; uniform vec2 d; uniform float cut;
+void main(){ vec3 s=vec3(0.); float w=0.; for(int i=-8;i<=8;i++){ float k=exp(-float(i*i)/28.); vec3 c=texture(a,u+d*float(i)).rgb; if(cut>0.) c=max(c-cut,0.); s+=min(c,vec3(6.))*k; w+=k; } o=vec4(s/w,1.); }`
+const LAST = `#version 300 es
+precision highp float; in vec2 u; out vec4 o; uniform sampler2D a,b1,b2; uniform vec4 cc[4]; uniform vec3 tint[4]; uniform int count; uniform float bloom;
+void main(){ vec3 c=texture(a,u).rgb+bloom*(.55*texture(b1,u).rgb+.75*texture(b2,u).rgb);
+  c=pow(clamp(c,0.,1.),vec3(1./2.2));
+  for(int i=0;i<count;i++){ c=clamp((c+cc[i].x-.5)*(1.+cc[i].y)+.5,0.,1.); float l=dot(c,vec3(.3,.59,.11)); c=clamp(mix(vec3(l),c,1.+cc[i].z)*tint[i],0.,1.); } o=vec4(c,1.); }`
+
+function program(v, f) {
+  const p = gl.createProgram()
+  for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
+    const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x)
+    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x))
+    gl.attachShader(p, x)
+  }
+  gl.linkProgram(p); const u = {}
+  return { p, u: n => u[n] ??= gl.getUniformLocation(p, n) }
+}
+function target(w, h, depth) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, w, h)
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
+  if (depth) { const d = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d) }
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) != gl.FRAMEBUFFER_COMPLETE) throw Error('framebuffer')
+  return { t, f, w, h }
+}
+const STRIDE = 19 // p3 n3 c4 m4 g4 gt1
+async function init(options) {
+  ;[W, H, S] = [options.width, options.height, options.scale]
+  const c = document.getElementById('c'), o = document.getElementById('o'); c.width = o.width = W; c.height = o.height = H
+  gl = c.getContext('webgl2', { antialias: false, preserveDrawingBuffer: true }); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw Error('no float')
+  gl.getExtension('OES_texture_float_linear')
+  film = await (await fetch('film.json')).json(); for (const f of film.frames) for (const k of 'gpqsblt') if (!Array.isArray(f[k])) f[k] = [] // Lua writes an empty list as {}
+  meshes = await (await fetch('meshes.json')).json(); shapes()
+  const names = Object.keys(options.textures), T = 512, a = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, a); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.SRGB8_ALPHA8, T, T, names.length)
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
+  await Promise.all(names.map(async (n, i) => {
+    const b = await createImageBitmap(await (await fetch('textures/' + options.textures[n])).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeWidth: T, resizeHeight: T, resizeQuality: 'high' })
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, a); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, T, T, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); layers[n] = i
+  }))
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); buf.tex = a
+  const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, 4)
+  prog = { solid: program(VS, SOLID), clear: program(VS, CLEAR), blur: program(FULL, BLUR), last: program(FULL, LAST) }
+  const w = Math.round(W * S), h = Math.round(H * S)
+  fbo = { main: target(w, h, true), a1: target(W >> 2, H >> 2), b1: target(W >> 2, H >> 2), a2: target(W >> 4, H >> 4), b2: target(W >> 4, H >> 4) }
+  for (const k of ['solid', 'clear']) {
+    const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); let at = 0
+    ;[3, 3, 4, 4, 4, 1].forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, STRIDE * 4, at); at += n * 4 })
+    buf[k] = { v, b }
+  }
+  buf.empty = gl.createVertexArray()
+  return film.frames.length
+}
+function shapes() { // the plain bodies, size 1 round the middle
+  const make = (list) => { const p = [], n = []; for (const t of list) { const [a, b, c] = t, u = b.map((x, i) => x - a[i]), v = c.map((x, i) => x - a[i]); const m = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...m) || 1; for (const q of t) { p.push(...q); n.push(...m.map(x => x / l)) } } return { p, n } }
+  const v = (x, y, z) => [x - .5, y - .5, z - .5], quad = (a, b, c, d) => [[a, b, c], [a, c, d]]
+  meshes.block = make([...quad(v(0,0,1),v(1,0,1),v(1,1,1),v(0,1,1)), ...quad(v(1,0,0),v(0,0,0),v(0,1,0),v(1,1,0)), ...quad(v(1,0,1),v(1,0,0),v(1,1,0),v(1,1,1)), ...quad(v(0,0,0),v(0,0,1),v(0,1,1),v(0,1,0)), ...quad(v(0,1,1),v(1,1,1),v(1,1,0),v(0,1,0)), ...quad(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1))])
+  meshes.wedge = make([...quad(v(1,0,1),v(0,0,1),v(0,1,1),v(1,1,1)).map(t => [...t].reverse()), ...quad(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1)), ...quad(v(1,0,0),v(0,0,0),v(0,1,1),v(1,1,1)), [v(0,0,0),v(0,0,1),v(0,1,1)], [v(1,0,1),v(1,0,0),v(1,1,1)]])
+  meshes.corner = make([...quad(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1)), [v(1,0,0),v(0,0,0),v(1,1,0)], [v(1,0,1),v(1,0,0),v(1,1,0)], [v(0,0,1),v(1,0,1),v(1,1,0)], [v(0,0,0),v(0,0,1),v(1,1,0)]])
+  const ball = { p: [], n: [] }, at = (i, j) => { const a = i / 12 * Math.PI, b = j / 20 * 2 * Math.PI; return [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)] }
+  for (let i = 0; i < 12; i++) for (let j = 0; j < 20; j++) for (const q of [at(i, j), at(i + 1, j + 1), at(i + 1, j), at(i, j), at(i, j + 1), at(i + 1, j + 1)]) { ball.p.push(...q.map(x => x / 2)); ball.n.push(...q) }
+  meshes.ball = ball; meshes.cylinder = ball
+}
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l) }
+function draw(index) {
+  const f = film.frames[index], cam = f.c, eye = cam.slice(0, 3), right = cam.slice(3, 6), up = cam.slice(6, 9), back = cam.slice(9, 12)
+  const t = 1 / Math.tan(cam[12] * Math.PI / 360), near = .2, far = 900, A = t * H / W
+  const e = [-(right[0]*eye[0]+right[1]*eye[1]+right[2]*eye[2]), -(up[0]*eye[0]+up[1]*eye[1]+up[2]*eye[2]), -(back[0]*eye[0]+back[1]*eye[1]+back[2]*eye[2])]
+  const z0 = -(far + near) / (far - near), z1 = -2 * far * near / (far - near), vp = new Float32Array([right[0]*A, up[0]*t, back[0]*z0, -back[0], right[1]*A, up[1]*t, back[1]*z0, -back[1], right[2]*A, up[2]*t, back[2]*z0, -back[2], e[0]*A, e[1]*t, e[2]*z0 + z1, -e[2]])
+  const solid = [], items = [] // items: distance, vertices
+  const body = (out, p, layer, emission) => {
+    const [kind, sx, sy, sz, x, y, z, a, b, c, d, e1, f1, g, h, i, r, gr, bl, alpha, mat] = p, m = meshes[kind] || meshes.block, col = [lin(r), lin(gr), lin(bl)], boost = mat == 1 ? 1.5 : 1
+    for (let k = 0; k < m.p.length; k += 3) {
+      const u = m.p[k] * sx, v = m.p[k + 1] * sy, w = m.p[k + 2] * sz, nx = m.n[k] / sx, ny = m.n[k + 1] / sy, nz = m.n[k + 2] / sz
+      out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, col[0] * boost, col[1] * boost, col[2] * boost, alpha, layer === undefined ? (mat == 1 ? 1 : 0) : 0, 0, layer ?? 0, emission || 0, 0, 0, 0, 0, 0)
+    }
+  }
+  const s = FLOOR / 2; for (const [x, z] of [[-s,-s],[-s,s],[s,s],[-s,-s],[s,s],[s,-s]]) solid.push(x, 0, z, 0, 1, 0, .04, .043, .066, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0)
+  for (const p of f.p) {
+    if (p[19] > .985 && p[20] != 2) { body(solid, p); continue }
+    const v = []; body(v, p, p[20] == 2 ? -2 : -1, 0); items.push([Math.hypot(p[4] - eye[0], p[5] - eye[1], p[6] - eye[2]), v])
+  }
+  const depth = p => (p[0] - eye[0]) * -back[0] + (p[1] - eye[1]) * -back[1] + (p[2] - eye[2]) * -back[2]
+  const corner = (v, p, n, col, u, w, layer, em, g, gt) => v.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], col[3], u, w, layer, em, g[0], g[1], g[2], g[3], gt)
+  const NONE = [0, 0, 0, 0]
+  for (const q of f.q) {
+    const [tex, x, y, z, a, b, c, d, e1, f1, g, h, i, w, ht, r, gr, bl, alpha, lit, bright, x0, y0, x1, y1, u0, v0, u1, v1, ang, k0, a0, k1, a1] = q
+    if ((eye[0] - x) * g + (eye[1] - y) * h + (eye[2] - z) * i < 0) continue // seen from behind
+    const k = bright * (lit ? .8 : 1), col = [lin(r) * k, lin(gr) * k, lin(bl) * k, alpha], v = [], layer = layers[tex] ?? -1
+    const at = (px, py) => { const X = (px - .5) * w, Y = (.5 - py) * ht; return [x + a*X + d*Y, y + b*X + e1*Y, z + c*X + f1*Y] }
+    const G = ang === undefined ? NONE : [k0, a0, k1, a1], gt = (u, w2) => ang === undefined ? 0 : .5 + (u - .5) * Math.cos(ang) + (w2 - .5) * Math.sin(ang)
+    for (const [px, py, u, w2] of [[x0,y0,u0,v0],[x0,y1,u0,v1],[x1,y1,u1,v1],[x0,y0,u0,v0],[x1,y1,u1,v1],[x1,y0,u1,v0]]) corner(v, at(px, py), [g, h, i], col, u, w2, layer, 0, G, gt(u, w2))
+    items.push([Math.hypot(x - eye[0], y - eye[1], z - eye[2]), v])
+  }
+  for (const s of f.s) {
+    const [tex, x, y, z, size, squash, rot, r, g, b, alpha, em, bright, orient, vx, vy, vz, zoff, grid, cell] = s, layer = layers[tex] ?? -1
+    if (depth([x, y, z]) < .3 || size < .01) continue
+    let X = right, Y = up, way = [vx, vy, vz]
+    if (orient == 1) Y = [0, 1, 0]
+    else if (orient == 2) { Y = unit(way); X = unit(cross(Y, sub(eye, [x, y, z]))) }
+    else if (orient == 3) { const n = unit(way); X = unit(cross(Math.abs(n[1]) > .9 ? [1, 0, 0] : [0, 1, 0], n)); Y = cross(n, X) }
+    const co = Math.cos(rot), si = Math.sin(rot), w = size * Math.pow(2, -squash), h = size * Math.pow(2, squash), to = unit(sub(eye, [x, y, z])), P = [x + to[0]*zoff, y + to[1]*zoff, z + to[2]*zoff]
+    const col = [lin(r) * bright, lin(g) * bright, lin(b) * bright, alpha], v = [], cx = cell % grid, cy = Math.floor(cell / grid)
+    for (const [a, c] of [[-1,1],[-1,-1],[1,-1],[-1,1],[1,-1],[1,1]]) {
+      const p = a * w * co - c * h * si, q = a * w * si + c * h * co
+      corner(v, [P[0] + X[0]*p + Y[0]*q, P[1] + X[1]*p + Y[1]*q, P[2] + X[2]*p + Y[2]*q], back, col, (cx + (a + 1) / 2) / grid, (cy + (1 - c) / 2) / grid, layer, em, NONE, 0)
+    }
+    items.push([Math.hypot(...sub(P, eye)), v])
+  }
+  for (const b of f.b) { // like in Roblox the height of the picture runs along the beam
+    const [tex, n, em, bright, face] = b, pt = i => b.slice(5 + i * 9, 14 + i * 9), layer = layers[tex] ?? -1; let before
+    for (let i = 0; i < n; i++) {
+      const p = pt(i), a = pt(Math.max(i - 1, 0)), c = pt(Math.min(i + 1, n - 1)), side = unit(cross(sub(c, a), sub(eye, p))), w = p[3] / 2
+      const L = [p[0] - side[0]*w, p[1] - side[1]*w, p[2] - side[2]*w], R = [p[0] + side[0]*w, p[1] + side[1]*w, p[2] + side[2]*w], col = [lin(p[4]) * bright, lin(p[5]) * bright, lin(p[6]) * bright, p[7]], now = [L, R, col, p[8], p]
+      if (before) { const v = []; for (const [q, k, u] of [[before, 0, 0],[before, 1, 1],[now, 1, 1],[before, 0, 0],[now, 1, 1],[now, 0, 0]]) corner(v, q[k], back, q[2], u, q[3], layer, em, NONE, 0); items.push([Math.hypot(...sub(p, eye)), v]) }
+      before = now
+    }
+  }
+  items.sort((a, b) => b[0] - a[0])
+  let total = 0; for (const i of items) total += i[1].length
+  const clear = new Float32Array(total); total = 0; for (const i of items) { clear.set(i[1], total); total += i[1].length }
+
+  const m = fbo.main; gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.viewport(0, 0, m.w, m.h); gl.depthMask(true); gl.clearColor(.012, .012, .035, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE)
+  let p = prog.solid; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'), false, vp); gl.uniform3fv(p.u('eye'), eye)
+  const lights = f.l.sort((a, b) => b[6] * Math.min(b[7], 8) - a[6] * Math.min(a[7], 8)).slice(0, 10), lp = new Float32Array(40), lc = new Float32Array(40)
+  lights.forEach((l, i) => { lp.set([l[0], l[1], l[2], l[6]], i * 4); const k = l[7] * LAMP; lc.set([lin(l[3]) * k, lin(l[4]) * k, lin(l[5]) * k, 0], i * 4) })
+  gl.uniform1i(p.u('count'), lights.length); gl.uniform4fv(p.u('lp'), lp); gl.uniform4fv(p.u('lc'), lc)
+  gl.bindVertexArray(buf.solid.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.solid.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(solid), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, solid.length / STRIDE)
+  p = prog.clear; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'), false, vp); gl.uniform3fv(p.u('eye'), eye); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, buf.tex); gl.uniform1i(p.u('tex'), 0)
+  gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  gl.bindVertexArray(buf.clear.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.clear.b); gl.bufferData(gl.ARRAY_BUFFER, clear, gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, clear.length / STRIDE)
+  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(buf.empty)
+  const pass = (to, from, dx, dy, cut) => { const p = prog.blur; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, from.t); gl.uniform1i(p.u('a'), 0); gl.uniform2f(p.u('d'), dx / to.w, dy / to.h); gl.uniform1f(p.u('cut'), cut); gl.drawArrays(gl.TRIANGLES, 0, 3) }
+  pass(fbo.a1, m, 1, 0, .85); pass(fbo.b1, fbo.a1, 0, 1, 0); pass(fbo.a2, fbo.b1, 1, 0, 0); pass(fbo.b2, fbo.a2, 0, 1, 0)
+  p = prog.last; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H)
+  ;[m, fbo.b1, fbo.b2].forEach((x, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x.t); gl.uniform1i(p.u(['a', 'b1', 'b2'][i]), i) }); gl.activeTexture(gl.TEXTURE0)
+  const cc = new Float32Array(16), tint = new Float32Array(12), g = f.g.slice(0, 4); g.forEach((x, i) => { cc.set([x[0], x[1], x[2], 0], i * 4); tint.set(x.slice(3, 6), i * 3) })
+  gl.uniform4fv(p.u('cc'), cc); gl.uniform3fv(p.u('tint'), tint); gl.uniform1i(p.u('count'), g.length); gl.uniform1f(p.u('bloom'), .6); gl.drawArrays(gl.TRIANGLES, 0, 3)
+
+  const o = document.getElementById('o').getContext('2d'); o.drawImage(document.getElementById('c'), 0, 0) // words on top
+  const text = (s, x, y, size, color, alpha, turn) => { o.save(); o.globalAlpha = Math.max(alpha, 0); o.translate(x, y); o.rotate(turn * Math.PI / 180); o.font = `900 ${size}px "DejaVu Sans"`; o.textAlign = 'center'; o.textBaseline = 'middle'; o.lineJoin = 'round'; o.lineWidth = size * .16; o.strokeStyle = 'rgba(15,20,50,.9)'; o.strokeText(s, 0, 0); o.fillStyle = color; o.fillText(s, 0, 0); o.restore() }
+  for (const [s, x, y, z, size, r, g, b, alpha, turn] of f.t || []) { const d = sub([x, y, z], eye), dz = depth([x, y, z]); if (dz < 1) continue; text(s, W / 2 + (d[0]*right[0]+d[1]*right[1]+d[2]*right[2]) / dz * t * H / 2, H / 2 - (d[0]*up[0]+d[1]*up[1]+d[2]*up[2]) / dz * t * H / 2, Math.max(size / dz * t * H / 2, 1), `rgb(${r*255},${g*255},${b*255})`, alpha, turn) }
+  if (f.n) { const [s, x, y, alpha, bar, r, g, b] = f.n; o.fillStyle = '#000'; o.fillRect(0, 0, W, H * bar); o.fillRect(0, H * (1 - bar), W, H * bar); text(s, W * x, H * y, H * .085, `rgb(${r*127+128},${g*127+128},${b*127+128})`, alpha, -4) }
+  return [solid.length / STRIDE / 3, clear.length / STRIDE / 3, items.length]
+}
+function picture(index, quality) { const n = draw(index); return [document.getElementById('o').toDataURL('image/jpeg', quality), n] }
+</script>
