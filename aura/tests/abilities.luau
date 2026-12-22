@@ -198,6 +198,38 @@ local function story()
 	Sim.advance(8)
 	check("inside oneself: shrinks and is seen", small < 0.45 and film_)
 	check("inside oneself: everything is back", hero:GetScale() == 1 and hero:FindFirstChild("Head").LocalTransparencyModifier == 0 and Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+
+	-- and this time it kills: the film goes on from outside until there is a new body at the base, nobody looks out of the middle of the vortex
+	reset("atom", "ult")
+	Sim.advance(1)
+	remote:FireAllClients("power", other, "atom", "ult", CF.new(place_))
+	Sim.advance(0.55)
+	root.Anchored = true
+	remote:FireAllClients("cage", other, { { target = hero, from = root.CFrame, seat = CF.new(place_ + V3.new(0, height, 0)) } })
+	Sim.advance(Moves.powers.atom.ult.time - 0.55 + 0.1)
+	root.Anchored = false
+	humanoid.Health = 0
+	local camera, near, always = Sim.workspace.CurrentCamera, math.huge, true
+	Sim.advance(5, function()
+		near = math.min(near, ((camera.CFrame.Position - place_) * V3.new(1, 0, 1)).Magnitude)
+		if camera.CameraType ~= R.Enum.CameraType.Scriptable then always = false end
+	end)
+	check("dead inside: the film goes on until the new body is there", always)
+	check("dead inside: never looks out of the vortex", near > 30, string.format("%.1f studs from its middle", near))
+	hero:Destroy()
+	hero = spawnBody()
+	root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
+	hero:PivotTo(CF.new(140, 3, 90))
+	local flown = 0
+	Sim.advance(1.5, function() -- cuts to the base, does not fly over there through the buildings
+		local a, b = (camera.CFrame.Position - place_).Magnitude, (camera.CFrame.Position - root.CFrame.Position).Magnitude
+		if a > 75 and b > 45 then flown += 1 end
+	end)
+	check("dead inside: the camera is with the new body", camera.CameraType == R.Enum.CameraType.Custom and (camera.CFrame.Position - root.CFrame.Position).Magnitude < 45 and flown == 0,
+		string.format("%.1f studs away, %d frames on the way", (camera.CFrame.Position - root.CFrame.Position).Magnitude, flown))
+	check("dead inside: the buttons are back", player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
+	hero:PivotTo(CF.new(0, 3, 6))
+	Sim.advance(4)
 	for _, e in Sim.errors do print("ERROR", e) end
 	check("cube: no errors", #Sim.errors == 0)
 	Sim.errors = {}
