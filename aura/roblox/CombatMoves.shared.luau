@@ -172,20 +172,42 @@ function Moves.sample(index: number, t: number, previous: Pose?): Pose
 end
 
 -- Dragon stance ----------------------------------------------------------------
--- Low and sideways: left dragon reaches at the enemy, right dragon hangs over the head.
+-- Fighter guard: both fists in front of the chest, face open. Angles solved so that both feet rest on the floor.
 local stanceA: Pose = {
-	Root = { 0, -38, 0 }, P = { 0, -0.5, 0 }, W = { -4, -10, 0 }, N = { 2, 46, 0 },
-	LS = { 82, 42, 0 }, LE = { 14, 0, 0 }, RS = { 7, 45, 163 }, RE = { 47, 0, 0 },
-	LH = { 58, 24, -10 }, LK = { -59, 0, 0 }, RH = { -23, -20, 24 }, RK = { -45, 0, 0 },
+	Root = { 0, -24, 0 },
+	P = { 0, -0.42, 0 },
+	W = { -6, -6, 0 },
+	LS = { 52, 26, 0 },
+	LE = { 56, 0, 0 },
+	RS = { 0, 33, 24 },
+	RE = { 111, 0, 0 },
+	LH = { 53, 14, -9 },
+	LK = { -54, 0, 0 },
+	RH = { -23, -16, 18 },
+	RK = { -43, 0, 0 },
+	N = { 4, 27, 0 },
 }
 local stanceB: Pose = { -- other end of the slow sway
-	Root = { 0, -42, 0 }, P = { 0, -0.62, 0.06 }, W = { -7, -13, 0 }, N = { 4, 52, 0 },
-	LS = { 94, 50, 0 }, LE = { 26, 0, 0 }, RS = { 10, 48, 160 }, RE = { 59, 0, 0 },
-	LH = { 65, 24, -10 }, LK = { -65, 0, 0 }, RH = { -21, -20, 25 }, RK = { -54, 0, 0 },
+	Root = { 0, -27, 0 },
+	P = { 0, -0.52, 0.03 },
+	W = { -9, -8, 0 },
+	LS = { 54, 32, 0 },
+	LE = { 56, 0, 0 },
+	RS = { 0, 38, 26 },
+	RE = { 113, 0, 0 },
+	LH = { 59, 14, -9 },
+	LK = { -60, 0, 0 },
+	RH = { -22, -16, 18 },
+	RK = { -50, 0, 0 },
+	N = { 6, 32, 0 },
 }
 local stanceRun: Pose = { -- arms only, the legs keep running
-	W = { -10, -12, 0 }, N = { 6, 12, 0 },
-	LS = { 84, 14, 0 }, LE = { 24, 0, 0 }, RS = { 14, 9, 159 }, RE = { 51, 0, 0 },
+	W = { -8, -6, 0 },
+	LS = { 54, 0, -5 },
+	LE = { 56, 0, 0 },
+	RS = { 0, 8, 22 },
+	RE = { 114, 0, 0 },
+	N = { 6, 6, 0 },
 }
 local stanceEnter: { Key } = {
 	{ t = 0.28, ease = "out", pose = { -- coil up, arms crossed

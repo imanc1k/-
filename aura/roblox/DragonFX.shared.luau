@@ -5,12 +5,11 @@ local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 
 local FIRE, GLOW = "rbxassetid://__DRAGONFIRE__", "rbxassetid://__GLOWWHITE__"
-local COLORS = {
-	Upper = Color3.fromRGB(205, 82, 6), Lower = Color3.fromRGB(150, 42, 3), Mouth = Color3.fromRGB(95, 5, 0),
-	Mane = Color3.fromRGB(215, 48, 3), ManeOuter = Color3.fromRGB(140, 10, 1), Brow = Color3.fromRGB(45, 4, 0),
-	TeethUpper = Color3.fromRGB(255, 250, 230), TeethLower = Color3.fromRGB(255, 250, 230), Eyes = Color3.fromRGB(255, 255, 235),
+local HEAT = { -- colour bands from the coolest flame tips to the white-hot snout
+	[0] = Color3.fromRGB(120, 8, 2), Color3.fromRGB(190, 26, 3), Color3.fromRGB(222, 62, 4), Color3.fromRGB(240, 104, 8),
+	Color3.fromRGB(252, 158, 28), Color3.fromRGB(255, 212, 105), Color3.fromRGB(255, 246, 214),
 }
-local JAW = { Lower = true, TeethLower = true }
+local TOOTH = Color3.fromRGB(255, 250, 235)
 local HINGE = Vector3.new(0, -0.02, -0.45)
 local TURN = CFrame.Angles(0, math.pi, 0) -- the mesh looks along +Z, everything here along -Z
 
@@ -19,14 +18,15 @@ local rng = Random.new()
 local template = ReplicatedStorage:WaitForChild("DragonHead")
 
 type Piece = { part: BasePart, offset: CFrame, size: Vector3, jaw: boolean }
-type Head = { pieces: { Piece }, folder: Folder }
+type Shape = { pieces: { Piece }, folder: Folder, scale: number }
 
-local function newHead(): Head
+local function newShape(wantSleeve: boolean): Shape -- a head, or one ring of flame tongues
 	local folder = Instance.new("Folder")
 	folder.Name = "Dragon"
 	local pieces: { Piece } = {}
 	for _, source in template:GetChildren() do
-		if not source:IsA("BasePart") then continue end
+		local group, band = string.match(source.Name, "^(%a+)_?(%d*)$")
+		if not source:IsA("BasePart") or (group == "Sleeve") ~= wantSleeve then continue end
 		local part = source:Clone()
 		part.Anchored = true
 		part.CanCollide = false
@@ -34,23 +34,38 @@ local function newHead(): Head
 		part.CanTouch = false
 		part.CastShadow = false
 		part.Material = Enum.Material.Neon
-		part.Color = COLORS[source.Name] or COLORS.Mane
+		part.Color = HEAT[tonumber(band) or -1] or TOOTH
 		part.Parent = folder
-		table.insert(pieces, { part = part, offset = source.CFrame, size = source.Size, jaw = JAW[source.Name] == true })
+		table.insert(pieces, { part = part, offset = source.CFrame, size = source.Size, jaw = group == "Lower" or group == "TeethLower" })
 	end
 	folder.Parent = workspace
-	return { pieces = pieces, folder = folder }
+	return { pieces = pieces, folder = folder, scale = 0 }
 end
 
 -- `cf` looks where the dragon looks; `open` is the jaw angle in degrees.
-local function poseHead(head: Head, cf: CFrame, scale: number, open: number)
+local function pose(shape: Shape, cf: CFrame, scale: number, open: number)
 	local base = cf * TURN
 	local hinge = HINGE * scale
 	local jaw = base * CFrame.new(hinge) * CFrame.Angles(math.rad(open), 0, 0) * CFrame.new(-hinge)
-	for _, p in head.pieces do
-		p.part.Size = p.size * scale
-		p.part.CFrame = (if p.jaw then jaw else base) * (p.offset.Rotation + p.offset.Position * scale)
+	local resize = math.abs(shape.scale - scale) > 0.004
+	if resize then shape.scale = scale end
+	for _, p in shape.pieces do
+		if resize then p.part.Size = p.size * shape.scale end
+		p.part.CFrame = (if p.jaw then jaw else base) * (p.offset.Rotation + p.offset.Position * shape.scale)
 	end
+end
+
+-- Flying dragons are reused: cloning a whole body on every punch would stutter on phones.
+local spare: { [boolean]: { Shape } } = { [true] = {}, [false] = {} }
+local function take(sleeve: boolean): Shape
+	local shape = table.remove(spare[sleeve])
+	if not shape then return newShape(sleeve) end
+	shape.folder.Parent = workspace
+	return shape
+end
+local function give(shape: Shape, sleeve: boolean)
+	shape.folder.Parent = nil
+	table.insert(spare[sleeve], shape)
 end
 
 local function fire(parent: Instance, rate: number, size: number, life: number, offset: number): ParticleEmitter
@@ -96,10 +111,10 @@ local function embers(parent: Instance, rate: number): ParticleEmitter
 end
 
 -- Worn dragons ---------------------------------------------------------------
-type Arm = { head: Head, hand: BasePart, root: BasePart, r6: boolean, bite: number }
+type Arm = { head: Shape, sleeve: Shape, hand: BasePart, fore: BasePart, root: BasePart, r6: boolean, bite: number }
 type Worn = { arms: { [string]: Arm }, effects: { Instance }, start: number }
 local worn: { [Model]: Worn } = {}
-local SCALE = 0.85
+local SCALE, SLEEVE = 0.62, 1
 
 local ARM_PARTS = {
 	R = { "RightHand", "RightLowerArm", "RightUpperArm", "Right Arm" },
@@ -119,11 +134,12 @@ function Dragon.start(character: Model)
 			r6 = true
 		end
 		if not hand then continue end
-		state.arms[side] = { head = newHead(), hand = hand, root = root, r6 = r6, bite = 0 }
+		local fore = character:FindFirstChild(names[2])
+		state.arms[side] = { head = newShape(false), sleeve = newShape(true), hand = hand, fore = if fore and fore:IsA("BasePart") then fore else hand, root = root, r6 = r6, bite = 0 }
 		for i, name in names do
 			local part = character:FindFirstChild(name)
 			if part and part:IsA("BasePart") then
-				if i ~= 3 then table.insert(state.effects, fire(part, if r6 then 26 else 13, if i == 2 then 1.3 else 1.7, 0.5, -1)) end
+				if i ~= 3 then table.insert(state.effects, fire(part, if r6 then 24 else 12, 0.9, 0.45, -0.5)) end
 				if i ~= 2 then table.insert(state.effects, embers(part, 7)) end
 			end
 		end
@@ -143,7 +159,10 @@ function Dragon.stop(character: Model)
 	local state = worn[character]
 	if not state then return end
 	worn[character] = nil
-	for _, arm in state.arms do arm.head.folder:Destroy() end
+	for _, arm in state.arms do
+		arm.head.folder:Destroy()
+		arm.sleeve.folder:Destroy()
+	end
 	for _, e in state.effects do
 		if e:IsA("ParticleEmitter") then
 			e.Enabled = false
@@ -172,22 +191,26 @@ RunService.RenderStepped:Connect(function()
 			-- lean towards where the player faces, so hanging arms do not push the snouts into the floor
 			local mix = fingers + arm.root.CFrame.LookVector * 1.1
 			local forward = if mix.Magnitude > 0.3 then mix.Unit else fingers
-			local outward = arm.root.CFrame.RightVector * (if side == "R" then 0.15 else -0.15)
-			local position = cf.Position + fingers * (if arm.r6 then 0.95 else 0.15) + forward * 0.3 + outward
+			-- the fist sits in the dragon's neck, the head is out in front of it
+			local position = cf.Position + fingers * (if arm.r6 then 0.95 else 0.05) + forward * 0.75
 			local since = now - arm.bite
 			local open = 14 + 7 * math.sin(now * 5 + (if side == "R" then 0 else 2))
 			if since < 0.45 then open = 48 * math.sin(math.clamp(since / 0.45, 0, 1) * math.pi) end
-			poseHead(arm.head, CFrame.lookAlong(position, forward, if math.abs(forward.Y) > 0.95 then cf.LookVector else Vector3.yAxis), math.max(SCALE * grow, 0.05), open)
+			pose(arm.head, CFrame.lookAlong(position, forward, if math.abs(forward.Y) > 0.95 then cf.LookVector else Vector3.yAxis), math.max(SCALE * grow, 0.05), open)
+			local wrist = arm.fore.CFrame
+			local center = wrist.Position - wrist.UpVector * (if arm.r6 then 0.5 else 0.15)
+			-- flame tongues turn slowly around the forearm
+			pose(arm.sleeve, CFrame.lookAlong(center, -wrist.UpVector, wrist.LookVector) * CFrame.Angles(0, 0, now * (if side == "R" then 2.2 else -2.2)), math.max(SLEEVE * grow, 0.05), 0)
 		end
 	end
 end)
 
 -- Leaping dragon ---------------------------------------------------------------
-local PATHS = { -- forward / up reach in studs, head size, how wide it coils, seconds
-	{ forward = 13, up = 1.6, size = 1.45, coil = 1.6, time = 0.5 },
-	{ forward = 13, up = 1.6, size = 1.45, coil = 1.8, time = 0.5 },
-	{ forward = 7, up = 14, size = 1.7, coil = 2.4, time = 0.6 },
-	{ forward = 24, up = 5, size = 2.3, coil = 4, time = 0.85 },
+local PATHS = { -- forward / up reach in studs, head size, how wide it coils, seconds, body length in segments
+	{ forward = 13, up = 1.6, size = 1.2, coil = 1.6, time = 0.5, body = 5 },
+	{ forward = 13, up = 1.6, size = 1.2, coil = 1.6, time = 0.5, body = 5 },
+	{ forward = 7, up = 14, size = 1.4, coil = 2.4, time = 0.6, body = 6 },
+	{ forward = 24, up = 5, size = 1.9, coil = 4, time = 0.85, body = 7 },
 }
 
 local function launch(root: BasePart, index: number, side: number, phase: number)
@@ -195,7 +218,9 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 	local frame = root.CFrame
 	local origin = frame * Vector3.new(side * 1.1, 0.8, -2.8) -- start ahead of the body so the player stays visible
 	local forward, up, right = frame.LookVector, Vector3.yAxis, frame.RightVector
-	local head = newHead()
+	local head = take(false)
+	local body: { Shape } = {}
+	for _ = 1, path.body do table.insert(body, take(true)) end
 
 	local core = Instance.new("Part")
 	core.Anchored = true
@@ -210,38 +235,13 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 	local tail = Instance.new("Attachment") -- fire streams from behind the head and never covers the face
 	tail.Position = Vector3.new(0, 0.2, 1.7) * path.size
 	tail.Parent = core
-	local flames = fire(tail, 75, 1.7 * path.size, 0.5, -1.5)
+	local flames = fire(tail, 45, 1.1 * path.size, 0.45, -0.5)
 	local sparks = embers(tail, 45)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 130, 35)
 	light.Range = 14 + 6 * path.size
 	light.Brightness = 2.5
 	light.Parent = core
-
-	-- two crossed ribbons make the burning body
-	for i, axis in { Vector3.xAxis, Vector3.yAxis } do
-		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Position = (axis * 0.45 + Vector3.zAxis) * path.size
-		b.Position = (-axis * 0.45 + Vector3.zAxis) * path.size
-		a.Parent = core
-		b.Parent = core
-		local trail = Instance.new("Trail")
-		trail.Attachment0 = a
-		trail.Attachment1 = b
-		trail.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 60)),
-			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 115, 10)),
-			ColorSequenceKeypoint.new(1, Color3.fromRGB(215, 30, 5)),
-		})
-		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.3), NumberSequenceKeypoint.new(1, 1) })
-		trail.WidthScale = NumberSequence.new(1, 0.1)
-		trail.LightEmission = 0.2
-		trail.LightInfluence = 0
-		trail.Brightness = 2
-		trail.Lifetime = path.time * 0.85
-		trail.FaceCamera = i == 1
-		trail.Parent = core
-	end
 
 	local function at(t: number): Vector3
 		local reach = 1 - (1 - t) ^ 2
@@ -257,8 +257,9 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 		local t = (os.clock() - start) / path.time
 		if t >= 1 then
 			connection:Disconnect()
-			head.folder:Destroy()
-			flames:Emit(10)
+			give(head, false)
+			for _, segment in body do give(segment, true) end
+			flames:Emit(8)
 			sparks:Emit(20)
 			flames.Enabled = false
 			sparks.Enabled = false
@@ -271,8 +272,25 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 		local cf = if heading.Magnitude > 1e-3 then CFrame.lookAlong(position, heading.Unit) else CFrame.new(position)
 		core.CFrame = cf
 		local scale = path.size * math.min(0.45 + t * 3, 1) * (if t > 0.88 then (1 - t) / 0.12 else 1)
-		local open = if t < 0.62 then 52 * (t / 0.62) else 52 * math.max(1 - (t - 0.62) / 0.14, 0) -- opens wide, then bites
-		poseHead(head, cf, math.max(scale, 0.05), open)
+		local open = if t < 0.62 then 42 * (t / 0.62) else 42 * math.max(1 - (t - 0.62) / 0.14, 0) -- opens wide, then bites
+		pose(head, cf, math.max(scale, 0.05), open)
+
+		-- the body follows the same path: walk back along it and drop a segment at equal distances
+		local index, walked, needed, back, last = 1, 0, 1.5 * scale, t, position
+		while index <= #body do
+			back -= 0.012
+			if back <= 0 then break end
+			local p = at(back)
+			walked += (p - last).Magnitude
+			if walked >= needed and (last - p).Magnitude > 1e-3 then
+				local taper = scale * (1.25 - 0.85 * index / #body)
+				pose(body[index], CFrame.lookAlong(p, (last - p).Unit) * CFrame.Angles(0, 0, t * 9 + index), math.max(taper, 0.05), 0)
+				needed += 1.15 * taper
+				index += 1
+			end
+			last = p
+		end
+		for i = index, #body do pose(body[i], CFrame.new(origin), 0.05, 0) end -- not out of the fist yet
 	end)
 end
 
