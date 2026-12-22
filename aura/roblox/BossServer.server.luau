@@ -37,6 +37,33 @@ end
 local roadFrom, roadTo = center.Z + Data.RADIUS - 2, -44
 solid(Vector3.new(12, 0.14, roadTo - roadFrom), CFrame.new(center.X, 0.01, (roadFrom + roadTo) / 2), Color3.fromRGB(54, 58, 76)).CanCollide = false
 
+-- The meshes come from Blender (aura/src/boss_*.py) and lie in ReplicatedStorage. Without them the dragon would be invisible, so it stays at home.
+local look = ReplicatedStorage:WaitForChild("BossCaveMesh", 10)
+if not look or not ReplicatedStorage:WaitForChild("ThunderDragon", 10) then
+	warn("BossServer: ThunderDragon or BossCaveMesh is missing, the boss is off")
+	return
+end
+local shape = look:Clone() :: Model
+for _, p in shape:GetDescendants() do
+	if not p:IsA("BasePart") then continue end
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	local crystal = string.find(p.Name, "Crystal") ~= nil
+	p.Material = if crystal then Enum.Material.Neon else Enum.Material.Slate
+	p.Color = if p.Name == "CrystalBlue" then Color3.fromRGB(45, 140, 235) elseif crystal then Color3.fromRGB(120, 70, 235) else Color3.fromRGB(58, 56, 78)
+end
+shape:PivotTo(Data.CAVE)
+shape.Parent = cave
+local pool = solid(Vector3.new(0.3, 24, 24), CFrame.new(center + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(25, 85, 190)) -- it climbs out of this
+pool.Shape, pool.Material, pool.CanCollide = Enum.PartType.Cylinder, Enum.Material.Neon, false
+for i = 1, 6 do
+	local angle = i / 6 * 2 * math.pi + 0.5
+	local lamp = solid(Vector3.one, Data.CAVE * CFrame.Angles(0, angle, 0) * CFrame.new(0, 7, -34))
+	lamp.CanCollide = false
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = if i % 2 == 0 then Color3.fromRGB(90, 160, 255) else Color3.fromRGB(150, 100, 255), 34, 1.6
+	light.Parent = lamp
+end
+
 type Fighter = { player: Player, character: Model, root: BasePart, humanoid: Humanoid, away: number }
 local function fighters(range: number): { Fighter } -- living players around the dragon, the nearest first
 	local list = {}

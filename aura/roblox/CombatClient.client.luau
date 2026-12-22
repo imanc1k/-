@@ -544,7 +544,6 @@ end)
 local gui = Instance.new("ScreenGui")
 gui.Name = "CombatGui"
 gui.ResetOnSpawn = false
-gui.Enabled = UserInputService.TouchEnabled
 gui.Parent = player:WaitForChild("PlayerGui")
 
 local function roundButton(text: string, fill: Color3, edge: Color3): TextButton
@@ -568,6 +567,25 @@ local function roundButton(text: string, fill: Color3, edge: Color3): TextButton
 	stroke.Parent = b
 	return b
 end
+local hints: { TextLabel } = {} -- keys, only shown to those who play with a keyboard
+local function hint(parent: GuiObject, key: string)
+	local l = Instance.new("TextLabel")
+	l.Name = "Key"
+	l.AnchorPoint = Vector2.new(0.5, 0.5)
+	l.Position = UDim2.new(0.5, 0, 0, 0)
+	l.Size = UDim2.fromOffset(if #key > 2 then 40 else 24, 20)
+	l.BackgroundColor3 = Color3.fromRGB(235, 238, 248)
+	l.TextColor3 = Color3.fromRGB(20, 24, 38)
+	l.Font = Enum.Font.GothamBlack
+	l.TextSize = 13
+	l.Text = key
+	l.ZIndex = 3
+	l.Parent = parent
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 6)
+	c.Parent = l
+	table.insert(hints, l)
+end
 local button = roundButton("УДАР", Color3.fromRGB(45, 14, 16), Color3.fromRGB(255, 90, 80))
 local waveButton = roundButton("ВОЛНА", Color3.fromRGB(50, 32, 5), Color3.fromRGB(255, 200, 40))
 local rainButton = roundButton("ДОЖДЬ", Color3.fromRGB(38, 26, 20), Color3.fromRGB(255, 235, 150))
@@ -578,6 +596,7 @@ for _, b in { waveButton, rainButton, dashButton, skillButton, ultButton } do --
 	b.Size = UDim2.fromOffset(72, 72)
 	b.TextSize = 14
 end
+for b, key in { [button] = "ЛКМ", [dashButton] = "Q", [waveButton] = "R", [rainButton] = "T", [skillButton] = "G", [ultButton] = "X" } do hint(b, key) end
 local function bindAbility(b: TextButton, name: string, act: () -> ())
 	local title = b.Text
 	b.Activated:Connect(act)
@@ -637,9 +656,9 @@ end)
 
 -- Character picker: three portraits at the top of the screen (keys F, C, V). ---------------------------
 local CHARACTERS = {
-	{ mode = "dragon", tag = "DragonArms", name = "ОГОНЬ", icon = "rbxassetid://__ICONFIRE__", color = Color3.fromRGB(255, 125, 35) },
-	{ mode = "ice", tag = "IceMode", name = "ЛЁД", icon = "rbxassetid://__ICONICE__", color = Color3.fromRGB(120, 220, 255) },
-	{ mode = "atom", tag = "AtomMode", name = "АТОМ", icon = "rbxassetid://__ICONATOM__", color = Color3.fromRGB(205, 95, 255) },
+	{ mode = "dragon", key = "F", tag = "DragonArms", name = "ОГОНЬ", icon = "rbxassetid://__ICONFIRE__", color = Color3.fromRGB(255, 125, 35) },
+	{ mode = "ice", key = "C", tag = "IceMode", name = "ЛЁД", icon = "rbxassetid://__ICONICE__", color = Color3.fromRGB(120, 220, 255) },
+	{ mode = "atom", key = "V", tag = "AtomMode", name = "АТОМ", icon = "rbxassetid://__ICONATOM__", color = Color3.fromRGB(205, 95, 255) },
 }
 local picker = Instance.new("ScreenGui")
 picker.Name = "CharacterGui"
@@ -677,6 +696,7 @@ for i, info in CHARACTERS do
 	label.TextStrokeTransparency = 0.4
 	label.Parent = b
 	b.Activated:Connect(function() remote:FireServer(info.mode) end)
+	hint(b, info.key)
 	table.insert(refreshers, function()
 		local character = player.Character
 		local on = character ~= nil and CollectionService:HasTag(character, info.tag)
@@ -691,8 +711,21 @@ end
 player.CharacterAdded:Connect(refresh)
 refresh()
 
-local function layout() -- sit left of the default jump button, which is larger on tablets
+local function byTouch(kind: Enum.UserInputType): boolean? -- nil: says nothing about how the person plays
+	if kind == Enum.UserInputType.Touch then return true end
+	if kind == Enum.UserInputType.Keyboard or string.find(kind.Name, "Mouse") then return false end
+	return nil
+end
+local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+local function layout() -- touch: left of the default jump button, which is larger on tablets. Keyboard: a row at the bottom.
+	for _, l in hints do l.Visible = not touch end
 	local size = gui.AbsoluteSize
+	if not touch then
+		for i, b in { button, dashButton, waveButton, rainButton, skillButton, ultButton } do
+			b.Position = UDim2.new(0.5, (i - 3.5) * 82 + b.Size.X.Offset / 2, 1, -16)
+		end
+		return
+	end
 	local small = math.min(size.X, size.Y) <= 500
 	button.Position = if small then UDim2.new(1, -115, 1, -18) else UDim2.new(1, -195, 1, -100)
 	waveButton.Position = button.Position - UDim2.fromOffset(92, 0)
@@ -702,6 +735,12 @@ local function layout() -- sit left of the default jump button, which is larger 
 	ultButton.Position = button.Position - UDim2.fromOffset(172, 84)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+UserInputService.LastInputTypeChanged:Connect(function(kind)
+	local now = byTouch(kind)
+	if now == nil or now == touch then return end
+	touch = now
+	layout()
+end)
 layout()
 
 button.InputBegan:Connect(function(input)

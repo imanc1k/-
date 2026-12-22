@@ -94,6 +94,13 @@ end
 -- CombatServer for real, without the dummies
 local src = fs.readFile(DIR .. "CombatServer.server.luau"):gsub("for _, info in DUMMIES do task.spawn%(spawnDummy, info%) end", "(workspace :: any).apply = applyHit")
 luau.load(src, { debugName = "CombatServer", environment = env, injectGlobals = true })()
+mt.__index = (function(old) return function(o, k)
+	if k == "Clone" then return function() return new(o.ClassName, { Name = o.Name }) end end
+	if k == "GetDescendants" then return o.GetChildren end
+	if k == "PivotTo" then return function() end end
+	return old(o, k)
+end end)(mt.__index)
+for _, n in { "BossCaveMesh", "ThunderDragon" } do new("Model", { Name = n }).Parent = services.ReplicatedStorage end
 load("BossServer.server.luau")()
 local boss = services.ReplicatedStorage:FindFirstChild("Boss")
 local combat = services.ReplicatedStorage:FindFirstChild("Combat")
