@@ -12,6 +12,7 @@ local remote = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
+local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 
 
@@ -185,7 +186,7 @@ local function swing(character: Model, index: number)
 	local dragon = Dragon.isOn(character)
 	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration) end
 	if index > Moves.COMBO then
-		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), index == Moves.WAVE and Ice.isOn(character))
+		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), if Ice.isOn(character) then "ice" elseif dragon then "dragon" else "normal")
 		return
 	end
 	local aura = hasAura(character)
@@ -272,6 +273,10 @@ end
 -- Server events ------------------------------------------------------------------
 type Hit = { target: Model?, position: Vector3, direction: Vector3, index: number, attacker: Player, damage: number }
 
+local function modeOf(character: Model?): string
+	return if Ice.isOn(character) then "ice" elseif Dragon.isOn(character) then "dragon" else "normal"
+end
+
 local function onHit(hit: Hit)
 	local heavy = Moves.list[hit.index].heavy == true
 	local attackerCharacter = hit.attacker.Character
@@ -283,7 +288,7 @@ local function onHit(hit: Hit)
 	if hit.index == Moves.RAIN then
 		-- the ray itself is the effect
 	elseif wave then
-		FX.goldImpact(hit.position, 1, hit.index == Moves.WAVE and Ice.isOn(attackerCharacter))
+		FX.goldImpact(hit.position, 1, modeOf(attackerCharacter))
 	elseif Dragon.isOn(attackerCharacter) then
 		FX.goldImpact(hit.position, if heavy then 1.2 elseif hit.index == 3 then 0.8 else 0.6)
 	else
@@ -317,19 +322,34 @@ local function onHit(hit: Hit)
 	end
 end
 
-remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
+remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: any)
 	if kind == "swing" then
 		if a then swing(a, b) end -- nil if that character is not streamed in
 	elseif kind == "hit" then
 		onHit(a)
-	elseif kind == "ray" then -- a: ground, b: lean, c: scale
-		FX.ray(a, b, c, Moves.rain.fall)
+	elseif kind == "ray" then -- a: ground, b: lean, c: scale, d: mode
+		local final = c > 2
+		local fall = Moves.rainFall[d][if final then 2 else 1]
+		if d == "dragon" then
+			if final then -- a dragon dives out of the sky
+				Dragon.dive(a, fall)
+				task.delay(fall, Rain.fireLanding, a, c)
+			else
+				Rain.meteor(a, b, c, fall)
+			end
+		elseif d == "ice" then
+			Rain.lance(a, b, c, fall)
+		else
+			FX.ray(a, b, c, fall)
+		end
 		local camera = workspace.CurrentCamera
 		if camera and (camera.CFrame.Position - a).Magnitude < 100 then
-			task.delay(Moves.rain.fall, FX.shake, if c > 2 then 2.4 else 0.6, if c > 2 then 0.6 else 0.15)
+			task.delay(fall, FX.shake, if final then 2.4 else 0.6, if final then 0.6 else 0.15)
 		end
 	elseif kind == "wave" then
-		FX.wave(a, Moves.wave, if b then { b } else {}, Ice.isOn(b))
+		local mode = modeOf(b)
+		FX.wave(a, Moves.wave, if b then { b } else {}, mode)
+		if mode == "dragon" then Dragon.wave(a, Moves.wave) end
 		local camera = workspace.CurrentCamera
 		if c == player then
 			FX.punchFov(-14, 0.9)

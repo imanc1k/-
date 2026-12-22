@@ -125,7 +125,9 @@ Moves.COMBO = 4 -- list entries after this one are special moves
 Moves.WAVE = 5
 Moves.RAIN = 6
 Moves.RAIN_FINAL = 7
-Moves.rain = { cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, fall = 0.15, finalScale = 2.3 }
+Moves.rain = { cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, finalScale = 2.3 }
+-- Seconds a projectile of the rain is in the air: { ordinary, last one }. The damage lands with it.
+Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.4, 0.75 }, ice = { 0.28, 0.45 } }
 Moves.wave = { cooldown = 7, length = 80, steps = 16, stepTime = 0.032, startWidth = 6, endWidth = 24 }
 Moves.COMBO_RESET = 1.3
 Moves.list = {

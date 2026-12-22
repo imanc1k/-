@@ -115,11 +115,19 @@ local function releaseWave(attacker: Player, character: Model)
 	end
 end
 
+local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode" }
+local function modeOf(character: Model): string
+	for mode, tag in MODES do
+		if CollectionService:HasTag(character, tag) then return mode end
+	end
+	return "normal"
+end
+
 -- Barrage of light rays ahead of the caster; every other ray aims at an enemy, the last one is huge.
 local function releaseRain(attacker: Player, character: Model)
 	local root = readyRoot(character)
 	if not root then return end
-	local rain = Moves.rain
+	local rain, mode = Moves.rain, modeOf(character)
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if look.Magnitude < 0.01 then return end
 	local center = root.Position + look.Unit * rain.distance
@@ -148,10 +156,11 @@ local function releaseRain(attacker: Player, character: Model)
 		local floor = workspace:Raycast(spot + Vector3.new(0, 8, 0), Vector3.new(0, -40, 0), params)
 		if floor then
 			local ground = floor.Position
+			local fall = Moves.rainFall[mode][if final then 2 else 1]
 			local scale = if final then rain.finalScale else rng:NextNumber(0.8, 1.2)
 			local out = (ground - center) * Vector3.new(0.45, 0, 0.45)
-			remote:FireAllClients("ray", ground, if final then Vector3.zero else out, scale, attacker)
-			task.delay(rain.fall, function()
+			remote:FireAllClients("ray", ground, if final then Vector3.zero else out, scale, mode)
+			task.delay(fall, function()
 				local size = 7 * scale
 				eachTarget(CFrame.new(ground + Vector3.new(0, 5, 0)), Vector3.new(size, 14, size), { [character] = true }, function(target, humanoid, targetRoot)
 					local away = (targetRoot.Position - ground) * Vector3.new(1, 0, 1)
@@ -164,7 +173,6 @@ local function releaseRain(attacker: Player, character: Model)
 	end
 end
 
-local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode" }
 local ABILITIES: { [string]: any } = {
 	wave = { index = Moves.WAVE, cooldown = Moves.wave.cooldown, release = releaseWave },
 	rain = { index = Moves.RAIN, cooldown = Moves.rain.cooldown, release = releaseRain },

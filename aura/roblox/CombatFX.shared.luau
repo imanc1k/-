@@ -24,6 +24,7 @@ local ID = {
 	FireCrack = "rbxassetid://__FIRECRACK__",
 	IceFrost = "rbxassetid://__ICEFROST__",
 	IceFlake = "rbxassetid://__ICEFLAKE__",
+	Fire = "rbxassetid://__DRAGONFIRE__",
 	RingWhite = "rbxassetid://__RINGWHITE__",
 	GlowWhite = "rbxassetid://__GLOWWHITE__",
 	ImpactWhite = "rbxassetid://__IMPACTWHITE__",
@@ -76,6 +77,8 @@ local function burst(parent: Instance, count: number, props: { [string]: any })
 	e.Parent = parent
 	e:Emit(count)
 end
+
+FX.anchor, FX.burst = anchor, burst -- also used by RainFX
 
 function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	local s = Instance.new("Sound")
@@ -360,14 +363,23 @@ end
 -- Golden wave -------------------------------------------------------------------
 local ORANGE, YELLOW = Color3.fromRGB(255, 95, 10), Color3.fromRGB(255, 210, 25)
 
-local ICE_DEEP, ICE_LIGHT = Color3.fromRGB(40, 120, 255), Color3.fromRGB(150, 232, 255)
+local PALETTE: { [string]: { Color3 } } = { -- light, deep
+	normal = { YELLOW, ORANGE },
+	ice = { Color3.fromRGB(150, 232, 255), Color3.fromRGB(40, 120, 255) },
+	dragon = { Color3.fromRGB(255, 135, 20), Color3.fromRGB(205, 32, 4) },
+}
+local function palette(mode: string?): (Color3, Color3)
+	local colors = PALETTE[mode or "normal"]
+	return colors[1], colors[2]
+end
 
-function FX.waveCharge(root: BasePart, time: number, offset: Vector3, ice: boolean?) -- light gathers at the hands
+function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: string?) -- light gathers at the hands
 	local a = Instance.new("Attachment")
 	a.Position = offset
 	a.Parent = root
 	local light = Instance.new("PointLight")
-	light.Color = if ice then ICE_LIGHT else YELLOW
+	local pale, deep = palette(mode)
+	light.Color = pale
 	light.Range = 16
 	light.Brightness = 0
 	light.Parent = a
@@ -380,7 +392,7 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, ice: boole
 		for key, value in props do
 			(e :: any)[key] = value
 		end
-		e.Color = if ice then ColorSequence.new(ICE_LIGHT, ICE_DEEP) else ColorSequence.new(YELLOW, ORANGE)
+		e.Color = ColorSequence.new(pale, deep)
 		e.LightEmission = 1
 		e.LightInfluence = 0
 		e.Brightness = 3
@@ -391,10 +403,10 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, ice: boole
 	Debris:AddItem(a, time + 0.35)
 end
 
-function FX.goldImpact(position: Vector3, scale: number, ice: boolean?)
+function FX.goldImpact(position: Vector3, scale: number, mode: string?)
 	local part = anchor(CFrame.new(position), Vector3.one * 0.2, 2)
-	local gold = if ice then ColorSequence.new(ICE_LIGHT, ICE_DEEP) else ColorSequence.new(YELLOW, ORANGE)
-	if ice then
+	local gold = ColorSequence.new(palette(mode))
+	if mode == "ice" then
 		burst(part, 10, {
 			Texture = ID.IceFlake, Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(8, 22), SpreadAngle = Vector2.new(180, 180), Drag = 3,
 			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-150, 150), Size = NumberSequence.new(1.5, 0.2), Brightness = 2, ZOffset = 1,
@@ -412,8 +424,9 @@ function FX.goldImpact(position: Vector3, scale: number, ice: boolean?)
 end
 
 -- A widening blast that runs along `origin`: rock walls on both sides, rings, neon shards and speed lines.
-function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance }, ice: boolean?)
-	local near, far = if ice then ICE_DEEP else ORANGE, if ice then ICE_LIGHT else YELLOW
+function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance }, mode: string?)
+	local ice, fire = mode == "ice", mode == "dragon"
+	local far, near = palette(mode)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
@@ -421,7 +434,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 
 	local head = anchor(origin, Vector3.one * 0.2, 3)
 	local light = Instance.new("PointLight")
-	light.Color = if ice then Color3.fromRGB(90, 185, 255) else Color3.fromRGB(255, 170, 40)
+	light.Color = if ice then Color3.fromRGB(90, 185, 255) elseif fire then Color3.fromRGB(255, 95, 20) else Color3.fromRGB(255, 170, 40)
 	light.Range = 50
 	light.Brightness = 14
 	light.Parent = head
@@ -429,7 +442,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 		Texture = ID.ImpactWhite, Color = ColorSequence.new(far, near), Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0),
 		Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(5, 14), Transparency = NumberSequence.new(0, 1), Brightness = 4, ZOffset = 2,
 	})
-	FX.sound(head, "Thunder", 1, if ice then 1.5 else 1.15)
+	FX.sound(head, "Thunder", 1, if ice then 1.5 elseif fire then 0.8 else 1.15)
 	FX.sound(head, "Whoosh", 1, 0.6)
 	tween(head, steps * wave.stepTime, { CFrame = origin * CFrame.new(0, 4, -wave.length) }, Enum.EasingStyle.Linear)
 	task.delay(steps * wave.stepTime, function() tween(light, 0.7, { Brightness = 0 }) end)
@@ -463,7 +476,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 			-- shards: a spiky star that bursts out and leans along the blast
 			local core = base * CFrame.new(0, half * 0.75, 0)
 			local spin = rng:NextNumber(0, 2 * math.pi)
-			for j = 1, 4 do
+			for j = 1, if fire then 0 else 4 do -- fire: the dragon takes this place
 				local angle = spin + j * math.pi / 2 + rng:NextNumber(-0.35, 0.35)
 				local length = half * rng:NextNumber(0.9, 1.35)
 				local thick = half * rng:NextNumber(0.28, 0.45)
@@ -478,7 +491,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 			end
 
 			-- ring standing across the path
-			local ringSize = half * 2.3
+			local ringSize = if fire and i % 5 ~= 0 then 0.05 else half * 2.3 -- few rings in the fire wave: they would hide the dragon
 			local ring = anchor(core, Vector3.new(ringSize * 0.5, ringSize * 0.5, 0.05), 0.8)
 			for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 				local d = Instance.new("Decal")
@@ -500,12 +513,12 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 
 			-- jagged rock walls, taller towards the far end
 			if floor then
-				local rockColor = if ice then Color3.fromRGB(125, 195, 240) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
-				if ice and i % 2 == 0 then -- frozen trail
+				local rockColor = if ice then Color3.fromRGB(125, 195, 240) elseif fire then Color3.fromRGB(38, 22, 20) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
+				if (ice or fire) and i % 2 == 0 then -- frozen or burning trail
 					local frost = anchor(base * CFrame.new(0, 0.05 + i * 0.003, 0) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Vector3.new(half, 0.05, half), 4)
 					local d = Instance.new("Decal")
 					d.Face = Enum.NormalId.Top
-					d.Texture = ID.IceFrost
+					d.Texture = if ice then ID.IceFrost else ID.FireCrack
 					d.Color3 = Color3.new(2, 2, 2)
 					d.Parent = frost
 					tween(frost, 0.2, { Size = Vector3.new(half * 3, 0.05, half * 3) })
@@ -538,6 +551,17 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 					pebble.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-15, 15), rng:NextNumber(-15, 15), rng:NextNumber(-15, 15))
 				end
 				local dust = anchor(base * CFrame.new(0, 0.8, 0), Vector3.new(half * 2, 0.2, 2), 2.4)
+				for side = -1, if fire then 1 else -2, 2 do -- walls of flame
+					local wall = anchor(base * CFrame.new(side * half, 1 + k, 0), Vector3.new(1, 0.4, stepLength), 1.6)
+					local size = 5 + 8 * k
+					burst(wall, 3, {
+						Texture = ID.Fire, Color = ColorSequence.new(Color3.fromRGB(255, 160, 60), Color3.fromRGB(255, 85, 30)), LightEmission = 0.15, Brightness = 1.7,
+						FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NumberRange.new(22, 30), FlipbookStartRandom = true,
+						Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(1, 4), Acceleration = Vector3.new(0, 7, 0),
+						Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.6), NumberSequenceKeypoint.new(0.3, size), NumberSequenceKeypoint.new(1, size * 0.2) }),
+						Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 1) }),
+					})
+				end
 				if ice then
 					burst(dust, 4, {
 						Texture = ID.IceFlake, Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(6, 18), SpreadAngle = Vector2.new(60, 60), Drag = 2,
@@ -545,7 +569,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 					})
 				end
 				burst(dust, 3, {
-					Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.7, Color = ColorSequence.new(if ice then Color3.fromRGB(165, 205, 255) else Color3.fromRGB(170, 135, 100)),
+					Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.7, Color = ColorSequence.new(if ice then Color3.fromRGB(165, 205, 255) elseif fire then Color3.fromRGB(80, 60, 55) else Color3.fromRGB(170, 135, 100)),
 					Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(4, 12), SpreadAngle = Vector2.new(60, 60), Drag = 3,
 					Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(2 + 3 * k, 5 + 7 * k), Transparency = NumberSequence.new(0.55, 1),
 				})

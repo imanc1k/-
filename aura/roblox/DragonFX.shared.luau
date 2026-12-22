@@ -213,14 +213,14 @@ local PATHS = { -- forward / up reach in studs, head size, how wide it coils, se
 	{ forward = 24, up = 5, size = 1.9, coil = 4, time = 0.85, body = 7 },
 }
 
-local function launch(root: BasePart, index: number, side: number, phase: number)
-	local path = PATHS[index]
-	local frame = root.CFrame
-	local origin = frame * Vector3.new(side * 1.1, 0.8, -2.8) -- start ahead of the body so the player stays visible
-	local forward, up, right = frame.LookVector, Vector3.yAxis, frame.RightVector
+-- A dragon that flies along `at` (0..1): head, coiling body, fire and light. `sizeAt` is the head size on the way,
+-- `bite` is the moment the jaws start to close.
+local function fly(at: (number) -> Vector3, time: number, sizeAt: (number) -> number, segments: number, bite: number)
+	local size = sizeAt(1)
+	local birth = at(0)
 	local head = take(false)
 	local body: { Shape } = {}
-	for _ = 1, path.body do table.insert(body, take(true)) end
+	for _ = 1, segments do table.insert(body, take(true)) end
 
 	local core = Instance.new("Part")
 	core.Anchored = true
@@ -228,33 +228,25 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 	core.CanQuery = false
 	core.CanTouch = false
 	core.Transparency = 1
-	core.Size = Vector3.one * path.size
-	core.CFrame = CFrame.new(origin)
+	core.Size = Vector3.one * size
+	core.CFrame = CFrame.new(birth)
 	core.Parent = workspace
 
 	local tail = Instance.new("Attachment") -- fire streams from behind the head and never covers the face
-	tail.Position = Vector3.new(0, 0.2, 1.7) * path.size
+	tail.Position = Vector3.new(0, 0.2, 1.7) * sizeAt(0)
 	tail.Parent = core
-	local flames = fire(tail, 45, 1.1 * path.size, 0.45, -0.5)
+	local flames = fire(tail, 45, 1.1 * size, 0.45, -0.5)
 	local sparks = embers(tail, 45)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 130, 35)
-	light.Range = 14 + 6 * path.size
+	light.Range = 14 + 6 * size
 	light.Brightness = 2.5
 	light.Parent = core
-
-	local function at(t: number): Vector3
-		local reach = 1 - (1 - t) ^ 2
-		local angle = phase + t * math.pi * 2.3 * side
-		local radius = path.coil * math.sin(math.pi * math.min(t * 1.15, 1))
-		local climb = if index == 3 then reach ^ 1.6 else math.sin(t * math.pi / 2)
-		return origin + forward * path.forward * reach + up * path.up * climb + right * math.cos(angle) * radius + up * math.sin(angle) * radius * 0.8
-	end
 
 	local start = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
-		local t = (os.clock() - start) / path.time
+		local t = (os.clock() - start) / time
 		if t >= 1 then
 			connection:Disconnect()
 			give(head, false)
@@ -269,10 +261,11 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 		end
 		local position = at(t)
 		local heading = at(t + 0.03) - position
-		local cf = if heading.Magnitude > 1e-3 then CFrame.lookAlong(position, heading.Unit) else CFrame.new(position)
+		local cf = if heading.Magnitude > 1e-3 then CFrame.lookAlong(position, heading.Unit, if math.abs(heading.Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis) else CFrame.new(position)
 		core.CFrame = cf
-		local scale = path.size * math.min(0.45 + t * 3, 1) * (if t > 0.88 then (1 - t) / 0.12 else 1)
-		local open = if t < 0.62 then 42 * (t / 0.62) else 42 * math.max(1 - (t - 0.62) / 0.14, 0) -- opens wide, then bites
+		local scale = sizeAt(t) * math.min(0.45 + t * 3, 1) * (if t > 0.88 then (1 - t) / 0.12 else 1)
+		tail.Position = Vector3.new(0, 0.2, 1.7) * scale
+		local open = if t < bite then 42 * (t / bite) else 42 * math.max(1 - (t - bite) / 0.14, 0) -- opens wide, then bites
 		pose(head, cf, math.max(scale, 0.05), open)
 
 		-- the body follows the same path: walk back along it and drop a segment at equal distances
@@ -290,8 +283,39 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 			end
 			last = p
 		end
-		for i = index, #body do pose(body[i], CFrame.new(origin), 0.05, 0) end -- not out of the fist yet
+		for i = index, #body do pose(body[i], CFrame.new(birth), 0.05, 0) end -- not out yet
 	end)
+end
+
+local function launch(root: BasePart, index: number, side: number, phase: number)
+	local path = PATHS[index]
+	local frame = root.CFrame
+	local origin = frame * Vector3.new(side * 1.1, 0.8, -2.8) -- start ahead of the body so the player stays visible
+	local forward, up, right = frame.LookVector, Vector3.yAxis, frame.RightVector
+	fly(function(t)
+		local reach = 1 - (1 - t) ^ 2
+		local angle = phase + t * math.pi * 2.3 * side
+		local radius = path.coil * math.sin(math.pi * math.min(t * 1.15, 1))
+		local climb = if index == 3 then reach ^ 1.6 else math.sin(t * math.pi / 2)
+		return origin + forward * path.forward * reach + up * path.up * climb + right * math.cos(angle) * radius + up * math.sin(angle) * radius * 0.8
+	end, path.time, function() return path.size end, path.body, 0.62)
+end
+
+-- The dragon at the front of the fire wave: it swells as it snakes down the path, in step with the damage.
+function Dragon.wave(origin: CFrame, wave: { [string]: number })
+	fly(function(t)
+		return origin * Vector3.new(math.sin(t * 9) * (1 + 3.5 * t), 1.5 + 7 * t + math.sin(t * 12) * (0.5 + 1.5 * t), -5 - (wave.length - 4) * t)
+	end, wave.steps * wave.stepTime + 0.15, function(t) return 2 + 3.4 * t end, 12, 0.72)
+end
+
+-- The last blow of the fire rain: a dragon spirals out of the sky into the ground.
+function Dragon.dive(ground: Vector3, time: number)
+	local phase = rng:NextNumber(0, 2 * math.pi)
+	fly(function(t)
+		local left = 1 - t
+		local angle, radius = phase + left * 5.5, 15 * left
+		return ground + Vector3.new(math.cos(angle) * radius, 36 * (1 - t ^ 1.7), math.sin(angle) * radius)
+	end, time, function(t) return 3.2 + 0.8 * t end, 12, 0.8)
 end
 
 function Dragon.roar(character: Model) -- both heads snap open with a puff of fire
