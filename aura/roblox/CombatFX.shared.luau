@@ -22,6 +22,8 @@ local ID = {
 	RaySpikes = "rbxassetid://__RAYSPIKES__",
 	RaySplash = "rbxassetid://__RAYSPLASH__",
 	FireCrack = "rbxassetid://__FIRECRACK__",
+	IceFrost = "rbxassetid://__ICEFROST__",
+	IceFlake = "rbxassetid://__ICEFLAKE__",
 	RingWhite = "rbxassetid://__RINGWHITE__",
 	GlowWhite = "rbxassetid://__GLOWWHITE__",
 	ImpactWhite = "rbxassetid://__IMPACTWHITE__",
@@ -358,12 +360,14 @@ end
 -- Golden wave -------------------------------------------------------------------
 local ORANGE, YELLOW = Color3.fromRGB(255, 95, 10), Color3.fromRGB(255, 210, 25)
 
-function FX.waveCharge(root: BasePart, time: number, offset: Vector3) -- light gathers at the hands
+local ICE_DEEP, ICE_LIGHT = Color3.fromRGB(40, 120, 255), Color3.fromRGB(150, 232, 255)
+
+function FX.waveCharge(root: BasePart, time: number, offset: Vector3, ice: boolean?) -- light gathers at the hands
 	local a = Instance.new("Attachment")
 	a.Position = offset
 	a.Parent = root
 	local light = Instance.new("PointLight")
-	light.Color = YELLOW
+	light.Color = if ice then ICE_LIGHT else YELLOW
 	light.Range = 16
 	light.Brightness = 0
 	light.Parent = a
@@ -376,7 +380,7 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3) -- light g
 		for key, value in props do
 			(e :: any)[key] = value
 		end
-		e.Color = ColorSequence.new(YELLOW, ORANGE)
+		e.Color = if ice then ColorSequence.new(ICE_LIGHT, ICE_DEEP) else ColorSequence.new(YELLOW, ORANGE)
 		e.LightEmission = 1
 		e.LightInfluence = 0
 		e.Brightness = 3
@@ -387,9 +391,15 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3) -- light g
 	Debris:AddItem(a, time + 0.35)
 end
 
-function FX.goldImpact(position: Vector3, scale: number)
+function FX.goldImpact(position: Vector3, scale: number, ice: boolean?)
 	local part = anchor(CFrame.new(position), Vector3.one * 0.2, 2)
-	local gold = ColorSequence.new(YELLOW, ORANGE)
+	local gold = if ice then ColorSequence.new(ICE_LIGHT, ICE_DEEP) else ColorSequence.new(YELLOW, ORANGE)
+	if ice then
+		burst(part, 10, {
+			Texture = ID.IceFlake, Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(8, 22), SpreadAngle = Vector2.new(180, 180), Drag = 3,
+			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-150, 150), Size = NumberSequence.new(1.5, 0.2), Brightness = 2, ZOffset = 1,
+		})
+	end
 	burst(part, 1, {
 		Texture = ID.ImpactWhite, Color = gold, Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
 		Size = NumberSequence.new(6 * scale, 13 * scale), Transparency = NumberSequence.new(0, 1), Brightness = 4, ZOffset = 2,
@@ -402,7 +412,8 @@ function FX.goldImpact(position: Vector3, scale: number)
 end
 
 -- A widening blast that runs along `origin`: rock walls on both sides, rings, neon shards and speed lines.
-function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance })
+function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance }, ice: boolean?)
+	local near, far = if ice then ICE_DEEP else ORANGE, if ice then ICE_LIGHT else YELLOW
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
@@ -410,15 +421,15 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 
 	local head = anchor(origin, Vector3.one * 0.2, 3)
 	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(255, 170, 40)
+	light.Color = if ice then Color3.fromRGB(90, 185, 255) else Color3.fromRGB(255, 170, 40)
 	light.Range = 50
 	light.Brightness = 14
 	light.Parent = head
 	burst(head, 2, {
-		Texture = ID.ImpactWhite, Color = ColorSequence.new(YELLOW, ORANGE), Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0),
+		Texture = ID.ImpactWhite, Color = ColorSequence.new(far, near), Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0),
 		Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(5, 14), Transparency = NumberSequence.new(0, 1), Brightness = 4, ZOffset = 2,
 	})
-	FX.sound(head, "Thunder", 1, 1.15)
+	FX.sound(head, "Thunder", 1, if ice then 1.5 else 1.15)
 	FX.sound(head, "Whoosh", 1, 0.6)
 	tween(head, steps * wave.stepTime, { CFrame = origin * CFrame.new(0, 4, -wave.length) }, Enum.EasingStyle.Linear)
 	task.delay(steps * wave.stepTime, function() tween(light, 0.7, { Brightness = 0 }) end)
@@ -443,7 +454,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 		for i = 1, steps do
 			local k = i / steps
 			local half = (wave.startWidth + (wave.endWidth - wave.startWidth) * k) / 2
-			local color = ORANGE:Lerp(YELLOW, math.min(k * 1.6, 1))
+			local color = near:Lerp(far, math.min(k * 1.6, 1))
 			local at = origin * CFrame.new(0, 0, -i * stepLength)
 			local floor = workspace:Raycast(at.Position + Vector3.new(0, 6, 0), Vector3.new(0, -24, 0), params)
 			local groundY = if floor then floor.Position.Y else at.Position.Y - 3
@@ -483,36 +494,58 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 			for _ = 1, 3 do
 				local angle, radius = rng:NextNumber(0, math.pi), half * rng:NextNumber(0.9, 1.7)
 				local start = base * CFrame.new(math.cos(angle) * radius, math.sin(angle) * radius + 0.5, rng:NextNumber(-3, 3))
-				local line = neon("Part", start, Vector3.new(0.12, 0.12, rng:NextNumber(5, 12)), YELLOW, 0.5)
+				local line = neon("Part", start, Vector3.new(0.12, 0.12, rng:NextNumber(5, 12)), far, 0.5)
 				tween(line, 0.45, { CFrame = start * CFrame.new(0, 0, -rng:NextNumber(16, 30)), Transparency = 1, Size = Vector3.new(0.03, 0.03, 14) })
 			end
 
 			-- jagged rock walls, taller towards the far end
 			if floor then
-				local rockColor = floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
+				local rockColor = if ice then Color3.fromRGB(125, 195, 240) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
+				if ice and i % 2 == 0 then -- frozen trail
+					local frost = anchor(base * CFrame.new(0, 0.05 + i * 0.003, 0) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Vector3.new(half, 0.05, half), 4)
+					local d = Instance.new("Decal")
+					d.Face = Enum.NormalId.Top
+					d.Texture = ID.IceFrost
+					d.Color3 = Color3.new(2, 2, 2)
+					d.Parent = frost
+					tween(frost, 0.2, { Size = Vector3.new(half * 3, 0.05, half * 3) })
+					task.delay(2.4, function() tween(d, 1.3, { Transparency = 1 }) end)
+				end
 				for side = -1, 1, 2 do
 					for n = 1, 2 do
 						local height = (1.6 + 7 * k) * rng:NextNumber(0.75, 1.2)
 						local width = 1.6 + 2.2 * k
+						if ice then height, width = height * 1.45, width * 0.62 end -- slender crystals instead of boulders
 						local pose = base * CFrame.new(side * (half + rng:NextNumber(-0.3, 0.9)), height * 0.3, (n - 1.5) * stepLength * 0.5)
 							* CFrame.Angles(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6.28), 0) * CFrame.Angles(rng:NextNumber(-0.25, 0.25), 0, rng:NextNumber(-0.25, 0.25))
 						local rock = neon(if n == 1 then "WedgePart" else "CornerWedgePart", pose - Vector3.new(0, height, 0), Vector3.new(width, height, width * 1.2), rockColor, 3.4)
-						rock.Material = Enum.Material.Slate
-						rock.CastShadow = true
+						if ice then
+							rock.Transparency = 0.12
+							if n == 1 then rock.Color = near:Lerp(far, rng:NextNumber(0.15, 0.6)) else rock.Material = Enum.Material.Ice end
+						else
+							rock.Material = Enum.Material.Slate
+							rock.CastShadow = true
+						end
 						tween(rock, 0.14, { CFrame = pose }, Enum.EasingStyle.Back)
 						task.delay(1.9 + k * 0.4, function() tween(rock, 0.8, { CFrame = pose - Vector3.new(0, height * 1.3, 0) }) end)
 					end
 					-- loose pebbles, simulated on this device only
 					local pebble = neon("Part", base * CFrame.new(side * (half + 1), 1.5, 0), Vector3.one * rng:NextNumber(0.35, 0.9), rockColor, 2.6)
-					pebble.Material = Enum.Material.Slate
+					pebble.Material = if ice then Enum.Material.Ice else Enum.Material.Slate
 					pebble.Anchored = false
 					pebble.CanCollide = true
 					pebble.AssemblyLinearVelocity = origin:VectorToWorldSpace(Vector3.new(side * rng:NextNumber(10, 26), rng:NextNumber(16, 38), -rng:NextNumber(5, 25)))
 					pebble.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-15, 15), rng:NextNumber(-15, 15), rng:NextNumber(-15, 15))
 				end
 				local dust = anchor(base * CFrame.new(0, 0.8, 0), Vector3.new(half * 2, 0.2, 2), 2.4)
+				if ice then
+					burst(dust, 4, {
+						Texture = ID.IceFlake, Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(6, 18), SpreadAngle = Vector2.new(60, 60), Drag = 2,
+						Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-120, 120), Size = NumberSequence.new(1.6, 0.2), Brightness = 2,
+					})
+				end
 				burst(dust, 3, {
-					Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.7, Color = ColorSequence.new(Color3.fromRGB(170, 135, 100)),
+					Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.7, Color = ColorSequence.new(if ice then Color3.fromRGB(165, 205, 255) else Color3.fromRGB(170, 135, 100)),
 					Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(4, 12), SpreadAngle = Vector2.new(60, 60), Drag = 3,
 					Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(2 + 3 * k, 5 + 7 * k), Transparency = NumberSequence.new(0.55, 1),
 				})

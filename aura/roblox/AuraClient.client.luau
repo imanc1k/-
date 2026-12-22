@@ -21,6 +21,14 @@ local FIRE_TEXTURES = { -- used while the fire dragons are on
 	Spark = "rbxassetid://__FIRESPARK__",
 	Ring = "rbxassetid://__FIRERING__",
 }
+local ICE_TEXTURES = { -- used in ice mode
+	Energy = "rbxassetid://__FROSTENERGY__",
+	Beam = "rbxassetid://__BEAM__",
+	Haze = "rbxassetid://__FROSTHAZE__",
+	Spark = "rbxassetid://__ICEFLAKE__",
+	Ring = "rbxassetid://__FROSTRING__",
+}
+local ICE_TAG, ICE_LIGHT = "IceMode", Color3.fromRGB(140, 225, 255)
 local FIRE_TAG = "DragonArms"
 local FIRE_LIGHT = Color3.fromRGB(255, 110, 25)
 local BEAM_COUNT = 5
@@ -67,8 +75,9 @@ local function startAura(character: Model)
 	end
 
 	local onFire = CollectionService:HasTag(character, FIRE_TAG)
-	local textures = if onFire then FIRE_TEXTURES else TEXTURES
-	local emission = if onFire then 0.45 else 1 -- fully additive fire would burn out to white
+	local icy = not onFire and CollectionService:HasTag(character, ICE_TAG)
+	local textures = if onFire then FIRE_TEXTURES elseif icy then ICE_TEXTURES else TEXTURES
+	local emission = if onFire then 0.45 elseif icy then 0.7 else 1 -- fully additive fire would burn out to white
 
 	local feet = -(root.Size.Y / 2 + (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight))
 	local folder = Instance.new("Folder")
@@ -128,7 +137,9 @@ local function startAura(character: Model)
 		Lifetime = NumberRange.new(0.5, 1.1),
 		Speed = NumberRange.new(3, 8),
 		SpreadAngle = Vector2.new(40, 40),
-		Size = NumberSequence.new(0.6, 0.15),
+		Size = if icy then NumberSequence.new(1.1, 0.3) else NumberSequence.new(0.6, 0.15), -- ice: snowflakes
+		Rotation = if icy then NumberRange.new(0, 360) else NumberRange.new(0),
+		RotSpeed = if icy then NumberRange.new(-120, 120) else NumberRange.new(0),
 		Transparency = NumberSequence.new(0, 1),
 		Brightness = 3,
 	})
@@ -146,13 +157,13 @@ local function startAura(character: Model)
 	})
 
 	local light = Instance.new("PointLight")
-	light.Color = if onFire then FIRE_LIGHT else LIGHT_COLOR
+	light.Color = if onFire then FIRE_LIGHT elseif icy then ICE_LIGHT else LIGHT_COLOR
 	light.Range = 18
 	light.Brightness = 10
 	light.Parent = center
 
 	local beams: { { beam: Beam, a: Attachment, b: Attachment } } = {}
-	for _ = 1, BEAM_COUNT do
+	for _ = 1, if icy then 0 else BEAM_COUNT do -- no lightning in ice
 		local a, b = attach(0), attach(0)
 		local beam = Instance.new("Beam")
 		beam.Texture = textures.Beam
@@ -169,6 +180,25 @@ local function startAura(character: Model)
 		table.insert(beams, { beam = beam, a = a, b = b })
 	end
 
+	local crystals: { { part: BasePart, angle: number, height: number, radius: number } } = {}
+	for i = 1, if icy then 7 else 0 do -- ice crystals circling the body
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CastShadow = false
+		part.Material = Enum.Material.Neon
+		part.Color = Color3.fromRGB(60, 150, 255):Lerp(ICE_LIGHT, rng:NextNumber())
+		part.Transparency = 0.1
+		local mesh = Instance.new("SpecialMesh") -- stretched into a smooth sliver
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = part
+		part.Size = Vector3.new(0.26, rng:NextNumber(1.1, 1.9), 0.26)
+		part.Parent = folder
+		table.insert(crystals, { part = part, angle = i / 7 * 2 * math.pi, height = feet + rng:NextNumber(0.8, 5.5), radius = rng:NextNumber(2.7, 3.6) })
+	end
+
 	local function around(minY: number, maxY: number): Vector3
 		local angle, radius = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(1.4, 2.6)
 		return Vector3.new(math.cos(angle) * radius, feet + rng:NextNumber(minY, maxY), math.sin(angle) * radius)
@@ -180,6 +210,12 @@ local function startAura(character: Model)
 	local started, elapsed = os.clock(), BEAM_INTERVAL
 	local connection = RunService.Heartbeat:Connect(function(dt)
 		local flash = 10 * math.exp(-(os.clock() - started) / 0.15)
+		local now = os.clock()
+		for i, c in crystals do
+			local angle = c.angle + now * 1.3
+			local offset = Vector3.new(math.cos(angle) * c.radius, c.height + 0.35 * math.sin(now * 2 + i), math.sin(angle) * c.radius)
+			c.part.CFrame = CFrame.new(root.Position + offset) * CFrame.Angles(0.25 * math.sin(now + i), now * 2, 0.35)
+		end
 		light.Brightness = 3 + rng:NextNumber(-0.7, 0.7) + flash
 		elapsed += dt
 		if elapsed < BEAM_INTERVAL then return end
@@ -204,6 +240,7 @@ local function startAura(character: Model)
 		stop = function(instant)
 			connection:Disconnect()
 			for _, item in beams do item.beam.Enabled = false end
+			for _, c in crystals do TweenService:Create(c.part, TweenInfo.new(0.35), { Transparency = 1 }):Play() end
 			if instant then
 				cleanup()
 				return
@@ -224,13 +261,15 @@ end
 
 CollectionService:GetInstanceAddedSignal(TAG):Connect(startAura)
 CollectionService:GetInstanceRemovedSignal(TAG):Connect(stopAura)
-local function recolor(character: Model) -- dragons switched on or off: restart the aura in the other colour
+local function recolor(character: Model) -- dragons or ice switched on or off: restart the aura in the other colour
 	if not active[character] then return end
 	stopAura(character)
 	if CollectionService:HasTag(character, TAG) then startAura(character) end
 end
 CollectionService:GetInstanceAddedSignal(FIRE_TAG):Connect(recolor)
 CollectionService:GetInstanceRemovedSignal(FIRE_TAG):Connect(recolor)
+CollectionService:GetInstanceAddedSignal(ICE_TAG):Connect(recolor)
+CollectionService:GetInstanceRemovedSignal(ICE_TAG):Connect(recolor)
 for _, character in CollectionService:GetTagged(TAG) do
 	task.spawn(startAura, character)
 end

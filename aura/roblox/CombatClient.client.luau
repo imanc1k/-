@@ -185,7 +185,7 @@ local function swing(character: Model, index: number)
 	local dragon = Dragon.isOn(character)
 	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration) end
 	if index > Moves.COMBO then
-		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0))
+		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), index == Moves.WAVE and Ice.isOn(character))
 		return
 	end
 	local aura = hasAura(character)
@@ -283,7 +283,7 @@ local function onHit(hit: Hit)
 	if hit.index == Moves.RAIN then
 		-- the ray itself is the effect
 	elseif wave then
-		FX.goldImpact(hit.position, 1)
+		FX.goldImpact(hit.position, 1, hit.index == Moves.WAVE and Ice.isOn(attackerCharacter))
 	elseif Dragon.isOn(attackerCharacter) then
 		FX.goldImpact(hit.position, if heavy then 1.2 elseif hit.index == 3 then 0.8 else 0.6)
 	else
@@ -329,7 +329,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
 			task.delay(Moves.rain.fall, FX.shake, if c > 2 then 2.4 else 0.6, if c > 2 then 0.6 else 0.15)
 		end
 	elseif kind == "wave" then
-		FX.wave(a, Moves.wave, if b then { b } else {})
+		FX.wave(a, Moves.wave, if b then { b } else {}, Ice.isOn(b))
 		local camera = workspace.CurrentCamera
 		if c == player then
 			FX.punchFov(-14, 0.9)
