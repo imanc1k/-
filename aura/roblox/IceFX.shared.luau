@@ -116,9 +116,9 @@ function Ice.start(character: Model, instant: boolean)
 		return NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, peak), NumberSequenceKeypoint.new(0.7, peak), NumberSequenceKeypoint.new(1, 1) })
 	end
 	local emitters = {
-		clouds(low, { Rate = 9, Lifetime = NumberRange.new(2, 3), Size = NumberSequence.new(4, 5.5), Transparency = soft(0.45), Color = ColorSequence.new(Color3.fromRGB(120, 165, 255)) }),
+		clouds(low, { Rate = 12, Lifetime = NumberRange.new(1.5, 2.2), Size = NumberSequence.new(4, 5.5), Transparency = soft(0.45), Color = ColorSequence.new(Color3.fromRGB(120, 165, 255)) }),
 		emitter(high, { -- snow
-			Texture = ID.Flake, Enabled = false, Rate = 5, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(2, 3.5), EmissionDirection = Enum.NormalId.Bottom,
+			Texture = ID.Flake, Enabled = false, Rate = 6, Lifetime = NumberRange.new(1.6, 2.4), Speed = NumberRange.new(2.4, 4), EmissionDirection = Enum.NormalId.Bottom,
 			SpreadAngle = Vector2.new(25, 25), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-70, 70), Size = NumberSequence.new(0.7, 0.4),
 			Transparency = soft(0), Brightness = 2,
 		}),
@@ -169,6 +169,10 @@ function Ice.stop(character: Model)
 	local state = active[character]
 	if not state then return end
 	active[character] = nil
+	if not state.root:IsDescendantOf(workspace) then -- the body is gone: nothing may stay behind on the floor
+		state.folder:Destroy()
+		return
+	end
 	for _, e in state.emitters do e.Enabled = false end
 	for _, light in state.lights do TweenService:Create(light, TweenInfo.new(0.4), { Brightness = 0 }):Play() end
 	TweenService:Create(state.floorImage, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()

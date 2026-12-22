@@ -547,6 +547,13 @@ local function galaxy(ground: Vector3, s: Style, R: number) -- the blast itself:
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, 0.15), NumberSequenceKeypoint.new(1, 1) }),
 		})
 	end
+	local spill, spilled = Power.picture(GLOW, 1.8, 1) -- the same light on the floor, where the pictures that face everybody are cut off
+	during(0.9, function(t)
+		local wide = R * 5 * (1 - (1 - math.min(t * 3, 1)) ^ 3)
+		spill.Size = Vector3.new(wide, wide, 0.05)
+		spill.CFrame = CFrame.new(ground + up(0.6)) * CFrame.Angles(math.pi / 2, 0, 0)
+		for _, image in spilled do image.ImageColor3, image.ImageTransparency = s.pale:Lerp(s.main, math.min(t * 1.6, 1)), t * t end
+	end, function() end)
 	local discs = {}
 	for i, d in { { 0.9, 2.7, 0 }, { 9, 1.8, 0.2 } } do
 		local part, images = Power.picture(GALAXY, 1.5, 2.1)
