@@ -127,7 +127,7 @@ Moves.RAIN = 6
 Moves.RAIN_FINAL = 7
 Moves.rain = { cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, finalScale = 2.3 }
 -- Seconds a projectile of the rain is in the air: { ordinary, last one }. The damage lands with it.
-Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.4, 0.75 }, atom = { 0.35, 0.8 }, ice = { 0.28, 0.45 } }
+Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.4, 0.75 }, atom = { 0.35, 0.8 }, ice = { 0.28, 0.45 }, storm = { 0.3, 0.55 } }
 Moves.wave = { cooldown = 7, length = 80, steps = 16, stepTime = 0.032, startWidth = 6, endWidth = 24 }
 Moves.COMBO_RESET = 1.3
 Moves.list = {
@@ -297,7 +297,56 @@ local atomCritical: { Key } = {
 	}) },
 }
 
+-- Lightning: strikes faster than the eye. Spear hands, a double kick, then a dive that brings the thunder down.
+local stormOut = J({
+	Root = { -20, 38, 0 }, P = { 0, -0.75, -1.1 }, W = { -8, 30, 0 }, N = { 16, -60, 0 }, RS = { 108, -62, 0 }, RE = 0, LS = { -62, 0, -22 }, LE = 6,
+	RH = { -44, -10, 8 }, RK = -10, LH = { 78, 0, -4 }, LK = -78,
+})
+local stormSpear: { Key } = {
+	{ t = 0.12, ease = "out", pose = J({
+		Root = { -10, -26, 0 }, P = { 0, -0.6, 0.2 }, W = { -6, -20, 0 }, N = { 8, 42, 0 }, RS = { -34, 0, 20 }, RE = 118, LS = { 78, 24, 0 }, LE = 20,
+		RH = { -14, -10, 10 }, RK = -52, LH = { 58, 0, -6 }, LK = -70,
+	}) },
+	{ t = 0.34, ease = "back", pose = stormOut },
+	{ t = 0.64, ease = "linear", pose = stormOut },
+}
+local stormKickRight = J({
+	Root = { 26, 30, -8 }, P = { 0, 0.7, -0.7 }, W = { -2, 10, 0 }, N = { -16, -36, 0 }, RS = { -30, 0, 50 }, RE = 40, LS = { 40, 0, -52 }, LE = 70,
+	RH = { 108, -8, 4 }, RK = 0, LH = { -14, 0, -6 }, LK = -18,
+})
+local stormKickLeft = mirror({ { t = 0, ease = "out", pose = stormKickRight } })[1].pose
+local stormKicks: { Key } = {
+	{ t = 0.18, ease = "out", pose = stormKickRight },
+	{ t = 0.28, ease = "linear", pose = stormKickRight },
+	{ t = 0.46, ease = "back", pose = stormKickLeft },
+	{ t = 0.72, ease = "linear", pose = stormKickLeft },
+}
+local stormDive: { Key } = {
+	{ t = 0.24, ease = "out", pose = J({ -- up in the air, one hand calls the lightning
+		Root = { 10, -14, 0 }, P = { 0, 4.4, 0 }, W = { 12, -10, 0 }, N = { 20, 10, 0 }, RS = { 174, 0, 8 }, RE = 0, LS = { -30, 0, -42 }, LE = 30,
+		RH = { 72, 0, 4 }, RK = -112, LH = { -10, 0, -6 }, LK = -36,
+	}) },
+	{ t = 0.4, ease = "linear", pose = J({
+		Root = { 14, -18, 0 }, P = { 0, 4.8, 0 }, W = { 14, -12, 0 }, N = { 18, 12, 0 }, RS = { 176, 0, 10 }, RE = 14, LS = { -34, 0, -46 }, LE = 30,
+		RH = { 78, 0, 4 }, RK = -116, LH = { -12, 0, -6 }, LK = -42,
+	}) },
+	{ t = 0.52, ease = "back", pose = J({ -- fist in the floor, down on one knee
+		Root = { -34, 18, 0 }, P = { 0, -1.2, -0.5 }, W = { -24, 14, 0 }, N = { 34, -14, 0 }, RS = { 74, -8, 0 }, RE = 4, LS = { -52, 0, -44 }, LE = 20,
+		RH = { 30, 0, 10 }, RK = -112, LH = { 122, 0, -10 }, LK = -112,
+	}) },
+	{ t = 0.82, ease = "linear", pose = J({
+		Root = { -32, 18, 0 }, P = { 0, -1.15, -0.5 }, W = { -22, 14, 0 }, N = { 30, -14, 0 }, RS = { 72, -8, 0 }, RE = 8, LS = { -48, 0, -42 }, LE = 24,
+		RH = { 30, 0, 10 }, RK = -110, LH = { 118, 0, -10 }, LK = -110,
+	}) },
+}
+
 Moves.kits = {
+	storm = {
+		{ duration = 0.36, impact = 0.1, lock = 0.25, damage = 4, push = 8, lift = 0, dash = 30, limb = "R", reach = { 7, 7.5, 10 }, keys = stormSpear },
+		{ duration = 0.36, impact = 0.1, lock = 0.25, damage = 4, push = 8, lift = 0, dash = 30, limb = "L", reach = { 7, 7.5, 10 }, keys = mirror(stormSpear) },
+		{ duration = 0.6, impact = 0.11, hits = { 0.11, 0.27 }, lock = 0.45, damage = 3, push = 6, lift = 8, dash = 18, limb = "F", reach = { 8, 8, 10 }, keys = stormKicks },
+		{ duration = 1, impact = 0.5, lock = 1.15, damage = 11, heavy = true, push = 60, lift = 44, dash = 0, limb = "R", reach = { 19, 12, 19 }, around = true, keys = stormDive },
+	},
 	dragon = {
 		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 3, push = 10, lift = 0, dash = 18, limb = "R", keys = fireJab },
 		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 3, push = 10, lift = 0, dash = 18, limb = "L", keys = mirror(fireJab) },
@@ -328,6 +377,7 @@ Moves.powers = {
 	dragon = { skill = { time = 2.4, ticks = 8, radius = 7, ahead = 6, length = 34 }, ult = { time = 3.2, ticks = 8, radius = 22 } },
 	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.7, radius = 26 } },
 	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 1, radius = 28 } },
+	storm = { skill = { time = 0.4, length = 34, width = 9 }, ult = { time = 3, ticks = 9, radius = 25 } },
 } :: { [string]: { [string]: any } }
 
 local dashKeys: { Key } = {
@@ -389,6 +439,19 @@ power("atom", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 8,
 power("atom", Moves.ULT, { duration = 2.1, impact = 1.2, lock = 2.1, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = nukeKeys })
 power("atom", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 55, heavy = true, push = 110, lift = 60, dash = 0, limb = "R", keys = nukeKeys })
 
+power("storm", Moves.SKILL, { duration = 0.62, impact = 0.16, lock = 0.4, damage = 14, push = 6, lift = 16, dash = 0, limb = "R", keys = stormSpear })
+power("storm", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 16, heavy = true, push = 34, lift = 48, dash = 0, limb = "R", keys = stormSpear })
+power("storm", Moves.ULT, { duration = 1.5, impact = 0.5, lock = 1.4, damage = 4, push = 3, lift = 6, dash = 0, limb = "R", keys = skyCall })
+power("storm", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 30, heavy = true, push = 85, lift = 58, dash = 0, limb = "R", keys = skyCall })
+
+-- What the cave boss does to a player: a bolt, the head slam, the breath, the ring on the floor.
+Moves.kits.boss = {
+	{ duration = 1, impact = 0, lock = 0, damage = 14, push = 16, lift = 14, dash = 0, limb = "R", keys = cross },
+	{ duration = 1, impact = 0, lock = 0, damage = 26, heavy = true, push = 70, lift = 40, dash = 0, limb = "R", keys = cross },
+	{ duration = 1, impact = 0, lock = 0, damage = 12, push = 12, lift = 6, dash = 0, limb = "R", keys = cross },
+	{ duration = 1, impact = 0, lock = 0, damage = 16, push = 26, lift = 26, dash = 0, limb = "R", keys = cross },
+} :: { Move }
+
 -- Training dummies fight back with the plain combo, but gently.
 Moves.kits.dummy = {
 	{ duration = 0.5, impact = 0.17, lock = 0.8, damage = 3, push = 6, lift = 0, dash = 0, limb = "R", keys = cross },
@@ -416,6 +479,8 @@ end
 Moves.burn = { damage = 2, ticks = 6, interval = 0.5 }
 Moves.cold = { slow = 2.5, speed = 8, freeze = 1.8, shatter = 14, immune = 3.5 } -- a heavy ice hit freezes, the next hit breaks the ice
 Moves.charge = { max = 5, time = 6, damage = 6 } -- one charge per hit, a heavy atom hit sets them all off
+
+Moves.shock = { every = 5, damage = 8, range = 15, jumps = 3 } -- every fifth lightning hit calls a bolt that jumps to enemies nearby
 
 function Moves.get(kind: string?, index: number): Move
 	local kit = if kind then Moves.kits[kind] else nil
@@ -574,10 +639,46 @@ local atomEnter: { Key } = {
 }
 Moves.ATOM_BURST = 0.48 -- seconds into the atom entrance
 
+-- Lightning stance: low and sideways, two fingers point at the enemy, the other hand waits behind the head.
+local stormA: Pose = {
+	Root = { 0, -38, 0 }, P = { 0, -0.42, 0 }, W = { -4, -8, 0 }, N = { 2, 44, 0 },
+	LS = { 86, 46, 0 }, LE = { 8, 0, 0 }, RS = { 128, 0, 42 }, RE = { 92, 0, 0 },
+	LH = { 53, 14, -9 }, LK = { -54, 0, 0 }, RH = { -23, -16, 18 }, RK = { -43, 0, 0 },
+}
+local stormB: Pose = {
+	Root = { 0, -41, 0 }, P = { 0, -0.52, 0.03 }, W = { -6, -8, 0 }, N = { 4, 47, 0 },
+	LS = { 80, 48, 0 }, LE = { 16, 0, 0 }, RS = { 134, 0, 46 }, RE = { 98, 0, 0 },
+	LH = { 59, 14, -9 }, LK = { -60, 0, 0 }, RH = { -22, -16, 18 }, RK = { -50, 0, 0 },
+}
+local stormRun: Pose = { -- leans in, both arms trail behind
+	W = { -16, 0, 0 }, N = { 14, 0, 0 },
+	LS = { -58, 0, -14 }, LE = { 10, 0, 0 }, RS = { -58, 0, 14 }, RE = { 10, 0, 0 },
+}
+local stormEnter: { Key } = {
+	{ t = 0.3, ease = "out", pose = { -- down on one knee, fist on the floor
+		Root = { -30, 14, 0 }, P = { 0, -1.15, -0.2 }, W = { -22, 12, 0 }, N = { -6, 0, 0 },
+		RS = { 70, -8, 0 }, RE = { 6, 0, 0 }, LS = { -40, 0, -36 }, LE = { 24, 0, 0 },
+		RH = { 28, 0, 10 }, RK = { -112, 0, 0 }, LH = { 118, 0, -10 }, LK = { -110, 0, 0 },
+	} },
+	{ t = 0.44, ease = "linear", pose = {
+		Root = { -32, 14, 0 }, P = { 0, -1.2, -0.2 }, W = { -24, 12, 0 }, N = { -8, 0, 0 },
+		RS = { 72, -8, 0 }, RE = { 4, 0, 0 }, LS = { -42, 0, -38 }, LE = { 24, 0, 0 },
+		RH = { 30, 0, 10 }, RK = { -114, 0, 0 }, LH = { 120, 0, -10 }, LK = { -112, 0, 0 },
+	} },
+	{ t = 0.64, ease = "out", pose = { -- the bolt hits: thrown upright
+		Root = { 10, 0, 0 }, P = { 0, 0.6, 0 }, W = { 14, 0, 0 }, N = { 18, 0, 0 },
+		RS = { 20, 0, 84 }, RE = { 20, 0, 0 }, LS = { 20, 0, -84 }, LE = { 20, 0, 0 },
+		RH = { 6, 0, 10 }, RK = { -26, 0, 0 }, LH = { -4, 0, -10 }, LK = { -20, 0, 0 },
+	} },
+	{ t = 1, ease = "back", pose = stormA },
+}
+Moves.STORM_STRIKE = 0.5 -- seconds into the lightning entrance
+
 type StanceData = { enter: { Key }, time: number, a: Pose, b: Pose, run: Pose }
 Moves.stances = {
 	dragon = { enter = stanceEnter, time = 0.95, a = stanceA, b = stanceB, run = stanceRun },
 	atom = { enter = atomEnter, time = 1.2, a = atomA, b = atomB, run = atomRun },
+	storm = { enter = stormEnter, time = 1.1, a = stormA, b = stormB, run = stormRun },
 	ice = { enter = iceEnter, time = 1.4, a = iceA, b = iceB, run = iceRun },
 } :: { [string]: StanceData }
 Moves.ICE_FLARE, Moves.ICE_LAND = 0.31, 0.95 -- seconds into the ice entrance
