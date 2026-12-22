@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local StarterGui = game:GetService("StarterGui")
 local Data = require(ReplicatedStorage:WaitForChild("BossData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local remote = ReplicatedStorage:WaitForChild("Boss") :: RemoteEvent
@@ -104,11 +105,13 @@ local function awake(): Dragon?
 		end
 	end
 	if not (d.at.Root and d.at.Spine and d.at.Chest and d.at.Head) then warn("ThunderDragon: bones are missing") return nil end
-	d.light.Color, d.light.Range, d.light.Brightness = BLUE, 40, 2
+	d.light.Color, d.light.Range, d.light.Brightness = BLUE, 40, 0.6
 	model:PivotTo(CAVE)
 	model.Name = "ThunderDragonShown"
 	model.Parent = workspace
-	local holder = model:FindFirstChildWhichIsA("BasePart", true)
+	local holder = Instance.new("Attachment") -- in front of the chest: closer to the paws the light burns them white
+	holder.Parent = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	holder.WorldPosition = CAVE * Vector3.new(0, 18, -14)
 	d.light.Parent = holder
 	dragon = d
 	return d
@@ -148,7 +151,7 @@ local function move(d: Dragon, dt: number)
 		d.look = whole.LookVector
 		d.mouth = head.TransformedWorldCFrame.Position + whole.LookVector * 5 - whole.UpVector * 0.8
 	end
-	d.light.Brightness = 2 + (if d.clip then 1.5 else 0) + math.random() * 0.6
+	d.light.Brightness = 0.6 + (if d.clip then 0.6 else 0) + math.random() * 0.2
 end
 
 -- Entrance: the camera of every player goes to the cave and comes back. ---------------------------------------
@@ -157,7 +160,7 @@ local skip = false
 local gui = Instance.new("ScreenGui")
 gui.Name = "BossScene"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
+gui.ScreenInsets = Enum.ScreenInsets.None -- the bars reach the edges of a phone with a notch
 gui.DisplayOrder = 50
 gui.Enabled = false
 gui.Parent = home
@@ -191,7 +194,7 @@ edge.Color, edge.Thickness, edge.Transparency = Color3.fromRGB(14, 22, 66), 4, 1
 edge.Parent = title
 local skipButton = Instance.new("TextButton")
 skipButton.AnchorPoint = Vector2.new(1, 1)
-skipButton.Position = UDim2.new(1, -24, 0.9, 0)
+skipButton.Position = UDim2.new(1, -70, 0.89, 0)
 skipButton.Size = UDim2.fromOffset(150, 46)
 skipButton.BackgroundColor3 = Color3.fromRGB(16, 19, 30)
 skipButton.BackgroundTransparency = 0.35
@@ -266,6 +269,8 @@ local EVENTS = { -- what happens besides the movement; the times are those of th
 } :: { { any } }
 
 local hidden: { ScreenGui } = {}
+local CORE = { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.Health }
+local wasOn: { Enum.CoreGuiType } = {}
 local function curtains(on: boolean)
 	if on then
 		for _, other in home:GetChildren() do -- buttons and counters are out of the way for the scene
@@ -274,9 +279,17 @@ local function curtains(on: boolean)
 				table.insert(hidden, other)
 			end
 		end
+		for _, kind in CORE do
+			if StarterGui:GetCoreGuiEnabled(kind) then
+				StarterGui:SetCoreGuiEnabled(kind, false)
+				table.insert(wasOn, kind)
+			end
+		end
 	else
 		for _, other in hidden do other.Enabled = true end
 		table.clear(hidden)
+		for _, kind in wasOn do StarterGui:SetCoreGuiEnabled(kind, true) end
+		table.clear(wasOn)
 	end
 end
 
@@ -464,8 +477,23 @@ local SHOW: { [string]: (number, number, number) -> () } = {
 	end,
 }
 
+local function warm(time: number) -- shows the dragon under the ground first: without this it climbs out before its pictures have loaded
+	local template = ReplicatedStorage:FindFirstChild("ThunderDragon")
+	if not template or dragon then return end
+	local copy = template:Clone() :: Model
+	for _, item in copy:GetDescendants() do
+		if item:IsA("BasePart") then item.Anchored, item.CanCollide, item.CanQuery, item.CanTouch = true, false, false, false end
+	end
+	copy:PivotTo(CAVE * CFrame.new(0, -70, 0))
+	copy.Parent = workspace
+	task.delay(time, function() copy:Destroy() end)
+end
+
 local NOTES: { [string]: (any, any, any, any) -> () } = {
-	soon = function(time) say("В пещере просыпается грозовой дракон!", time - 1) end,
+	soon = function(time)
+		say("В пещере просыпается грозовой дракон!", time - 1)
+		warm(time + 3)
+	end,
 	enter = function(start)
 		play("enter", start)
 		task.spawn(watch, start)

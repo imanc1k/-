@@ -49,18 +49,20 @@ for _, p in shape:GetDescendants() do
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	local crystal = string.find(p.Name, "Crystal") ~= nil
 	p.Material = if crystal then Enum.Material.Neon else Enum.Material.Slate
-	p.Color = if p.Name == "CrystalBlue" then Color3.fromRGB(45, 140, 235) elseif crystal then Color3.fromRGB(120, 70, 235) else Color3.fromRGB(58, 56, 78)
+	p.Color = if p.Name == "CrystalBlue" then Color3.fromRGB(30, 105, 190) elseif crystal then Color3.fromRGB(78, 42, 180) else Color3.fromRGB(58, 56, 78)
 end
 shape:PivotTo(Data.CAVE)
 shape.Parent = cave
-local pool = solid(Vector3.new(0.3, 24, 24), CFrame.new(center + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(25, 85, 190)) -- it climbs out of this
+local ground = solid(Vector3.new(0.12, 2 * Data.RADIUS + 6, 2 * Data.RADIUS + 6), CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(46, 45, 62))
+ground.Shape, ground.CanCollide = Enum.PartType.Cylinder, false
+local pool = solid(Vector3.new(0.3, 24, 24), CFrame.new(center + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(24, 104, 176)) -- it climbs out of this
 pool.Shape, pool.Material, pool.CanCollide = Enum.PartType.Cylinder, Enum.Material.Neon, false
 for i = 1, 6 do
 	local angle = i / 6 * 2 * math.pi + 0.5
 	local lamp = solid(Vector3.one, Data.CAVE * CFrame.Angles(0, angle, 0) * CFrame.new(0, 7, -34))
 	lamp.CanCollide = false
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = if i % 2 == 0 then Color3.fromRGB(90, 160, 255) else Color3.fromRGB(150, 100, 255), 34, 1.6
+	light.Color, light.Range, light.Brightness = if i % 2 == 0 then Color3.fromRGB(90, 160, 255) else Color3.fromRGB(150, 100, 255), 34, 0.8
 	light.Parent = lamp
 end
 
