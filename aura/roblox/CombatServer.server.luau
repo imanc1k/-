@@ -4,7 +4,6 @@ local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
-local HITS = Moves.list
 local COMBO_RESET = Moves.COMBO_RESET
 local rng = Random.new()
 local TOLERANCE = 0.8 -- network jitter allowance on the lock time
@@ -30,7 +29,9 @@ end
 
 -- An immortal dummy still shows the damage: an empty bar fills up again, and so does one left alone for a while.
 local lastHurt: { [Humanoid]: number } = {}
+local shields: { [Humanoid]: number } = {} -- no damage until this moment
 local function hurt(humanoid: Humanoid, damage: number)
+	if (shields[humanoid] or 0) > os.clock() then return end
 	if not humanoid:GetAttribute("Immortal") then
 		humanoid:TakeDamage(damage)
 		return
@@ -142,7 +143,23 @@ local function addCharge(target: Model, humanoid: Humanoid, s: Status)
 	end)
 end
 
+local function shield(humanoid: Humanoid, time: number)
+	local till = math.max(shields[humanoid] or 0, os.clock() + time)
+	shields[humanoid] = till
+	task.delay(time + 0.1, function()
+		if shields[humanoid] and shields[humanoid] <= os.clock() then shields[humanoid] = nil end
+	end)
+end
+
+local function fillUlt(attacker: Model, damage: number) -- landing hits charges the ultimate
+	local player = Players:GetPlayerFromCharacter(attacker)
+	if not player then return end
+	local old = player:GetAttribute("Ult") or 0
+	if old < Moves.ult.need then player:SetAttribute("Ult", math.min(old + math.min(damage, 20) * Moves.ult.gain, Moves.ult.need)) end
+end
+
 local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
+	if (shields[humanoid] or 0) > os.clock() then return end
 	local hit = Moves.get(kind, index)
 	local heavy = hit.heavy == true
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
@@ -161,6 +178,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 	end
 
 	hurt(humanoid, damage)
+	if index < Moves.ULT then fillUlt(attacker, damage) end
 	stun(target, humanoid, if heavy then 1 else STUN)
 	remote:FireAllClients("hit", {
 		target = target,
@@ -178,7 +196,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 			addCharge(target, humanoid, s)
 		elseif kind == "ice" then
 			chill(target, humanoid, s)
-			if heavy and not broken and os.clock() > s.immuneUntil then
+			if heavy and not broken and (index == Moves.ULT or os.clock() > s.immuneUntil) then
 				freeze(target, humanoid, targetRoot, s)
 				return -- stands still in the block instead of flying away
 			end
@@ -316,9 +334,93 @@ local function releaseRain(_: Player, character: Model)
 	end
 end
 
+-- Skills and ultimates: `area` hits everyone around a point, `aim` says which way they are thrown.
+local function area(character: Model, center: Vector3, radius: number, index: number, kind: string, aim: (Vector3) -> Vector3)
+	eachTarget(CFrame.new(center + Vector3.new(0, 4, 0)), Vector3.new(radius * 2, 16, radius * 2), { [character] = true }, function(target, humanoid, root)
+		if ((root.Position - center) * Vector3.new(1, 0, 1)).Magnitude > radius + 1 then return end
+		applyHit(character, target, humanoid, root, aim(root.Position), index, kind)
+	end)
+end
+local function outward(center: Vector3): (Vector3) -> Vector3
+	return function(p)
+		local way = (p - center) * Vector3.new(1, 0, 1)
+		return if way.Magnitude > 0.1 then way.Unit else Vector3.xAxis
+	end
+end
+local function inward(center: Vector3, full: number): (Vector3) -> Vector3 -- weaker close to the centre, so nobody shoots past it
+	return function(p)
+		local way = (center - p) * Vector3.new(1, 0, 1)
+		return if way.Magnitude > 0.1 then way.Unit * math.min(way.Magnitude / full, 1) else Vector3.zero
+	end
+end
+
+local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } = {
+	dragon = {
+		skill = function(character, _, origin, p) -- a tornado rolls forward and carries everyone along
+			for i = 1, p.ticks do
+				local center = origin * Vector3.new(0, 0, -(p.ahead + p.length * i / p.ticks))
+				area(character, center, p.radius, Moves.SKILL, "dragon", inward(center, 5))
+				task.wait(p.time / p.ticks)
+			end
+			local last = origin * Vector3.new(0, 0, -(p.ahead + p.length))
+			area(character, last, p.radius * 1.4, Moves.SKILL_END, "dragon", outward(last))
+		end,
+		ult = function(character, _, origin, p)
+			for _ = 1, p.ticks do
+				area(character, origin.Position, p.radius, Moves.ULT, "dragon", inward(origin.Position, 10))
+				task.wait(p.time / p.ticks)
+			end
+			area(character, origin.Position, p.radius * 1.2, Moves.ULT_END, "dragon", outward(origin.Position))
+		end,
+	},
+	ice = {
+		skill = function(character, root, _, p)
+			local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+			shield(humanoid, p.time)
+			task.wait(p.time)
+			if humanoid.Health <= 0 or not root.Parent then return end
+			area(character, root.Position, p.radius, Moves.SKILL_END, "ice", outward(root.Position))
+		end,
+		ult = function(character, _, origin, p)
+			area(character, origin.Position, p.radius, Moves.ULT, "ice", outward(origin.Position))
+			task.wait(p.time)
+			area(character, origin.Position, p.radius * 1.1, Moves.ULT_END, "ice", outward(origin.Position))
+		end,
+	},
+	atom = {
+		skill = function(character, _, origin, p)
+			local center = origin * Vector3.new(0, 0, -p.ahead)
+			for _ = 1, p.ticks do
+				area(character, center, p.radius, Moves.SKILL, "atom", inward(center, 11))
+				task.wait(p.time / p.ticks)
+			end
+			area(character, center, p.radius * 0.7, Moves.SKILL_END, "atom", outward(center))
+		end,
+		ult = function(character, _, origin, p)
+			task.wait(p.time)
+			area(character, origin.Position, p.radius, Moves.ULT_END, "atom", outward(origin.Position))
+		end,
+	},
+}
+local function releasePower(what: string): (Player, Model, string) -> ()
+	return function(_, character, kind)
+		local root = readyRoot(character)
+		if not root then return end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		if look.Magnitude < 0.01 then return end
+		local origin = CFrame.lookAlong(root.Position, look.Unit)
+		local data = Moves.powers[kind][what]
+		if kind == "atom" and what == "ult" then origin = origin * CFrame.new(0, -2.9, -data.ahead) end -- where the bomb lands
+		remote:FireAllClients("power", character, kind, what, origin)
+		POWERS[kind][what](character, root, origin, data)
+	end
+end
+
 local ABILITIES: { [string]: any } = {
 	wave = { index = Moves.WAVE, cooldown = Moves.wave.cooldown, release = releaseWave },
 	rain = { index = Moves.RAIN, cooldown = Moves.rain.cooldown, release = releaseRain },
+	skill = { index = Moves.SKILL, cooldown = Moves.skill.cooldown, release = releasePower("skill"), hero = true },
+	ult = { index = Moves.ULT, cooldown = Moves.ult.cooldown, release = releasePower("ult"), hero = true },
 }
 
 remote.OnServerEvent:Connect(function(player, action: any)
@@ -330,6 +432,15 @@ remote.OnServerEvent:Connect(function(player, action: any)
 	local state = states[player] or { kind = "normal", index = 0, last = 0, busyUntil = 0, ready = {} }
 	states[player] = state
 	if now < state.busyUntil then return end
+
+	if action == "dash" then -- the player moves itself, the others only see it
+		if now < (state.ready.dash or 0) then return end
+		state.ready.dash = now + Moves.dash.cooldown * 0.9
+		for _, other in Players:GetPlayers() do
+			if other ~= player then remote:FireClient(other, "dash", character, modeOf(character)) end
+		end
+		return
+	end
 
 	local mode = if type(action) == "string" then MODES[action] else nil
 	if mode then -- character icons: pick one, or tap the same one again for the plain fighter
@@ -345,14 +456,21 @@ remote.OnServerEvent:Connect(function(player, action: any)
 	local ability = if type(action) == "string" then ABILITIES[action] else nil
 	if ability then
 		if now < (state.ready[action] or 0) then return end
-		local move = HITS[ability.index]
+		local kind = modeOf(character)
+		if ability.hero and kind == "normal" then return end
+		local move = Moves.get(kind, ability.index)
+		if action == "ult" then
+			if (player:GetAttribute("Ult") or 0) < Moves.ult.need then return end
+			player:SetAttribute("Ult", 0)
+			shield(humanoid, move.lock) -- nothing interrupts an ultimate
+		end
 		state.ready[action] = now + ability.cooldown * 0.95
 		state.busyUntil = now + move.lock * TOLERANCE
 		state.index = 0
 		for _, other in Players:GetPlayers() do
-			if other ~= player then remote:FireClient(other, "swing", character, ability.index, modeOf(character)) end
+			if other ~= player then remote:FireClient(other, "swing", character, ability.index, kind) end
 		end
-		task.delay(move.impact, ability.release, player, character)
+		task.delay(move.impact, ability.release, player, character, kind)
 		return
 	end
 

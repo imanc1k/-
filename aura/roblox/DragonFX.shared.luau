@@ -287,6 +287,8 @@ local function fly(at: (number) -> Vector3, time: number, sizeAt: (number) -> nu
 	end)
 end
 
+Dragon.fly = fly
+
 local function launch(root: BasePart, index: number, side: number, phase: number)
 	local path = PATHS[index]
 	local frame = root.CFrame

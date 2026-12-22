@@ -16,7 +16,7 @@ local ID = {
 }
 local EMBER, FLAME, DARK = Color3.fromRGB(255, 190, 70), Color3.fromRGB(255, 95, 20), Color3.fromRGB(190, 26, 3)
 local PALE, CYAN, DEEP = Color3.fromRGB(205, 242, 255), Color3.fromRGB(110, 200, 255), Color3.fromRGB(45, 130, 245)
-local LANCE = { Lance_0 = DEEP, Lance_1 = CYAN, Lance_2 = PALE }
+local LANCE = { Lance_0 = Color3.fromRGB(20, 75, 170), Lance_1 = Color3.fromRGB(45, 130, 205), Lance_2 = Color3.fromRGB(105, 180, 225) } -- neon: brighter ones glow white
 local rng = Random.new()
 local Rain = {}
 
@@ -167,7 +167,7 @@ local function spear(tip: Vector3, axis: Vector3, length: number, turn: number):
 		part.Parent = folder
 		table.insert(pieces, { part = part, offset = source.CFrame, size = source.Size })
 	end
-	local rotation = CFrame.lookAlong(Vector3.zero, axis, Vector3.xAxis) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, turn, 0) -- model up = axis
+	local rotation = CFrame.lookAlong(Vector3.zero, axis, if math.abs(axis.X) > 0.95 then Vector3.zAxis else Vector3.xAxis) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, turn, 0) -- model up = axis
 	local function place(at: Vector3, time: number)
 		local base = rotation + at + axis * 0.62 * length
 		for _, p in pieces do
@@ -197,6 +197,8 @@ local function shatter(folder: Folder, position: Vector3, scale: number)
 	end
 	task.delay(0.3, function() folder:Destroy() end)
 end
+
+Rain.spear, Rain.shatter = spear, shatter
 
 function Rain.lance(ground: Vector3, lean: Vector3, scale: number, fall: number)
 	local final = scale > 2

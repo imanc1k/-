@@ -15,6 +15,7 @@ local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("StatusFX")) :: any
+local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 
 
@@ -216,6 +217,11 @@ local function swing(character: Model, index: number, kind: string) -- GHOST als
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 	local dragon = kind == "dragon"
 	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[kind]) end
+	if index == Moves.ULT and kind == "atom" then
+		Power.charge(character, root, move.impact)
+		if character == player.Character then FX.punchFov(-14, move.impact + 0.3) end -- the ball hangs high: show more of the sky
+		return
+	end
 	if index > Moves.COMBO then
 		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), kind)
 		return
@@ -270,6 +276,38 @@ local function lunge(character: Model, index: number, kind: string) -- short ste
 		force.VectorVelocity = root.CFrame.LookVector * move.dash
 		force.Parent = root
 		Debris:AddItem(force, 0.12)
+	end)
+end
+
+-- Playing the short hop: pose, streaks and, for the own character, the push itself.
+local dashing: LinearVelocity? = nil
+local function dash(character: Model, kind: string)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local rig = getRig(character)
+	if not root or not rig then return end
+	playing[character] = { kind = kind, index = Moves.DASH, time = 0, freeze = 0, previous = nil, rig = rig }
+	Power.dash(character, root, GHOST[kind] or Color3.fromRGB(150, 200, 255))
+	if character ~= player.Character then return end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local attachment = root:FindFirstChildOfClass("Attachment")
+	if not humanoid or not attachment then return end
+	local way = humanoid.MoveDirection * Vector3.new(1, 0, 1) -- where the stick points, else straight ahead
+	if way.Magnitude < 0.1 then way = root.CFrame.LookVector * Vector3.new(1, 0, 1) end
+	if way.Magnitude < 0.01 then return end
+	way = way.Unit
+	root.CFrame = CFrame.lookAlong(root.Position, way)
+	if dashing then dashing:Destroy() end
+	local force = Instance.new("LinearVelocity")
+	force.Attachment0 = attachment
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+	force.MaxAxesForce = Vector3.new(90000, 0, 90000)
+	force.VectorVelocity = way * Moves.dash.speed
+	force.Parent = root
+	dashing = force
+	Debris:AddItem(force, Moves.dash.time)
+	task.delay(Moves.dash.time, function() -- no sliding afterwards
+		if root.Parent and not root.Anchored then root.AssemblyLinearVelocity = root.AssemblyLinearVelocity * Vector3.new(0.3, 1, 0.3) end
 	end)
 end
 
@@ -330,7 +368,7 @@ local function onHit(hit: Hit)
 	if hit.index == Moves.RAIN then
 		-- the ray itself is the effect
 	elseif wave then
-		FX.goldImpact(hit.position, 1, kind)
+		FX.goldImpact(hit.position, if heavy then 1 else 0.5, kind)
 	elseif GHOST[kind] then
 		FX.goldImpact(hit.position, if heavy then 1.2 elseif kind == "atom" then 0.9 elseif hit.index == 3 and kind == "ice" then 0.75 else 0.55, kind)
 	else
@@ -369,6 +407,21 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 		if a then swing(a, b, c or "normal") end -- nil if that character is not streamed in
 	elseif kind == "hit" then
 		onHit(a)
+	elseif kind == "dash" then
+		if a then dash(a, b) end
+	elseif kind == "power" then -- a: caster, b: character kind, c: "skill" or "ult", d: place
+		Power.play(a, b, c, d)
+		local p = Moves.powers[b][c]
+		local near = (workspace.CurrentCamera.CFrame.Position - d.Position).Magnitude < 130
+		if near then
+			FX.shake(if c == "ult" then 1.8 else 0.9, 0.4)
+			task.delay(p.time, FX.shake, if c == "ult" then 3.4 else 1.8, if c == "ult" then 0.9 else 0.45)
+		end
+		if c == "ult" and a and a == player.Character then
+			FX.punchFov(-14, p.time)
+			task.delay(p.time, FX.punchFov, 16, 0.8)
+			task.delay(p.time, FX.screenFlash)
+		end
 	elseif kind == "status" then -- a: victim, b: which power, c: value
 		if a then Status.set(a, b, c) end
 	elseif kind == "tick" then -- burning
@@ -422,7 +475,7 @@ end)
 local index, last, holding = 0, 0, false
 local lastKind = "normal"
 local busyUntil = 0
-local ready: { [string]: number } = { wave = 0, rain = 0 }
+local ready: { [string]: number } = { wave = 0, rain = 0, skill = 0, ult = 0, dash = 0 }
 
 local function attack()
 	local character = player.Character
@@ -448,11 +501,25 @@ local function cast(name: string, move: number)
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 	local now = os.clock()
 	if now < busyUntil or now < ready[name] then return end
-	busyUntil = now + Moves.list[move].lock
+	local kind = modeOf(character)
+	if (name == "skill" or name == "ult") and kind == "normal" then return end
+	if name == "ult" and (player:GetAttribute("Ult") or 0) < Moves.ult.need then return end
+	busyUntil = now + Moves.get(kind, move).lock
 	ready[name] = now + Moves[name].cooldown
 	index = 0
-	swing(character, move, modeOf(character))
+	swing(character, move, kind)
 	remote:FireServer(name)
+end
+
+local function tryDash()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 or humanoid.Sit or character:GetAttribute("Stunned") then return end
+	local now = os.clock()
+	if now < busyUntil or now < ready.dash then return end
+	ready.dash = now + Moves.dash.cooldown
+	dash(character, modeOf(character))
+	remote:FireServer("dash")
 end
 
 RunService.Heartbeat:Connect(function()
@@ -489,9 +556,16 @@ end
 local button = roundButton("УДАР", Color3.fromRGB(45, 14, 16), Color3.fromRGB(255, 90, 80))
 local waveButton = roundButton("ВОЛНА", Color3.fromRGB(50, 32, 5), Color3.fromRGB(255, 200, 40))
 local rainButton = roundButton("ДОЖДЬ", Color3.fromRGB(38, 26, 20), Color3.fromRGB(255, 235, 150))
-local function bindAbility(b: TextButton, name: string, move: number)
+local dashButton = roundButton("РЫВОК", Color3.fromRGB(14, 30, 40), Color3.fromRGB(150, 220, 255))
+local skillButton = roundButton("", Color3.fromRGB(30, 20, 45), Color3.fromRGB(200, 150, 255))
+local ultButton = roundButton("", Color3.fromRGB(45, 35, 8), Color3.fromRGB(255, 220, 90))
+for _, b in { waveButton, rainButton, dashButton, skillButton, ultButton } do -- smaller than the punch, so six buttons fit on a phone
+	b.Size = UDim2.fromOffset(72, 72)
+	b.TextSize = 14
+end
+local function bindAbility(b: TextButton, name: string, act: () -> ())
 	local title = b.Text
-	b.Activated:Connect(function() cast(name, move) end)
+	b.Activated:Connect(act)
 	RunService.Heartbeat:Connect(function() -- cooldown countdown
 		local left = ready[name] - os.clock()
 		local text = if left > 0 then tostring(math.ceil(left)) else title
@@ -501,8 +575,37 @@ local function bindAbility(b: TextButton, name: string, move: number)
 		end
 	end)
 end
-bindAbility(waveButton, "wave", Moves.WAVE)
-bindAbility(rainButton, "rain", Moves.RAIN)
+bindAbility(waveButton, "wave", function() cast("wave", Moves.WAVE) end)
+bindAbility(rainButton, "rain", function() cast("rain", Moves.RAIN) end)
+bindAbility(dashButton, "dash", tryDash)
+
+-- Skill and ultimate: named after the character, hidden for the plain fighter. The ultimate shows how full it is.
+local NAMES = {
+	dragon = { skill = "ВИХРЬ", ult = "ДРАКОН", color = Color3.fromRGB(255, 125, 35) },
+	ice = { skill = "КУПОЛ", ult = "ЛЕДНИК", color = Color3.fromRGB(120, 220, 255) },
+	atom = { skill = "ДЫРА", ult = "ЯДЕРКА", color = Color3.fromRGB(205, 95, 255) },
+}
+skillButton.Activated:Connect(function() cast("skill", Moves.SKILL) end)
+ultButton.Activated:Connect(function() cast("ult", Moves.ULT) end)
+RunService.Heartbeat:Connect(function()
+	local names = NAMES[modeOf(player.Character)]
+	skillButton.Visible, ultButton.Visible = names ~= nil, names ~= nil
+	if not names then return end
+	local left = ready.skill - os.clock()
+	local text = if left > 0 then tostring(math.ceil(left)) else names.skill
+	if skillButton.Text ~= text then
+		skillButton.Text = text
+		skillButton.BackgroundTransparency = if left > 0 then 0.6 else 0.2
+	end
+	local full = (player:GetAttribute("Ult") or 0) / Moves.ult.need
+	local stroke = ultButton:FindFirstChildOfClass("UIStroke")
+	ultButton.Text = if full >= 1 then names.ult else `{math.floor(full * 100)}%`
+	ultButton.BackgroundTransparency = if full >= 1 then 0.1 else 0.6
+	if stroke then
+		stroke.Color = if full >= 1 then names.color else Color3.fromRGB(120, 110, 80)
+		stroke.Thickness = if full >= 1 then 4.5 + 1.5 * math.sin(os.clock() * 6) else 2
+	end
+end)
 
 -- Character picker: three portraits at the top of the screen (keys F, C, V). ---------------------------
 local CHARACTERS = {
@@ -564,8 +667,11 @@ local function layout() -- sit left of the default jump button, which is larger 
 	local size = gui.AbsoluteSize
 	local small = math.min(size.X, size.Y) <= 500
 	button.Position = if small then UDim2.new(1, -115, 1, -18) else UDim2.new(1, -195, 1, -100)
-	waveButton.Position = button.Position - UDim2.fromOffset(98, 0)
-	rainButton.Position = button.Position - UDim2.fromOffset(0, 98)
+	waveButton.Position = button.Position - UDim2.fromOffset(92, 0)
+	dashButton.Position = button.Position - UDim2.fromOffset(172, 0)
+	rainButton.Position = button.Position - UDim2.fromOffset(6, 94)
+	skillButton.Position = button.Position - UDim2.fromOffset(92, 84)
+	ultButton.Position = button.Position - UDim2.fromOffset(172, 84)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
@@ -580,6 +686,9 @@ button.InputBegan:Connect(function(input)
 	end
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.Q then tryDash() end
+	if not processed and input.KeyCode == Enum.KeyCode.G then cast("skill", Moves.SKILL) end
+	if not processed and input.KeyCode == Enum.KeyCode.X then cast("ult", Moves.ULT) end
 	if not processed and input.KeyCode == Enum.KeyCode.R then cast("wave", Moves.WAVE) end
 	if not processed and input.KeyCode == Enum.KeyCode.F then remote:FireServer("dragon") end
 	if not processed and input.KeyCode == Enum.KeyCode.V then remote:FireServer("atom") end

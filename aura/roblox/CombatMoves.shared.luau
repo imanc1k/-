@@ -318,6 +318,77 @@ Moves.kits = {
 	},
 } :: { [string]: { Move } }
 
+-- Dash and the big powers ---------------------------------------------------------
+Moves.DASH, Moves.SKILL, Moves.SKILL_END, Moves.ULT, Moves.ULT_END = 8, 9, 10, 11, 12
+Moves.dash = { cooldown = 1.6, speed = 62, time = 0.18 } -- a short hop of about 11 studs, the same for everyone
+Moves.skill = { cooldown = 14 }
+Moves.ult = { cooldown = 1, need = 100, gain = 0.5 } -- filled by landing hits: `gain` per point of damage
+-- time: how long it lasts, radius: of the damage, ahead: distance from the caster
+Moves.powers = {
+	dragon = { skill = { time = 2.4, ticks = 8, radius = 7, ahead = 6, length = 34 }, ult = { time = 3.2, ticks = 8, radius = 19 } },
+	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.5, radius = 30 } },
+	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 0.9, radius = 25, ahead = 20 } },
+} :: { [string]: { [string]: any } }
+
+local dashKeys: { Key } = {
+	{ t = 0.25, ease = "out", pose = J({
+		Root = { -34, 0, 0 }, P = { 0, -0.55, -0.4 }, W = { -10, 0, 0 }, N = { 34, 0, 0 }, RS = { -62, 0, 16 }, RE = 14, LS = { -62, 0, -16 }, LE = 14,
+		RH = { 74, 0, 4 }, RK = -70, LH = { -22, 0, -4 }, LK = -34,
+	}) },
+	{ t = 0.6, ease = "linear", pose = J({
+		Root = { -30, 0, 0 }, P = { 0, -0.5, -0.3 }, W = { -8, 0, 0 }, N = { 30, 0, 0 }, RS = { -56, 0, 18 }, RE = 18, LS = { -56, 0, -18 }, LE = 18,
+		RH = { 66, 0, 4 }, RK = -66, LH = { -18, 0, -4 }, LK = -36,
+	}) },
+}
+local wardKeys: { Key } = { -- arms crossed, then thrown open: the dome closes
+	{ t = 0.2, ease = "out", pose = J({
+		Root = { -10, 0, 0 }, P = { 0, 0.3, 0 }, W = { -14, 0, 0 }, N = { -10, 0, 0 }, RS = { 70, 40, 0 }, RE = 90, LS = { 70, -40, 0 }, LE = 90,
+		RH = { 40, 0, 6 }, RK = -80, LH = { 30, 0, -6 }, LK = -70,
+	}) },
+	{ t = 0.42, ease = "back", pose = J({
+		Root = { 6, 0, 0 }, P = { 0, 1, 0 }, W = { 8, 0, 0 }, N = { 8, 0, 0 }, RS = { 30, 0, 98 }, RE = 8, LS = { 30, 0, -98 }, LE = 8,
+		RH = { 10, 0, 10 }, RK = -36, LH = { -6, 0, -10 }, LK = -26,
+	}) },
+	{ t = 0.75, ease = "linear", pose = J({
+		Root = { 4, 0, 0 }, P = { 0, 0.9, 0 }, W = { 6, 0, 0 }, N = { 6, 0, 0 }, RS = { 28, 0, 90 }, RE = 12, LS = { 28, 0, -90 }, LE = 12,
+		RH = { 10, 0, 10 }, RK = -36, LH = { -6, 0, -10 }, LK = -26,
+	}) },
+}
+local ascend = J({ -- high in the air, both hands under the growing ball
+	Root = { 6, 0, 0 }, P = { 0, 4.5, 0 }, W = { 10, 0, 0 }, N = { 26, 0, 0 }, RS = { 168, 0, 16 }, RE = 12, LS = { 168, 0, -16 }, LE = 12,
+	RH = { 14, 0, 4 }, RK = -46, LH = { -8, 0, -4 }, LK = -24,
+})
+local nukeKeys: { Key } = {
+	{ t = 0.1, ease = "out", pose = J({
+		Root = { -18, 0, 0 }, P = { 0, -0.7, 0 }, W = { -16, 0, 0 }, N = { 10, 0, 0 }, RS = { -30, 0, 20 }, RE = 40, LS = { -30, 0, -20 }, LE = 40,
+		RH = { 58, 0, 8 }, RK = -98, LH = { 54, 0, -8 }, LK = -96,
+	}) },
+	{ t = 0.32, ease = "out", pose = ascend },
+	{ t = 0.5, ease = "linear", pose = ascend },
+	{ t = 0.6, ease = "back", pose = J({
+		Root = { -30, 0, 0 }, P = { 0, 4.3, -0.8 }, W = { -22, 0, 0 }, N = { 30, 0, 0 }, RS = { 70, 10, 0 }, RE = 4, LS = { 70, -10, 0 }, LE = 4,
+		RH = { -14, 0, 6 }, RK = -50, LH = { 20, 0, -6 }, LK = -40,
+	}) },
+	{ t = 0.88, ease = "linear", pose = J({
+		Root = { -6, 0, 0 }, P = { 0, 0.6, 0 }, W = { -4, 0, 0 }, N = { 8, 0, 0 }, RS = { 30, 0, 30 }, RE = 20, LS = { 30, 0, -30 }, LE = 20,
+		RH = { 10, 0, 6 }, RK = -40, LH = { -4, 0, -6 }, LK = -26,
+	}) },
+}
+Moves.list[Moves.DASH] = { duration = 0.34, impact = 0, lock = 0, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = dashKeys }
+local function power(kind: string, index: number, move: Move) Moves.kits[kind][index] = move end
+power("dragon", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 3, push = 16, lift = 24, dash = 0, limb = "R", keys = palmBlast })
+power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 10, heavy = true, push = 45, lift = 62, dash = 0, limb = "R", keys = palmBlast })
+power("dragon", Moves.ULT, { duration = 1.7, impact = 0.55, lock = 1.5, damage = 4, push = 3, lift = 8, dash = 0, limb = "R", keys = skyCall })
+power("dragon", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 30, heavy = true, push = 85, lift = 55, dash = 0, limb = "R", keys = skyCall })
+power("ice", Moves.SKILL, { duration = 0.85, impact = 0.3, lock = 0.55, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = wardKeys })
+power("ice", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 24, heavy = true, push = 60, lift = 34, dash = 0, limb = "R", keys = wardKeys })
+power("ice", Moves.ULT, { duration = 1.2, impact = 0.61, lock = 1.5, damage = 8, heavy = true, push = 30, lift = 20, dash = 0, limb = "R", keys = iceSlam })
+power("ice", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 34, heavy = true, push = 70, lift = 50, dash = 0, limb = "R", keys = iceSlam })
+power("atom", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 2, push = 30, lift = 6, dash = 0, limb = "R", keys = palmBlast })
+power("atom", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 8, heavy = true, push = 55, lift = 45, dash = 0, limb = "R", keys = palmBlast })
+power("atom", Moves.ULT, { duration = 2.1, impact = 1.2, lock = 2.1, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = nukeKeys })
+power("atom", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 55, heavy = true, push = 110, lift = 60, dash = 0, limb = "R", keys = nukeKeys })
+
 -- Training dummies fight back with the plain combo, but gently.
 Moves.kits.dummy = {
 	{ duration = 0.5, impact = 0.17, lock = 0.8, damage = 3, push = 6, lift = 0, dash = 0, limb = "R", keys = cross },
