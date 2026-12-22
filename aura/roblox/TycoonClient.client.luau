@@ -1,0 +1,324 @@
+-- Shows the tycoon: coins on the screen, pads, moving energy, buildings that jump out of the ground, an arrow to the next goal.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local remote = ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
+local world = workspace:WaitForChild("Tycoon")
+local player = Players.LocalPlayer
+local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 70), Color3.fromRGB(70, 215, 100), Color3.fromRGB(190, 55, 55)
+local GLOW, RING, FLOW = "rbxassetid://__GLOWWHITE__", "rbxassetid://__RINGWHITE__", "rbxassetid://__FLOW__"
+
+local function tween(item: Instance, time: number, goal: { [string]: any }, style: Enum.EasingStyle?)
+	TweenService:Create(item, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+end
+
+-- Screen -------------------------------------------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Name = "TycoonGui"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+local function label(parent: Instance, position: UDim2, size: UDim2, textSize: number, color: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Position, l.Size = position, size
+	l.Font = Enum.Font.GothamBlack
+	l.TextSize = textSize
+	l.TextColor3 = color
+	l.TextStrokeTransparency = 0.5
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Text = ""
+	l.Parent = parent
+	return l
+end
+local panel = Instance.new("Frame")
+panel.Position = UDim2.fromOffset(14, 8)
+panel.Size = UDim2.fromOffset(196, 62)
+panel.BackgroundColor3 = Color3.fromRGB(16, 19, 30)
+panel.BackgroundTransparency = 0.25
+panel.Parent = gui
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 14)
+corner.Parent = panel
+local edge = Instance.new("UIStroke")
+edge.Color, edge.Thickness, edge.Transparency = GOLD, 2, 0.35
+edge.Parent = panel
+local coin = Instance.new("Frame") -- a drawn coin
+coin.AnchorPoint = Vector2.new(0.5, 0.5)
+coin.Position = UDim2.fromOffset(26, 22)
+coin.Size = UDim2.fromOffset(26, 26)
+coin.BackgroundColor3 = GOLD
+coin.Parent = panel
+local round = Instance.new("UICorner")
+round.CornerRadius = UDim.new(1, 0)
+round.Parent = coin
+local rim = Instance.new("UIStroke")
+rim.Color, rim.Thickness = Color3.fromRGB(170, 110, 20), 3
+rim.Parent = coin
+local pop = Instance.new("UIScale")
+pop.Parent = coin
+local coinsLabel = label(panel, UDim2.fromOffset(48, 6), UDim2.fromOffset(144, 32), 24, Color3.new(1, 1, 1))
+local incomeLabel = label(panel, UDim2.fromOffset(14, 38), UDim2.fromOffset(178, 18), 13, GOLD)
+local goalLabel = label(gui, UDim2.fromOffset(18, 74), UDim2.fromOffset(260, 20), 14, Color3.new(1, 1, 1))
+local toast = label(gui, UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(460, 44), 26, Color3.new(1, 1, 1))
+toast.AnchorPoint = Vector2.new(0.5, 0.5)
+toast.TextXAlignment = Enum.TextXAlignment.Center
+toast.TextTransparency, toast.TextStrokeTransparency = 1, 1
+
+local toastMark = 0
+local function say(text: string, color: Color3, time: number?)
+	toastMark += 1
+	local mark = toastMark
+	toast.Text, toast.TextColor3 = text, color
+	toast.TextTransparency, toast.TextStrokeTransparency = 0, 0.3
+	toast.TextSize = 34
+	tween(toast, 0.25, { TextSize = 26 }, Enum.EasingStyle.Back)
+	task.delay(time or 1.6, function()
+		if toastMark == mark then tween(toast, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+	end)
+end
+
+local target, shown = 0, 0 -- the number rolls up to the real one
+local function coinsChanged()
+	local new = player:GetAttribute("Coins") or 0
+	if new > target then
+		pop.Scale = 1.35
+		tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	end
+	target = new
+end
+player:GetAttributeChangedSignal("Coins"):Connect(coinsChanged)
+coinsChanged()
+shown = target
+
+-- Pads, goal and guide ------------------------------------------------------------------------------
+local function myBase(): Instance?
+	local index = player:GetAttribute("Base")
+	return index and world:FindFirstChild("Base" .. index)
+end
+local function rootOf(): BasePart?
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local guide = FX.anchor(CFrame.new(), Vector3.one * 0.2, 1e9) -- glowing path from the player to the next thing to do
+guide.Name = "TycoonGuide"
+local from, to = Instance.new("Attachment"), Instance.new("Attachment")
+from.Parent, to.Parent = guide, guide
+local path = Instance.new("Beam")
+path.Attachment0, path.Attachment1 = from, to
+path.Texture = FLOW
+path.TextureMode = Enum.TextureMode.Static
+path.TextureLength, path.TextureSpeed = 8, 1.6
+path.Width0, path.Width1 = 0.7, 1.6
+path.FaceCamera = true
+path.LightEmission, path.LightInfluence = 0.6, 0
+path.Transparency = NumberSequence.new(0.5, 0.1)
+path.Color = ColorSequence.new(GOLD)
+path.Enabled = false
+path.Parent = guide
+local goalAt: Vector3? = nil
+
+local function refresh()
+	local base = myBase()
+	local coins, bank, income = player:GetAttribute("Coins") or 0, player:GetAttribute("Bank") or 0, player:GetAttribute("Income") or 0
+	incomeLabel.Text = `+{Data.text(income)} в сек · в кассе {Data.text(bank)}`
+	for _, other in world:GetChildren() do -- only the own pads are shown
+		local pads = other:FindFirstChild("Pads")
+		if not pads or other == base then continue end
+		for _, pad in pads:GetChildren() do
+			pad.Transparency = 1
+			local b = pad:FindFirstChild("Board")
+			if b then b.Enabled = false end
+		end
+	end
+	goalAt = nil
+	goalLabel.Text = ""
+	if not base then return end
+	local best: BasePart?, price = nil, math.huge
+	local pads = base:FindFirstChild("Pads")
+	for _, pad in if pads then pads:GetChildren() else {} do
+		local cost = pad:GetAttribute("Price") or 0
+		pad.Color = if coins >= cost then GREEN else RED
+		pad.Transparency = if coins >= cost then 0 else 0.35
+		local item = Data.byId[pad.Name]
+		if item and cost < price then best, price = pad, cost end
+	end
+	local core = base:FindFirstChild("Core")
+	local collect = core and core:FindFirstChild("Collect") :: BasePart?
+	local board = collect and collect:FindFirstChild("Board")
+	local sum = board and board:FindFirstChild("Price") :: TextLabel?
+	if sum then sum.Text = Data.text(bank) end
+	if not best then
+		if pads and income > 0 then goalLabel.Text = "База построена полностью!" end
+		return
+	end
+	goalLabel.Text = if coins >= price then `Можно строить: {Data.byId[best.Name].name}` else `Цель: {Data.byId[best.Name].name} — {Data.text(price)}`
+	goalLabel.TextColor3 = if coins >= price then Color3.fromRGB(150, 255, 170) else Color3.new(1, 1, 1)
+	local go = if coins >= price then best elseif coins + bank >= price then collect else nil
+	if go then goalAt = go.Position end
+	path.Color = ColorSequence.new(if go == collect then GOLD else GREEN)
+end
+task.spawn(function()
+	while true do
+		refresh()
+		task.wait(0.25)
+	end
+end)
+
+-- Moving parts: crystals turn, energy runs along the belt. -----------------------------------------------
+type Mover = { part: BasePart, home: CFrame, spin: number, bob: number, around: Vector3?, phase: number }
+local movers: { [Instance]: Mover } = {}
+local rising: { [Instance]: boolean } = {} -- buildings coming out of the ground
+local function adopt(p: Instance)
+	if not p:IsA("BasePart") or p:GetAttribute("Spin") == nil then return end
+	movers[p] = { part = p, home = p.CFrame, spin = p:GetAttribute("Spin"), bob = p:GetAttribute("Bob") or 0, around = p:GetAttribute("Around"), phase = (p.CFrame.Position.X + p.CFrame.Position.Z) % 6 }
+end
+world.DescendantAdded:Connect(adopt)
+world.DescendantRemoving:Connect(function(p) movers[p] = nil end)
+for _, p in world:GetDescendants() do adopt(p) end
+
+type Orb = { part: Part, points: { Vector3 }, t: number }
+local orbs: { Orb } = {}
+local FALL, BELT = 0.35, 9 -- seconds on the chute, studs per second on the belt
+local function emit(origin: CFrame, item: any, color: Color3)
+	local size = 0.7 + (item.income or 0) ^ 0.4 * 0.2
+	local p = FX.anchor(origin, Vector3.one * size, 12)
+	p.Shape = Enum.PartType.Ball
+	p.Material = Enum.Material.Neon
+	p.Color = color
+	p.Transparency = 0
+	local y = 0.75 + size / 2
+	table.insert(orbs, { part = p, t = 0, points = { origin * Vector3.new(item.x, 2.4 + size / 2, item.z - 3.5), origin * Vector3.new(item.x, y, Data.BELT), origin * Vector3.new(if item.x == 0 then 0 else math.sign(item.x) * 2.4, y, Data.BELT) } })
+end
+
+local nextOrb: { [Instance]: number } = {}
+RunService.RenderStepped:Connect(function(dt: number)
+	if shown ~= target then
+		local step = (target - shown) * math.min(dt * 9, 1)
+		shown = if math.abs(target - shown) < 1 then target else shown + step
+	end
+	coinsLabel.Text = Data.text(shown + 0.5)
+	local eye = workspace.CurrentCamera.CFrame.Position
+	local now = os.clock()
+	for _, m in movers do
+		if (m.home.Position - eye).Magnitude > 150 or rising[m.part.Parent] then continue end
+		local turn = CFrame.Angles(0, now * m.spin % (2 * math.pi), 0)
+		local lift = Vector3.new(0, m.bob * math.sin(now * 2 + m.phase), 0)
+		if m.around then
+			local pivot = CFrame.new(m.around)
+			m.part.CFrame = pivot * turn * pivot:Inverse() * m.home + lift
+		else
+			m.part.CFrame = CFrame.new(m.home.Position + lift) * turn * m.home.Rotation
+		end
+	end
+	for index = 1, Data.BASES do
+		local base = world:FindFirstChild("Base" .. index)
+		local builds = base and base:FindFirstChild("Builds")
+		local origin = Data.origin(index)
+		if not builds or (origin.Position - eye).Magnitude > 110 then continue end
+		for _, m in builds:GetChildren() do
+			local item = Data.byId[m.Name]
+			if not item or not item.income or now < (nextOrb[m] or 0) then continue end
+			nextOrb[m] = now + 1.3
+			local crystal = m:FindFirstChildOfClass("Part")
+			for _, p in m:GetChildren() do
+				if p:GetAttribute("Tone") == 2 then crystal = p break end
+			end
+			if crystal then emit(origin, item, crystal.Color) end
+		end
+	end
+	for i = #orbs, 1, -1 do
+		local o = orbs[i]
+		o.t += dt
+		local a, b, c = o.points[1], o.points[2], o.points[3]
+		local belt = (c - b).Magnitude / BELT
+		if o.t < FALL then
+			local k = o.t / FALL
+			o.part.CFrame = CFrame.new(a:Lerp(b, k) + Vector3.new(0, 1.2 * k * (1 - k), 0))
+		elseif o.t < FALL + belt then
+			o.part.CFrame = CFrame.new(b:Lerp(c, (o.t - FALL) / belt))
+		else
+			o.part:Destroy()
+			table.remove(orbs, i)
+		end
+	end
+	local root = rootOf()
+	local at = goalAt
+	path.Enabled = at ~= nil and root ~= nil and (at - root.Position).Magnitude > 6
+	if at and root then
+		from.WorldPosition = root.Position - Vector3.new(0, 2, 0)
+		to.WorldPosition = at + Vector3.new(0, 0.8, 0)
+	end
+end)
+
+-- Something new is built --------------------------------------------------------------------------------
+local function rise(m: Instance)
+	task.wait() -- all parts have arrived
+	if not m:GetAttribute("Fresh") or not m.Parent then return end
+	rising[m] = true
+	local low, sum, count = math.huge, Vector3.zero, 0
+	for _, p in m:GetChildren() do
+		if not p:IsA("BasePart") then continue end
+		local goal = p.CFrame
+		local height = goal.Position.Y
+		low, sum, count = math.min(low, height), sum + goal.Position, count + 1
+		p.CFrame = goal - Vector3.new(0, height + 6, 0)
+		task.delay(height * 0.035, function() -- the lower parts come first
+			tween(p, 0.55, { CFrame = goal }, Enum.EasingStyle.Back)
+		end)
+	end
+	task.delay(1.4, function() rising[m] = nil end)
+	if count == 0 then return end
+	local at = sum / count
+	local spot = FX.anchor(CFrame.new(at.X, 0.8, at.Z), Vector3.new(9, 0.2, 9), 3)
+	FX.sound(spot, "Thunder", 0.5, 1.7)
+	FX.sound(spot, "Whoosh", 0.8, 0.8)
+	FX.burst(spot, 2, { Texture = RING, Color = ColorSequence.new(GOLD), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Speed = NumberRange.new(0.05), Lifetime = NumberRange.new(0.5, 0.8), Size = NumberSequence.new(4, 30), Transparency = NumberSequence.new(0, 1), Brightness = 2 })
+	FX.burst(spot, 45, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), GOLD), Lifetime = NumberRange.new(0.7, 1.5), Speed = NumberRange.new(12, 32), SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, -26, 0), Size = NumberSequence.new(0.9, 0), Brightness = 2.5 })
+end
+for i = 1, Data.BASES do
+	task.spawn(function()
+		local builds = world:WaitForChild("Base" .. i):WaitForChild("Builds")
+		builds.ChildAdded:Connect(rise)
+		builds.ChildRemoved:Connect(function(m) nextOrb[m] = nil end)
+	end)
+end
+
+local HELP = {
+	wave = "Открыта ВОЛНА! Жми кнопку справа",
+	rain = "Открыт ДОЖДЬ! Жми кнопку справа",
+	skill = "Открыт НАВЫК! Выбери героя сверху",
+	ult = "Открыта УЛЬТА! Бей врагов, чтобы её зарядить",
+	heart = "Доход базы вырос в 2 раза!",
+}
+local events: { [string]: (any) -> () } = {
+	bought = function(id)
+		local item = Data.byId[id]
+		say(HELP[id] or (if item.income then `{item.name}: +{item.income} в секунду` else `Построено: {item.name}`), Color3.fromRGB(255, 225, 130), if HELP[id] then 3.2 else 1.8)
+		FX.shake(0.4, 0.35)
+	end,
+	collect = function(sum)
+		say(`+{Data.text(sum)}`, GOLD, 0.9)
+		local root = rootOf()
+		if not root then return end
+		local at = FX.anchor(root.CFrame, Vector3.new(3, 1, 3), 1.5)
+		FX.sound(at, "Whoosh", 0.4, 2.2)
+		FX.burst(at, math.clamp(math.floor(sum / 5), 6, 24), { Texture = GLOW, Color = ColorSequence.new(GOLD), Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -20, 0), Size = NumberSequence.new(0.7, 0), Brightness = 2.5 })
+	end,
+	reward = function(sum) say(`Победа! +{Data.text(sum)}`, GOLD, 1.2) end,
+	poor = function(missing) say(`Не хватает {Data.text(missing)}`, Color3.fromRGB(255, 130, 120), 1.2) end,
+	loading = function() say("Загружаю сохранение…", Color3.new(1, 1, 1), 4) end,
+	nosave = function() say("Сохранение сейчас не работает, прогресс не запишется", Color3.fromRGB(255, 130, 120), 5) end,
+	full = function() say("Все базы заняты. Как только одна освободится, она твоя", Color3.new(1, 1, 1), 5) end,
+	home = function(index) -- look into the base
+		local o = Data.origin(index)
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(o * Vector3.new(0, 10, -34), o * Vector3.new(0, 4, 0))
+	end,
+}
+remote.OnClientEvent:Connect(function(what: string, value: any)
+	local act = events[what]
+	if act then act(value) end
+end)

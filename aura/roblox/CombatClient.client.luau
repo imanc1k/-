@@ -500,7 +500,7 @@ end
 local function canUlt(): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0 and modeOf(character) ~= "normal" and (player:GetAttribute("Ult") or 0) >= Moves.ult.need
+	return humanoid ~= nil and humanoid.Health > 0 and player:GetAttribute("Has_ult") == true and modeOf(character) ~= "normal" and (player:GetAttribute("Ult") or 0) >= Moves.ult.need
 end
 
 local function cast(name: string, move: number, aim: Vector3?)
@@ -508,6 +508,7 @@ local function cast(name: string, move: number, aim: Vector3?)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 	local now = os.clock()
+	if not player:GetAttribute("Has_" .. name) then return end -- not bought yet
 	if now < busyUntil or now < ready[name] then return end
 	local kind = modeOf(character)
 	if (name == "skill" or name == "ult") and kind == "normal" then return end
@@ -582,10 +583,11 @@ local function bindAbility(b: TextButton, name: string, act: () -> ())
 	b.Activated:Connect(act)
 	RunService.Heartbeat:Connect(function() -- cooldown countdown
 		local left = ready[name] - os.clock()
-		local text = if left > 0 then tostring(math.ceil(left)) else title
+		local locked = name ~= "dash" and not player:GetAttribute("Has_" .. name)
+		local text = if locked then "🔒" elseif left > 0 then tostring(math.ceil(left)) else title
 		if b.Text ~= text then
 			b.Text = text
-			b.BackgroundTransparency = if left > 0 then 0.6 else 0.2
+			b.BackgroundTransparency = if left > 0 or locked then 0.6 else 0.2
 		end
 	end)
 end
@@ -616,15 +618,16 @@ RunService.Heartbeat:Connect(function()
 	skillButton.Visible, ultButton.Visible = names ~= nil, names ~= nil
 	if not names then return end
 	local left = ready.skill - os.clock()
-	local text = if left > 0 then tostring(math.ceil(left)) else names.skill
+	local hasSkill, hasUlt = player:GetAttribute("Has_skill") == true, player:GetAttribute("Has_ult") == true
+	local text = if not hasSkill then "🔒" elseif left > 0 then tostring(math.ceil(left)) else names.skill
 	if skillButton.Text ~= text then
 		skillButton.Text = text
-		skillButton.BackgroundTransparency = if left > 0 then 0.6 else 0.2
+		skillButton.BackgroundTransparency = if left > 0 or not hasSkill then 0.6 else 0.2
 	end
-	local full = (player:GetAttribute("Ult") or 0) / Moves.ult.need
+	local full = if hasUlt then (player:GetAttribute("Ult") or 0) / Moves.ult.need else 0
 	local stroke = ultButton:FindFirstChildOfClass("UIStroke")
 	local aiming = Aim.state()
-	ultButton.Text = if aiming == "cancel" then "ОТМЕНА" elseif aiming then "ЦЕЛЬСЯ" elseif full >= 1 then names.ult else `{math.floor(full * 100)}%`
+	ultButton.Text = if aiming == "cancel" then "ОТМЕНА" elseif aiming then "ЦЕЛЬСЯ" elseif not hasUlt then "🔒" elseif full >= 1 then names.ult else `{math.floor(full * 100)}%`
 	ultButton.BackgroundTransparency = if full >= 1 then 0.1 else 0.6
 	if stroke then
 		stroke.Color = if full >= 1 then names.color else Color3.fromRGB(120, 110, 80)

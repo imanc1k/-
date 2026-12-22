@@ -19,7 +19,7 @@ local states: { [Player]: State } = {}
 local stunToken: { [Humanoid]: number } = {}
 
 -- Powers: fire burns, ice slows and freezes, the atom leaves charges.
-type Status = { burnTicks: number, cold: number?, frozen: number?, immuneUntil: number, charges: number, chargedAt: number }
+type Status = { burnTicks: number, cold: number?, frozen: number?, immuneUntil: number, charges: number, chargedAt: number, by: Player? }
 local statuses: { [Humanoid]: Status } = {}
 
 local function setSpeed(humanoid: Humanoid)
@@ -60,9 +60,11 @@ end
 local function statusOf(target: Model, humanoid: Humanoid): Status
 	local old = statuses[humanoid]
 	if old then return old end
-	local new: Status = { burnTicks = 0, cold = nil, frozen = nil, immuneUntil = 0, charges = 0, chargedAt = 0 }
+	local new: Status = { burnTicks = 0, cold = nil, frozen = nil, immuneUntil = 0, charges = 0, chargedAt = 0, by = nil }
 	statuses[humanoid] = new
 	humanoid.Died:Once(function()
+		local winner = new.by
+		if winner then winner:SetAttribute("Kills", (winner:GetAttribute("Kills") or 0) + 1) end -- the tycoon pays for it
 		thaw(target, humanoid, false)
 		if new.charges > 0 then remote:FireAllClients("status", target, "charge", 0) end
 		if new.cold then remote:FireAllClients("status", target, "cold", false) end
@@ -165,6 +167,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
 
 	local s = statusOf(target, humanoid)
+	s.by = Players:GetPlayerFromCharacter(attacker)
 	local damage = hit.damage
 	local broken = s.frozen ~= nil
 	if broken then -- any hit breaks the ice
@@ -467,11 +470,13 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 		for _, tag in MODES do CollectionService:RemoveTag(character, tag) end
 		if on then CollectionService:AddTag(character, mode) end
 		chosen[player] = if on then mode else nil
+		player:SetAttribute("Hero", if on then action else nil)
 		return
 	end
 
 	local ability = if type(action) == "string" then ABILITIES[action] else nil
 	if ability then
+		if not player:GetAttribute("Has_" .. action) then return end -- bought in the tycoon
 		if now < (state.ready[action] or 0) then return end
 		local kind = modeOf(character)
 		if ability.hero and kind == "normal" then return end
