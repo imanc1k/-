@@ -90,5 +90,7 @@ def light(kind, at, to, power, color, size): l = bpy.data.lights.new(kind, 'AREA
 light('face', (-10, 34, 24), (0, 6, 21), 5000, (.9, .92, 1.), 6); light('key', (-22, 34, 40), (0, 0, 14), 36000, (.92, .90, 1.), 12); light('rimL', (-30, -26, 34), (0, 0, 16), 42000, (.62, .34, 1.), 10); light('rimR', (32, -22, 26), (0, 0, 16), 30000, (.25, .62, 1.), 10); light('fill', (26, 40, 8), (0, 0, 10), 6000, (.6, .7, 1.), 20)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.010, .012, .034, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.
 VIEWS = {'hero': ((-15, 52, 6), (0, 0, 14.6), 34), 'face': ((-9, 19, 21.5), (0, 5.4, 20.2), 42), 'side': ((-46, 8, 14), (0, 0, 13), 35), 'player': ((3, 36, 4.5), (0, 0, 14), 24)}
-at, to, lens = VIEWS[VIEW]; c = bpy.data.cameras.new('c'); c.lens = lens; o = bpy.data.objects.new('c', c); o.location = at; o.rotation_euler = (Vector(to)-Vector(at)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o); sc.camera = o
-bpy.ops.render.render(write_still=True)
+def shoot(view, out):
+    at, to, lens = VIEWS[view]; c = bpy.data.cameras.new('c'); c.lens = lens; o = bpy.data.objects.new('c', c); o.location = at; o.rotation_euler = (Vector(to)-Vector(at)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o); sc.camera = o; sc.render.filepath = out
+    bpy.ops.render.render(write_still=True)
+if __name__ == '__main__': shoot(VIEW, OUT)
