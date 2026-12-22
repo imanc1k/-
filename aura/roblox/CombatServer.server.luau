@@ -35,7 +35,7 @@ end
 local lastHurt: { [Humanoid]: number } = {}
 local shields: { [Humanoid]: number } = {} -- no damage until this moment
 local function hurt(humanoid: Humanoid, damage: number)
-	if (shields[humanoid] or 0) > os.clock() then return end
+	if (shields[humanoid] or 0) > os.clock() or workspace:GetAttribute("Cutscene") then return end -- nobody is hurt while the boss is shown
 	if not humanoid:GetAttribute("Immortal") then
 		humanoid:TakeDamage(damage)
 		return
@@ -165,7 +165,7 @@ local function fillUlt(attacker: Model, damage: number) -- landing hits charges 
 end
 
 local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
-	if (shields[humanoid] or 0) > os.clock() then return end
+	if (shields[humanoid] or 0) > os.clock() or workspace:GetAttribute("Cutscene") then return end
 	local hit = Moves.get(kind, index)
 	local heavy = hit.heavy == true
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)

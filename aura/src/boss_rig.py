@@ -26,6 +26,7 @@ def weights(v, allowed, power):
         side = 0 if n[-1] not in 'RL' or n in ('Neck', ) else np.where((v[:, 0] >= 0) == (n[-1] == 'R'), 0, 50); W[:, k] = 1/(d+side+.25)**power
     o = np.argsort(-W, 1)[:, 4:]; np.put_along_axis(W, o, 0, 1); W /= W.sum(1, keepdims=True); W[W < .02] = 0; return names, W/W.sum(1, keepdims=True)
 RULE = {'body': (('Root', 'Spine', 'Chest', 'Neck', 'ArmUpper', 'ArmLower', 'Hand'), 5), 'wingbone': (('Wing', 'Fore', 'Finger'), 7), 'wingskin': (('Wing', 'Fore', 'Finger'), 4)}
+open(__file__.rsplit('/', 1)[0]+'/boss_rig_data.py', 'w').write('"""Bone positions, written by boss_rig.py"""\nimport numpy as np\nREST = {'+', '.join(f'{b[0]!r}: np.array({[round(float(x), 3) for x in b[2]]})' for b in BONES)+'}\n')
 arm = bpy.data.armatures.new('Rig'); rig = ob.new('Rig', arm); sc.collection.objects.link(rig); bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
 for n, p, a, b in BONES: e = arm.edit_bones.new(n); e.head, e.tail = a, b; e.parent = arm.edit_bones[p] if p else None; e.roll = 0
 bpy.ops.object.mode_set(mode='OBJECT')
