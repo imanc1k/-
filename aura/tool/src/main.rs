@@ -1,5 +1,5 @@
-//! inject IN.rbxl OUT.rbxl SERVER.luau CLIENT.luau energy beam haze spark ring
-//! Adds (or replaces) the two aura scripts in an existing place, leaving everything else as is.
+//! inject IN OUT.rbxl Name.server.luau Name.client.luau ... KEY=assetid ...
+//! Adds (or replaces) the given scripts in an existing place, leaving everything else as is.
 use rbx_dom_weak::{InstanceBuilder, WeakDom, types::{Ref, Variant}};
 use std::{collections::BTreeMap, env, fs, io::BufReader};
 
@@ -26,21 +26,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut d = if raw.starts_with(b"<roblox!") { rbx_binary::from_reader(&raw[..])? }
         else { rbx_xml::from_reader_default(BufReader::new(&raw[..]))? };
     let before = counts(&d);
-    let server = fs::read_to_string(&a[3])?;
-    let mut client = fs::read_to_string(&a[4])?;
-    for (k, id) in ["ENERGY", "BEAM", "HAZE", "SPARK", "RING"].iter().zip(&a[5..10]) {
-        id.parse::<u64>()?;
-        client = client.replace(&format!("__{k}__"), id);
-    }
+    let (vars, files): (Vec<_>, Vec<_>) = a[3..].iter().partition(|x| x.contains('='));
     let lua = mlua::Lua::new();
-    lua.load(&server).set_name("AuraServer").into_function()?;
-    lua.load(&client).set_name("AuraClient").into_function()?;
-    let root = d.root_ref();
-    let sss = ensure(&mut d, root, "ServerScriptService");
-    put(&mut d, sss, "Script", "AuraServer", server);
-    let sp = ensure(&mut d, root, "StarterPlayer");
-    let sps = ensure(&mut d, sp, "StarterPlayerScripts");
-    put(&mut d, sps, "LocalScript", "AuraClient", client);
+    for f in files {
+        let mut src = fs::read_to_string(f)?;
+        for v in &vars {
+            let (k, id) = v.split_once('=').unwrap();
+            id.parse::<u64>()?;
+            src = src.replace(&format!("__{k}__"), id);
+        }
+        if src.contains("rbxassetid://__") { return Err(format!("{f}: missing asset id").into()); }
+        let file = std::path::Path::new(f).file_name().unwrap().to_str().unwrap();
+        lua.load(&src).set_name(file).into_function()?; // syntax check
+        let root = d.root_ref();
+        if let Some(name) = file.strip_suffix(".server.luau") {
+            let p = ensure(&mut d, root, "ServerScriptService");
+            put(&mut d, p, "Script", name, src);
+        } else if let Some(name) = file.strip_suffix(".client.luau") {
+            let p = ensure(&mut d, root, "StarterPlayer");
+            let p = ensure(&mut d, p, "StarterPlayerScripts");
+            put(&mut d, p, "LocalScript", name, src);
+        } else { return Err(format!("{f}: expected .server.luau or .client.luau").into()); }
+    }
     let kids = d.root().children().to_vec();
     rbx_binary::to_writer(fs::File::create(&a[2])?, &d, &kids)?;
     let after = counts(&rbx_binary::from_reader(BufReader::new(fs::File::open(&a[2])?))?);
