@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local ServerStorage = game:GetService("ServerStorage")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 
 local STONE, DARK, LIGHT, ROOF = Color3.fromRGB(122, 126, 146), Color3.fromRGB(54, 58, 76), Color3.fromRGB(205, 205, 214), Color3.fromRGB(30, 98, 104)
@@ -9,6 +10,7 @@ local THEMES: { [string]: { Color3 } } = { -- by the chosen hero: glow, bright g
 	normal = { Color3.fromRGB(225, 145, 35), Color3.fromRGB(245, 180, 70), ROOF },
 	dragon = { Color3.fromRGB(225, 70, 15), Color3.fromRGB(245, 125, 35), Color3.fromRGB(140, 32, 28) },
 	ice = { Color3.fromRGB(35, 125, 225), Color3.fromRGB(85, 185, 250), Color3.fromRGB(32, 74, 150) },
+	storm = { Color3.fromRGB(215, 170, 20), Color3.fromRGB(255, 225, 90), Color3.fromRGB(36, 52, 120) },
 	atom = { Color3.fromRGB(135, 40, 220), Color3.fromRGB(190, 90, 250), Color3.fromRGB(78, 34, 128) },
 }
 local AUTOSAVE, LOCK = 60, 100 -- seconds; a save younger than LOCK that belongs to another server is still in use
@@ -16,12 +18,15 @@ local AUTOSAVE, LOCK = 60, 100 -- seconds; a save younger than LOCK that belongs
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Tycoon"
 remote.Parent = ReplicatedStorage
+local bossWon = Instance.new("BindableEvent") -- BossServer calls it for everyone who earned the reward
+bossWon.Name = "BossWon"
+bossWon.Parent = ServerStorage
 local world = Instance.new("Folder")
 world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player? }
-type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, income: number, base: Base?, on: string?, collected: number, canSave: boolean, ready: boolean }
+type Profile = { player: Player, coins: number, shards: number, bank: number, owned: { [string]: boolean }, income: number, base: Base?, on: string?, collected: number, canSave: boolean, ready: boolean }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -306,6 +311,7 @@ local function show(p: Profile)
 	player:SetAttribute("Coins", p.coins)
 	player:SetAttribute("Bank", math.floor(p.bank))
 	player:SetAttribute("Income", p.income)
+	player:SetAttribute("Shards", p.shards)
 	local stats = player:FindFirstChild("leaderstats")
 	local coins = stats and stats:FindFirstChild("Монеты")
 	if coins then (coins :: IntValue).Value = p.coins end
@@ -316,6 +322,7 @@ local function unlock(p: Profile)
 	for _, item in Data.ITEMS do
 		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true) end
 	end
+	p.player:SetAttribute("Has_storm", p.shards >= Data.SHARDS)
 end
 
 local function buy(p: Profile, base: Base, item: any)
@@ -396,12 +403,12 @@ local function save(p: Profile, leaving: boolean)
 	if not p.canSave then return end
 	local list = {}
 	for id in p.owned do table.insert(list, id) end
-	local coins = p.coins + math.floor(p.bank)
+	local coins, shards = p.coins + math.floor(p.bank), p.shards
 	for _ = 1, if leaving then 3 else 1 do
 		local ok, why = pcall(function()
 			store:UpdateAsync("p" .. p.player.UserId, function(old: any)
 				if type(old) ~= "table" or old.session ~= game.JobId then return nil end -- another server has taken over
-				old.coins, old.items, old.time = coins, list, os.time()
+				old.coins, old.items, old.shards, old.time = coins, list, shards, os.time()
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -442,7 +449,7 @@ end
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, income = 0, base = nil, on = nil, collected = 0, canSave = false, ready = false }
+	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, income = 0, base = nil, on = nil, collected = 0, canSave = false, ready = false }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -472,6 +479,7 @@ local function join(player: Player)
 	p.canSave = canSave
 	if type(data) == "table" then
 		if type(data.coins) == "number" and data.coins >= 0 then p.coins = math.floor(data.coins) end
+		if type(data.shards) == "number" and data.shards >= 0 then p.shards = math.floor(data.shards) end
 		for _, id in if type(data.items) == "table" then data.items else {} do
 			if Data.byId[id] then p.owned[id] = true end
 		end
@@ -483,6 +491,20 @@ local function join(player: Player)
 	settle(p)
 	if not canSave then remote:FireClient(player, "nosave") end
 end
+
+bossWon.Event:Connect(function(player: Player)
+	local p = profiles[player]
+	while p and not p.ready and profiles[player] == p do task.wait(0.5) end -- the save is still loading
+	if not p or profiles[player] ~= p then return end
+	local again = p.shards >= Data.SHARDS
+	local sum = Data.bossReward(p.income, again)
+	p.coins += sum
+	if not again then p.shards += 1 end
+	unlock(p)
+	show(p)
+	remote:FireClient(player, "boss", { coins = sum, shards = p.shards, opened = not again and p.shards >= Data.SHARDS, again = again })
+	save(p, false) -- a shard is worth too much to wait for the next autosave
+end)
 
 local function leave(player: Player)
 	local p = profiles[player]

@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local COMBO_RESET = Moves.COMBO_RESET
@@ -13,13 +14,16 @@ local REACH = { 7, 7.5, 8 } -- hit box of the plain fighter
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Combat"
 remote.Parent = ReplicatedStorage
+local bossStrike = Instance.new("BindableEvent") -- BossServer decides who is hit, the damage is dealt here
+bossStrike.Name = "BossStrike"
+bossStrike.Parent = ServerStorage
 
 type State = { kind: string, index: number, last: number, busyUntil: number, ready: { [string]: number } }
 local states: { [Player]: State } = {}
 local stunToken: { [Humanoid]: number } = {}
 
--- Powers: fire burns, ice slows and freezes, the atom leaves charges.
-type Status = { burnTicks: number, cold: number?, frozen: number?, immuneUntil: number, charges: number, chargedAt: number, by: Player? }
+-- Powers: fire burns, ice slows and freezes, the atom leaves charges, lightning builds up a shock.
+type Status = { shock: number, burnTicks: number, cold: number?, frozen: number?, immuneUntil: number, charges: number, chargedAt: number, by: Player? }
 local statuses: { [Humanoid]: Status } = {}
 
 local function setSpeed(humanoid: Humanoid)
@@ -60,11 +64,11 @@ end
 local function statusOf(target: Model, humanoid: Humanoid): Status
 	local old = statuses[humanoid]
 	if old then return old end
-	local new: Status = { burnTicks = 0, cold = nil, frozen = nil, immuneUntil = 0, charges = 0, chargedAt = 0, by = nil }
+	local new: Status = { shock = 0, burnTicks = 0, cold = nil, frozen = nil, immuneUntil = 0, charges = 0, chargedAt = 0, by = nil }
 	statuses[humanoid] = new
 	humanoid.Died:Once(function()
 		local winner = new.by
-		if winner then winner:SetAttribute("Kills", (winner:GetAttribute("Kills") or 0) + 1) end -- the tycoon pays for it
+		if winner and not target:GetAttribute("Boss") then winner:SetAttribute("Kills", (winner:GetAttribute("Kills") or 0) + 1) end -- the tycoon pays for it
 		thaw(target, humanoid, false)
 		if new.charges > 0 then remote:FireAllClients("status", target, "charge", 0) end
 		if new.cold then remote:FireAllClients("status", target, "cold", false) end
@@ -75,6 +79,12 @@ local function statusOf(target: Model, humanoid: Humanoid): Status
 		stunToken[humanoid] = nil
 	end)
 	return new
+end
+
+local function credit(target: Model, by: Player?, damage: number) -- the boss pays everyone who really fought it
+	if not by or not target:GetAttribute("Boss") then return end
+	local name = "Dmg_" .. by.UserId
+	target:SetAttribute(name, (target:GetAttribute(name) or 0) + damage)
 end
 
 local function setOnFire(target: Model, humanoid: Humanoid, s: Status)
@@ -88,6 +98,7 @@ local function setOnFire(target: Model, humanoid: Humanoid, s: Status)
 			if humanoid.Health <= 0 or not target.Parent then break end
 			s.burnTicks -= 1
 			hurt(humanoid, Moves.burn.damage)
+			credit(target, s.by, Moves.burn.damage)
 			remote:FireAllClients("tick", target, Moves.burn.damage)
 		end
 		s.burnTicks = 0
@@ -160,6 +171,8 @@ local function fillUlt(attacker: Model, damage: number) -- landing hits charges 
 	if old < Moves.ult.need then player:SetAttribute("Ult", math.min(old + math.min(damage, 20) * Moves.ult.gain, Moves.ult.need)) end
 end
 
+local discharge: (Model, Model, Vector3) -> ()
+
 local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
 	if (shields[humanoid] or 0) > os.clock() then return end
 	local hit = Moves.get(kind, index)
@@ -181,11 +194,20 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 	end
 
 	hurt(humanoid, damage)
+	credit(target, s.by, damage)
 	if index < Moves.ULT then fillUlt(attacker, damage) end
-	stun(target, humanoid, if heavy then 1 else STUN)
+	local wide = target:GetAttribute("Radius") -- only the boss has one: it cannot be stunned, frozen or thrown
+	local point = targetRoot.Position - direction * 0.8 + Vector3.new(0, 0.6, 0)
+	if wide then -- show the hit on its skin, on the side of the attacker
+		local from = attacker:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local side = if from then (from.Position - targetRoot.Position) * Vector3.new(1, 0, 1) else Vector3.zero
+		if from and side.Magnitude > 0.1 then point = Vector3.new(targetRoot.Position.X, from.Position.Y + 1, targetRoot.Position.Z) + side.Unit * wide end
+	else
+		stun(target, humanoid, if heavy then 1 else STUN)
+	end
 	remote:FireAllClients("hit", {
 		target = target,
-		position = targetRoot.Position - direction * 0.8 + Vector3.new(0, 0.6, 0),
+		position = point,
 		direction = direction,
 		index = index,
 		attacker = attacker,
@@ -197,7 +219,13 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 			setOnFire(target, humanoid, s)
 		elseif kind == "atom" and not heavy then
 			addCharge(target, humanoid, s)
-		elseif kind == "ice" then
+		elseif kind == "storm" then
+			s.shock += 1
+			if s.shock >= Moves.shock.every then
+				s.shock = 0
+				discharge(attacker, target, point)
+			end
+		elseif kind == "ice" and not wide then
 			chill(target, humanoid, s)
 			if heavy and not broken and (index == Moves.ULT or os.clock() > s.immuneUntil) then
 				freeze(target, humanoid, targetRoot, s)
@@ -206,6 +234,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 		end
 	end
 
+	if wide then return end
 	local victim = Players:GetPlayerFromCharacter(target)
 	if victim then
 		remote:FireClient(victim, "push", velocity, heavy) -- players simulate their own character
@@ -235,7 +264,29 @@ local function eachTarget(box: CFrame, size: Vector3, seen: { [Model]: boolean }
 	end
 end
 
-local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode", atom = "AtomMode" }
+-- The bolt of the lightning character: hits the victim and jumps on to the nearest others.
+function discharge(attacker: Model, first: Model, point: Vector3)
+	local by = Players:GetPlayerFromCharacter(attacker)
+	local power = Moves.shock
+	local near: { { model: Model, humanoid: Humanoid, root: BasePart, far: number } } = {}
+	eachTarget(CFrame.new(point), Vector3.new(2, 1.2, 2) * power.range, { [attacker] = true }, function(target, humanoid, root)
+		local far = if target == first then -1 else (root.Position - point).Magnitude
+		if far <= power.range then table.insert(near, { model = target, humanoid = humanoid, root = root, far = far }) end
+	end)
+	table.sort(near, function(a, b) return a.far < b.far end)
+	local points = {}
+	for i, t in near do
+		if i > power.jumps + 1 then break end
+		if (shields[t.humanoid] or 0) > os.clock() then continue end
+		statusOf(t.model, t.humanoid).by = by
+		hurt(t.humanoid, power.damage)
+		credit(t.model, by, power.damage)
+		table.insert(points, if t.model == first then point else t.root.Position)
+	end
+	if #points > 0 then remote:FireAllClients("shock", points, power.damage) end
+end
+
+local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode", atom = "AtomMode", storm = "StormMode" }
 local chosen: { [Player]: string } = {} -- the picked character survives a respawn
 local function modeOf(character: Model): string
 	for mode, tag in MODES do
@@ -313,7 +364,9 @@ local function releaseRain(_: Player, character: Model)
 		if final or i % 2 == 0 then
 			local enemies: { Vector3 } = {}
 			eachTarget(CFrame.new(center), Vector3.new(2, 1.2, 2) * rain.radius, { [character] = true }, function(_, _, targetRoot)
-				table.insert(enemies, targetRoot.Position)
+				local wide = targetRoot.Parent:GetAttribute("Radius") or 0 -- rays hit the skin of the boss, not its middle
+				local a = rng:NextNumber(0, 2 * math.pi)
+				table.insert(enemies, targetRoot.Position + Vector3.new(math.cos(a), 0, math.sin(a)) * wide)
 			end)
 			if #enemies > 0 then spot = enemies[rng:NextInteger(1, #enemies)] end
 		end
@@ -340,7 +393,7 @@ end
 -- Skills and ultimates: `area` hits everyone around a point, `aim` says which way they are thrown.
 local function area(character: Model, center: Vector3, radius: number, index: number, kind: string, aim: (Vector3) -> Vector3)
 	eachTarget(CFrame.new(center + Vector3.new(0, 4, 0)), Vector3.new(radius * 2, 16, radius * 2), { [character] = true }, function(target, humanoid, root)
-		if ((root.Position - center) * Vector3.new(1, 0, 1)).Magnitude > radius + 1 then return end
+		if ((root.Position - center) * Vector3.new(1, 0, 1)).Magnitude > radius + 1 + (target:GetAttribute("Radius") or 0) then return end
 		applyHit(character, target, humanoid, root, aim(root.Position), index, kind)
 	end)
 end
@@ -404,7 +457,40 @@ local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } =
 			area(character, origin.Position, p.radius, Moves.ULT_END, "atom", outward(origin.Position))
 		end,
 	},
+	storm = {
+		skill = function(character, _, origin, p) -- the caster flies through everyone, then the thunder follows
+			local reach = p.reach
+			local size = Vector3.new(p.width, 10, reach + 5)
+			local function sweep(index: number)
+				eachTarget(origin * CFrame.new(0, 1, -reach / 2), size, { [character] = true }, function(target, humanoid, root)
+					applyHit(character, target, humanoid, root, origin.LookVector, index, "storm")
+				end)
+			end
+			sweep(Moves.SKILL)
+			task.wait(p.time)
+			sweep(Moves.SKILL_END)
+		end,
+		ult = function(character, _, origin, p)
+			for _ = 1, p.ticks do
+				area(character, origin.Position, p.radius, Moves.ULT, "storm", inward(origin.Position, 10))
+				task.wait(p.time / p.ticks)
+			end
+			area(character, origin.Position, p.radius * 1.15, Moves.ULT_END, "storm", outward(origin.Position))
+		end,
+	},
 }
+local function clearWay(origin: CFrame, length: number): number -- how far the lightning flight can go before a wall or the boss
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = {}
+	for _, item in workspace:GetChildren() do
+		if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") and not item:GetAttribute("Boss") then table.insert(ignore, item) end
+	end
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	local hit = workspace:Raycast(origin.Position, origin.LookVector * (length + 3), params)
+	return if hit then math.clamp(hit.Distance - 3, 0, length) else length
+end
 local function aimed(character: Model, root: BasePart, aim: any): Vector3 -- the client only suggests a place: check it and put it on the floor
 	local offset = root.CFrame.LookVector * 20
 	if typeof(aim) == "Vector3" and aim.Magnitude < 1e5 then offset = aim - root.Position end -- also false for NaN
@@ -431,7 +517,11 @@ local function releasePower(what: string): (Player, Model, string, any) -> ()
 		local origin = CFrame.lookAlong(root.Position, look.Unit)
 		local data = Moves.powers[kind][what]
 		if what == "ult" then origin = CFrame.lookAlong(aimed(character, root, aim), look.Unit) end
-		remote:FireAllClients("power", character, kind, what, origin)
+		if kind == "storm" and what == "skill" then
+			data = table.clone(data)
+			data.reach = clearWay(origin, data.length)
+		end
+		remote:FireAllClients("power", character, kind, what, origin, data.reach)
 		POWERS[kind][what](character, root, origin, data)
 	end
 end
@@ -464,6 +554,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 
 	local mode = if type(action) == "string" then MODES[action] else nil
 	if mode then -- character icons: pick one, or tap the same one again for the plain fighter
+		if action == "storm" and not player:GetAttribute("Has_storm") then return end -- opened with shards of the boss
 		if now < (state.ready.mode or 0) then return end
 		state.ready.mode = now + 0.4
 		local on = not CollectionService:HasTag(character, mode)
@@ -526,6 +617,12 @@ for _, player in Players:GetPlayers() do watch(player) end
 Players.PlayerRemoving:Connect(function(player)
 	states[player] = nil
 	chosen[player] = nil
+end)
+
+bossStrike.Event:Connect(function(boss: Model, character: Model, direction: Vector3, index: number)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if humanoid and root and humanoid.Health > 0 then applyHit(boss, character, humanoid, root, direction, index, "boss") end
 end)
 
 -- Training dummies -----------------------------------------------------------
