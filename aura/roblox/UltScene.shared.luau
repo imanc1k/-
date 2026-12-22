@@ -8,6 +8,7 @@ local player = Players.LocalPlayer
 local Scene = {}
 
 local IN, OUT = 0.7, 0.8 -- seconds from the view of the player to the first shot and back again
+local SHUT, FAR = 0.24, 60 -- further away than FAR studs (a new body at the base) nobody flies back: the bars close like an eye and open there
 local running = false
 function Scene.running(): boolean return running end
 
@@ -106,10 +107,12 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local offset = if root then root.CFrame:ToObjectSpace(from) else nil
-	local function own(): CFrame -- where the player's camera belongs now
-		return if offset and root and root.Parent then root.CFrame * offset else from
+	local function own(): CFrame -- where the player's camera belongs now, also behind a new body
+		local now = player.Character
+		local body = now and now:FindFirstChild("HumanoidRootPart") :: BasePart?
+		return if offset and body then body.CFrame * offset else from
 	end
-	local start, leaving = os.clock(), nil :: number?
+	local start, leaving, blink = os.clock(), nil :: number?, false
 	local last, lastView = from, view
 	local function finish()
 		RunService:UnbindFromRenderStep("UltScene")
@@ -148,10 +151,15 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 				last, lastView = from:Lerp(cf, k), view + ((fov or 70) - view) * k
 			else
 				leaving = age
+				blink = (own().Position - last.Position).Magnitude > FAR
+				if blink then slide(0.51, SHUT) end
 			end
 		end
 		camera.CameraType = Enum.CameraType.Scriptable
-		if leaving then
+		if leaving and blink then
+			camera.CFrame, camera.FieldOfView = last, lastView
+			if age - leaving >= SHUT + 0.06 then finish() end
+		elseif leaving then
 			local k = soft((age - leaving) / OUT)
 			if age - leaving >= OUT then finish() return end
 			camera.CFrame, camera.FieldOfView = last:Lerp(own(), k), lastView + (70 - lastView) * k

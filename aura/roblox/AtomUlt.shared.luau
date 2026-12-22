@@ -547,7 +547,9 @@ local function goOff(act: Act, mine: boolean)
 end
 
 -- The film for the caster and for those who are caught: round the cube while they look about, closer while it shrinks, far back for the blast.
-local function film(act: Act)
+-- `body`: of the player who is in the cube himself. He watches the vortex from outside until his new body stands at the base.
+local SETTLED, PATIENCE = 0.5, 9 -- the server carries a new body to its base a moment after it has appeared
+local function film(act: Act, body: Model?)
 	local ground, center = act.ground, act.center
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -562,6 +564,7 @@ local function film(act: Act)
 		if wall then way = way.Unit * math.max((wall.Position - look).Magnitude - 1.5, 6) end
 		return CFrame.lookAt(look + way, look)
 	end
+	local born: number? = nil
 	Scene.play(function(): (CFrame?, number?)
 		local age = ageOf(act)
 		if age < BLAST then
@@ -569,7 +572,14 @@ local function film(act: Act)
 			return from(center + up(-0.2 - 0.2 * press), 46 - 38 * round + 36 * press, (act.size + 7) * (1 - 0.42 * press) * Scene.fit(1.25), 1.8 - 1.7 * round + 1.1 * press), 60
 		end
 		local since = age - BLAST
-		if since > Moves.ULT_WATCH - 0.8 then return nil, nil end
+		local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+		local new = player.Character
+		if body and new ~= body then
+			if not born and new and new:FindFirstChild("HumanoidRootPart") then born = age end
+			if (born and age - born > SETTLED) or since > PATIENCE then return nil, nil end
+		elseif since > (if body and (not humanoid or humanoid.Health <= 0) then PATIENCE else Moves.ULT_WATCH - 0.8) then
+			return nil, nil
+		end
 		return from(ground + up(20), 50 + 9 * since, (49 + 2.5 * since) * Scene.fit(0.95), -3), 70
 	end)
 end
@@ -586,13 +596,13 @@ function Ult.cage(character: Model, list: { any }) -- the server has seized them
 	Blocks.dusk(act.ground, s, rest + P.vortex - 0.6)
 	Circle.ult(act.ground, "atom", R * 1.15, rest + 0.1, act.center.Y - act.ground.Y + act.size * 0.86)
 	column(act.ground, act.center.Y - act.ground.Y + act.size * 0.8, act.size * 1.15, rest - 0.2)
-	local watching = character == player.Character
+	local watching, inside = character == player.Character, nil :: Model?
 	for i, item in list do
 		local target = item.target :: Model?
 		local root, humanoid = target and target:FindFirstChild("HumanoidRootPart") :: BasePart?, target and target:FindFirstChildOfClass("Humanoid")
 		if not target or not root or not humanoid then continue end -- too far away to be loaded here
 		if i == 1 then act.facing = item.seat.Rotation end
-		if target == player.Character then watching = true end
+		if target == player.Character then watching, inside = true, target end
 		local glow = Instance.new("Highlight") -- the light gets into them
 		glow.FillColor, glow.OutlineColor, glow.FillTransparency, glow.OutlineTransparency = s.pale, s.pale, 1, 1
 		glow.DepthMode = Enum.HighlightDepthMode.Occluded
@@ -604,7 +614,7 @@ function Ult.cage(character: Model, list: { any }) -- the server has seized them
 		for k = 0, 2 do task.delay(k * 0.22, function() shockRing(item.from.Position + up(-2.7 + k * 1.6), 1, 5.5, 0.5, s.pale, s.main) end) end
 	end
 	if not act.empty then FX.sound(act.cube.core, "Whoosh", 0.9, 0.36) end
-	if watching and not act.empty then film(act) elseif character == player.Character then FX.widen(14, rest) end
+	if watching and not act.empty then film(act, inside) elseif character == player.Character then FX.widen(14, rest) end
 end
 
 function Ult.play(character: Model?, ground: Vector3) -- the throw
