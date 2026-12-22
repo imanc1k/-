@@ -322,12 +322,12 @@ Moves.kits = {
 Moves.DASH, Moves.SKILL, Moves.SKILL_END, Moves.ULT, Moves.ULT_END = 8, 9, 10, 11, 12
 Moves.dash = { cooldown = 1.6, speed = 62, time = 0.18 } -- a short hop of about 11 studs, the same for everyone
 Moves.skill = { cooldown = 14 }
-Moves.ult = { cooldown = 1, need = 100, gain = 0.5 } -- filled by landing hits: `gain` per point of damage
+Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by landing hits: `gain` per point of damage
 -- time: how long it lasts, radius: of the damage, ahead: distance from the caster
 Moves.powers = {
-	dragon = { skill = { time = 2.4, ticks = 8, radius = 7, ahead = 6, length = 34 }, ult = { time = 3.2, ticks = 8, radius = 19 } },
-	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.5, radius = 30 } },
-	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 0.9, radius = 25, ahead = 20 } },
+	dragon = { skill = { time = 2.4, ticks = 8, radius = 7, ahead = 6, length = 34 }, ult = { time = 3.2, ticks = 8, radius = 22 } },
+	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.7, radius = 26 } },
+	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 1, radius = 28 } },
 } :: { [string]: { [string]: any } }
 
 local dashKeys: { Key } = {

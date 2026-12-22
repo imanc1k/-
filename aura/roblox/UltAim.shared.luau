@@ -1,0 +1,172 @@
+-- Aiming the ultimate. Touch: hold the button and drag, a tap picks the nearest enemy. Keyboard: hold the key and point with the mouse.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
+
+local AIM, RING, FLOW = "rbxassetid://__AIM__", "rbxassetid://__RINGWHITE__", "rbxassetid://__FLOW__"
+local REACH = 95 -- pixels of dragging for the full range
+local DEAD = 16 -- closer than this to the start means "not dragging"
+local FLAT = Vector3.new(1, 0, 1)
+local Aim = {}
+
+type Session = {
+	character: Model, root: BasePart, range: number, input: InputObject?, from: Vector3, now: Vector3, moved: boolean, cancelled: boolean, target: Vector3,
+	items: { Instance }, marker: Part, ring: Part, done: (Vector3?) -> (), connections: { RBXScriptConnection },
+}
+local session: Session? = nil
+
+local function floorAt(at: Vector3, character: Model): Vector3
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = { character }
+	for _, item in workspace:GetChildren() do
+		if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(ignore, item) end
+	end
+	params.FilterDescendantsInstances = ignore
+	local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+	return if hit then hit.Position else at - Vector3.new(0, 2.9, 0)
+end
+
+local function nearest(s: Session): Vector3 -- closest enemy, those in front of the camera first
+	local look = workspace.CurrentCamera.CFrame.LookVector * FLAT
+	local best, score = nil :: Vector3?, math.huge
+	for _, item in workspace:GetChildren() do
+		local humanoid = item:IsA("Model") and item ~= s.character and item:FindFirstChildOfClass("Humanoid")
+		local root = humanoid and item:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not humanoid or not root or humanoid.Health <= 0 then continue end
+		local way = (root.Position - s.root.Position) * FLAT
+		if way.Magnitude > s.range then continue end
+		local value = way.Magnitude * (if way:Dot(look) >= 0 then 1 else 2.5)
+		if value < score then best, score = root.Position, value end
+	end
+	if best then return best end
+	local ahead = if look.Magnitude > 0.05 then look.Unit else s.root.CFrame.LookVector * FLAT
+	return s.root.Position + ahead * 22
+end
+
+local function pointed(s: Session): Vector3
+	local camera = workspace.CurrentCamera
+	local offset: Vector3
+	if s.input then
+		local drag = s.now - s.from
+		local pixels = math.sqrt(drag.X ^ 2 + drag.Y ^ 2)
+		if pixels > DEAD then s.moved = true end
+		s.cancelled = s.moved and pixels <= DEAD -- dragged out and back again
+		if not s.moved or s.cancelled then return nearest(s) end
+		local look, right = camera.CFrame.LookVector * FLAT, camera.CFrame.RightVector * FLAT
+		if look.Magnitude < 0.05 then look = camera.CFrame.UpVector * FLAT end
+		offset = (right.Unit * (drag.X / pixels) - look.Unit * (drag.Y / pixels)) * s.range * math.min((pixels - DEAD) / (REACH - DEAD), 1)
+	else
+		local mouse = UserInputService:GetMouseLocation()
+		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+		local down = s.root.Position.Y - 2.9 - ray.Origin.Y
+		if ray.Direction.Y > -0.02 or down > 0 then
+			offset = ray.Direction * FLAT * 1000
+		else
+			offset = (ray.Origin + ray.Direction * (down / ray.Direction.Y) - s.root.Position) * FLAT
+		end
+	end
+	if offset.Magnitude > s.range then offset = offset.Unit * s.range end
+	return s.root.Position + offset
+end
+
+local function finish(s: Session, target: Vector3?)
+	if session ~= s then return end
+	session = nil
+	for _, c in s.connections do c:Disconnect() end
+	for _, item in s.items do item:Destroy() end
+	s.done(target)
+end
+
+local function plate(texture: string, color: Color3, size: number, transparency: number): (Part, Decal)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Transparency = 1
+	p.Size = Vector3.new(size, 0.05, size)
+	local d = Instance.new("Decal")
+	d.Face = Enum.NormalId.Top
+	d.Texture = texture
+	d.Color3 = Color3.new(color.R * 1.8, color.G * 1.8, color.B * 1.8)
+	d.Transparency = transparency
+	d.Parent = p
+	p.Parent = workspace
+	return p, d
+end
+
+function Aim.state(): string? -- what the button should say
+	return if not session then nil elseif session.cancelled then "cancel" else "aim"
+end
+
+function Aim.cancel()
+	if session then finish(session, nil) end
+end
+
+-- `input`: the finger or mouse button holding the on-screen button; nil when a key is held, then call Aim.release().
+function Aim.start(character: Model, kind: string, color: Color3, input: InputObject?, done: (Vector3?) -> ())
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if session or not root then return end
+	local radius, range = Moves.powers[kind].ult.radius, Moves.ult.range
+	local marker = plate(AIM, color, radius * 2.15, 0)
+	local ring = plate(RING, color, range * 2.3, 0.6)
+	local hand, spot = Instance.new("Attachment"), Instance.new("Attachment")
+	hand.Position = Vector3.new(0, 1, 0)
+	hand.Parent = ring
+	spot.Parent = marker
+	local arc = Instance.new("Beam") -- shows the way from the character to the place
+	arc.Attachment0, arc.Attachment1 = hand, spot
+	arc.Texture = FLOW
+	arc.TextureMode = Enum.TextureMode.Static
+	arc.TextureLength, arc.TextureSpeed = 10, 2
+	arc.Width0, arc.Width1 = 0.6, 1.8
+	arc.Segments = 20
+	arc.FaceCamera = true
+	arc.LightEmission, arc.LightInfluence = 0.6, 0
+	arc.Color = ColorSequence.new(color)
+	arc.Transparency = NumberSequence.new(0.6, 0.1)
+	arc.Parent = marker
+	local start = if input then input.Position else Vector3.zero
+	local s: Session = {
+		character = character, root = root, range = range, input = input, from = start, now = start, moved = false, cancelled = false, target = root.Position,
+		items = { marker, ring }, marker = marker, ring = ring, done = done, connections = {},
+	}
+	session = s
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local shown: Vector3? = nil
+	local function step(dt: number)
+		if not character.Parent or not root.Parent or not humanoid or humanoid.Health <= 0 then finish(s, nil) return end
+		s.target = floorAt(pointed(s), character)
+		shown = if shown then shown:Lerp(s.target, 1 - math.exp(-dt * 22)) else s.target
+		local at = shown :: Vector3
+		marker.CFrame = CFrame.new(at + Vector3.new(0, 0.25, 0)) * CFrame.Angles(0, os.clock() * 0.8, 0)
+		ring.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.7, 0))
+		local high = math.clamp((at - root.Position).Magnitude * 0.45, 4, 26)
+		-- both ends of the arc leave straight up
+		hand.WorldCFrame = CFrame.new(root.Position + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		spot.WorldCFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
+		arc.CurveSize0, arc.CurveSize1 = high, -high
+		arc.Enabled = not s.cancelled
+	end
+	step(0)
+	if session ~= s then return end
+	table.insert(s.connections, RunService.RenderStepped:Connect(step))
+	if input then
+		table.insert(s.connections, UserInputService.InputChanged:Connect(function(changed: InputObject)
+			if changed == input or (input.UserInputType == Enum.UserInputType.MouseButton1 and changed.UserInputType == Enum.UserInputType.MouseMovement) then s.now = changed.Position end
+		end))
+		table.insert(s.connections, UserInputService.InputEnded:Connect(function(ended: InputObject)
+			if ended ~= input then return end
+			if input.UserInputType == Enum.UserInputType.Touch then s.now = ended.Position end
+			local place = pointed(s)
+			finish(s, if s.cancelled then nil else floorAt(place, character))
+		end))
+	end
+	table.insert(s.connections, UserInputService.WindowFocusReleased:Connect(function() finish(s, nil) end))
+end
+
+function Aim.release() -- the key was let go
+	local s = session
+	if s and not s.input then finish(s, floorAt(pointed(s), s.character)) end
+end
+
+return Aim

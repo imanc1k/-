@@ -402,15 +402,32 @@ local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } =
 		end,
 	},
 }
-local function releasePower(what: string): (Player, Model, string) -> ()
-	return function(_, character, kind)
+local function aimed(character: Model, root: BasePart, aim: any): Vector3 -- the client only suggests a place: check it and put it on the floor
+	local offset = root.CFrame.LookVector * 20
+	if typeof(aim) == "Vector3" and aim.Magnitude < 1e5 then offset = aim - root.Position end -- also false for NaN
+	offset *= Vector3.new(1, 0, 1)
+	if offset.Magnitude > Moves.ult.range then offset = offset.Unit * Moves.ult.range end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore: { Instance } = {}
+	for _, item in workspace:GetChildren() do
+		if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(ignore, item) end
+	end
+	params.FilterDescendantsInstances = ignore
+	local at = root.Position + offset
+	local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+	return if hit then hit.Position else at - Vector3.new(0, 2.9, 0)
+end
+
+local function releasePower(what: string): (Player, Model, string, any) -> ()
+	return function(_, character, kind, aim)
 		local root = readyRoot(character)
 		if not root then return end
 		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 		if look.Magnitude < 0.01 then return end
 		local origin = CFrame.lookAlong(root.Position, look.Unit)
 		local data = Moves.powers[kind][what]
-		if kind == "atom" and what == "ult" then origin = origin * CFrame.new(0, -2.9, -data.ahead) end -- where the bomb lands
+		if what == "ult" then origin = CFrame.lookAlong(aimed(character, root, aim), look.Unit) end
 		remote:FireAllClients("power", character, kind, what, origin)
 		POWERS[kind][what](character, root, origin, data)
 	end
@@ -423,7 +440,7 @@ local ABILITIES: { [string]: any } = {
 	ult = { index = Moves.ULT, cooldown = Moves.ult.cooldown, release = releasePower("ult"), hero = true },
 }
 
-remote.OnServerEvent:Connect(function(player, action: any)
+remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
@@ -470,7 +487,7 @@ remote.OnServerEvent:Connect(function(player, action: any)
 		for _, other in Players:GetPlayers() do
 			if other ~= player then remote:FireClient(other, "swing", character, ability.index, kind) end
 		end
-		task.delay(move.impact, ability.release, player, character, kind)
+		task.delay(move.impact, ability.release, player, character, kind, aim)
 		return
 	end
 

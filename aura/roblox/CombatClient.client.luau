@@ -16,6 +16,8 @@ local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("StatusFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
+local Ult = require(ReplicatedStorage:WaitForChild("UltFX")) :: any
+local Aim = require(ReplicatedStorage:WaitForChild("UltAim")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 
 
@@ -218,7 +220,7 @@ local function swing(character: Model, index: number, kind: string) -- GHOST als
 	local dragon = kind == "dragon"
 	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[kind]) end
 	if index == Moves.ULT and kind == "atom" then
-		Power.charge(character, root, move.impact)
+		Ult.charge(character, root, move.impact)
 		if character == player.Character then FX.punchFov(-14, move.impact + 0.3) end -- the ball hangs high: show more of the sky
 		return
 	end
@@ -295,7 +297,7 @@ local function dash(character: Model, kind: string)
 	if way.Magnitude < 0.1 then way = root.CFrame.LookVector * Vector3.new(1, 0, 1) end
 	if way.Magnitude < 0.01 then return end
 	way = way.Unit
-	root.CFrame = CFrame.lookAlong(root.Position, way)
+	if not player:GetAttribute("ShiftLock") then root.CFrame = CFrame.lookAlong(root.Position, way) end
 	if dashing then dashing:Destroy() end
 	local force = Instance.new("LinearVelocity")
 	force.Attachment0 = attachment
@@ -410,9 +412,9 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 	elseif kind == "dash" then
 		if a then dash(a, b) end
 	elseif kind == "power" then -- a: caster, b: character kind, c: "skill" or "ult", d: place
-		Power.play(a, b, c, d)
+		if c == "ult" then Ult.play(a, b, d.Position) else Power.play(a, b, d) end
 		local p = Moves.powers[b][c]
-		local near = (workspace.CurrentCamera.CFrame.Position - d.Position).Magnitude < 130
+		local near = (workspace.CurrentCamera.CFrame.Position - d.Position).Magnitude < 150
 		if near then
 			FX.shake(if c == "ult" then 1.8 else 0.9, 0.4)
 			task.delay(p.time, FX.shake, if c == "ult" then 3.4 else 1.8, if c == "ult" then 0.9 else 0.45)
@@ -495,7 +497,13 @@ local function attack()
 	lunge(character, index, kind)
 end
 
-local function cast(name: string, move: number)
+local function canUlt(): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0 and modeOf(character) ~= "normal" and (player:GetAttribute("Ult") or 0) >= Moves.ult.need
+end
+
+local function cast(name: string, move: number, aim: Vector3?)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
@@ -507,8 +515,14 @@ local function cast(name: string, move: number)
 	busyUntil = now + Moves.get(kind, move).lock
 	ready[name] = now + Moves[name].cooldown
 	index = 0
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if aim and root and not root.Anchored then -- turn to the place
+		local way = (aim - root.Position) * Vector3.new(1, 0, 1)
+		if way.Magnitude > 1 then root.CFrame = CFrame.lookAlong(root.Position, way.Unit) end
+	end
+	if name == "ult" then Ult.title(kind) end
 	swing(character, move, kind)
-	remote:FireServer(name)
+	remote:FireServer(name, aim)
 end
 
 local function tryDash()
@@ -586,7 +600,17 @@ local NAMES = {
 	atom = { skill = "ДЫРА", ult = "ЯДЕРКА", color = Color3.fromRGB(205, 95, 255) },
 }
 skillButton.Activated:Connect(function() cast("skill", Moves.SKILL) end)
-ultButton.Activated:Connect(function() cast("ult", Moves.ULT) end)
+ultButton.Name = "Ult"
+local function aimUlt(input: InputObject?)
+	if not canUlt() then return end
+	local character = player.Character :: Model
+	Aim.start(character, modeOf(character), NAMES[modeOf(character)].color, input, function(target)
+		if target then cast("ult", Moves.ULT, target) end
+	end)
+end
+ultButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then aimUlt(input) end
+end)
 RunService.Heartbeat:Connect(function()
 	local names = NAMES[modeOf(player.Character)]
 	skillButton.Visible, ultButton.Visible = names ~= nil, names ~= nil
@@ -599,7 +623,8 @@ RunService.Heartbeat:Connect(function()
 	end
 	local full = (player:GetAttribute("Ult") or 0) / Moves.ult.need
 	local stroke = ultButton:FindFirstChildOfClass("UIStroke")
-	ultButton.Text = if full >= 1 then names.ult else `{math.floor(full * 100)}%`
+	local aiming = Aim.state()
+	ultButton.Text = if aiming == "cancel" then "ОТМЕНА" elseif aiming then "ЦЕЛЬСЯ" elseif full >= 1 then names.ult else `{math.floor(full * 100)}%`
 	ultButton.BackgroundTransparency = if full >= 1 then 0.1 else 0.6
 	if stroke then
 		stroke.Color = if full >= 1 then names.color else Color3.fromRGB(120, 110, 80)
@@ -688,7 +713,7 @@ end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.Q then tryDash() end
 	if not processed and input.KeyCode == Enum.KeyCode.G then cast("skill", Moves.SKILL) end
-	if not processed and input.KeyCode == Enum.KeyCode.X then cast("ult", Moves.ULT) end
+	if not processed and input.KeyCode == Enum.KeyCode.X then aimUlt(nil) end
 	if not processed and input.KeyCode == Enum.KeyCode.R then cast("wave", Moves.WAVE) end
 	if not processed and input.KeyCode == Enum.KeyCode.F then remote:FireServer("dragon") end
 	if not processed and input.KeyCode == Enum.KeyCode.V then remote:FireServer("atom") end
@@ -701,5 +726,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 UserInputService.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then holding = false end
+	if input.KeyCode == Enum.KeyCode.X then Aim.release() end
 end)
 UserInputService.WindowFocusReleased:Connect(function() holding = false end)

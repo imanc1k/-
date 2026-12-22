@@ -1,11 +1,10 @@
--- Dash, skills and ultimates of the characters. Client-side visuals only; the timing comes from Moves.powers.
+-- Dash and skills of the characters (the ultimates are in UltFX). Client-side visuals only; the timing comes from Moves.powers.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
-local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 
 local ID = {
@@ -81,6 +80,8 @@ local function streak(part: BasePart, width: number, life: number, a: Color3, b:
 	t.Parent = part
 	return t
 end
+
+Power.tween, Power.during, Power.emitter, Power.sphere, Power.shockRing, Power.streak = tween, during, emitter, sphere, shockRing, streak -- also used by UltFX
 
 -- Dash: a puff at the feet and a few streaks, nothing big. ---------------------------
 function Power.dash(character: Model, root: BasePart, color: Color3)
@@ -158,39 +159,6 @@ local function tornado(origin: CFrame)
 	end)
 end
 
-local function greatDragon(origin: CFrame)
-	local data = Moves.powers.dragon.ult
-	local center = origin.Position - FEET
-	local phase = rng:NextNumber(0, 2 * math.pi)
-	local DIVE = 0.8 -- the last part of the flight goes up and straight down
-	Dragon.fly(function(t)
-		local angle = phase + t * 11
-		if t < DIVE then
-			local k = math.min(t / 0.2, 1)
-			return center + Vector3.new(math.cos(angle) * 8.5 * k, 2 + 6.5 * k + 1.5 * math.sin(t * 14), math.sin(angle) * 8.5 * k)
-		end
-		local k = (t - DIVE) / (1 - DIVE)
-		return center + Vector3.new(math.cos(angle) * 8.5 * (1 - k), 8.5 + 1.5 * math.sin(t * 14) * (1 - k) + 18 * math.sin(k * math.pi) - 8.5 * k, math.sin(angle) * 8.5 * (1 - k))
-	end, data.time, function(t) return 1.7 + 0.8 * math.min(t * 3, 1) end, 13, 0.9)
-	Rain.land(center, 2.2, "rbxassetid://__FIRECRACK__", { EMBER, FLAME, DARK }, 6)
-	local holders = {}
-	for i = 1, 10 do -- wall of fire around the caster
-		local p = FX.anchor(CFrame.new(center), Vector3.new(2.5, 0.4, 2.5), data.time + 1)
-		table.insert(holders, { part = p, fire = flameEmitter(p, 11, 5.5), angle = i / 10 * 2 * math.pi })
-	end
-	during(data.time, function(t)
-		local radius = data.radius * (1 - (1 - math.min(t * 4, 1)) ^ 2)
-		for _, h in holders do
-			local a = h.angle + t * 2.5
-			h.part.CFrame = CFrame.new(center + Vector3.new(math.cos(a) * radius, 1.6, math.sin(a) * radius))
-		end
-	end, function()
-		for _, h in holders do h.fire.Enabled = false end
-		Rain.fireLanding(center, 3)
-		for i = 1, 2 do task.delay(i * 0.09, shockRing, center + Vector3.new(0, i * 2, 0), 5, 52 - i * 10, 0.7, EMBER, FLAME) end
-	end)
-end
-
 -- Ice ----------------------------------------------------------------------------------
 local function dome(root: BasePart)
 	local data = Moves.powers.ice.skill
@@ -241,49 +209,6 @@ local function dome(root: BasePart)
 			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-150, 150), Size = NumberSequence.new(1.6, 0.2), Brightness = 2,
 		})
 		shockRing(at, 4, 34, 0.5, PALE, DEEP)
-	end)
-end
-
-local function iceAge(origin: CFrame)
-	local data = Moves.powers.ice.ult
-	local ground = origin.Position - FEET
-	local plate = FX.anchor(CFrame.new(ground + Vector3.new(0, 0.14, 0)), Vector3.new(6, 0.05, 6), data.time + 3)
-	local decal = Instance.new("Decal")
-	decal.Face = Enum.NormalId.Top
-	decal.Texture = ID.Frost
-	decal.Color3 = Color3.new(1.6, 1.6, 1.6)
-	decal.Parent = plate
-	tween(plate, 0.35, { Size = Vector3.new(data.radius * 2.2, 0.05, data.radius * 2.2) })
-	FX.sound(plate, "Thunder", 1, 1.2)
-	for i = 0, 2 do task.delay(i * 0.08, shockRing, ground + Vector3.new(0, 0.4 + i, 0), 4, data.radius * 2.3 - i * 8, 0.6, PALE, DEEP) end
-	local spikes = {}
-	for i = 1, 18 do -- three circles of ice break out, one after another
-		local circle = 1 + (i - 1) // 6
-		local angle = (i + circle * 0.5) / 6 * 2 * math.pi + rng:NextNumber(-0.15, 0.15)
-		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		local length = 5 + circle * 2.6 + rng:NextNumber(0, 1.5)
-		local up = (Vector3.yAxis + out * 0.3).Unit
-		local foot = ground + out * (circle * 8.5)
-		task.delay((circle - 1) * 0.1, function()
-			local folder, place = Rain.spear(foot - up * length * 0.3, -up, length, angle)
-			place(foot + up * length * 0.8, 0.13)
-			table.insert(spikes, { folder = folder, at = foot + up * length * 0.5 })
-		end)
-	end
-	local fog = FX.anchor(CFrame.new(ground + Vector3.new(0, 0.8, 0)), Vector3.new(data.radius * 1.5, 0.4, data.radius * 1.5), data.time + 2)
-	FX.burst(fog, 22, {
-		Texture = ID.Dust, LightEmission = 0.1, Color = ColorSequence.new(Color3.fromRGB(150, 195, 255)), Lifetime = NumberRange.new(1, 2), Speed = NumberRange.new(0.5, 2),
-		SpreadAngle = Vector2.new(180, 180), Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(5, 9), Transparency = NumberSequence.new(0.6, 1),
-	})
-	task.delay(data.time, function() -- everything breaks at once
-		for _, s in spikes do Rain.shatter(s.folder, s.at, 1.6) end
-		tween(decal, 1.2, { Transparency = 1 })
-		local wave = sphere(origin.Position, 6, CYAN, 0.55, 0.7)
-		tween(wave, 0.5, { Size = Vector3.one * data.radius * 2.1, Transparency = 1 })
-		local base = Rain.land(ground, 2.6, ID.Frost, { PALE, CYAN, DEEP }, 14)
-		FX.sound(base, "Thunder", 1, 1.6)
-		FX.sound(base, "HitSound", 1, 1.3)
-		for i = 0, 2 do shockRing(ground + Vector3.new(0, 1 + i * 4, 0), 6, data.radius * 2.2 - i * 12, 0.7, PALE, DEEP) end
 	end)
 end
 
@@ -345,71 +270,14 @@ local function blackHole(origin: CFrame)
 	end)
 end
 
-type Bomb = { outer: Part, middle: Part, core: Part, light: PointLight, thrown: boolean }
-local bombs: { [Model]: Bomb } = {}
-local function above(root: BasePart): Vector3 return root.Position + Vector3.new(0, 11.6, 0) end
-
--- The ball grows over the raised hands from the start of the move until it is thrown.
-function Power.charge(character: Model, root: BasePart, time: number)
-	local life = time + Moves.powers.atom.ult.time + 0.6
-	local at = above(root)
-	local bomb: Bomb = { outer = sphere(at, 0.5, VIOLET, 0.6, life), middle = sphere(at, 0.4, PINK, 0.35, life), core = sphere(at, 0.3, LILAC, 0, life), light = Instance.new("PointLight"), thrown = false }
-	bomb.light.Color, bomb.light.Range, bomb.light.Brightness = PINK, 40, 2.5
-	bomb.light.Parent = bomb.core
-	bombs[character] = bomb
-	local pull = emitter(bomb.core, {
-		Texture = ID.Ring, Color = ColorSequence.new(VIOLET, LILAC), Rate = 9, Lifetime = NumberRange.new(0.4), Speed = NumberRange.new(0), Size = NumberSequence.new(17, 2),
-		Transparency = NumberSequence.new(1, 0.1), LightEmission = 0.7, Brightness = 3, LockedToPart = true,
-	})
-	FX.sound(bomb.core, "Whoosh", 1, 0.3)
-	during(time, function(t)
-		if bomb.thrown then return end
-		local size = 7.5 * math.clamp((t - 0.25) / 0.7, 0.03, 1) ^ 0.7
-		local beat = 1 + 0.06 * math.sin(os.clock() * 30)
-		bomb.outer.Size, bomb.middle.Size, bomb.core.Size = Vector3.one * size * beat, Vector3.one * size * 0.78, Vector3.one * size * 0.5
-		for _, p in { bomb.outer, bomb.middle, bomb.core } do p.CFrame = CFrame.new(above(root)) end
-	end, function()
-		pull.Enabled = false
-		task.delay(0.7, function() -- never thrown: the caster went down
-			if bombs[character] ~= bomb or bomb.thrown then return end
-			bombs[character] = nil
-			for _, p in { bomb.outer, bomb.middle, bomb.core } do p:Destroy() end
-		end)
-	end)
-end
-
-local function nuke(character: Model, root: BasePart, target: CFrame)
-	local data = Moves.powers.atom.ult
-	local ground = target.Position
-	local bomb = bombs[character]
-	bombs[character] = nil
-	Rain.closing(ground, 3, data.time, PINK)
-	if bomb then
-		bomb.thrown = true
-		local from = bomb.core.Position
-		during(data.time, function(t)
-			local p = from:Lerp(ground, t ^ 1.6)
-			for _, b in { bomb.outer, bomb.middle, bomb.core } do b.CFrame = CFrame.new(p) end
-		end, function()
-			for _, b in { bomb.outer, bomb.middle, bomb.core } do b:Destroy() end
-		end)
-	end
-	task.delay(data.time, function()
-		Atom.blast(ground, 3)
-		local flash = sphere(ground, 8, LILAC, 0.15, 0.5)
-		tween(flash, 0.3, { Size = Vector3.one * data.radius * 1.3, Transparency = 1 })
-		for i = 0, 2 do shockRing(ground + Vector3.new(0, 0.6 + i * 6, 0), 8, data.radius * 2.7 - i * 14, 0.9, LILAC, VIOLET) end
-	end)
-end
-
-function Power.play(character: Model?, kind: string, what: string, origin: CFrame)
+function Power.play(character: Model?, kind: string, origin: CFrame)
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if kind == "dragon" then
-		if what == "skill" then tornado(origin) else greatDragon(origin) end
-	elseif kind == "ice" then
-		if what == "ult" then iceAge(origin) elseif root then dome(root) end
+		tornado(origin)
 	elseif kind == "atom" then
-		if what == "skill" then blackHole(origin) elseif character and root then nuke(character, root, origin) end
+		blackHole(origin)
+	elseif kind == "ice" and root then
+		dome(root)
 	end
 end
 
