@@ -5,7 +5,7 @@
 type V = { number }
 type Pose = { [string]: V }
 type Key = { t: number, ease: string, pose: Pose }
-type Move = { duration: number, impact: number, lock: number, damage: number, push: number, lift: number, dash: number, limb: string, keys: { Key } }
+type Move = { duration: number, impact: number, lock: number, damage: number, heavy: boolean?, push: number, lift: number, dash: number, limb: string, keys: { Key } }
 
 local SWAP = { RS = "LS", LS = "RS", RE = "LE", LE = "RE", RH = "LH", LH = "RH", RK = "LK", LK = "RK" }
 local function mirror(keys: { Key }): { Key }
@@ -102,17 +102,40 @@ local palmBlast: { Key } = { -- gather energy at the hip, then thrust both palms
 	} },
 }
 
+local skyCall: { Key } = { -- crouch, then throw one hand at the sky
+	{ t = 0.2, ease = "out", pose = {
+		Root = { -16, -20, 0 }, P = { 0, -0.7, 0 }, W = { -14, -18, 0 }, N = { 12, 30, 0 },
+		RS = { 20, 0, 20 }, RE = { 100, 0, 0 }, LS = { 30, 0, -25 }, LE = { 70, 0, 0 },
+		RH = { 48, 0, 12 }, RK = { -80, 0, 0 }, LH = { 52, 0, -12 }, LK = { -78, 0, 0 },
+	} },
+	{ t = 0.36, ease = "back", pose = {
+		Root = { 6, 14, 0 }, P = { 0, 0.05, 0 }, W = { 10, 12, 0 }, N = { 22, -10, 0 },
+		RS = { 172, 0, 6 }, RE = { 0, 0, 0 }, LS = { -28, 0, -38 }, LE = { 35, 0, 0 },
+		RH = { -8, 0, 12 }, RK = { -6, 0, 0 }, LH = { 8, 0, -14 }, LK = { -12, 0, 0 },
+	} },
+	{ t = 0.85, ease = "linear", pose = {
+		Root = { 7, 16, 0 }, P = { 0, 0, 0 }, W = { 11, 14, 0 }, N = { 24, -12, 0 },
+		RS = { 170, 0, 8 }, RE = { 6, 0, 0 }, LS = { -30, 0, -40 }, LE = { 38, 0, 0 },
+		RH = { -8, 0, 12 }, RK = { -6, 0, 0 }, LH = { 8, 0, -14 }, LK = { -12, 0, 0 },
+	} },
+}
+
 local Moves = {}
 Moves.COMBO = 4 -- list entries after this one are special moves
 Moves.WAVE = 5
+Moves.RAIN = 6
+Moves.RAIN_FINAL = 7
+Moves.rain = { cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, fall = 0.15, finalScale = 2.3 }
 Moves.wave = { cooldown = 7, length = 80, steps = 16, stepTime = 0.032, startWidth = 6, endWidth = 24 }
 Moves.COMBO_RESET = 1.3
 Moves.list = {
 	{ duration = 0.44, impact = 0.13, lock = 0.33, damage = 5, push = 14, lift = 0, dash = 20, limb = "R", keys = cross },
 	{ duration = 0.44, impact = 0.13, lock = 0.33, damage = 5, push = 14, lift = 0, dash = 20, limb = "L", keys = mirror(cross) },
 	{ duration = 0.52, impact = 0.19, lock = 0.42, damage = 8, push = 10, lift = 30, dash = 18, limb = "R", keys = uppercut },
-	{ duration = 0.8, impact = 0.32, lock = 1.25, damage = 17, push = 90, lift = 38, dash = 38, limb = "F", keys = spinKick },
-	{ duration = 1.15, impact = 0.47, lock = 1.1, damage = 30, push = 95, lift = 48, dash = 0, limb = "R", keys = palmBlast },
+	{ duration = 0.8, impact = 0.32, lock = 1.25, damage = 17, heavy = true, push = 90, lift = 38, dash = 38, limb = "F", keys = spinKick },
+	{ duration = 1.15, impact = 0.47, lock = 1.1, damage = 30, heavy = true, push = 95, lift = 48, dash = 0, limb = "R", keys = palmBlast },
+	{ duration = 1.3, impact = 0.42, lock = 1, damage = 3, push = 4, lift = 5, dash = 0, limb = "R", keys = skyCall },
+	{ duration = 1.3, impact = 0.42, lock = 1, damage = 20, heavy = true, push = 55, lift = 60, dash = 0, limb = "R", keys = skyCall },
 } :: { Move }
 
 Moves.flinch = { -- victim reaction

@@ -14,6 +14,13 @@ local ID = {
 	Ring = "rbxassetid://__RING__",
 	Energy = "rbxassetid://__ENERGY__",
 	Beam = "rbxassetid://__BEAM__",
+	RayFull = "rbxassetid://__RAYFULL__",
+	RayBroken = "rbxassetid://__RAYBROKEN__",
+	RayStar = "rbxassetid://__RAYSTAR__",
+	RayDisc = "rbxassetid://__RAYDISC__",
+	RayRing = "rbxassetid://__RAYRING__",
+	RaySpikes = "rbxassetid://__RAYSPIKES__",
+	RaySplash = "rbxassetid://__RAYSPLASH__",
 	RingWhite = "rbxassetid://__RINGWHITE__",
 	GlowWhite = "rbxassetid://__GLOWWHITE__",
 	ImpactWhite = "rbxassetid://__IMPACTWHITE__",
@@ -350,9 +357,9 @@ end
 -- Golden wave -------------------------------------------------------------------
 local ORANGE, YELLOW = Color3.fromRGB(255, 95, 10), Color3.fromRGB(255, 210, 25)
 
-function FX.waveCharge(root: BasePart, time: number) -- light gathers at the right hip
+function FX.waveCharge(root: BasePart, time: number, offset: Vector3) -- light gathers at the hands
 	local a = Instance.new("Attachment")
-	a.Position = Vector3.new(1.3, -0.4, 0.6)
+	a.Position = offset
 	a.Parent = root
 	local light = Instance.new("PointLight")
 	light.Color = YELLOW
@@ -510,6 +517,114 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 				})
 			end
 			task.wait(wave.stepTime)
+		end
+	end)
+end
+
+-- Light rain ----------------------------------------------------------------------
+-- One ray: star in the sky -> disc -> ray hits the ground -> ring fades while the ray breaks into dashes.
+function FX.ray(ground: Vector3, lean: Vector3, scale: number, fall: number)
+	local top = ground + lean + Vector3.new(0, 20 + 4 * scale, 0)
+	local axis = (top - ground).Unit
+	local flat = CFrame.lookAlong(top, axis, Vector3.xAxis) -- front face points up the ray
+
+	local sky = anchor(CFrame.new(top), Vector3.one * 0.2, 2)
+	burst(sky, 1, {
+		Texture = ID.RayStar, LightEmission = 0.4, Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(0.12),
+		Speed = NumberRange.new(0), Size = NumberSequence.new(4.5 * scale, 6 * scale), Brightness = 2,
+	})
+
+	local function plate(texture: string, from: number, to: number, time: number, hold: number)
+		local part = anchor(flat, Vector3.new(from, from, 0.05), time + hold + 0.1)
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local d = Instance.new("Decal")
+			d.Face = face
+			d.Texture = texture
+			d.Color3 = Color3.new(1.6, 1.6, 1.6)
+			d.Parent = part
+			task.delay(hold, function() tween(d, time, { Transparency = 1 }) end)
+		end
+		tween(part, time + hold, { Size = Vector3.new(to, to, 0.05), CFrame = flat * CFrame.Angles(0, 0, 1.2) })
+	end
+
+	local function column(texture: string, width: number, time: number, update: (number) -> (number, number, number))
+		-- upright card that turns to the camera; `update` returns its lower end, upper end (0..1 along the ray) and fade
+		local part = anchor(CFrame.new(ground), Vector3.new(width, 1, 0.05), time + 0.2)
+		local decals: { Decal } = {}
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local d = Instance.new("Decal")
+			d.Face = face
+			d.Texture = texture
+			d.Color3 = Color3.new(1.8, 1.8, 1.8)
+			d.Parent = part
+			table.insert(decals, d)
+		end
+		local start = os.clock()
+		local function step(): boolean
+			local t = (os.clock() - start) / time
+			local camera = workspace.CurrentCamera
+			if t >= 1 or not part.Parent or not camera then return false end
+			local low, high, fade = update(t)
+			local a, b = ground:Lerp(top, low), ground:Lerp(top, high)
+			local middle = (a + b) / 2
+			local side = axis:Cross(camera.CFrame.Position - middle)
+			if side.Magnitude > 0.01 then part.CFrame = CFrame.fromMatrix(middle, side.Unit, axis) end
+			part.Size = Vector3.new(width, math.max((b - a).Magnitude, 0.05), 0.05)
+			for _, d in decals do d.Transparency = fade end
+			return true
+		end
+		step()
+		local connection: RBXScriptConnection
+		connection = RunService.RenderStepped:Connect(function()
+			if not step() then
+				connection:Disconnect()
+				part:Destroy()
+			end
+		end)
+	end
+
+	task.delay(fall * 0.5, function()
+		plate(ID.RayDisc, 5 * scale, 8 * scale, 0.05, 0.05)
+		local drop = fall * 0.5 / 0.2
+		column(ID.RayFull, 6 * scale, 0.2, function(t) return 1 - math.min(t / drop, 1), 1, 0 end)
+	end)
+	task.delay(fall * 0.5 + 0.09, function() plate(ID.RayRing, 8 * scale, 11 * scale, 0.4, 0.06) end)
+	task.delay(fall * 0.5 + 0.2, function()
+		column(ID.RayBroken, 5 * scale, 0.26, function(t) return 0, 1 - 0.55 * t, math.clamp((t - 0.5) * 2, 0, 1) end)
+	end)
+
+	task.delay(fall, function()
+		local splash, spikes = 9 * scale, 10 * scale
+		local a = anchor(CFrame.new(ground + Vector3.new(0, splash * 0.38, 0)), Vector3.one * 0.2, 2)
+		burst(a, 1, {
+			Texture = ID.RaySplash, LightEmission = 0.3, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(0.42), Speed = NumberRange.new(0),
+			Rotation = NumberRange.new(-8, 8), Size = NumberSequence.new(splash), Brightness = 1.6, ZOffset = 1,
+		})
+		local b = anchor(CFrame.new(ground + Vector3.new(0, spikes * 0.38, 0)), Vector3.one * 0.2, 2)
+		burst(b, 1, {
+			Texture = ID.RaySpikes, LightEmission = 0, LightInfluence = 0.25, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
+			Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(0.75), Speed = NumberRange.new(0),
+			Rotation = NumberRange.new(-14, 14), Size = NumberSequence.new(spikes),
+		})
+		burst(a, math.floor(6 * scale), {
+			Texture = ID.GlowWhite, Color = ColorSequence.new(YELLOW), Lifetime = NumberRange.new(0.25, 0.6), Speed = NumberRange.new(12, 32),
+			SpreadAngle = Vector2.new(70, 70), Drag = 2, Acceleration = Vector3.new(0, -40, 0), Size = NumberSequence.new(0.7, 0), Brightness = 3,
+		})
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 205, 90)
+		light.Range = math.min(16 * scale, 40)
+		light.Brightness = 7 * scale
+		light.Parent = a
+		tween(light, 0.35, { Brightness = 0 })
+		FX.sound(a, "HitSound", 0.3 * scale, rng:NextNumber(1.1, 1.4) / math.max(scale, 1))
+		if scale > 2 then
+			FX.sound(a, "Thunder", 1, 1)
+			local w = anchor(CFrame.new(ground + Vector3.new(0, 0.3, 0)), Vector3.one * 0.2, 2)
+			burst(w, 2, {
+				Texture = ID.RingWhite, Color = ColorSequence.new(YELLOW), Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+				Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(0.05), Size = NumberSequence.new(4, 38), Transparency = NumberSequence.new(0, 1), Brightness = 4,
+			})
 		end
 	end)
 end

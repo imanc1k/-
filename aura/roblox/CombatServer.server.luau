@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local HITS = Moves.list
 local COMBO_RESET = Moves.COMBO_RESET
+local rng = Random.new()
 local TOLERANCE = 0.8 -- network jitter allowance on the lock time
 local STUN = 0.55
 local BOX_SIZE, BOX_OFFSET = Vector3.new(7, 7.5, 8), CFrame.new(0, 0.5, -4)
@@ -13,7 +14,7 @@ local remote = Instance.new("RemoteEvent")
 remote.Name = "Combat"
 remote.Parent = ReplicatedStorage
 
-type State = { index: number, last: number, busyUntil: number, waveReady: number }
+type State = { index: number, last: number, busyUntil: number, ready: { [string]: number } }
 local states: { [Player]: State } = {}
 local stunToken: { [Humanoid]: number } = {}
 
@@ -32,7 +33,7 @@ end
 
 local function applyHit(attacker: Player, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number)
 	local hit = HITS[index]
-	local heavy = index >= Moves.COMBO
+	local heavy = hit.heavy == true
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
 
 	humanoid:TakeDamage(hit.damage)
@@ -113,26 +114,81 @@ local function releaseWave(attacker: Player, character: Model)
 	end
 end
 
+-- Barrage of light rays ahead of the caster; every other ray aims at an enemy, the last one is huge.
+local function releaseRain(attacker: Player, character: Model)
+	local root = readyRoot(character)
+	if not root then return end
+	local rain = Moves.rain
+	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if look.Magnitude < 0.01 then return end
+	local center = root.Position + look.Unit * rain.distance
+
+	local bodies: { Instance } = {} -- rays must land on the floor, not on heads
+	for _, child in workspace:GetChildren() do
+		if child:FindFirstChildOfClass("Humanoid") then table.insert(bodies, child) end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = bodies
+
+	for i = 1, rain.count + 1 do
+		local final = i > rain.count
+		if final then task.wait(0.3) end
+		local spot = center
+		local angle, radius = rng:NextNumber(0, 2 * math.pi), math.sqrt(rng:NextNumber()) * rain.radius
+		if not final then spot += Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius) end
+		if final or i % 2 == 0 then
+			local enemies: { Vector3 } = {}
+			eachTarget(CFrame.new(center), Vector3.new(2, 1.2, 2) * rain.radius, { [character] = true }, function(_, _, targetRoot)
+				table.insert(enemies, targetRoot.Position)
+			end)
+			if #enemies > 0 then spot = enemies[rng:NextInteger(1, #enemies)] end
+		end
+		local floor = workspace:Raycast(spot + Vector3.new(0, 8, 0), Vector3.new(0, -40, 0), params)
+		if floor then
+			local ground = floor.Position
+			local scale = if final then rain.finalScale else rng:NextNumber(0.8, 1.2)
+			local out = (ground - center) * Vector3.new(0.45, 0, 0.45)
+			remote:FireAllClients("ray", ground, if final then Vector3.zero else out, scale, attacker)
+			task.delay(rain.fall, function()
+				local size = 7 * scale
+				eachTarget(CFrame.new(ground + Vector3.new(0, 5, 0)), Vector3.new(size, 14, size), { [character] = true }, function(target, humanoid, targetRoot)
+					local away = (targetRoot.Position - ground) * Vector3.new(1, 0, 1)
+					local direction = if away.Magnitude > 0.5 then away.Unit else look.Unit
+					applyHit(attacker, target, humanoid, targetRoot, direction, if final then Moves.RAIN_FINAL else Moves.RAIN)
+				end)
+			end)
+		end
+		task.wait(rain.interval)
+	end
+end
+
+local ABILITIES: { [string]: any } = {
+	wave = { index = Moves.WAVE, cooldown = Moves.wave.cooldown, release = releaseWave },
+	rain = { index = Moves.RAIN, cooldown = Moves.rain.cooldown, release = releaseRain },
+}
+
 remote.OnServerEvent:Connect(function(player, action: any)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 
 	local now = os.clock()
-	local state = states[player] or { index = 0, last = 0, busyUntil = 0, waveReady = 0 }
+	local state = states[player] or { index = 0, last = 0, busyUntil = 0, ready = {} }
 	states[player] = state
 	if now < state.busyUntil then return end
 
-	if action == "wave" then
-		if now < state.waveReady then return end
-		local move = HITS[Moves.WAVE]
-		state.waveReady = now + Moves.wave.cooldown * 0.95
+	local ability = if type(action) == "string" then ABILITIES[action] else nil
+	if ability then
+		if now < (state.ready[action] or 0) then return end
+		local move = HITS[ability.index]
+		state.ready[action] = now + ability.cooldown * 0.95
 		state.busyUntil = now + move.lock * TOLERANCE
 		state.index = 0
 		for _, other in Players:GetPlayers() do
-			if other ~= player then remote:FireClient(other, "swing", character, Moves.WAVE) end
+			if other ~= player then remote:FireClient(other, "swing", character, ability.index) end
 		end
-		task.delay(move.impact, releaseWave, player, character)
+		task.delay(move.impact, ability.release, player, character)
 		return
 	end
 
