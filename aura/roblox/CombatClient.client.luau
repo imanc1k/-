@@ -12,6 +12,7 @@ local remote = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
+local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 
 
 -- Animation ------------------------------------------------------------------
@@ -74,7 +75,7 @@ local function smooth(a: number, b: number, x: number): number
 	return t * t * (3 - 2 * t)
 end
 
-type Stance = { time: number, weight: number, run: number, on: boolean }
+type Stance = { kind: string, time: number, weight: number, run: number, on: boolean }
 local stances: { [Model]: Stance } = {}
 
 local function stepStance(character: Model, s: Stance, dt: number)
@@ -93,7 +94,7 @@ local function stepStance(character: Model, s: Stance, dt: number)
 	local moving = velocity.Magnitude > 1.5 or humanoid.FloorMaterial == Enum.Material.Air
 	s.run = math.clamp(s.run + (if moving then dt / 0.15 else -dt / 0.25), 0, 1)
 	local run = smooth(0, 1, s.run)
-	applyPose(rig, Moves.stance(s.time, run), smooth(0, 1, s.weight), 1 - run)
+	applyPose(rig, Moves.stance(s.kind, s.time, run), smooth(0, 1, s.weight), 1 - run)
 end
 
 -- PreSimulation runs after the Animator, so this layers stance and attacks over walking/idle.
@@ -120,26 +121,46 @@ RunService.PreSimulation:Connect(function(dt)
 	end
 end)
 
-local function dragonOn(character: Model, instant: boolean)
-	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if not root or not CollectionService:HasTag(character, "DragonArms") then return end
-	Dragon.start(character)
-	stances[character] = { time = if instant then Moves.STANCE_ENTER else 0, weight = 0, run = 0, on = true }
-	if instant then return end
+-- Modes: fire dragons and ice. Each has a tag set by the server, an effects module and a stance.
+local function bindMode(tag: string, kind: string, effects: any, entrance: (Model, BasePart) -> ())
+	local length = Moves.stances[kind].time
+	local function on(character: Model, instant: boolean)
+		local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+		if not root or not CollectionService:HasTag(character, tag) then return end
+		effects.start(character, instant)
+		stances[character] = { kind = kind, time = if instant then length else 0, weight = 0, run = 0, on = true }
+		if not instant then entrance(character, root) end
+	end
+	CollectionService:GetInstanceAddedSignal(tag):Connect(function(character) on(character, false) end)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(character)
+		effects.stop(character)
+		local s = stances[character]
+		if s and s.kind == kind then s.on = false end
+	end)
+	for _, character in CollectionService:GetTagged(tag) do task.spawn(on, character, true) end
+end
+bindMode("DragonArms", "dragon", Dragon, function(character, root)
 	FX.sound(root, "Whoosh", 0.9, 0.55)
-	task.delay(Moves.STANCE_ENTER * 0.85, function() -- the stance locks in: both dragons roar
+	task.delay(0.8, function() -- the stance locks in: both dragons roar
 		if Dragon.isOn(character) then
 			Dragon.roar(character)
 			FX.sound(root, "Whoosh", 1, 0.4)
 		end
 	end)
-end
-CollectionService:GetInstanceAddedSignal("DragonArms"):Connect(function(character) dragonOn(character, false) end)
-CollectionService:GetInstanceRemovedSignal("DragonArms"):Connect(function(character)
-	Dragon.stop(character)
-	if stances[character] then stances[character].on = false end
 end)
-for _, character in CollectionService:GetTagged("DragonArms") do task.spawn(dragonOn, character, true) end
+bindMode("IceMode", "ice", Ice, function(character, root)
+	task.delay(Moves.ICE_FLARE, function()
+		if not Ice.isOn(character) then return end
+		Ice.flare(root)
+		FX.sound(root, "Whoosh", 1, 0.8)
+	end)
+	task.delay(Moves.ICE_LAND, function()
+		if not Ice.isOn(character) then return end
+		Ice.land(character)
+		FX.sound(root, "Thunder", 0.6, 1.5)
+		if character == player.Character then FX.shake(1.6, 0.4) end
+	end)
+end)
 
 local function hasAura(character: Model?): boolean
 	return character ~= nil and CollectionService:HasTag(character, "ElectricAura")
@@ -175,6 +196,7 @@ local function swing(character: Model, index: number)
 			FX.sound(root, "Whoosh", if index == 4 then 1 else 0.7, if index == 4 then 0.55 else 0.75)
 		else
 			FX.swing(root, index, aura)
+			if Ice.isOn(character) then Ice.strike(root, index) end
 		end
 	end)
 	if index >= 3 then
@@ -410,6 +432,8 @@ bindAbility(rainButton, "rain", Moves.RAIN)
 local dragonButton = roundButton("ДРАКОН", Color3.fromRGB(60, 14, 4), Color3.fromRGB(255, 115, 25))
 dragonButton.TextSize = 16
 dragonButton.Activated:Connect(function() remote:FireServer("dragon") end)
+local iceButton = roundButton("ЛЁД", Color3.fromRGB(8, 32, 58), Color3.fromRGB(110, 215, 255))
+iceButton.Activated:Connect(function() remote:FireServer("ice") end)
 
 local function layout() -- sit left of the default jump button, which is larger on tablets
 	local size = gui.AbsoluteSize
@@ -418,6 +442,7 @@ local function layout() -- sit left of the default jump button, which is larger 
 	waveButton.Position = button.Position - UDim2.fromOffset(98, 0)
 	rainButton.Position = button.Position - UDim2.fromOffset(0, 98)
 	dragonButton.Position = button.Position - UDim2.fromOffset(98, 98)
+	iceButton.Position = button.Position - UDim2.fromOffset(0, 196)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
@@ -434,6 +459,7 @@ end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.R then cast("wave", Moves.WAVE) end
 	if not processed and input.KeyCode == Enum.KeyCode.F then remote:FireServer("dragon") end
+	if not processed and input.KeyCode == Enum.KeyCode.C then remote:FireServer("ice") end
 	if not processed and input.KeyCode == Enum.KeyCode.T then cast("rain", Moves.RAIN) end
 	if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
 		holding = true

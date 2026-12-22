@@ -222,18 +222,62 @@ local stanceEnter: { Key } = {
 	} },
 	{ t = 1, ease = "back", pose = stanceA },
 }
-Moves.STANCE_ENTER = 0.95
+
+-- Ice stance: a backflip, then hovering low over the clouds with an orb at each side.
+local iceA: Pose = {
+	Root = { 3, 0, 0 }, P = { 0, 0.75, 0 }, W = { 4, 0, 0 }, N = { -4, 0, 0 },
+	LS = { 18, 0, -62 }, LE = { 24, 0, 0 }, RS = { 18, 0, 62 }, RE = { 24, 0, 0 },
+	LH = { 30, 0, -5 }, LK = { -52, 0, 0 }, RH = { -4, 0, 6 }, RK = { -34, 0, 0 },
+}
+local iceB: Pose = {
+	Root = { -2, 0, 0 }, P = { 0, 1.05, 0 }, W = { -2, 0, 0 }, N = { 4, 0, 0 },
+	LS = { 26, 0, -74 }, LE = { 14, 0, 0 }, RS = { 26, 0, 74 }, RE = { 14, 0, 0 },
+	LH = { 24, 0, -6 }, LK = { -42, 0, 0 }, RH = { -8, 0, 7 }, RK = { -44, 0, 0 },
+}
+local iceRun: Pose = {
+	W = { -6, 0, 0 }, N = { 6, 0, 0 },
+	LS = { -14, 0, -52 }, LE = { 18, 0, 0 }, RS = { -14, 0, 52 }, RE = { 18, 0, 0 },
+}
+local iceEnter: { Key } = {
+	{ t = 0.22, ease = "out", pose = { -- crouch, arms wrapped
+		Root = { -14, 0, 0 }, P = { 0, -0.8, 0 }, W = { -20, 0, 0 }, N = { -12, 0, 0 },
+		LS = { 58, -40, 0 }, LE = { 92, 0, 0 }, RS = { 58, 40, 0 }, RE = { 92, 0, 0 },
+		LH = { 61, 0, -10 }, LK = { -110, 0, 0 }, RH = { 57, 0, 10 }, RK = { -112, 0, 0 },
+	} },
+	{ t = 0.46, ease = "out", pose = { -- backflip, tucked
+		Root = { 190, 0, 0 }, P = { 0, 5.2, 0 }, W = { -14, 0, 0 }, N = { -10, 0, 0 },
+		LS = { 40, 0, -60 }, LE = { 30, 0, 0 }, RS = { 40, 0, 60 }, RE = { 30, 0, 0 },
+		LH = { 82, 0, -6 }, LK = { -100, 0, 0 }, RH = { 70, 0, 6 }, RK = { -90, 0, 0 },
+	} },
+	{ t = 0.68, ease = "linear", pose = { -- lands low
+		Root = { 350, 0, 0 }, P = { 0, -0.7, 0 }, W = { -14, 0, 0 }, N = { 12, 0, 0 },
+		LS = { 10, 0, -84 }, LE = { 10, 0, 0 }, RS = { 10, 0, 84 }, RE = { 10, 0, 0 },
+		LH = { 60, 0, -12 }, LK = { -100, 0, 0 }, RH = { 48, 0, 12 }, RK = { -100, 0, 0 },
+	} },
+	{ t = 1, ease = "out", pose = {
+		Root = { 363, 0, 0 }, P = iceA.P, W = iceA.W, N = iceA.N, LS = iceA.LS, LE = iceA.LE, RS = iceA.RS, RE = iceA.RE,
+		LH = iceA.LH, LK = iceA.LK, RH = iceA.RH, RK = iceA.RK,
+	} },
+}
+
+type StanceData = { enter: { Key }, time: number, a: Pose, b: Pose, run: Pose }
+Moves.stances = {
+	dragon = { enter = stanceEnter, time = 0.95, a = stanceA, b = stanceB, run = stanceRun },
+	ice = { enter = iceEnter, time = 1.4, a = iceA, b = iceB, run = iceRun },
+} :: { [string]: StanceData }
+Moves.ICE_FLARE, Moves.ICE_LAND = 0.31, 0.95 -- seconds into the ice entrance
 
 -- `run` goes from 0 (standing) to 1 (running); the caller leaves out the legs while running.
-function Moves.stance(time: number, run: number): Pose
+function Moves.stance(kind: string, time: number, run: number): Pose
+	local data = Moves.stances[kind]
 	local base: Pose
-	if time < Moves.STANCE_ENTER then
-		base = sampleKeys(stanceEnter, time / Moves.STANCE_ENTER, stanceRun)
+	if time < data.time then
+		base = sampleKeys(data.enter, time / data.time, data.run)
 	else
-		local sway = time - Moves.STANCE_ENTER
+		local sway = time - data.time
 		base = {}
-		for joint, a in stanceA do
-			local b = stanceB[joint]
+		for joint, a in data.a do
+			local b = data.b[joint]
 			local late = if joint == "LS" or joint == "LE" then 0.7 elseif joint == "RS" or joint == "RE" then 1.6 else 0
 			local k = 0.5 - 0.5 * math.cos(math.max(sway - late, 0) * 2.1) -- hands trail behind the body
 			base[joint] = { a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k }
@@ -241,7 +285,7 @@ function Moves.stance(time: number, run: number): Pose
 	end
 	local out: Pose = {}
 	for joint, a in base do
-		local b = stanceRun[joint] or a
+		local b = data.run[joint] or a
 		out[joint] = { a[1] + (b[1] - a[1]) * run, a[2] + (b[2] - a[2]) * run, a[3] + (b[3] - a[3]) * run }
 	end
 	return out

@@ -164,6 +164,7 @@ local function releaseRain(attacker: Player, character: Model)
 	end
 end
 
+local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode" }
 local ABILITIES: { [string]: any } = {
 	wave = { index = Moves.WAVE, cooldown = Moves.wave.cooldown, release = releaseWave },
 	rain = { index = Moves.RAIN, cooldown = Moves.rain.cooldown, release = releaseRain },
@@ -179,14 +180,13 @@ remote.OnServerEvent:Connect(function(player, action: any)
 	states[player] = state
 	if now < state.busyUntil then return end
 
-	if action == "dragon" then -- fire dragons on the fists: on/off
-		if now < (state.ready.dragon or 0) then return end
-		state.ready.dragon = now + 0.4
-		if CollectionService:HasTag(character, "DragonArms") then
-			CollectionService:RemoveTag(character, "DragonArms")
-		else
-			CollectionService:AddTag(character, "DragonArms")
-		end
+	local mode = if type(action) == "string" then MODES[action] else nil
+	if mode then -- fire dragons / ice: on, off, or swap one for the other
+		if now < (state.ready.mode or 0) then return end
+		state.ready.mode = now + 0.4
+		local on = not CollectionService:HasTag(character, mode)
+		for _, tag in MODES do CollectionService:RemoveTag(character, tag) end
+		if on then CollectionService:AddTag(character, mode) end
 		return
 	end
 
