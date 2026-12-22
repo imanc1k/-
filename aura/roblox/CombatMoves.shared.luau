@@ -1,0 +1,121 @@
+--!strict
+-- Combo data shared by server and client. Plain numbers only, so tools outside Roblox can load it too.
+-- Joint values are degrees {pitch, yaw, roll}; P is a body offset in studs.
+-- Shoulder/hip pitch + is forward, elbow + and knee - bend the joint, body yaw + turns left, body pitch - leans forward.
+type V = { number }
+type Pose = { [string]: V }
+type Key = { t: number, ease: string, pose: Pose }
+type Move = { duration: number, impact: number, lock: number, damage: number, push: number, lift: number, dash: number, limb: string, keys: { Key } }
+
+local SWAP = { RS = "LS", LS = "RS", RE = "LE", LE = "RE", RH = "LH", LH = "RH", RK = "LK", LK = "RK" }
+local function mirror(keys: { Key }): { Key }
+	local out = {}
+	for _, key in keys do
+		local pose: Pose = {}
+		for joint, d in key.pose do
+			pose[SWAP[joint] or joint] = if joint == "P" then { -d[1], d[2], d[3] } else { d[1], -d[2], -d[3] }
+		end
+		table.insert(out, { t = key.t, ease = key.ease, pose = pose })
+	end
+	return out
+end
+
+local cross: { Key } = {
+	{ t = 0.14, ease = "out", pose = {
+		Root = { -4, -32, 0 }, P = { 0, -0.2, 0.25 }, W = { 0, -28, 0 }, N = { 0, 50, 0 },
+		RS = { -40, 0, 22 }, RE = { 125, 0, 0 }, LS = { 70, 20, 0 }, LE = { 85, 0, 0 },
+		RH = { -12, 0, 8 }, RK = { -28, 0, 0 }, LH = { 32, 0, -6 }, LK = { -34, 0, 0 },
+	} },
+	{ t = 0.32, ease = "back", pose = {
+		Root = { -14, 30, 0 }, P = { 0, -0.45, -0.7 }, W = { -6, 34, 0 }, N = { 12, -55, 0 },
+		RS = { 104, -60, 0 }, RE = { 0, 0, 0 }, LS = { 20, 0, -20 }, LE = { 125, 0, 0 },
+		RH = { -30, -10, 6 }, RK = { -18, 0, 0 }, LH = { 58, 0, -4 }, LK = { -52, 0, 0 },
+	} },
+	{ t = 0.62, ease = "linear", pose = {
+		Root = { -15, 34, 0 }, P = { 0, -0.48, -0.78 }, W = { -7, 38, 0 }, N = { 12, -60, 0 },
+		RS = { 102, -66, 0 }, RE = { 6, 0, 0 }, LS = { 16, 0, -22 }, LE = { 122, 0, 0 },
+		RH = { -32, -10, 6 }, RK = { -18, 0, 0 }, LH = { 60, 0, -4 }, LK = { -54, 0, 0 },
+	} },
+}
+
+local uppercut: { Key } = {
+	{ t = 0.2, ease = "out", pose = {
+		Root = { -22, -38, 0 }, P = { 0, -0.75, 0 }, W = { -14, -26, 0 }, N = { 22, 50, 0 },
+		RS = { -25, 0, 18 }, RE = { 80, 0, 0 }, LS = { 65, 15, 0 }, LE = { 95, 0, 0 },
+		RH = { 58, 0, 10 }, RK = { -88, 0, 0 }, LH = { 66, 0, -10 }, LK = { -84, 0, 0 },
+	} },
+	{ t = 0.4, ease = "back", pose = {
+		Root = { 10, 28, 0 }, P = { 0, 0.9, -0.5 }, W = { 14, 26, 0 }, N = { 14, -40, 0 },
+		RS = { 168, -30, 0 }, RE = { 18, 0, 0 }, LS = { -35, 0, -25 }, LE = { 60, 0, 0 },
+		RH = { 72, 0, 0 }, RK = { -105, 0, 0 }, LH = { -14, 0, -4 }, LK = { -16, 0, 0 },
+	} },
+	{ t = 0.68, ease = "linear", pose = {
+		Root = { 12, 34, 0 }, P = { 0, 0.75, -0.55 }, W = { 16, 30, 0 }, N = { 16, -46, 0 },
+		RS = { 172, -34, 0 }, RE = { 14, 0, 0 }, LS = { -38, 0, -28 }, LE = { 55, 0, 0 },
+		RH = { 62, 0, 0 }, RK = { -95, 0, 0 }, LH = { -16, 0, -4 }, LK = { -18, 0, 0 },
+	} },
+}
+
+local spinKick: { Key } = { -- full turn, right leg lands forward
+	{ t = 0.16, ease = "out", pose = {
+		Root = { -10, -60, 0 }, P = { 0, -0.7, 0.2 }, W = { -8, -35, 0 }, N = { 5, 60, 0 },
+		RS = { 20, 0, 45 }, RE = { 70, 0, 0 }, LS = { 60, 30, 0 }, LE = { 80, 0, 0 },
+		RH = { 45, 0, 8 }, RK = { -75, 0, 0 }, LH = { 55, 0, -8 }, LK = { -75, 0, 0 },
+	} },
+	{ t = 0.31, ease = "linear", pose = {
+		Root = { 0, 170, 0 }, P = { 0, 1.3, -0.4 }, W = { 0, 20, 0 }, N = { 0, 30, 0 },
+		RS = { 30, 0, 70 }, RE = { 40, 0, 0 }, LS = { 30, 0, -70 }, LE = { 40, 0, 0 },
+		RH = { 60, 0, 10 }, RK = { -100, 0, 0 }, LH = { 25, 0, -5 }, LK = { -55, 0, 0 },
+	} },
+	{ t = 0.42, ease = "back", pose = {
+		Root = { 24, 368, -8 }, P = { 0, 1.1, -1 }, W = { 6, -18, 0 }, N = { -18, 6, 0 },
+		RS = { -30, 0, 55 }, RE = { 20, 0, 0 }, LS = { 50, 0, -60 }, LE = { 45, 0, 0 },
+		RH = { 102, 0, 4 }, RK = { 0, 0, 0 }, LH = { 0, 0, -6 }, LK = { -60, 0, 0 },
+	} },
+	{ t = 0.66, ease = "linear", pose = {
+		Root = { 22, 378, -8 }, P = { 0, 0.8, -1.1 }, W = { 6, -14, 0 }, N = { -16, 0, 0 },
+		RS = { -34, 0, 55 }, RE = { 20, 0, 0 }, LS = { 46, 0, -60 }, LE = { 45, 0, 0 },
+		RH = { 96, 0, 4 }, RK = { -6, 0, 0 }, LH = { 4, 0, -6 }, LK = { -50, 0, 0 },
+	} },
+}
+
+local Moves = {}
+Moves.COMBO_RESET = 1.3
+Moves.list = {
+	{ duration = 0.44, impact = 0.13, lock = 0.33, damage = 5, push = 14, lift = 0, dash = 20, limb = "R", keys = cross },
+	{ duration = 0.44, impact = 0.13, lock = 0.33, damage = 5, push = 14, lift = 0, dash = 20, limb = "L", keys = mirror(cross) },
+	{ duration = 0.52, impact = 0.19, lock = 0.42, damage = 8, push = 10, lift = 30, dash = 18, limb = "R", keys = uppercut },
+	{ duration = 0.8, impact = 0.32, lock = 1.25, damage = 17, push = 90, lift = 38, dash = 38, limb = "F", keys = spinKick },
+} :: { Move }
+
+Moves.flinch = { -- victim reaction
+	Root = { 14, 12, 0 }, P = { 0, -0.1, 0.3 }, W = { 18, 14, 6 }, N = { 26, 18, 8 },
+	RS = { 35, 0, 35 }, RE = { 45, 0, 0 }, LS = { 30, 0, -35 }, LE = { 50, 0, 0 },
+} :: Pose
+
+local function ease(kind: string, x: number): number
+	if kind == "out" then return 1 - (1 - x) ^ 3 end
+	if kind == "back" then local y = x - 1 return 1 + 2.4 * y * y * y + 1.4 * y * y end
+	return x
+end
+
+-- Pose at time t (0..1). `previous` is the pose the last hit ended on, so chained hits flow together.
+function Moves.sample(index: number, t: number, previous: Pose?): Pose
+	local keys = Moves.list[index].keys
+	local fromTime, from = 0, previous or keys[1].pose
+	for _, key in keys do
+		if t < key.t then
+			local alpha = ease(key.ease, (t - fromTime) / (key.t - fromTime))
+			local out: Pose = {}
+			for joint, b in key.pose do
+				local a = from[joint] or { 0, 0, 0 }
+				out[joint] = { a[1] + (b[1] - a[1]) * alpha, a[2] + (b[2] - a[2]) * alpha, a[3] + (b[3] - a[3]) * alpha }
+			end
+			return out
+		end
+		fromTime, from = key.t, key.pose
+	end
+	return from
+end
+
+return Moves

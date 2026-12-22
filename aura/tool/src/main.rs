@@ -46,7 +46,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let p = ensure(&mut d, root, "StarterPlayer");
             let p = ensure(&mut d, p, "StarterPlayerScripts");
             put(&mut d, p, "LocalScript", name, src);
-        } else { return Err(format!("{f}: expected .server.luau or .client.luau").into()); }
+        } else if let Some(name) = file.strip_suffix(".shared.luau") {
+            let p = ensure(&mut d, root, "ReplicatedStorage");
+            put(&mut d, p, "ModuleScript", name, src);
+        } else { return Err(format!("{f}: expected .server.luau, .client.luau or .shared.luau").into()); }
     }
     let kids = d.root().children().to_vec();
     rbx_binary::to_writer(fs::File::create(&a[2])?, &d, &kids)?;

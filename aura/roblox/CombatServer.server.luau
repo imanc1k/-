@@ -2,16 +2,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 
-local HITS = { -- lock: time until the next hit is allowed
-	{ damage = 5, lock = 0.36, impact = 0.1, push = 10, lift = 0 },
-	{ damage = 5, lock = 0.36, impact = 0.1, push = 10, lift = 0 },
-	{ damage = 7, lock = 0.42, impact = 0.12, push = 10, lift = 8 },
-	{ damage = 13, lock = 1.1, impact = 0.15, push = 65, lift = 32 },
-}
-local COMBO_RESET = 1.2
+local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
+local HITS = Moves.list
+local COMBO_RESET = Moves.COMBO_RESET
 local TOLERANCE = 0.8 -- network jitter allowance on the lock time
 local STUN = 0.55
-local BOX_SIZE, BOX_OFFSET = Vector3.new(6, 6.5, 7), CFrame.new(0, 0, -4)
+local BOX_SIZE, BOX_OFFSET = Vector3.new(7, 7.5, 8), CFrame.new(0, 0.5, -4)
 
 local remote = Instance.new("RemoteEvent")
 remote.Name = "Combat"
@@ -59,7 +55,14 @@ local function strike(attacker: Player, character: Model, index: number)
 
 		humanoid:TakeDamage(hit.damage)
 		stun(target, humanoid, if heavy then 1 else STUN)
-		remote:FireAllClients("hit", targetRoot.Position - direction * 0.8 + Vector3.new(0, 0.6, 0), index, attacker)
+		remote:FireAllClients("hit", {
+			target = target,
+			position = targetRoot.Position - direction * 0.8 + Vector3.new(0, 0.6, 0),
+			direction = direction,
+			index = index,
+			attacker = attacker,
+			damage = hit.damage,
+		})
 
 		local victim = Players:GetPlayerFromCharacter(target)
 		if victim then

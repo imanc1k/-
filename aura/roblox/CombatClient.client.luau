@@ -1,123 +1,68 @@
--- Input, procedural punch/kick animation and hit effects for the four-hit combo.
+-- Input, procedural full-body animation and screen feel for the four-hit combo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
-
-local LOCKS = { 0.36, 0.36, 0.42, 1.1 } -- keep in step with CombatServer
-local COMBO_RESET = 1.2
-local SPARK, RING, ENERGY = "rbxassetid://__SPARK__", "rbxassetid://__RING__", "rbxassetid://__ENERGY__"
-local HIT_SOUND, SWING_SOUND = "rbxassetid://__HITSOUND__", "rbxasset://sounds/swordslash.wav"
-local BLUE = Color3.fromRGB(90, 170, 255)
-
-task.spawn(function() -- avoid invisible effects on the first hit
-	local list: { Instance } = {}
-	for _, id in { SPARK, RING, ENERGY } do
-		local d = Instance.new("Decal")
-		d.Texture = id
-		table.insert(list, d)
-	end
-	local s = Instance.new("Sound")
-	s.SoundId = HIT_SOUND
-	table.insert(list, s)
-	game:GetService("ContentProvider"):PreloadAsync(list)
-end)
+local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
+local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 
 -- Animation ------------------------------------------------------------------
--- Poses are degrees (pitch, yaw, roll). Shoulder/hip pitch + is forward, elbow + bends, knee - bends.
-local v = Vector3.new
-type Pose = { [string]: Vector3 }
-type Move = { windup: Pose, strike: Pose, limb: string, duration: number }
-local MOVES: { Move } = {
-	{ -- right straight
-		windup = { RS = v(-25, 0, 0), RE = v(110, 0, 0), LS = v(50, 0, 0), LE = v(90, 0, 0), W = v(0, -30, 0) },
-		strike = { RS = v(90, -32, 0), RE = v(4, 0, 0), LS = v(30, 0, 0), LE = v(105, 0, 0), W = v(-5, 38, 0) },
-		limb = "R", duration = 0.36,
-	},
-	{ -- left straight
-		windup = { LS = v(-25, 0, 0), LE = v(110, 0, 0), RS = v(50, 0, 0), RE = v(90, 0, 0), W = v(0, 30, 0) },
-		strike = { LS = v(90, 32, 0), LE = v(4, 0, 0), RS = v(30, 0, 0), RE = v(105, 0, 0), W = v(-5, -38, 0) },
-		limb = "L", duration = 0.36,
-	},
-	{ -- right uppercut
-		windup = { RS = v(-15, 0, 0), RE = v(85, 0, 0), LS = v(45, 0, 0), LE = v(95, 0, 0), W = v(-18, -35, 0) },
-		strike = { RS = v(140, -20, 0), RE = v(45, 0, 0), LS = v(10, 0, 0), LE = v(80, 0, 0), W = v(12, 30, 0) },
-		limb = "R", duration = 0.42,
-	},
-	{ -- finishing kick
-		windup = { RH = v(40, 0, 0), RK = v(-100, 0, 0), LS = v(45, 0, 0), LE = v(80, 0, 0), RS = v(20, 0, 0), RE = v(80, 0, 0), W = v(-8, 0, 0) },
-		strike = { RH = v(98, 0, 0), RK = v(-3, 0, 0), LS = v(55, 0, 0), LE = v(60, 0, 0), RS = v(-35, 0, 0), RE = v(30, 0, 0), W = v(18, 0, 0) },
-		limb = "F", duration = 0.55,
-	},
+local R15 = {
+	Root = "Root", W = "Waist", N = "Neck", RS = "RightShoulder", RE = "RightElbow", LS = "LeftShoulder", LE = "LeftElbow",
+	RH = "RightHip", RK = "RightKnee", LH = "LeftHip", LK = "LeftKnee",
 }
-local R15 = { RS = "RightShoulder", RE = "RightElbow", LS = "LeftShoulder", LE = "LeftElbow", W = "Waist", RH = "RightHip", RK = "RightKnee" }
-local R6 = { RS = "Right Shoulder", LS = "Left Shoulder", W = "RootJoint", RH = "Right Hip" }
+local R6 = { Root = "RootJoint", N = "Neck", RS = "Right Shoulder", LS = "Left Shoulder", RH = "Right Hip", LH = "Left Hip" }
 local LIMBS = { R = { "RightHand", "Right Arm" }, L = { "LeftHand", "Left Arm" }, F = { "RightFoot", "Right Leg" } }
 
-local function toCFrame(key: string, r6: boolean, d: Vector3): CFrame
-	if r6 then -- R6 joints swing around their own Z axis
-		local angle = if key == "W" then d.Y elseif key == "LS" then -d.X else d.X
-		return CFrame.Angles(0, 0, math.rad(angle))
-	end
-	return CFrame.fromOrientation(math.rad(d.X), math.rad(d.Y), math.rad(d.Z))
-end
-
-type Playing = { start: number, move: Move, r6: boolean, joints: { [string]: any } }
+type Pose = { [string]: { number } }
+type Rig = { r6: boolean, joints: { [string]: any }, basis: { [string]: CFrame } }
+type Playing = { index: number, time: number, freeze: number, previous: Pose?, last: Pose?, rig: Rig }
 local playing: { [Model]: Playing } = {}
+local flinching: { [Model]: { time: number, rig: Rig } } = {}
+local rigs: { [Model]: Rig } = setmetatable({}, { __mode = "k" }) :: any
 
-local function playSound(parent: Instance, id: string, volume: number, speed: number)
-	local s = Instance.new("Sound")
-	s.SoundId = id
-	s.Volume = volume
-	s.PlaybackSpeed = speed
-	s.RollOffMaxDistance = 90
-	s.Parent = parent
-	s:Play()
-	Debris:AddItem(s, 3)
-end
-
-local function addTrail(limb: BasePart, duration: number)
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = Vector3.new(0, 0.45, 0), Vector3.new(0, -0.45, 0)
-	a.Parent, b.Parent = limb, limb
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a, b
-	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), BLUE)
-	trail.Transparency = NumberSequence.new(0.25, 1)
-	trail.LightEmission = 1
-	trail.LightInfluence = 0
-	trail.Lifetime = 0.16
-	trail.FaceCamera = true
-	trail.Parent = limb
-	task.delay(duration * 0.7, function() trail.Enabled = false end)
-	for _, item in { a, b, trail } :: { Instance } do Debris:AddItem(item, duration + 0.4) end
-end
-
-local function swing(character: Model, index: number)
+local function getRig(character: Model): Rig?
+	local cached = rigs[character]
+	if cached then return cached end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local root = character:FindFirstChild("HumanoidRootPart")
-	local move = MOVES[index]
-	if not humanoid or not root or not move then return end
+	if not humanoid then return nil end
 	local r6 = humanoid.RigType == Enum.HumanoidRigType.R6
-	local joints: { [string]: any } = {}
+	local byName: { [string]: any } = {}
+	for _, d in character:GetDescendants() do
+		if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then byName[d.Name] = d end
+	end
+	local rig: Rig = { r6 = r6, joints = {}, basis = {} }
 	for key, name in (if r6 then R6 else R15) :: { [string]: string } do
-		for _, d in character:GetDescendants() do
-			if d.Name == name and (d:IsA("Motor6D") or d:IsA("AnimationConstraint")) then
-				joints[key] = d
-				break
-			end
+		local joint = byName[name]
+		if joint then
+			rig.joints[key] = joint
+			rig.basis[key] = if joint:IsA("Motor6D") then joint.C0.Rotation else CFrame.identity
 		end
 	end
-	playing[character] = { start = os.clock(), move = move, r6 = r6, joints = joints }
-	local names = LIMBS[move.limb]
-	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
-	if limb and limb:IsA("BasePart") then addTrail(limb, move.duration) end
-	playSound(root, SWING_SOUND, 0.35, if index == 4 then 0.8 else 1.1 + index * 0.1)
+	if not rig.joints.Root then return nil end -- still loading
+	rigs[character] = rig
+	return rig
+end
+
+local function applyPose(rig: Rig, pose: Pose, weight: number)
+	for key, joint in rig.joints do
+		local d = pose[key]
+		if not d then continue end
+		local x, y, z = d[1], d[2], d[3]
+		if rig.r6 and key == "Root" and pose.W then -- R6 has no waist, give part of its twist to the body
+			x, y = x + pose.W[1] * 0.6, y + pose.W[2] * 0.6
+		end
+		local cf = CFrame.fromOrientation(math.rad(x), math.rad(y), math.rad(z))
+		if key == "Root" and pose.P then cf = CFrame.new(pose.P[1], pose.P[2], pose.P[3]) * cf end
+		local basis = rig.basis[key] -- express the pose in the joint's own axes
+		joint.Transform = joint.Transform:Lerp(basis:Inverse() * cf * basis, weight)
+	end
 end
 
 local function smooth(a: number, b: number, x: number): number
@@ -125,106 +70,168 @@ local function smooth(a: number, b: number, x: number): number
 	return t * t * (3 - 2 * t)
 end
 
--- PreSimulation runs after the Animator, so this layers the attack over walking/idle.
-RunService.PreSimulation:Connect(function()
+-- PreSimulation runs after the Animator, so this layers attacks over walking/idle.
+RunService.PreSimulation:Connect(function(dt)
+	for character, f in flinching do
+		f.time += dt
+		if f.time > 0.4 or not character.Parent then
+			flinching[character] = nil
+		elseif not playing[character] then
+			applyPose(f.rig, Moves.flinch, smooth(0, 0.05, f.time) * (1 - smooth(0.12, 0.4, f.time)))
+		end
+	end
 	for character, p in playing do
-		local t = (os.clock() - p.start) / p.move.duration
+		if p.freeze > 0 then p.freeze -= dt else p.time += dt end
+		local t = p.time / Moves.list[p.index].duration
 		if t >= 1 or not character.Parent then
 			playing[character] = nil
 			continue
 		end
-		local weight = smooth(0, 0.12, t) * (1 - smooth(0.62, 1, t))
-		local reach = smooth(0.15, 0.36, t)
-		for key, joint in p.joints do
-			local from, to = p.move.windup[key], p.move.strike[key]
-			if from and to then
-				local pose = toCFrame(key, p.r6, from):Lerp(toCFrame(key, p.r6, to), reach)
-				joint.Transform = joint.Transform:Lerp(pose, weight)
-			end
-		end
+		local pose = Moves.sample(p.index, t, p.previous)
+		p.last = pose
+		applyPose(p.rig, pose, (if p.previous then 1 else smooth(0, 0.1, t)) * (1 - smooth(0.7, 1, t)))
 	end
 end)
 
--- Hit effects ----------------------------------------------------------------
-local shakeUntil, shakePower = 0, 0
-
-local function hitEffect(position: Vector3, index: number)
-	local heavy = index == 4
-	local part = Instance.new("Part")
-	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
-	part.Transparency = 1
-	part.Size = Vector3.new(0.2, 0.2, 0.2)
-	part.Position = position
-	part.Parent = workspace
-
-	local function burst(count: number, props: { [string]: any })
-		local e = Instance.new("ParticleEmitter")
-		e.Enabled = false
-		e.LightEmission = 1
-		e.LightInfluence = 0
-		for key, value in props do
-			(e :: any)[key] = value
-		end
-		e.Parent = part
-		e:Emit(count)
-	end
-	burst(if heavy then 40 else 14, {
-		Texture = SPARK,
-		Lifetime = NumberRange.new(0.2, 0.5),
-		Speed = if heavy then NumberRange.new(18, 40) else NumberRange.new(10, 22),
-		SpreadAngle = Vector2.new(180, 180),
-		Drag = 5,
-		Size = NumberSequence.new(if heavy then 1.3 else 0.8, 0),
-		Brightness = 3,
-	})
-	burst(1, {
-		Texture = RING,
-		Lifetime = NumberRange.new(if heavy then 0.4 else 0.22),
-		Speed = NumberRange.new(0),
-		Size = NumberSequence.new(0.5, if heavy then 13 else 5),
-		Transparency = NumberSequence.new(0, 1),
-		Brightness = 3,
-		ZOffset = 1,
-	})
-	burst(if heavy then 4 else 1, {
-		Texture = ENERGY,
-		FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
-		FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
-		Lifetime = NumberRange.new(0.25, 0.4),
-		Speed = NumberRange.new(0),
-		Rotation = NumberRange.new(0, 360),
-		Size = NumberSequence.new(if heavy then 7 else 3.5),
-		Transparency = NumberSequence.new(0, 1),
-		Brightness = 3,
-		ZOffset = 1,
-	})
-
-	local light = Instance.new("PointLight")
-	light.Color = BLUE
-	light.Range = if heavy then 20 else 11
-	light.Brightness = if heavy then 12 else 6
-	light.Parent = part
-	TweenService:Create(light, TweenInfo.new(0.3), { Brightness = 0 }):Play()
-	playSound(part, HIT_SOUND, if heavy then 1 else 0.6, if heavy then 0.75 else 1 + index * 0.08)
-	Debris:AddItem(part, 3)
+local function hasAura(character: Model?): boolean
+	return character ~= nil and CollectionService:HasTag(character, "ElectricAura")
 end
 
-RunService:BindToRenderStep("CombatShake", Enum.RenderPriority.Camera.Value + 1, function()
-	local left = shakeUntil - os.clock()
-	local camera = workspace.CurrentCamera
-	if left <= 0 or not camera then return end
-	local p = shakePower * left
-	camera.CFrame *= CFrame.new((math.random() - 0.5) * p, (math.random() - 0.5) * p, 0)
-end)
+local function swing(character: Model, index: number)
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local move = Moves.list[index]
+	local rig = getRig(character)
+	if not root or not move or not rig then return end
+	local old = playing[character]
+	local previous: Pose? = nil
+	if old and old.last and old.time / Moves.list[old.index].duration < 0.85 then
+		previous = table.clone(old.last)
+		local r = (previous :: Pose).Root
+		if r then (previous :: Pose).Root = { r[1], (r[2] + 180) % 360 - 180, r[3] } end -- unwind the spin kick
+	end
+	playing[character] = { index = index, time = 0, freeze = 0, previous = previous, rig = rig }
 
-remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
+	local names = LIMBS[move.limb]
+	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
+	if limb and limb:IsA("BasePart") then FX.trail(limb, move.duration) end
+	local aura = hasAura(character)
+	task.delay(math.max(move.impact - 0.07, 0), function()
+		if root.Parent then FX.swing(root, index, aura) end
+	end)
+	if index >= 3 then
+		for i = 1, if index == 4 then 4 else 2 do
+			task.delay(move.impact * 0.45 + i * 0.05, function()
+				if character.Parent then FX.afterimage(character) end
+			end)
+		end
+	end
+end
+
+local function lunge(character: Model, index: number) -- short step into the target
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local attachment = root and root:FindFirstChildOfClass("Attachment")
+	local move = Moves.list[index]
+	if not root or not attachment then return end
+	task.delay(math.max(move.impact - 0.12, 0), function()
+		if not root.Parent then return end
+		local force = Instance.new("LinearVelocity")
+		force.Attachment0 = attachment
+		force.RelativeTo = Enum.ActuatorRelativeTo.World
+		force.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+		force.MaxAxesForce = Vector3.new(60000, 0, 60000)
+		force.VectorVelocity = root.CFrame.LookVector * move.dash
+		force.Parent = root
+		Debris:AddItem(force, 0.12)
+	end)
+end
+
+-- Combo counter ----------------------------------------------------------------
+local hitCount, lastHit = 0, 0
+local comboGui = Instance.new("ScreenGui")
+comboGui.Name = "ComboGui"
+comboGui.ResetOnSpawn = false
+comboGui.Parent = player:WaitForChild("PlayerGui")
+local comboLabel = Instance.new("TextLabel")
+comboLabel.BackgroundTransparency = 1
+comboLabel.AnchorPoint = Vector2.new(0, 0.5)
+comboLabel.Position = UDim2.new(0, 30, 0.38, 0)
+comboLabel.Size = UDim2.fromOffset(260, 60)
+comboLabel.Font = Enum.Font.GothamBlack
+comboLabel.TextSize = 40
+comboLabel.TextXAlignment = Enum.TextXAlignment.Left
+comboLabel.TextColor3 = Color3.new(1, 1, 1)
+comboLabel.TextTransparency = 1
+comboLabel.Rotation = -5
+comboLabel.Text = ""
+comboLabel.Parent = comboGui
+local comboStroke = Instance.new("UIStroke")
+comboStroke.Color = Color3.fromRGB(40, 110, 255)
+comboStroke.Thickness = 3
+comboStroke.Transparency = 1
+comboStroke.Parent = comboLabel
+local comboScale = Instance.new("UIScale")
+comboScale.Parent = comboLabel
+
+local function countHit()
+	local now = os.clock()
+	hitCount = if now - lastHit > 2 then 1 else hitCount + 1
+	lastHit = now
+	comboLabel.Text = `КОМБО x{hitCount}`
+	comboLabel.TextTransparency = 0
+	comboStroke.Transparency = 0
+	comboScale.Scale = 1.5
+	TweenService:Create(comboScale, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(2, function()
+		if lastHit ~= now then return end
+		TweenService:Create(comboLabel, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+		TweenService:Create(comboStroke, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+	end)
+end
+
+-- Server events ------------------------------------------------------------------
+type Hit = { target: Model?, position: Vector3, direction: Vector3, index: number, attacker: Player, damage: number }
+
+local function onHit(hit: Hit)
+	local heavy = hit.index == 4
+	local attackerCharacter = hit.attacker.Character
+	local aura = hasAura(attackerCharacter)
+	local mine = hit.attacker == player
+	local victim = hit.target ~= nil and hit.target == player.Character
+
+	FX.impact(hit.position, hit.direction, hit.index, aura)
+	FX.damageNumber(hit.position, hit.damage, heavy)
+
+	local pause = if heavy then 0.13 elseif hit.index == 3 then 0.08 else 0.05 -- hit stop
+	local p = attackerCharacter and playing[attackerCharacter]
+	if p then p.freeze = pause end
+	if hit.target then
+		FX.flash(hit.target)
+		local rig = getRig(hit.target)
+		if rig then flinching[hit.target] = { time = -pause, rig = rig } end
+	end
+	if heavy then
+		local ignore: { Instance } = {}
+		if hit.target then table.insert(ignore, hit.target) end
+		if attackerCharacter then table.insert(ignore, attackerCharacter) end
+		FX.finisher(hit.position, aura, ignore)
+	end
+
+	local camera = workspace.CurrentCamera
+	if mine then countHit() end
+	if mine or victim then
+		FX.shake(if heavy then 2.6 else 0.7, if heavy then 0.55 else 0.18)
+		FX.punchFov(if heavy then 16 else 4, if heavy then 0.6 else 0.22)
+		if heavy then FX.screenFlash() end
+	elseif heavy and camera and (camera.CFrame.Position - hit.position).Magnitude < 70 then
+		FX.shake(1, 0.4)
+	end
+end
+
+remote.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	if kind == "swing" then
 		if a then swing(a, b) end -- nil if that character is not streamed in
 	elseif kind == "hit" then
-		hitEffect(a, b)
-		if c == player then
-			shakeUntil, shakePower = os.clock() + (if b == 4 then 0.3 else 0.12), if b == 4 then 5 else 2.5
-		end
+		onHit(a)
 	elseif kind == "push" then
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -244,11 +251,12 @@ local function attack()
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 	local now = os.clock()
 	local since = now - last
-	if index > 0 and since < LOCKS[index] then return end
-	index = if since > COMBO_RESET or index == #LOCKS then 1 else index + 1
+	if index > 0 and since < Moves.list[index].lock then return end
+	index = if since > Moves.COMBO_RESET or index == #Moves.list then 1 else index + 1
 	last = now
 	swing(character, index) -- play at once, the server confirms the hit
 	remote:FireServer()
+	lunge(character, index)
 end
 
 RunService.Heartbeat:Connect(function()
