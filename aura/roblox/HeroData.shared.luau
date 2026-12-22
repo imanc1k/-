@@ -27,8 +27,8 @@ Heroes.list = {
 			wave = old("ВОЛНА", "Огненный дракон бежит вперёд"),
 			rain = old("МЕТЕОРЫ", "Метеориты сыплются из круга в небе"),
 			skill = old("ВИХРЬ", "Огненный смерч уносит врагов"),
-			four = P("КОМЕТА", "Летишь вперёд в пламени", 7, { "dash", 0.5, 0.1, 0.4 }, { 14, 40, 34, true }, { 3, 4, 0 }, { length = 34, width = 9, time = 0.34, trail = 2.4 }),
-			five = P("ДЫХАНИЕ", "Дракон из-за плеча жжёт всё перед тобой", 13, { "point", 2.4, 0.4, 2.1 }, { 4, 6, 3 }, { 12, 60, 34, true }, { length = 32, angle = 26, time = 1.8, ticks = 7 }),
+			four = P("КОМЕТА", "Летишь вперёд в пламени", 7, { "dash", 0.5, 0.1, 0.4 }, { 14, 40, 34, true }, { 3, 4, 0 }, { length = 34, width = 9, time = 0.34, trail = 2.4, softLast = true }),
+			five = P("ДЫХАНИЕ", "Дракон из-за плеча жжёт всё перед тобой", 13, { "point", 2.4, 0.4, 2.1 }, { 4, 6, 3 }, { 12, 60, 34, true }, { length = 32, angle = 26, time = 1.8, ticks = 7, soft = true }),
 			ult = old("ДРАКОН", "Великий дракон выходит из-под земли"),
 		},
 	},
@@ -51,7 +51,7 @@ Heroes.list = {
 			wave = old("ВОЛНА", "Волна распада"),
 			rain = old("БОМБЫ", "Атомные бомбы из круга в небе"),
 			skill = old("ДЫРА", "Чёрная дыра затягивает врагов"),
-			four = P("ЛУЧ", "Луч распада из ладони, веди его за врагом", 10, { "point", 1.9, 0.34, 1.7 }, { 4, 6, 0 }, { 10, 60, 30, true }, { length = 62, width = 6, time = 1.4, ticks = 7 }),
+			four = P("ЛУЧ", "Луч распада из ладони, веди его за врагом", 10, { "point", 1.9, 0.34, 1.7 }, { 4, 6, 0 }, { 10, 60, 30, true }, { length = 62, width = 6, time = 1.4, ticks = 7, soft = true }),
 			five = P("СКАЧОК", "Прыжок сквозь пространство, на старом месте взрыв", 8, { "blink", 0.6, 0.16, 0.5 }, { 16, 60, 36, true }, { 10, 40, 20 }, { range = 38, radius = 11 }),
 			ult = old("ЯДЕРКА", "Стеклянный куб сжимает врагов и взрывается"),
 		},
@@ -64,7 +64,7 @@ Heroes.list = {
 			rain = P("ШИПЫ", "Кровавые шипы лезут из-под земли", 11, { "command", 1.2, 0.46, 0.9 }, { 6, 4, 26 }, { 13, 40, 66, true }, { range = 48, radius = 15, time = 1.05, ticks = 4 }),
 			skill = P("ЦЕПИ", "Адские цепи хватают врагов и тащат к тебе", 12, { "pull", 1.1, 0.24, 0.95 }, { 8, 0, 0 }, { 14, 26, 46, true }, { range = 40, most = 4, fly = 0.26, time = 0.4 }),
 			four = P("ТЕНЬ", "Уходишь в тень и выходишь за спиной врага", 8, { "blink", 0.75, 0.2, 0.6 }, { 20, 56, 30, true }, nil, { range = 42, radius = 8 }),
-			five = P("ОКО", "Око бездны открывается и стреляет лучами", 16, { "sky", 1.2, 0.5, 0.9 }, { 5, 6, 0 }, { 12, 50, 36, true }, { reach = 46, time = 3.2, ticks = 7, most = 3 }),
+			five = P("ОКО", "Око бездны открывается и стреляет лучами", 16, { "sky", 1.2, 0.5, 0.9 }, { 5, 6, 0 }, { 12, 50, 36, true }, { reach = 46, time = 3.2, ticks = 7, most = 3, soft = true }),
 			ult = P("БЕЗДНА", "Руки из-под земли утаскивают врагов вниз", 1, { "kneel", 1.6, 0.6, 1.5 }, { 5, 6, 0 }, { 88, 60, 95, true }, { range = 60, radius = 19, most = 8, time = 4.6, grab = 0.75, drag = 1.7, under = 2.9 }),
 		},
 	},
@@ -74,9 +74,9 @@ Heroes.list = {
 		powers = {
 			wave = P("ЦЕПЬ", "Молния прыгает от врага к врагу", 6, { "point", 0.6, 0.18, 0.5 }, { 20, 26, 20 }, nil, { range = 48, jump = 24, most = 5, gap = 0.07 }),
 			rain = P("ГРОЗА", "Туча бьёт молниями по площади", 12, { "sky", 1.2, 0.42, 0.9 }, { 7, 8, 14 }, { 20, 50, 60, true }, { range = 50, radius = 15, time = 2.3, ticks = 9 }),
-			skill = P("ШАР", "Медленная шаровая молния бьёт всех вокруг", 13, { "throw", 0.8, 0.32, 0.65 }, { 4, 4, 4 }, { 16, 60, 40, true }, { speed = 17, time = 2.8, ticks = 8, radius = 14 }),
+			skill = P("ШАР", "Медленная шаровая молния бьёт всех вокруг", 13, { "throw", 0.8, 0.32, 0.65 }, { 4, 4, 4 }, { 16, 60, 40, true }, { speed = 17, time = 2.8, ticks = 8, radius = 14, soft = true }),
 			four = P("ВСПЫШКА", "Мгновенно летишь молнией сквозь врагов", 6, { "dash", 0.45, 0.06, 0.35 }, { 16, 20, 30 }, nil, { length = 38, width = 9 }),
-			five = P("ПОЛЕ", "Вокруг тебя бьют разряды", 16, { "ward", 0.9, 0.3, 0.6 }, { 4, 3, 4 }, { 10, 60, 30, true }, { radius = 16, time = 4, ticks = 8 }),
+			five = P("ПОЛЕ", "Вокруг тебя бьют разряды", 16, { "ward", 0.9, 0.3, 0.6 }, { 4, 3, 4 }, { 10, 60, 30, true }, { radius = 16, time = 4, ticks = 8, soft = true }),
 			ult = P("КОПЬЁ", "Огромное копьё-молния падает с неба", 1, { "nuke", 2, 1.12, 1.9 }, { 6, 10, 20 }, { 74, 95, 70, true }, { range = 60, radius = 24, time = 0.42, after = 1.5, ticks = 6 }),
 		},
 	},
@@ -101,7 +101,7 @@ Heroes.list = {
 			skill = P("РАЗЛОМ", "Землетрясение вокруг места удара", 14, { "kneel", 1.2, 0.42, 1 }, { 4, 6, 16 }, { 14, 40, 64, true }, { range = 36, radius = 20, time = 2.2, ticks = 6 }),
 			four = P("БРОНЯ", "Камни закрывают тебя: урон втрое меньше", 18, { "ward", 0.9, 0.34, 0.6 }, { 14, 70, 34, true }, nil, { time = 7, radius = 12, armor = 0.35 }),
 			five = P("КУЛАК", "Каменный кулак бьёт врага из-под земли", 10, { "rise", 0.9, 0.3, 0.75 }, { 28, 16, 100, true }, nil, { range = 46, radius = 9, time = 0.16 }),
-			ult = P("ЛАДОНИ", "Две каменные ладони хлопают вместе с врагом", 1, { "clap", 2.6, 1.86, 2.4 }, { 5, 10, 0 }, { 84, 70, 60, true }, { range = 60, radius = 15, time = 0.5, early = 1.86 }),
+			ult = P("ЛАДОНИ", "Две каменные ладони хлопают вместе с врагом", 1, { "clap", 2.6, 0.3, 2.4 }, { 5, 10, 0 }, { 84, 70, 60, true }, { range = 60, radius = 15, time = 1.56, grab = 0.62, most = 6 }),
 		},
 	},
 	wind = {
@@ -121,8 +121,8 @@ Heroes.list = {
 		pale = rgb(255, 253, 235), main = rgb(255, 215, 110), deep = rgb(255, 150, 30), dark = rgb(90, 50, 10), trait = "Благодать",
 		powers = {
 			wave = P("КОПЬЯ", "Семь копий света летят веером", 6, { "throw", 0.7, 0.28, 0.6 }, { 7, 16, 8 }, nil, { length = 62, width = 7, time = 0.4, count = 7, angle = 34, most = 4 }),
-			rain = P("ЛУЧ", "Луч солнца идёт за врагом", 12, { "sky", 1.3, 0.44, 0.9 }, { 4, 4, 0 }, { 12, 50, 40, true }, { range = 50, radius = 7, time = 2.8, ticks = 9, speed = 13 }),
-			skill = P("КРУГ", "Святой круг лечит тебя и жжёт врагов", 16, { "kneel", 1, 0.36, 0.8 }, { 3, 4, 0 }, { 10, 50, 40, true }, { radius = 14, time = 5, ticks = 10, heal = 4 }),
+			rain = P("ЛУЧ", "Луч солнца идёт за врагом", 12, { "sky", 1.3, 0.44, 0.9 }, { 4, 4, 0 }, { 12, 50, 40, true }, { range = 50, radius = 7, time = 2.8, ticks = 9, speed = 13, soft = true }),
+			skill = P("КРУГ", "Святой круг лечит тебя и жжёт врагов", 16, { "kneel", 1, 0.36, 0.8 }, { 3, 4, 0 }, { 10, 50, 40, true }, { radius = 14, time = 5, ticks = 10, heal = 4, soft = true }),
 			four = P("КРЫЛЬЯ", "Рывок на крыльях, перья ранят врагов", 7, { "dash", 0.6, 0.08, 0.45 }, { 15, 30, 30 }, nil, { length = 40, width = 10, time = 0.36 }),
 			five = P("ЩИТ", "Щит рассвета держит всё, потом взрывается светом", 17, { "ward", 0.9, 0.24, 0.6 }, { 20, 90, 40, true }, nil, { radius = 14, time = 2.8 }),
 			ult = P("МЕЧ", "Меч величиной с башню падает с неба", 1, { "sky", 2.2, 0.62, 1.9 }, { 24, 60, 40, true }, { 72, 60, 80, true }, { range = 60, radius = 15, time = 1.5, cross = 34 }),
@@ -132,11 +132,11 @@ Heroes.list = {
 		tag = "PoisonMode", name = "ЯД", price = 1, about = "Каждый удар отравляет: урон идёт сам.",
 		pale = rgb(220, 255, 140), main = rgb(130, 230, 30), deep = rgb(110, 30, 160), dark = rgb(20, 34, 8), trait = "Отрава",
 		powers = {
-			wave = P("ПЛЕВОК", "Кислотная бомба и едкая лужа", 6, { "throw", 0.7, 0.28, 0.6 }, { 14, 30, 26 }, { 2, 0, 0 }, { range = 50, radius = 10, time = 0.5, stay = 3.6, ticks = 6 }),
-			rain = P("ЛОЗЫ", "Колючие лозы держат врагов на месте", 12, { "kneel", 1.1, 0.42, 0.9 }, { 5, 0, 0 }, { 9, 30, 40, true }, { range = 46, radius = 14, time = 2.2, ticks = 4, most = 6 }),
-			skill = P("ТУМАН", "Ядовитое облако травит и замедляет", 14, { "ward", 0.9, 0.3, 0.6 }, { 3, 0, 0 }, nil, { range = 42, radius = 16, time = 5, ticks = 10 }),
+			wave = P("ПЛЕВОК", "Кислотная бомба и едкая лужа", 6, { "throw", 0.7, 0.28, 0.6 }, { 14, 30, 26 }, { 2, 0, 0 }, { range = 50, radius = 10, time = 0.5, stay = 3.6, ticks = 6, softLast = true }),
+			rain = P("ЛОЗЫ", "Колючие лозы держат врагов на месте", 12, { "kneel", 1.1, 0.42, 0.9 }, { 5, 0, 0 }, { 9, 30, 40, true }, { range = 46, radius = 14, time = 2.2, ticks = 4, most = 6, soft = true }),
+			skill = P("ТУМАН", "Ядовитое облако травит и замедляет", 14, { "ward", 0.9, 0.3, 0.6 }, { 3, 0, 0 }, nil, { range = 42, radius = 16, time = 5, ticks = 10, soft = true }),
 			four = P("ЗМЕЯ", "Гигантская змея бросается вперёд", 8, { "point", 0.8, 0.2, 0.65 }, { 24, 50, 34, true }, nil, { length = 40, width = 9, time = 0.28 }),
-			five = P("РОЙ", "Рой ос гонится за врагом", 15, { "command", 1, 0.42, 0.7 }, { 3, 2, 0 }, nil, { range = 52, time = 3.8, ticks = 10, radius = 7, speed = 24 }),
+			five = P("РОЙ", "Рой ос гонится за врагом", 15, { "command", 1, 0.42, 0.7 }, { 3, 2, 0 }, nil, { range = 52, time = 3.8, ticks = 10, radius = 7, speed = 24, soft = true }),
 			ult = P("ГИДРА", "Три головы гидры встают из болота", 1, { "command", 1.7, 0.6, 1.5 }, { 7, 14, 14 }, { 44, 70, 60, true }, { range = 60, radius = 23, time = 4.8, ticks = 7 }),
 		},
 	},
@@ -163,6 +163,7 @@ for kind, hero in Heroes.list do
 		for i, h in { p.hit, p.last } do
 			Moves.kits[kind][index + i - 1] = {
 				duration = p.duration, impact = p.impact, lock = p.lock, damage = h[1], push = h[2], lift = h[3], heavy = h[4], dash = 0, limb = "R", keys = Moves.poses[p.pose],
+				soft = if i == 1 then p.soft else p.softLast, -- one of many small hits: does not stop the victim
 			}
 		end
 	end
@@ -177,6 +178,28 @@ function Heroes.move(kind: string, slot: string): (number, number) -- number of 
 	if p and p.hit then return Heroes.index(slot), p.cd end
 	local o = OLD[slot]
 	return if o then o[1] else 0, if o then o[2] else 0
+end
+-- Where somebody held by a power is, `t` seconds after it took hold. Either { orbit = centre, ... } or a list of { seconds, CFrame, ease }.
+function Heroes.along(path: any, from: CFrame, t: number): CFrame
+	if path.orbit then
+		local k = math.clamp(t / path.time, 0, 1)
+		local angle = path.angle + path.turns * 2 * math.pi * k ^ (path.wind or 1)
+		local rise = path.low + (path.high - path.low) * math.sin(k * math.pi * 0.5)
+		if path.fall and t > path.fall then rise *= 1 - math.min((t - path.fall) / (path.time - path.fall), 1) ^ 2 end
+		local far = path.wide + (path.near - path.wide) * k
+		local at = path.orbit + Vector3.new(math.cos(angle) * far, rise, math.sin(angle) * far)
+		return from:Lerp(CFrame.new(at) * CFrame.Angles(t * 2.6, -angle, 0.5 * math.sin(t * 3)), math.min(t / 0.4, 1))
+	end
+	local was, last = 0, from
+	for _, key in path do
+		if t < key[1] then
+			local k = (t - was) / (key[1] - was)
+			if key[3] == "in" then k *= k elseif key[3] == "out" then k = 1 - (1 - k) ^ 2 end
+			return last:Lerp(key[2], k)
+		end
+		was, last = key[1], key[2]
+	end
+	return last
 end
 function Heroes.has(kind: string, slot: string): boolean -- the plain fighter only has the two oldest powers
 	return Heroes.list[kind] ~= nil or slot == "wave" or slot == "rain"

@@ -693,6 +693,10 @@ end
 -- What a hit leaves on the victim.
 Moves.burn = { damage = 2, ticks = 6, interval = 0.5 }
 Moves.cold = { slow = 2.5, speed = 8, freeze = 1.8, shatter = 14, immune = 3.5 } -- a heavy ice hit freezes, the next hit breaks the ice
+Moves.poison = { damage = 2, ticks = 9, interval = 0.6 } -- every hit adds three ticks
+Moves.traits = { -- what a hero can do without any power. speed: 16 is ordinary, guard: part of the damage, regain: health per second
+	demon = { speed = 17 }, bolt = { speed = 21 }, water = {}, earth = { speed = 14.5, guard = 0.8 }, wind = { speed = 19, jump = 12 }, light = { speed = 17, regain = 1.5 }, poison = { speed = 17 },
+} :: { [string]: { [string]: number } }
 Moves.charge = { max = 5, time = 6, damage = 6 } -- one charge per hit, a heavy atom hit sets them all off
 
 function Moves.get(kind: string?, index: number): Move

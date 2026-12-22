@@ -1,0 +1,466 @@
+-- What the effects of the newer heroes are built of: shapes, ropes, serpents, lightning, smoke, floor pictures, auras. Client-side visuals only.
+-- Shapes come from src/hero_meshes.py and src/titan_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
+local shapes = ReplicatedStorage:WaitForChild("Shapes")
+local tween, during, emitter = Power.tween, Power.during, Power.emitter
+local rng = Random.new()
+local Kit = { FX = FX, tween = tween, during = during, emitter = emitter, ring = Power.shockRing, streak = Power.streak, sphere = Power.sphere, picture = Power.picture, rng = rng }
+
+local function id(name: string): string return "rbxassetid://" .. name end
+Kit.ID = {
+	Glow = id("__GLOWWHITE__"), Ring = id("__RINGWHITE__"), Dust = id("__DUST__"), Flow = id("__FLOW__"), Stream = id("__STREAM__"), Bolt = id("__BOLT__"), BoltB = id("__BOLTB__"), Flake = id("__ICEFLAKE__"),
+	Arm = id("__ARM__"), Scales = id("__SCALES__"), Chain = id("__CHAIN__"), Vine = id("__VINE__"), Smoke = id("__SMOKE__"), Splash = id("__SPLASH__"), Arc = id("__ARC__"), Blast = id("__BLAST__"),
+	Flame = id("__FLAME__"), Wisp = id("__WISP__"), Twister = id("__TWISTER__"), Swirl = id("__SWIRL__"), Slash = id("__SLASHWHITE__"), Rune = id("__RUNE__"), Pool = id("__POOL__"), Crack = id("__CRACKWHITE__"),
+	Puddle = id("__PUDDLE__"), Claw = id("__CLAW__"), Bubble = id("__BUBBLE__"), Feather = id("__FEATHER__"), Star = id("__STAR__"), Halo = id("__HALO__"), Wasp = id("__WASP__"), Hole = id("__HOLE__"),
+	Eclipse = id("__ECLIPSE__"), Rift = id("__RIFT__"), Impact = id("__IMPACTWHITE__"),
+}
+local ID = Kit.ID
+task.spawn(function()
+	local list: { Instance } = {}
+	for _, texture in ID do
+		local d = Instance.new("Decal")
+		d.Texture = texture
+		table.insert(list, d)
+	end
+	game:GetService("ContentProvider"):PreloadAsync(list)
+end)
+
+local UP, FLAT = Vector3.yAxis, Vector3.new(1, 0, 1)
+Kit.UP, Kit.FLAT = UP, FLAT
+local C, A = CFrame.new, CFrame.Angles
+local function up(y: number): Vector3 return Vector3.new(0, y, 0) end
+local function around(angle: number, radius: number, y: number?): Vector3 return Vector3.new(math.cos(angle) * radius, y or 0, math.sin(angle) * radius) end
+local function smooth(a: number, b: number, x: number): number
+	local t = math.clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
+end
+Kit.up, Kit.around, Kit.smooth = up, around, smooth
+local function range(a: number, b: number?): NumberRange return NumberRange.new(a, b or a) end
+local function seq(...: number): NumberSequence -- values at equal distances
+	local list, keys = { ... }, {}
+	if #list == 1 then return NumberSequence.new(list[1]) end
+	for i, v in list do table.insert(keys, NumberSequenceKeypoint.new((i - 1) / (#list - 1), v)) end
+	return NumberSequence.new(keys)
+end
+local function colors(...: Color3): ColorSequence
+	local list, keys = { ... }, {}
+	if #list == 1 then return ColorSequence.new(list[1]) end
+	for i, v in list do table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#list - 1), v)) end
+	return ColorSequence.new(keys)
+end
+Kit.range, Kit.seq, Kit.colors = range, seq, colors
+local BOOK = { FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot }
+local function with(a: { [string]: any }, b: { [string]: any }?): { [string]: any }
+	local out = table.clone(a)
+	for key, value in b or {} do out[key] = value end
+	return out
+end
+Kit.with = with
+
+-- Shapes --------------------------------------------------------------------------------------------------
+-- They were modelled round a useful point (the wrist, the shoulder, the foot), a MeshPart only knows the middle of its box: this is the way from one to the other.
+local OFFSET: { [string]: Vector3 } = {
+	AbyssEye = Vector3.new(0, 0.000, 0),
+	Boulder = Vector3.new(0.015, 0.002, 0.014),
+	Crescent = Vector3.new(0, 0.000, 0.042),
+	Crown = Vector3.new(0.001, 0.248, -0.018),
+	DemonGrip = Vector3.new(0.030, 0.098, 0.175),
+	DemonHand = Vector3.new(0.029, 0.233, 0.103),
+	Drop = Vector3.new(0, 0.500, 0),
+	EyeLid = Vector3.new(0, 0.278, 0.076),
+	FrostBall = Vector3.new(-0.073, 0.013, 0.009),
+	HolySword = Vector3.new(0, 0.493, 0),
+	Horns = Vector3.new(0.002, 0.341, 0.001),
+	IceSpireA = Vector3.new(0.014, 0.490, 0.021),
+	IceSpireB = Vector3.new(-0.019, 0.490, -0.005),
+	LeviJaw = Vector3.new(0.001, -0.016, 0.175),
+	LeviTop = Vector3.new(0, 0.093, 0.064),
+	LightSpear = Vector3.new(-0.001, 0.000, 0),
+	Lotus = Vector3.new(0, 0.222, 0.009),
+	Shard = Vector3.new(-0.004, 0.000, -0.012),
+	Shark = Vector3.new(0.000, 0.086, -0.016),
+	ShieldBall = Vector3.new(0, 0.000, 0),
+	SnakeJaw = Vector3.new(0, -0.016, 0.235),
+	SnakeTop = Vector3.new(-0.005, 0.043, 0.068),
+	StoneFist = Vector3.new(0.015, -0.148, 0.023),
+	StonePalm = Vector3.new(0.089, 0.266, 0.005),
+	StonePalmL = Vector3.new(-0.089, 0.266, 0.005),
+	StonePillar = Vector3.new(-0.006, 0.513, -0.032),
+	Thorn = Vector3.new(0.003, 0.490, 0.076),
+	TitanArm = Vector3.new(0.008, -0.392, -0.119),
+	TitanArmCore = Vector3.new(0.006, -0.391, 0.025),
+	TitanForearm = Vector3.new(0, -0.459, -0.167),
+	TitanForearmCore = Vector3.new(-0.009, -0.475, 0.003),
+	TitanHand = Vector3.new(-0.007, -0.316, 0.143),
+	TitanHandCore = Vector3.new(-0.005, -0.301, 0.110),
+	TitanHead = Vector3.new(0, 0.330, 0.151),
+	TitanHeadCore = Vector3.new(0.000, 0.054, 0.112),
+	TitanShin = Vector3.new(0.000, -0.465, 0.068),
+	TitanShinCore = Vector3.new(0.005, -0.474, 0.166),
+	TitanThigh = Vector3.new(0.014, -0.351, 0.039),
+	TitanThighCore = Vector3.new(-0.004, -0.362, 0.044),
+	TitanTorso = Vector3.new(0, 0.829, -0.160),
+	TitanTorsoCore = Vector3.new(-0.009, 0.694, -0.007),
+	Torus = Vector3.new(0, 0.000, 0),
+	Tsunami = Vector3.new(0, 0.363, -0.049),
+	VineCoil = Vector3.new(-0.018, 0.476, -0.020),
+	Wing = Vector3.new(-0.554, 0.205, 0.016),
+}
+local TURN = A(0, math.pi, 0) -- the importer turns everything half round
+-- Where the part has to be so that the shape stands at `cf`: its top is up, it looks along -Z. `scale`: a number or one for each axis.
+local function place(name: string, cf: CFrame, scale: any): (CFrame, Vector3)
+	local s = if typeof(scale) == "Vector3" then scale else Vector3.one * scale
+	return cf * TURN * C(OFFSET[name] * s), (shapes:FindFirstChild(name) :: BasePart).Size * s
+end
+Kit.place = place
+function Kit.mesh(name: string, cf: CFrame, scale: any, life: number, props: { [string]: any }?): MeshPart
+	local part = shapes:FindFirstChild(name):Clone() :: MeshPart
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+	part.Material, part.Color = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
+	part.CFrame, part.Size = place(name, cf, scale)
+	for key, value in props or {} do (part :: any)[key] = value end
+	part.Parent = workspace
+	Debris:AddItem(part, life)
+	return part
+end
+function Kit.put(part: BasePart, cf: CFrame, scale: any) part.CFrame, part.Size = place(part.Name, cf, scale) end
+function Kit.move(part: BasePart, time: number, cf: CFrame, scale: any, style: Enum.EasingStyle?)
+	local goal, size = place(part.Name, cf, scale)
+	tween(part, time, { CFrame = goal, Size = size }, style)
+end
+local NEON = { Material = Enum.Material.Neon }
+Kit.NEON = NEON
+
+-- Particles ------------------------------------------------------------------------------------------------
+local function spot(at: any, size: any, life: number): Part
+	return FX.anchor(if typeof(at) == "CFrame" then at else C(at), if typeof(size) == "Vector3" then size else Vector3.one * size, life)
+end
+Kit.spot = spot
+function Kit.flip(at: any, texture: string, size: number, life: number, color: ColorSequence, more: { [string]: any }?, count: number?) -- pictures that play once
+	FX.burst(spot(at, 0.2, life + 0.3), count or 1, with(with({
+		Texture = texture, Color = color, LightEmission = 0.4, Brightness = 2, Lifetime = range(life * 0.85, life), Speed = range(0), Rotation = range(0, 360), Size = seq(size * 0.6, size), ZOffset = 1,
+	}, BOOK), more))
+end
+function Kit.smoke(at: any, count: number, size: number, speed: number, life: number, color: ColorSequence, more: { [string]: any }?)
+	FX.burst(spot(at, (more and more.box) or size * 0.3, life + 0.4), count, with(with({
+		Texture = ID.Smoke, Color = color, LightEmission = 0.05, LightInfluence = 0.15, Brightness = 1, Lifetime = range(life * 0.6, life), Speed = range(speed * 0.4, speed), SpreadAngle = Vector2.new(180, 180), Drag = 3,
+		Rotation = range(0, 360), RotSpeed = range(-30, 30), Size = seq(size * 0.5, size, size * 1.25), Transparency = seq(0.25, 0.5, 1),
+	}, BOOK), if more then with(more, { box = nil }) else nil))
+end
+function Kit.sparks(at: any, count: number, speed: number, size: number, life: number, color: ColorSequence, more: { [string]: any }?)
+	FX.burst(spot(at, (more and more.box) or 0.4, life + 0.3), count, with({
+		Texture = ID.Glow, Color = color, Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = range(life * 0.4, life), Speed = range(speed * 0.35, speed), SpreadAngle = Vector2.new(180, 180), Drag = 2.5,
+		Size = seq(size, 0), Squash = seq(1.6), Brightness = 4, ZOffset = 0.5,
+	}, if more then with(more, { box = nil }) else nil))
+end
+function Kit.glow(at: any, from: number, to: number, life: number, color: ColorSequence, more: { [string]: any }?) -- one soft flash
+	FX.burst(spot(at, 0.2, life + 0.2), 1, with({ Texture = ID.Glow, Color = color, Lifetime = range(life), Speed = range(0), Size = seq(from, to), Transparency = seq(0, 1), Brightness = 4, ZOffset = 1.5 }, more))
+end
+function Kit.star(at: any, size: number, life: number, color: ColorSequence, texture: string?) -- a hard flash with spikes
+	FX.burst(spot(at, 0.2, life + 0.2), 1, { Texture = texture or ID.Impact, Color = color, Lifetime = range(life), Speed = range(0), Rotation = range(0, 360), Size = seq(size * 0.5, size), Transparency = seq(0, 1), Brightness = 5, ZOffset = 2 })
+end
+function Kit.light(at: any, color: Color3, reach: number, bright: number, time: number): PointLight
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = color, reach, bright
+	light.Parent = if typeof(at) == "Instance" then at else spot(at, 0.2, time + 0.1)
+	tween(light, time, { Brightness = 0 })
+	Debris:AddItem(light, time + 0.1)
+	return light
+end
+-- Rising sparks, drops or bubbles from a whole area until it is over.
+function Kit.field(at: any, box: Vector3, rate: number, time: number, props: { [string]: any }): (ParticleEmitter, Part)
+	local part = spot(at, box, time + 3)
+	local e = emitter(part, with({ Texture = ID.Glow, LightEmission = 1, Brightness = 3, Rate = rate, EmissionDirection = Enum.NormalId.Top, Lifetime = range(0.7, 1.4), Speed = range(5, 14), SpreadAngle = Vector2.new(12, 12), Size = seq(0.7, 0) }, props))
+	task.delay(time, function() e.Enabled = false end)
+	return e, part
+end
+
+-- Floor pictures -------------------------------------------------------------------------------------------
+-- more: spin (turns per second), turn (angle at the start), bright, close (seconds to shrink), high (lift above the floor)
+function Kit.floor(at: Vector3, texture: string, from: number, to: number, grow: number, life: number, color: Color3, more: { [string]: any }?): (Part, Decal)
+	local m = more or {}
+	local start = C(at + up(m.high or 0.12)) * A(0, m.turn or rng:NextNumber(0, 6.28), 0)
+	local plate = FX.anchor(start, Vector3.new(from, 0.05, from), life + 0.1)
+	local decal = Instance.new("Decal")
+	decal.Face = Enum.NormalId.Top
+	decal.Texture = texture
+	local bright = m.bright or 1.6
+	decal.Color3 = Color3.new(color.R * bright, color.G * bright, color.B * bright)
+	decal.Parent = plate
+	tween(plate, grow, { Size = Vector3.new(to, 0.05, to) }, m.style)
+	local fade = m.close or 0.6
+	task.delay(math.max(life - fade, 0), function()
+		tween(decal, fade, { Transparency = 1 })
+		if m.close then tween(plate, fade, { Size = Vector3.new(to * 0.1, 0.05, to * 0.1) }) end
+	end)
+	if m.spin then
+		local clock = os.clock()
+		during(life, function() plate.CFrame = start * A(0, (os.clock() - clock) * m.spin * 6.28, 0) end, function() end)
+	end
+	return plate, decal
+end
+function Kit.crack(at: Vector3, size: number, life: number, glow: Color3) -- the floor breaks, the light in the cracks goes out later
+	Kit.floor(at, ID.Crack, size * 0.3, size, 0.14, life, Color3.new(0.1, 0.09, 0.1), { bright = 1, high = 0.08, turn = 0 })
+	Kit.floor(at, ID.Crack, size * 0.3, size * 0.96, 0.14, life * 0.6, glow, { bright = 2.6, high = 0.11, turn = 0 })
+end
+
+-- Stones that fly and fall ---------------------------------------------------------------------------------
+-- more: name (a shape instead of a rock), spread (how flat), props, gravity
+function Kit.debris(at: Vector3, count: number, size: number, speed: number, life: number, color: Color3, more: { [string]: any }?)
+	local m = more or {}
+	count = math.max(math.floor(count * FX.quality + 0.5), 1)
+	local list = {}
+	for i = 1, count do
+		local k = size * rng:NextNumber(0.5, 1.3)
+		local cf = C(at) * A(rng:NextNumber(0, 6), rng:NextNumber(0, 6), 0)
+		local part = if m.name then Kit.mesh(m.name, cf, k, life + 0.1, m.props) else FX.rock(cf, Vector3.new(k, k * 0.8, k * 0.9), color:Lerp(Color3.new(0, 0, 0), rng:NextNumber(0, 0.25)), life + 0.1)
+		if m.props and not m.name then for key, value in m.props do (part :: any)[key] = value end end
+		local way = around((i + rng:NextNumber(-0.4, 0.4)) / count * 6.28, m.spread or 0.6, 1).Unit * speed * rng:NextNumber(0.5, 1.1)
+		table.insert(list, { part = part, size = part.Size, way = way, spin = Vector3.new(rng:NextNumber(-8, 8), rng:NextNumber(-8, 8), rng:NextNumber(-8, 8)), cf = cf })
+	end
+	local pull = m.gravity or 70
+	during(life, function(t)
+		local s = t * life
+		for _, d in list do
+			local y = math.max(d.way.Y * s - pull * s * s / 2, -1.2)
+			d.part.CFrame = C(at + Vector3.new(d.way.X * s, y, d.way.Z * s)) * A(d.spin.X * s, d.spin.Y * s, d.spin.Z * s) * d.cf.Rotation
+			if t > 0.7 then d.part.Size = d.size * (1 - (t - 0.7) / 0.3) end
+		end
+	end, function() end)
+end
+
+-- Lightning ------------------------------------------------------------------------------------------------
+-- The jagged line is in the picture, so one bolt is only two beams. more: hold (seconds before it fades), flicker
+function Kit.bolt(a: Vector3, b: Vector3, width: number, main: Color3, deep: Color3, life: number, more: { [string]: any }?)
+	local m = more or {}
+	local holder = spot(a, 0.2, life + 0.05)
+	local x, y = Instance.new("Attachment"), Instance.new("Attachment")
+	x.Parent, y.Parent = holder, holder
+	y.WorldPosition = b
+	local list = {}
+	for i, layer in { { deep, 1, 0.15 }, { main, 0.55, 0 }, { Color3.new(1, 1, 1), 0.22, 0 } } do
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = x, y
+		beam.Texture = if i == 2 or i == 3 then ID.Bolt else ID.BoltB
+		beam.TextureMode = Enum.TextureMode.Stretch
+		beam.TextureLength = math.max((b - a).Magnitude / (m.length or 26), 0.6)
+		beam.FaceCamera = true
+		beam.LightEmission, beam.LightInfluence, beam.Brightness = 1, 0, 3
+		beam.Color = ColorSequence.new(layer[1] :: Color3)
+		beam.Transparency = NumberSequence.new(layer[3] :: number)
+		beam.Width0, beam.Width1 = width * (layer[2] :: number), width * (layer[2] :: number)
+		beam.ZOffset = i * 0.1
+		beam.Parent = holder
+		tween(beam, life, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quint)
+		table.insert(list, beam)
+	end
+	if m.flicker then
+		task.spawn(function()
+			while holder.Parent do
+				for _, beam in list do beam.TextureSpeed = rng:NextNumber(-6, 6) end
+				task.wait(0.04)
+			end
+		end)
+	end
+	return holder
+end
+function Kit.arcs(at: any, count: number, size: number, life: number, color: ColorSequence, more: { [string]: any }?) -- little flickering discharges
+	FX.burst(spot(at, (more and more.box) or size * 0.4, life + 0.2), count, with(with({
+		Texture = ID.Arc, Color = color, Lifetime = range(life * 0.5, life), Speed = range(0, 2), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(size * 0.7, size), Brightness = 5, ZOffset = 1,
+	}, BOOK), if more then with(more, { box = nil }) else nil))
+end
+
+-- Ropes: a smooth tube through a row of points. o: texture, width (number or function of 0..1), color, life, glow, bright, repeats ----------------
+function Kit.rope(count: number, at: Vector3, o: { [string]: any })
+	local holder = spot(at, 0.2, o.life)
+	local attachments, beams = {}, {}
+	for i = 0, count do
+		local a = Instance.new("Attachment")
+		a.Parent = holder
+		attachments[i] = a
+	end
+	local function wide(k: number): number return if type(o.width) == "function" then o.width(k) else o.width end
+	for i = 1, count do
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = attachments[i - 1], attachments[i]
+		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = o.texture, Enum.TextureMode.Stretch, o.repeats or 1, o.speed or 0
+		b.FaceCamera, b.Segments = true, 8
+		b.LightEmission, b.LightInfluence, b.Brightness = o.glow or 0, o.lit or 0.2, o.bright or 1.3
+		b.Color, b.Transparency = o.color or ColorSequence.new(Color3.new(1, 1, 1)), NumberSequence.new(o.clear or 0)
+		b.Width0, b.Width1 = wide((i - 1) / count), wide(i / count)
+		b.ZOffset = o.z or 0
+		b.Parent = holder
+		beams[i] = b
+	end
+	local rope = { holder = holder, beams = beams, count = count }
+	function rope.set(points: { Vector3 }, grow: number?) -- points[1] .. points[count + 1]
+		for i = 0, count do
+			local p = points[i + 1]
+			local tangent = (points[math.min(i + 2, count + 1)] - points[math.max(i, 1)])
+			tangent = if tangent.Magnitude > 0.001 then tangent.Unit else UP
+			local side = tangent:Cross(if math.abs(tangent.Y) < 0.95 then UP else Vector3.xAxis).Unit
+			attachments[i].WorldCFrame = CFrame.fromMatrix(p, tangent, side:Cross(tangent), side)
+			if i > 0 then
+				local far = (p - points[i]).Magnitude / 3
+				beams[i].CurveSize0, beams[i].CurveSize1 = far, far
+				if grow then beams[i].Width0, beams[i].Width1 = wide((i - 1) / count) * grow, wide(i / count) * grow end
+			end
+		end
+	end
+	function rope.fade(time: number)
+		for _, b in beams do tween(b, time, { Width0 = 0, Width1 = 0 }) end
+	end
+	return rope
+end
+-- Points on a curve from a to b that hangs or bulges by `bend`.
+function Kit.curve(a: Vector3, b: Vector3, bend: Vector3, count: number): { Vector3 }
+	local out = {}
+	for i = 0, count do
+		local t = i / count
+		out[i + 1] = a:Lerp(b, t) + bend * (4 * t * (1 - t))
+	end
+	return out
+end
+
+-- A creature made of a rope and a head with a moving jaw. o: head ("Snake" or "Levi"), size (of the head), count, width, texture, color, life, props
+function Kit.serpent(at: Vector3, o: { [string]: any })
+	local rope = Kit.rope(o.count or 10, at, with({ texture = ID.Scales, width = o.size * 0.42 }, o))
+	local top = Kit.mesh(o.head .. "Top", C(at), o.size, o.life, o.props)
+	local jaw = Kit.mesh(o.head .. "Jaw", C(at), o.size, o.life, o.props)
+	local s = { rope = rope, top = top, jaw = jaw, size = o.size }
+	function s.set(points: { Vector3 }, open: number, grow: number?, look: Vector3?) -- the last point is the neck, `open` in degrees
+		local g = grow or 1
+		local neck, before = points[#points], points[#points - 1]
+		local way = look or (neck - before)
+		way = if way.Magnitude > 0.001 then way.Unit else UP
+		local head = CFrame.lookAlong(neck + way * o.size * 0.3 * g, way, if math.abs(way.Y) > 0.98 then Vector3.xAxis else UP)
+		rope.set(points, g)
+		Kit.put(top, head * A(math.rad(open * 0.55), 0, 0), o.size * g)
+		Kit.put(jaw, head * A(math.rad(-open * 0.45), 0, 0), o.size * g)
+		s.mouth = head
+	end
+	function s.fade(time: number)
+		rope.fade(time)
+		tween(top, time, { Transparency = 1 })
+		tween(jaw, time, { Transparency = 1 })
+	end
+	return s
+end
+
+-- A sweeping blow: a crescent of light that turns round `cf` (X: where it starts, Y: ahead, Z: axis). ----------------------------------
+function Kit.sweep(cf: CFrame, size: number, from: number, to: number, time: number, color: Color3, texture: string?)
+	local part, images = Power.picture(texture or ID.Slash, 3, time + 0.4)
+	for i, image in images do
+		image.ImageColor3 = color
+		if i == 1 then image.ImageRectOffset, image.ImageRectSize = Vector2.new(512, 0), Vector2.new(-512, 512) end -- the other side is mirrored
+	end
+	during(time, function(t)
+		local swept = 1 - (1 - t) ^ 3
+		part.CFrame = cf * A(0, 0, math.rad(from + (to - from) * swept))
+		local s = size * (0.8 + 0.35 * swept)
+		part.Size = Vector3.new(s, s, 0.05)
+		for _, image in images do image.ImageTransparency = math.clamp((t - 0.35) / 0.65, 0, 1) end
+	end, function() part:Destroy() end)
+end
+function Kit.slashes(root: BasePart, index: number, color: Color3, scale: number?) -- the blows of a combo
+	local cf, k = root.CFrame, scale or 1
+	local right, top, look = cf.RightVector, cf.UpVector, cf.LookVector
+	local function basis(offset: Vector3, x: Vector3, z: Vector3, tilt: number): CFrame return CFrame.fromMatrix(cf * offset, x, look, z) * A(0, math.rad(tilt), 0) end
+	if index == 1 then
+		Kit.sweep(basis(Vector3.new(0, 0.7, -1.4), right, top, -16), 9 * k, -130, -20, 0.26, color)
+	elseif index == 2 then
+		Kit.sweep(basis(Vector3.new(0, 0.7, -1.4), -right, -top, 16), 9 * k, -130, -20, 0.26, color)
+	elseif index == 3 then
+		Kit.sweep(basis(Vector3.new(0.4, 1.2, -1), -top, right, 0), 11 * k, -120, 0, 0.32, color)
+	else
+		Kit.sweep(basis(Vector3.new(0, 0.8, -0.8), right, top, -10), 14 * k, -330, 5, 0.42, color)
+		Kit.sweep(basis(Vector3.new(0, 1.2, -0.8), right, top, 18), 11 * k, -290, -10, 0.36, color)
+	end
+end
+
+-- People -----------------------------------------------------------------------------------------------------
+function Kit.near(at: Vector3, radius: number, skip: Instance?, most: number?): { BasePart }
+	local list = {}
+	for _, item in workspace:GetChildren() do
+		local humanoid = item:IsA("Model") and item ~= skip and item:FindFirstChildOfClass("Humanoid")
+		local root = humanoid and item:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if humanoid and root and humanoid.Health > 0 and (root.Position - at).Magnitude < radius + (item:GetAttribute("Radius") or 0) then table.insert(list, root) end
+	end
+	table.sort(list, function(a, b) return (a.Position - at).Magnitude < (b.Position - at).Magnitude end)
+	while most and #list > most do table.remove(list) end
+	return list
+end
+function Kit.rootOf(model: Instance?): BasePart? return if model then model:FindFirstChild("HumanoidRootPart") :: BasePart? else nil end
+local LIMBS = {
+	head = { "Head" }, chest = { "UpperTorso", "Torso" }, waist = { "LowerTorso", "Torso" }, right = { "RightHand", "Right Arm" }, left = { "LeftHand", "Left Arm" }, rightFoot = { "RightFoot", "Right Leg" }, leftFoot = { "LeftFoot", "Left Leg" },
+}
+function Kit.limbs(character: Model): { [string]: BasePart }
+	local out = {}
+	for key, names in LIMBS do
+		out[key] = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2] or names[1]) or character:FindFirstChild("HumanoidRootPart")
+	end
+	return out :: any
+end
+function Kit.palm(limb: BasePart): Vector3 -- middle of the hand, for both kinds of bodies
+	return limb.Position - limb.CFrame.UpVector * (if limb.Name == "Right Arm" or limb.Name == "Left Arm" then 1 else 0.1)
+end
+function Kit.shake(at: Vector3, power: number, time: number)
+	local camera = workspace.CurrentCamera
+	local far = if camera then (camera.CFrame.Position - at).Magnitude else 1e3
+	if far < 130 then FX.shake(power * math.clamp(1.25 - far / 130, 0.15, 1), time) end
+end
+function Kit.sound(at: any, name: string, volume: number, speed: number)
+	FX.sound(if typeof(at) == "Instance" then at else spot(at, 0.2, 4), name, volume, speed)
+end
+
+-- Auras: `build` makes everything that belongs to the hero, `keep` marks it for removal, the returned function runs every frame. ----------------------
+type Aura = { items: { Instance }, link: RBXScriptConnection?, gone: RBXScriptConnection? }
+function Kit.aura(build: (Model, BasePart, { [string]: BasePart }, (any) -> any, boolean) -> ((number, number) -> ())?)
+	local on: { [Model]: Aura } = {}
+	local module = {}
+	function module.isOn(character: Model?): boolean return character ~= nil and on[character] ~= nil end
+	function module.stop(character: Model)
+		local a = on[character]
+		if not a then return end
+		on[character] = nil
+		if a.link then a.link:Disconnect() end
+		if a.gone then a.gone:Disconnect() end
+		for _, item in a.items do
+			if item:IsA("ParticleEmitter") then item.Enabled = false end
+			for _, e in item:GetDescendants() do
+				if e:IsA("ParticleEmitter") or e:IsA("Trail") or e:IsA("Beam") or e:IsA("PointLight") then (e :: any).Enabled = false end
+			end
+			if item:IsA("BasePart") then tween(item, 0.3, { Transparency = 1, Size = item.Size * 0.2 }) end
+			Debris:AddItem(item, 0.9)
+		end
+	end
+	function module.start(character: Model, instant: boolean)
+		if on[character] then return end
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then return end
+		local a: Aura = { items = {}, link = nil, gone = nil }
+		on[character] = a
+		local began = os.clock()
+		local step = build(character, root, Kit.limbs(character), function(item) table.insert(a.items, item) return item end, instant)
+		a.gone = character.AncestryChanged:Connect(function()
+			if not character:IsDescendantOf(workspace) then module.stop(character) end
+		end)
+		if step then
+			a.link = RunService.RenderStepped:Connect(function(dt)
+				if root.Parent then step(dt, os.clock() - began) end
+			end)
+		end
+	end
+	return module
+end
+-- An invisible carrier for particles that is moved by the aura itself.
+function Kit.carrier(keep: (any) -> any, size: any): Part
+	local part = spot(C(0, -500, 0), size, 1e6)
+	return keep(part)
+end
+
+return Kit
