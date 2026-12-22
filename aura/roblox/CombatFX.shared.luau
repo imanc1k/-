@@ -21,6 +21,7 @@ local ID = {
 	RayRing = "rbxassetid://__RAYRING__",
 	RaySpikes = "rbxassetid://__RAYSPIKES__",
 	RaySplash = "rbxassetid://__RAYSPLASH__",
+	AtomCrack = "rbxassetid://__ATOMCRACK__",
 	FireCrack = "rbxassetid://__FIRECRACK__",
 	IceFrost = "rbxassetid://__ICEFROST__",
 	IceFlake = "rbxassetid://__ICEFLAKE__",
@@ -367,6 +368,7 @@ local PALETTE: { [string]: { Color3 } } = { -- light, deep
 	normal = { YELLOW, ORANGE },
 	ice = { Color3.fromRGB(150, 232, 255), Color3.fromRGB(40, 120, 255) },
 	dragon = { Color3.fromRGB(255, 135, 20), Color3.fromRGB(205, 32, 4) },
+	atom = { Color3.fromRGB(225, 85, 255), Color3.fromRGB(95, 25, 235) },
 }
 local function palette(mode: string?): (Color3, Color3)
 	local colors = PALETTE[mode or "normal"]
@@ -425,7 +427,7 @@ end
 
 -- A widening blast that runs along `origin`: rock walls on both sides, rings, neon shards and speed lines.
 function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance }, mode: string?)
-	local ice, fire = mode == "ice", mode == "dragon"
+	local ice, fire, atom = mode == "ice", mode == "dragon", mode == "atom"
 	local far, near = palette(mode)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -434,7 +436,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 
 	local head = anchor(origin, Vector3.one * 0.2, 3)
 	local light = Instance.new("PointLight")
-	light.Color = if ice then Color3.fromRGB(90, 185, 255) elseif fire then Color3.fromRGB(255, 95, 20) else Color3.fromRGB(255, 170, 40)
+	light.Color = if ice then Color3.fromRGB(90, 185, 255) elseif fire then Color3.fromRGB(255, 95, 20) elseif atom then Color3.fromRGB(190, 80, 255) else Color3.fromRGB(255, 170, 40)
 	light.Range = 50
 	light.Brightness = 14
 	light.Parent = head
@@ -442,7 +444,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 		Texture = ID.ImpactWhite, Color = ColorSequence.new(far, near), Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0),
 		Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(5, 14), Transparency = NumberSequence.new(0, 1), Brightness = 4, ZOffset = 2,
 	})
-	FX.sound(head, "Thunder", 1, if ice then 1.5 elseif fire then 0.8 else 1.15)
+	FX.sound(head, "Thunder", 1, if ice then 1.5 elseif fire or atom then 0.8 else 1.15)
 	FX.sound(head, "Whoosh", 1, 0.6)
 	tween(head, steps * wave.stepTime, { CFrame = origin * CFrame.new(0, 4, -wave.length) }, Enum.EasingStyle.Linear)
 	task.delay(steps * wave.stepTime, function() tween(light, 0.7, { Brightness = 0 }) end)
@@ -476,7 +478,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 			-- shards: a spiky star that bursts out and leans along the blast
 			local core = base * CFrame.new(0, half * 0.75, 0)
 			local spin = rng:NextNumber(0, 2 * math.pi)
-			for j = 1, if fire then 0 else 4 do -- fire: the dragon takes this place
+			for j = 1, if fire or atom then 0 else 4 do -- the dragon or the big atom takes this place
 				local angle = spin + j * math.pi / 2 + rng:NextNumber(-0.35, 0.35)
 				local length = half * rng:NextNumber(0.9, 1.35)
 				local thick = half * rng:NextNumber(0.28, 0.45)
@@ -491,7 +493,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 			end
 
 			-- ring standing across the path
-			local ringSize = if fire and i % 5 ~= 0 then 0.05 else half * 2.3 -- few rings in the fire wave: they would hide the dragon
+			local ringSize = if (fire or atom) and i % 5 ~= 0 then 0.05 else half * 2.3 -- few rings in the fire wave: they would hide the dragon
 			local ring = anchor(core, Vector3.new(ringSize * 0.5, ringSize * 0.5, 0.05), 0.8)
 			for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 				local d = Instance.new("Decal")
@@ -513,12 +515,12 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 
 			-- jagged rock walls, taller towards the far end
 			if floor then
-				local rockColor = if ice then Color3.fromRGB(125, 195, 240) elseif fire then Color3.fromRGB(38, 22, 20) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
-				if (ice or fire) and i % 2 == 0 then -- frozen or burning trail
+				local rockColor = if ice then Color3.fromRGB(125, 195, 240) elseif fire then Color3.fromRGB(38, 22, 20) elseif atom then Color3.fromRGB(34, 22, 52) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
+				if (ice or fire or atom) and i % 2 == 0 then -- frozen or burning trail
 					local frost = anchor(base * CFrame.new(0, 0.05 + i * 0.003, 0) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Vector3.new(half, 0.05, half), 4)
 					local d = Instance.new("Decal")
 					d.Face = Enum.NormalId.Top
-					d.Texture = if ice then ID.IceFrost else ID.FireCrack
+					d.Texture = if ice then ID.IceFrost elseif atom then ID.AtomCrack else ID.FireCrack
 					d.Color3 = Color3.new(2, 2, 2)
 					d.Parent = frost
 					tween(frost, 0.2, { Size = Vector3.new(half * 3, 0.05, half * 3) })
@@ -569,7 +571,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 					})
 				end
 				burst(dust, 3, {
-					Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.7, Color = ColorSequence.new(if ice then Color3.fromRGB(165, 205, 255) elseif fire then Color3.fromRGB(80, 60, 55) else Color3.fromRGB(170, 135, 100)),
+					Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.7, Color = ColorSequence.new(if ice then Color3.fromRGB(165, 205, 255) elseif fire then Color3.fromRGB(80, 60, 55) elseif atom then Color3.fromRGB(120, 70, 170) else Color3.fromRGB(170, 135, 100)),
 					Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(4, 12), SpreadAngle = Vector2.new(60, 60), Drag = 3,
 					Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(2 + 3 * k, 5 + 7 * k), Transparency = NumberSequence.new(0.55, 1),
 				})

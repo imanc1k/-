@@ -13,6 +13,7 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
+local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 
 
@@ -149,6 +150,15 @@ bindMode("DragonArms", "dragon", Dragon, function(character, root)
 		end
 	end)
 end)
+bindMode("AtomMode", "atom", Atom, function(character, root)
+	FX.sound(root, "Whoosh", 0.8, 0.4)
+	task.delay(Moves.ATOM_BURST, function()
+		if not Atom.isOn(character) then return end
+		Atom.burst(root)
+		FX.sound(root, "Thunder", 0.6, 1)
+		if character == player.Character then FX.shake(1.6, 0.4) end
+	end)
+end)
 bindMode("IceMode", "ice", Ice, function(character, root)
 	task.delay(Moves.ICE_FLARE, function()
 		if not Ice.isOn(character) then return end
@@ -165,6 +175,10 @@ end)
 
 local function hasAura(character: Model?): boolean
 	return character ~= nil and CollectionService:HasTag(character, "ElectricAura")
+end
+
+local function modeOf(character: Model?): string
+	return if Ice.isOn(character) then "ice" elseif Dragon.isOn(character) then "dragon" elseif Atom.isOn(character) then "atom" else "normal"
 end
 
 local function swing(character: Model, index: number)
@@ -186,7 +200,7 @@ local function swing(character: Model, index: number)
 	local dragon = Dragon.isOn(character)
 	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration) end
 	if index > Moves.COMBO then
-		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), if Ice.isOn(character) then "ice" elseif dragon then "dragon" else "normal")
+		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), modeOf(character))
 		return
 	end
 	local aura = hasAura(character)
@@ -198,6 +212,7 @@ local function swing(character: Model, index: number)
 		else
 			FX.swing(root, index, aura)
 			if Ice.isOn(character) then Ice.strike(root, index) end
+			if Atom.isOn(character) then Atom.strike(root, index) end
 		end
 	end)
 	if index >= 3 then
@@ -273,10 +288,6 @@ end
 -- Server events ------------------------------------------------------------------
 type Hit = { target: Model?, position: Vector3, direction: Vector3, index: number, attacker: Player, damage: number }
 
-local function modeOf(character: Model?): string
-	return if Ice.isOn(character) then "ice" elseif Dragon.isOn(character) then "dragon" else "normal"
-end
-
 local function onHit(hit: Hit)
 	local heavy = Moves.list[hit.index].heavy == true
 	local attackerCharacter = hit.attacker.Character
@@ -289,8 +300,8 @@ local function onHit(hit: Hit)
 		-- the ray itself is the effect
 	elseif wave then
 		FX.goldImpact(hit.position, 1, modeOf(attackerCharacter))
-	elseif Dragon.isOn(attackerCharacter) then
-		FX.goldImpact(hit.position, if heavy then 1.2 elseif hit.index == 3 then 0.8 else 0.6)
+	elseif Dragon.isOn(attackerCharacter) or Atom.isOn(attackerCharacter) then
+		FX.goldImpact(hit.position, if heavy then 1.2 elseif hit.index == 3 then 0.8 else 0.6, if Atom.isOn(attackerCharacter) then "atom" else nil)
 	else
 		FX.impact(hit.position, hit.direction, hit.index, aura)
 	end
@@ -337,6 +348,8 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 			else
 				Rain.meteor(a, b, c, fall)
 			end
+		elseif d == "atom" then
+			Atom.bomb(a, b, c, fall)
 		elseif d == "ice" then
 			Rain.lance(a, b, c, fall)
 		else
@@ -350,6 +363,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 		local mode = modeOf(b)
 		FX.wave(a, Moves.wave, if b then { b } else {}, mode)
 		if mode == "dragon" then Dragon.wave(a, Moves.wave) end
+		if mode == "atom" then Atom.wave(a, Moves.wave) end
 		local camera = workspace.CurrentCamera
 		if c == player then
 			FX.punchFov(-14, 0.9)
@@ -449,11 +463,62 @@ local function bindAbility(b: TextButton, name: string, move: number)
 end
 bindAbility(waveButton, "wave", Moves.WAVE)
 bindAbility(rainButton, "rain", Moves.RAIN)
-local dragonButton = roundButton("ДРАКОН", Color3.fromRGB(60, 14, 4), Color3.fromRGB(255, 115, 25))
-dragonButton.TextSize = 16
-dragonButton.Activated:Connect(function() remote:FireServer("dragon") end)
-local iceButton = roundButton("ЛЁД", Color3.fromRGB(8, 32, 58), Color3.fromRGB(110, 215, 255))
-iceButton.Activated:Connect(function() remote:FireServer("ice") end)
+
+-- Character picker: three portraits at the top of the screen (keys F, C, V). ---------------------------
+local CHARACTERS = {
+	{ mode = "dragon", tag = "DragonArms", name = "ОГОНЬ", icon = "rbxassetid://__ICONFIRE__", color = Color3.fromRGB(255, 125, 35) },
+	{ mode = "ice", tag = "IceMode", name = "ЛЁД", icon = "rbxassetid://__ICONICE__", color = Color3.fromRGB(120, 220, 255) },
+	{ mode = "atom", tag = "AtomMode", name = "АТОМ", icon = "rbxassetid://__ICONATOM__", color = Color3.fromRGB(205, 95, 255) },
+}
+local picker = Instance.new("ScreenGui")
+picker.Name = "CharacterGui"
+picker.ResetOnSpawn = false
+picker.IgnoreGuiInset = true
+picker.Parent = player:WaitForChild("PlayerGui")
+local refreshers: { () -> () } = {}
+local function refresh()
+	for _, f in refreshers do f() end
+end
+for i, info in CHARACTERS do
+	local b = Instance.new("ImageButton")
+	b.Name = info.mode
+	b.AnchorPoint = Vector2.new(0.5, 0.5)
+	b.Position = UDim2.new(0.5, (i - 2) * 80, 0, 38)
+	b.BackgroundTransparency = 1
+	b.Image = info.icon
+	b.Parent = picker
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(1, 0)
+	corner.Parent = b
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = info.color
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Parent = b
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.AnchorPoint = Vector2.new(0.5, 0)
+	label.Position = UDim2.new(0.5, 0, 1, 3)
+	label.Size = UDim2.fromOffset(80, 16)
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 13
+	label.Text = info.name
+	label.TextColor3 = info.color
+	label.TextStrokeTransparency = 0.4
+	label.Parent = b
+	b.Activated:Connect(function() remote:FireServer(info.mode) end)
+	table.insert(refreshers, function()
+		local character = player.Character
+		local on = character ~= nil and CollectionService:HasTag(character, info.tag)
+		stroke.Thickness = if on then 4 else 1.5
+		b.ImageTransparency = if on then 0 else 0.35
+		label.TextTransparency = if on then 0 else 0.35
+		TweenService:Create(b, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Size = if on then UDim2.fromOffset(62, 62) else UDim2.fromOffset(52, 52) }):Play()
+	end)
+	CollectionService:GetInstanceAddedSignal(info.tag):Connect(refresh)
+	CollectionService:GetInstanceRemovedSignal(info.tag):Connect(refresh)
+end
+player.CharacterAdded:Connect(refresh)
+refresh()
 
 local function layout() -- sit left of the default jump button, which is larger on tablets
 	local size = gui.AbsoluteSize
@@ -461,8 +526,6 @@ local function layout() -- sit left of the default jump button, which is larger 
 	button.Position = if small then UDim2.new(1, -115, 1, -18) else UDim2.new(1, -195, 1, -100)
 	waveButton.Position = button.Position - UDim2.fromOffset(98, 0)
 	rainButton.Position = button.Position - UDim2.fromOffset(0, 98)
-	dragonButton.Position = button.Position - UDim2.fromOffset(98, 98)
-	iceButton.Position = button.Position - UDim2.fromOffset(0, 196)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
@@ -479,6 +542,7 @@ end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.R then cast("wave", Moves.WAVE) end
 	if not processed and input.KeyCode == Enum.KeyCode.F then remote:FireServer("dragon") end
+	if not processed and input.KeyCode == Enum.KeyCode.V then remote:FireServer("atom") end
 	if not processed and input.KeyCode == Enum.KeyCode.C then remote:FireServer("ice") end
 	if not processed and input.KeyCode == Enum.KeyCode.T then cast("rain", Moves.RAIN) end
 	if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then

@@ -115,7 +115,8 @@ local function releaseWave(attacker: Player, character: Model)
 	end
 end
 
-local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode" }
+local MODES: { [string]: string } = { dragon = "DragonArms", ice = "IceMode", atom = "AtomMode" }
+local chosen: { [Player]: string } = {} -- the picked character survives a respawn
 local function modeOf(character: Model): string
 	for mode, tag in MODES do
 		if CollectionService:HasTag(character, tag) then return mode end
@@ -189,12 +190,13 @@ remote.OnServerEvent:Connect(function(player, action: any)
 	if now < state.busyUntil then return end
 
 	local mode = if type(action) == "string" then MODES[action] else nil
-	if mode then -- fire dragons / ice: on, off, or swap one for the other
+	if mode then -- character icons: pick one, or tap the same one again for the plain fighter
 		if now < (state.ready.mode or 0) then return end
 		state.ready.mode = now + 0.4
 		local on = not CollectionService:HasTag(character, mode)
 		for _, tag in MODES do CollectionService:RemoveTag(character, tag) end
 		if on then CollectionService:AddTag(character, mode) end
+		chosen[player] = if on then mode else nil
 		return
 	end
 
@@ -224,7 +226,19 @@ remote.OnServerEvent:Connect(function(player, action: any)
 	task.delay(HITS[index].impact, strike, player, character, index)
 end)
 
-Players.PlayerRemoving:Connect(function(player) states[player] = nil end)
+local function watch(player: Player)
+	player.CharacterAdded:Connect(function(character)
+		task.wait(0.8) -- let the body load on the clients first
+		local mode = chosen[player]
+		if mode and player.Character == character and modeOf(character) == "normal" then CollectionService:AddTag(character, mode) end
+	end)
+end
+Players.PlayerAdded:Connect(watch)
+for _, player in Players:GetPlayers() do watch(player) end
+Players.PlayerRemoving:Connect(function(player)
+	states[player] = nil
+	chosen[player] = nil
+end)
 
 -- Training dummies -----------------------------------------------------------
 local function spawnDummy(position: Vector3)

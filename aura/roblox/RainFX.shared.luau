@@ -78,6 +78,8 @@ local function flames(parent: Instance, count: number, size: number, speed: numb
 	})
 end
 
+Rain.land, Rain.closing = land, closing -- also used by AtomFX
+
 -- Fire -------------------------------------------------------------------------
 function Rain.fireLanding(ground: Vector3, scale: number)
 	local base = land(ground, scale, ID.Crack, { EMBER, FLAME, DARK }, if scale > 2 then 14 else 4)

@@ -127,7 +127,7 @@ Moves.RAIN = 6
 Moves.RAIN_FINAL = 7
 Moves.rain = { cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, finalScale = 2.3 }
 -- Seconds a projectile of the rain is in the air: { ordinary, last one }. The damage lands with it.
-Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.4, 0.75 }, ice = { 0.28, 0.45 } }
+Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.4, 0.75 }, atom = { 0.35, 0.8 }, ice = { 0.28, 0.45 } }
 Moves.wave = { cooldown = 7, length = 80, steps = 16, stepTime = 0.032, startWidth = 6, endWidth = 24 }
 Moves.COMBO_RESET = 1.3
 Moves.list = {
@@ -262,9 +262,40 @@ local iceEnter: { Key } = {
 	} },
 }
 
+-- Atom stance: floats upright, the right palm carries the nucleus, the left arm hangs open behind.
+local atomA: Pose = {
+	Root = { 4, 14, 0 }, P = { 0, 0.55, 0 }, W = { 2, 6, 0 }, N = { -6, -18, 0 },
+	RS = { 34, 0, 16 }, RE = { 74, 0, 0 }, LS = { -26, 0, -30 }, LE = { 26, 0, 0 },
+	RH = { 22, 0, 4 }, RK = { -44, 0, 0 }, LH = { -8, 0, -6 }, LK = { -22, 0, 0 },
+}
+local atomB: Pose = {
+	Root = { 2, 12, 0 }, P = { 0, 0.85, 0 }, W = { 0, 8, 0 }, N = { -2, -18, 0 },
+	RS = { 40, 0, 18 }, RE = { 68, 0, 0 }, LS = { -30, 0, -36 }, LE = { 20, 0, 0 },
+	RH = { 18, 0, 5 }, RK = { -36, 0, 0 }, LH = { -11, 0, -7 }, LK = { -28, 0, 0 },
+}
+local atomRun: Pose = {
+	W = { -4, 8, 0 }, N = { 4, -8, 0 },
+	RS = { 30, 0, 18 }, RE = { 80, 0, 0 }, LS = { -36, 0, -30 }, LE = { 22, 0, 0 },
+}
+local atomEnter: { Key } = {
+	{ t = 0.36, ease = "out", pose = { -- curls up around the reaction
+		Root = { -12, 0, 0 }, P = { 0, -0.7, 0 }, W = { -22, 0, 0 }, N = { -18, 0, 0 },
+		LS = { 66, -34, 0 }, LE = { 88, 0, 0 }, RS = { 66, 34, 0 }, RE = { 88, 0, 0 },
+		LH = { 58, 0, -10 }, LK = { -106, 0, 0 }, RH = { 54, 0, 10 }, RK = { -104, 0, 0 },
+	} },
+	{ t = 0.6, ease = "out", pose = { -- thrown open
+		Root = { 12, 0, 0 }, P = { 0, 2.2, 0 }, W = { 16, 0, 0 }, N = { 20, 0, 0 },
+		LS = { 10, 0, -112 }, LE = { 8, 0, 0 }, RS = { 10, 0, 112 }, RE = { 8, 0, 0 },
+		LH = { -6, 0, -14 }, LK = { -30, 0, 0 }, RH = { 14, 0, 14 }, RK = { -46, 0, 0 },
+	} },
+	{ t = 1, ease = "out", pose = atomA },
+}
+Moves.ATOM_BURST = 0.48 -- seconds into the atom entrance
+
 type StanceData = { enter: { Key }, time: number, a: Pose, b: Pose, run: Pose }
 Moves.stances = {
 	dragon = { enter = stanceEnter, time = 0.95, a = stanceA, b = stanceB, run = stanceRun },
+	atom = { enter = atomEnter, time = 1.2, a = atomA, b = atomB, run = atomRun },
 	ice = { enter = iceEnter, time = 1.4, a = iceA, b = iceB, run = iceRun },
 } :: { [string]: StanceData }
 Moves.ICE_FLARE, Moves.ICE_LAND = 0.31, 0.95 -- seconds into the ice entrance
