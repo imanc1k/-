@@ -318,6 +318,29 @@ Moves.kits = {
 	},
 } :: { [string]: { Move } }
 
+-- Training dummies fight back with the plain combo, but gently.
+Moves.kits.dummy = {
+	{ duration = 0.5, impact = 0.17, lock = 0.8, damage = 3, push = 6, lift = 0, dash = 0, limb = "R", keys = cross },
+	{ duration = 0.5, impact = 0.17, lock = 0.8, damage = 3, push = 6, lift = 0, dash = 0, limb = "L", keys = mirror(cross) },
+	{ duration = 0.58, impact = 0.22, lock = 0.95, damage = 4, push = 6, lift = 14, dash = 0, limb = "R", keys = uppercut },
+	{ duration = 0.85, impact = 0.34, lock = 2.4, damage = 8, heavy = true, push = 34, lift = 24, dash = 0, limb = "F", keys = spinKick },
+} :: { Move }
+local function still(pitch: number): V return { pitch, 0, 0 } end
+-- Whole-body pose of a dummy; `walk` goes from 0 to 1, `step` is the phase of the stride.
+function Moves.dummy(time: number, walk: number, step: number, peaceful: boolean): Pose
+	local breath, swing = math.sin(time * 2), math.sin(step) * walk
+	local pose: Pose = {
+		Root = still(-5 * walk), P = { 0, -0.04 - 0.03 * breath, 0 }, W = still(2 * breath), N = still(-breath),
+		RH = still(38 * swing), RK = still(-8 - 34 * math.max(math.cos(step), 0) * walk), LH = still(-38 * swing), LK = still(-8 - 34 * math.max(-math.cos(step), 0) * walk),
+	}
+	if peaceful then
+		pose.RS, pose.RE, pose.LS, pose.LE = { -30 * swing, 0, 5 }, still(10), { 30 * swing, 0, -5 }, still(10)
+	else -- fists up
+		pose.RS, pose.RE, pose.LS, pose.LE = { 38 + 3 * breath, 22, 8 }, still(98), { 46 + 3 * breath, -22, -8 }, still(86)
+	end
+	return pose
+end
+
 -- What a hit leaves on the victim.
 Moves.burn = { damage = 2, ticks = 6, interval = 0.5 }
 Moves.cold = { slow = 2.5, speed = 8, freeze = 1.8, shatter = 14, immune = 3.5 } -- a heavy ice hit freezes, the next hit breaks the ice

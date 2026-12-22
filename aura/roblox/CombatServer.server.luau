@@ -25,7 +25,24 @@ local statuses: { [Humanoid]: Status } = {}
 
 local function setSpeed(humanoid: Humanoid)
 	local s = statuses[humanoid]
-	humanoid.WalkSpeed = if s and s.frozen then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed else 16
+	humanoid.WalkSpeed = if s and s.frozen then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed else humanoid:GetAttribute("Speed") or 16
+end
+
+-- An immortal dummy still shows the damage: an empty bar fills up again, and so does one left alone for a while.
+local lastHurt: { [Humanoid]: number } = {}
+local function hurt(humanoid: Humanoid, damage: number)
+	if not humanoid:GetAttribute("Immortal") then
+		humanoid:TakeDamage(damage)
+		return
+	end
+	local left, mark = humanoid.Health - damage, os.clock()
+	humanoid.Health = if left < 1 then humanoid.MaxHealth else left
+	lastHurt[humanoid] = mark
+	task.delay(3, function()
+		if lastHurt[humanoid] ~= mark then return end
+		lastHurt[humanoid] = nil
+		humanoid.Health = humanoid.MaxHealth
+	end)
 end
 
 local function thaw(target: Model, humanoid: Humanoid, how: any)
@@ -67,7 +84,7 @@ local function setOnFire(target: Model, humanoid: Humanoid, s: Status)
 			task.wait(Moves.burn.interval)
 			if humanoid.Health <= 0 or not target.Parent then break end
 			s.burnTicks -= 1
-			humanoid:TakeDamage(Moves.burn.damage)
+			hurt(humanoid, Moves.burn.damage)
 			remote:FireAllClients("tick", target, Moves.burn.damage)
 		end
 		s.burnTicks = 0
@@ -125,7 +142,7 @@ local function addCharge(target: Model, humanoid: Humanoid, s: Status)
 	end)
 end
 
-local function applyHit(attacker: Player, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
+local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
 	local hit = Moves.get(kind, index)
 	local heavy = hit.heavy == true
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
@@ -143,7 +160,7 @@ local function applyHit(attacker: Player, target: Model, humanoid: Humanoid, tar
 		s.charges = 0
 	end
 
-	humanoid:TakeDamage(damage)
+	hurt(humanoid, damage)
 	stun(target, humanoid, if heavy then 1 else STUN)
 	remote:FireAllClients("hit", {
 		target = target,
@@ -212,15 +229,17 @@ local function readyRoot(character: Model): BasePart?
 	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
-local function strike(attacker: Player, character: Model, index: number, kind: string)
+local function strike(character: Model, index: number, kind: string, spared: { [Model]: boolean }?)
 	local root = readyRoot(character)
 	if not root then return end
 	local move = Moves.get(kind, index)
 	local reach = move.reach or REACH
-	eachTarget(root.CFrame * CFrame.new(0, 0.5, if move.around then 0 else -reach[3] / 2), Vector3.new(reach[1], reach[2], reach[3]), { [character] = true }, function(target, humanoid, targetRoot)
+	local seen = if spared then table.clone(spared) else {}
+	seen[character] = true
+	eachTarget(root.CFrame * CFrame.new(0, 0.5, if move.around then 0 else -reach[3] / 2), Vector3.new(reach[1], reach[2], reach[3]), seen, function(target, humanoid, targetRoot)
 		local away = (targetRoot.Position - root.Position) * Vector3.new(1, 0, 1)
 		local direction = if away.Magnitude > 0.1 then away.Unit else root.CFrame.LookVector
-		applyHit(attacker, target, humanoid, targetRoot, direction, index, kind)
+		applyHit(character, target, humanoid, targetRoot, direction, index, kind)
 	end)
 end
 
@@ -241,14 +260,14 @@ local function releaseWave(attacker: Player, character: Model)
 		local height = math.max(width, 9)
 		local box = origin * CFrame.new(0, height / 2 - 4, -(i - 0.5) * stepLength - 1)
 		eachTarget(box, Vector3.new(width, height, stepLength + 2), seen, function(target, humanoid, targetRoot)
-			applyHit(attacker, target, humanoid, targetRoot, look.Unit, Moves.WAVE, kind)
+			applyHit(character, target, humanoid, targetRoot, look.Unit, Moves.WAVE, kind)
 		end)
 		task.wait(w.stepTime)
 	end
 end
 
 -- Barrage of light rays ahead of the caster; every other ray aims at an enemy, the last one is huge.
-local function releaseRain(attacker: Player, character: Model)
+local function releaseRain(_: Player, character: Model)
 	local root = readyRoot(character)
 	if not root then return end
 	local rain, mode = Moves.rain, modeOf(character)
@@ -289,7 +308,7 @@ local function releaseRain(attacker: Player, character: Model)
 				eachTarget(CFrame.new(ground + Vector3.new(0, 5, 0)), Vector3.new(size, 14, size), { [character] = true }, function(target, humanoid, targetRoot)
 					local away = (targetRoot.Position - ground) * Vector3.new(1, 0, 1)
 					local direction = if away.Magnitude > 0.5 then away.Unit else look.Unit
-					applyHit(attacker, target, humanoid, targetRoot, direction, if final then Moves.RAIN_FINAL else Moves.RAIN, mode)
+					applyHit(character, target, humanoid, targetRoot, direction, if final then Moves.RAIN_FINAL else Moves.RAIN, mode)
 				end)
 			end)
 		end
@@ -351,7 +370,7 @@ remote.OnServerEvent:Connect(function(player, action: any)
 	end
 	local move = Moves.get(kind, index)
 	for _, moment in move.hits or { move.impact } do
-		task.delay(moment, strike, player, character, index, kind)
+		task.delay(moment, strike, character, index, kind)
 	end
 end)
 
@@ -370,29 +389,93 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 -- Training dummies -----------------------------------------------------------
-local function spawnDummy(position: Vector3)
+type Dummy = { name: string, x: number, immortal: boolean, fights: boolean, color: Color3 }
+local DUMMIES: { Dummy } = {
+	{ name = "Бессмертный", x = -18, immortal = true, fights = true, color = Color3.fromRGB(205, 150, 40) },
+	{ name = "Обычный", x = 0, immortal = false, fights = true, color = Color3.fromRGB(170, 50, 45) },
+	{ name = "Мирный (бессмертный)", x = 26, immortal = true, fights = false, color = Color3.fromRGB(60, 150, 80) },
+}
+local SIGHT, LEASH, RANGE = 14, 18, 5.5 -- when it notices a player, how far from its place it follows, when it hits
+local dummies: { [Model]: boolean } = {}
+
+local function findPlayer(from: Vector3, home: Vector3): BasePart?
+	local best, nearest = nil, SIGHT
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not humanoid or not root or humanoid.Health <= 0 or (root.Position - home).Magnitude > LEASH then continue end
+		local distance = (root.Position - from).Magnitude
+		if distance < nearest then best, nearest = root, distance end
+	end
+	return best
+end
+
+local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dummy, home: Vector3)
+	local index, nextHit = 0, 0
+	while dummy.Parent and root.Parent and humanoid.Health > 0 do
+		task.wait(0.1)
+		if root.Position.Y < home.Y - 25 then -- fell off the map
+			root.AssemblyLinearVelocity = Vector3.zero
+			dummy:PivotTo(CFrame.new(home))
+		end
+		if root.Anchored or humanoid.PlatformStand or not readyRoot(dummy) then
+			nextHit = math.max(nextHit, os.clock() + 0.35) -- hit or frozen: needs a moment
+			continue
+		end
+		local target = if info.fights then findPlayer(root.Position, home) else nil
+		local goal = if target then target.Position else home
+		local way = (goal - root.Position) * Vector3.new(1, 0, 1)
+		if way.Magnitude > (if target then RANGE * 0.8 else 2) then
+			humanoid:MoveTo(goal)
+		else
+			humanoid:MoveTo(root.Position)
+		end
+		if not target or way.Magnitude > RANGE or way.Magnitude < 0.1 or os.clock() < nextHit then continue end
+		root.CFrame = CFrame.lookAlong(root.Position, way.Unit)
+		index = index % Moves.COMBO + 1
+		local move = Moves.get("dummy", index)
+		nextHit = os.clock() + move.lock
+		remote:FireAllClients("swing", dummy, index, "dummy")
+		task.delay(move.impact, strike, dummy, index, "dummy", dummies)
+	end
+end
+
+local function spawnDummy(info: Dummy)
+	local home = Vector3.new(info.x, 4, -22)
 	local description = Instance.new("HumanoidDescription")
-	local skin, cloth = Color3.fromRGB(214, 170, 120), Color3.fromRGB(150, 60, 55)
+	local skin, cloth = Color3.fromRGB(214, 170, 120), info.color
 	description.HeadColor, description.LeftArmColor, description.RightArmColor = skin, skin, skin
 	description.TorsoColor, description.LeftLegColor, description.RightLegColor = cloth, cloth, cloth
 
 	local dummy = Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
-	dummy.Name = "Манекен"
+	dummy.Name = info.name
+	dummy:SetAttribute("Peaceful", not info.fights)
 	local humanoid = dummy:FindFirstChildOfClass("Humanoid") :: Humanoid
-	humanoid.DisplayName = "Манекен"
+	humanoid.DisplayName = info.name
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
-	dummy:PivotTo(CFrame.new(position) * CFrame.Angles(0, math.pi, 0))
+	humanoid:SetAttribute("Immortal", info.immortal)
+	humanoid:SetAttribute("Speed", 11)
+	setSpeed(humanoid)
+	dummy:PivotTo(CFrame.new(home) * CFrame.Angles(0, math.pi, 0))
 	dummy.Parent = workspace
 	local root = dummy:FindFirstChild("HumanoidRootPart") :: BasePart
 	root:SetNetworkOwner(nil)
+	dummies[dummy] = true
+	CollectionService:AddTag(dummy, "Dummy")
+	task.spawn(live, dummy, humanoid, root, info, home)
 
-	humanoid.Died:Once(function()
+	local gone = false
+	local function again()
+		if gone then return end
+		gone = true
 		task.wait(3)
+		dummies[dummy] = nil
 		dummy:Destroy()
-		spawnDummy(position)
-	end)
+		spawnDummy(info)
+	end
+	humanoid.Died:Once(again)
+	dummy.Destroying:Once(again)
 end
 
-for _, x in { -10, 0, 10 } do
-	task.spawn(spawnDummy, Vector3.new(x, 4, -22))
-end
+for _, info in DUMMIES do task.spawn(spawnDummy, info) end

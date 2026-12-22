@@ -100,8 +100,26 @@ local function stepStance(character: Model, s: Stance, dt: number)
 	applyPose(rig, Moves.stance(s.kind, s.time, run), smooth(0, 1, s.weight), 1 - run)
 end
 
+-- Nothing animates the dummies on the server, so their standing and walking is drawn here.
+type Doll = { time: number, walk: number, step: number }
+local dolls: { [Model]: Doll } = {}
+local function stepDoll(dummy: Model, doll: Doll, dt: number)
+	local root = dummy:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local rig = getRig(dummy)
+	if not root or not rig or root.Anchored then return end -- anchored: frozen in ice
+	local speed = (root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude
+	doll.time += dt
+	doll.walk = math.clamp(doll.walk + (if speed > 1.5 then dt / 0.15 else -dt / 0.2), 0, 1)
+	doll.step += math.min(speed, 16) * 0.85 * dt
+	applyPose(rig, Moves.dummy(doll.time, doll.walk, doll.step, dummy:GetAttribute("Peaceful") == true), 1)
+end
+CollectionService:GetInstanceAddedSignal("Dummy"):Connect(function(dummy) dolls[dummy] = { time = 0, walk = 0, step = 0 } end)
+CollectionService:GetInstanceRemovedSignal("Dummy"):Connect(function(dummy) dolls[dummy] = nil end)
+for _, dummy in CollectionService:GetTagged("Dummy") do dolls[dummy] = { time = 0, walk = 0, step = 0 } end
+
 -- PreSimulation runs after the Animator, so this layers stance and attacks over walking/idle.
 RunService.PreSimulation:Connect(function(dt)
+	for dummy, doll in dolls do stepDoll(dummy, doll, dt) end
 	for character, s in stances do stepStance(character, s, dt) end
 	for character, f in flinching do
 		f.time += dt
@@ -180,7 +198,7 @@ end
 
 local GHOST = { dragon = Color3.fromRGB(255, 90, 20), ice = Color3.fromRGB(110, 205, 255), atom = Color3.fromRGB(175, 60, 255) }
 
-local function swing(character: Model, index: number, kind: string)
+local function swing(character: Model, index: number, kind: string) -- GHOST also tells heroes from plain fighters
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local move = Moves.get(kind, index)
 	local rig = getRig(character)
@@ -211,11 +229,11 @@ local function swing(character: Model, index: number, kind: string)
 			elseif kind == "atom" then
 				FX.sound(root, "Whoosh", 0.9, if index == 4 then 0.4 else 0.6)
 			else
-				FX.swing(root, index, kind ~= "normal")
+				FX.swing(root, index, GHOST[kind] ~= nil)
 			end
 		end)
 	end
-	if kind ~= "normal" then -- the blow itself
+	if GHOST[kind] then -- the blow itself
 		task.delay(move.impact, function()
 			if not root.Parent then return end
 			if kind == "ice" then
@@ -299,13 +317,13 @@ local function countHit()
 end
 
 -- Server events ------------------------------------------------------------------
-type Hit = { target: Model?, position: Vector3, direction: Vector3, index: number, attacker: Player, damage: number, kind: string }
+type Hit = { target: Model?, position: Vector3, direction: Vector3, index: number, attacker: Model?, damage: number, kind: string }
 
 local function onHit(hit: Hit)
 	local kind = hit.kind
 	local heavy = Moves.get(kind, hit.index).heavy == true
-	local attackerCharacter = hit.attacker.Character
-	local mine = hit.attacker == player
+	local attackerCharacter = hit.attacker
+	local mine = attackerCharacter ~= nil and attackerCharacter == player.Character
 	local victim = hit.target ~= nil and hit.target == player.Character
 
 	local wave = hit.index > Moves.COMBO
@@ -313,7 +331,7 @@ local function onHit(hit: Hit)
 		-- the ray itself is the effect
 	elseif wave then
 		FX.goldImpact(hit.position, 1, kind)
-	elseif kind ~= "normal" then
+	elseif GHOST[kind] then
 		FX.goldImpact(hit.position, if heavy then 1.2 elseif kind == "atom" then 0.9 elseif hit.index == 3 and kind == "ice" then 0.75 else 0.55, kind)
 	else
 		FX.impact(hit.position, hit.direction, hit.index, false)
@@ -328,7 +346,7 @@ local function onHit(hit: Hit)
 		local rig = getRig(hit.target)
 		if rig then flinching[hit.target] = { time = -pause, rig = rig } end
 	end
-	if heavy and not wave and kind == "normal" then -- the characters bring their own
+	if heavy and not wave and not GHOST[kind] then -- the characters bring their own
 		local ignore: { Instance } = {}
 		if hit.target then table.insert(ignore, hit.target) end
 		if attackerCharacter then table.insert(ignore, attackerCharacter) end
