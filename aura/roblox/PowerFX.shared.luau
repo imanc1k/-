@@ -44,6 +44,7 @@ local function emitter(parent: Instance, props: { [string]: any }): ParticleEmit
 	for key, value in props do
 		(e :: any)[key] = value
 	end
+	e.Rate *= FX.quality
 	e.Parent = parent
 	return e
 end

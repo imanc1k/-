@@ -1,0 +1,347 @@
+-- Poison: two snakes look over the shoulders; an acid bomb, vines, a cloud, a giant snake, a swarm and a hydra.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
+local Blocks, FX, ID = Kit.Blocks, Kit.FX, Kit.ID
+local up, around, smooth, rng, range, seq, colors = Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
+local C, A, TAU = CFrame.new, CFrame.Angles, 2 * math.pi
+local rgb = Color3.fromRGB
+local WHITE, PALE, MAIN, DEEP = Color3.new(1, 1, 1), rgb(220, 255, 140), rgb(130, 230, 30), rgb(110, 30, 160)
+local ACID, FUME, VENOM = colors(PALE, MAIN), colors(rgb(150, 210, 70), rgb(70, 40, 110)), colors(MAIN, DEEP)
+local SKIN = colors(rgb(120, 205, 60))
+local WORLD = Enum.ParticleOrientation.FacingCameraWorldUp
+
+local Poison = { cast = {}, cue = {} }
+
+local function splat(at: Vector3, size: number)
+	Kit.flip(at + up(size * 0.42), ID.Splash, size, 0.7, ACID, { Rotation = range(-6, 6), Orientation = WORLD, LightEmission = 0.3, Brightness = 1.6 }, 2)
+	FX.burst(Kit.spot(at + up(0.5), Vector3.new(size * 0.3, 0.2, size * 0.3), 1.6), math.floor(size * 1.3), {
+		Texture = ID.Glow, Color = ACID, LightEmission = 0.6, Lifetime = range(0.5, 1.1), Speed = range(size, size * 3.2), SpreadAngle = Vector2.new(50, 50), EmissionDirection = Enum.NormalId.Top,
+		Acceleration = up(-52), Size = seq(0.36, 0.26, 0), Brightness = 2.5,
+	})
+	Kit.ring(at + up(0.3), 1, size * 2, 0.45, PALE, MAIN)
+end
+local function bubbles(at: Vector3, radius: number, rate: number, time: number)
+	Kit.field(at + up(0.3), Vector3.new(radius * 1.5, 0.2, radius * 1.5), rate, time, { Texture = ID.Bubble, Color = colors(PALE), LightEmission = 0.5, Speed = range(2, 6), Size = seq(0.4, 1.6), Transparency = seq(0, 0.1, 1), Brightness = 1.6 })
+end
+
+Poison.aura = Kit.aura(function(character, root, limbs, keep)
+	local snakes = {}
+	for i = 1, 2 do
+		local s = Kit.serpent(root.Position, { head = "Snake", size = 1.75, count = 6, width = function(k) return 0.34 + 0.32 * math.sin(math.min(k * 1.1, 1) * math.pi * 0.7) end, color = SKIN, life = 1e6, repeats = 1, lit = 0.35 })
+		keep(s.rope.holder) keep(s.top) keep(s.jaw)
+		snakes[i] = s
+	end
+	local fog = Kit.carrier(keep, Vector3.new(4.4, 0.3, 4.4))
+	Kit.emitter(fog, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.15, LightInfluence = 0.2, Rate = 6, Lifetime = range(0.9, 1.4), Speed = range(0.6, 1.8), EmissionDirection = Enum.NormalId.Top, Rotation = range(0, 360), Size = seq(1.4, 2.8), Transparency = seq(0.55, 0.75, 1), ZOffset = -1 }))
+	Kit.emitter(fog, { Texture = ID.Bubble, Color = colors(PALE), Rate = 5, Lifetime = range(0.8, 1.6), Speed = range(1, 3), EmissionDirection = Enum.NormalId.Top, Size = seq(0.2, 0.55), Transparency = seq(0, 0.2, 1), LightEmission = 0.5, Brightness = 1.6 })
+	local pool = keep((Kit.floor(root.Position, ID.Puddle, 1, 6.4, 0.6, 1e6, MAIN, { bright = 1, clear = 0.4 })))
+	return function(_, t)
+		local grow = smooth(0, 0.8, t)
+		local body = root.CFrame
+		for i, snake in snakes do
+			local s = i * 2 - 3
+			local sway = math.sin(t * 1.9 + i * 2.2)
+			local neck = body * Vector3.new(s * (1.75 + 0.25 * sway), 2.15 + 0.3 * math.sin(t * 2.6 + i), -0.35 + 0.3 * math.cos(t * 1.6 + i))
+			local base, bend = body * Vector3.new(s * 0.3, -0.7, 0.6), body * Vector3.new(s * 1.9, 0.4, 1.7)
+			local points = {}
+			for j = 0, 6 do
+				local k = j / 6
+				points[j + 1] = base * ((1 - k) ^ 2) + bend * (2 * k * (1 - k)) + neck * (k * k) + body.RightVector * math.sin(t * 3.2 - j * 1.1 + i) * 0.16
+			end
+			local flick = math.max(math.sin(t * 1.3 + i * 3), 0) ^ 6
+			snake.set(points, 6 + 30 * flick, grow, (body.LookVector + body.RightVector * s * (0.12 + 0.2 * sway) + up(-0.12 + 0.12 * sway)))
+		end
+		fog.CFrame = C(body.Position - up(2.5))
+		pool.CFrame = C(body.Position - up(2.86)) * A(0, t * 0.15, 0)
+	end
+end)
+
+function Poison.entrance(_, root: BasePart)
+	local floor = Kit.ground(root.Position)
+	Kit.floor(floor, ID.Puddle, 2, 17, 0.5, 1.8, MAIN, { bright = 1.5, close = 0.5 })
+	splat(floor, 13)
+	bubbles(floor, 7, 40, 0.8)
+	Kit.smoke(floor + up(1), 10, 6, 11, 1.2, FUME)
+	for i = 1, 5 do
+		local a = i / 5 * TAU
+		task.delay(0.1 + i * 0.04, Kit.grow, "Thorn", CFrame.lookAlong(floor + around(a, 5), around(a, 1)) * A(-0.5, 0, 0), 3.6, 0.12, 0.5)
+	end
+	Kit.sound(root, "Whoosh", 1, 0.5)
+end
+
+-- A snake that darts out and is gone. `from` looks where it bites.
+local function dart(from: CFrame, size: number, length: number, out: number, stay: number, bow: Vector3?)
+	local life = out + stay + 0.35
+	local snake = Kit.serpent(from.Position, { head = "Snake", size = size, count = 9, width = function(k) return size * (0.16 + 0.26 * math.min(k * 2, 1)) end, color = SKIN, life = life + 0.1, repeats = 0.8, lit = 0.35 })
+	local bend = bow or Vector3.zero
+	Kit.during(life, function(t)
+		local s = t * life
+		local far = length * (if s < out then 1 - (1 - s / out) ^ 2 else 1 - smooth(out + stay, life, s))
+		local points = {}
+		for i = 0, 9 do
+			local k = i / 9
+			points[i + 1] = from * Vector3.new(math.sin(k * 7 + s * 9) * size * 0.16 * (1 - k), math.cos(k * 6 + s * 6) * size * 0.1 * (1 - k), -far * k) + bend * (4 * k * (1 - k) * far / length)
+		end
+		snake.set(points, if s < out * 0.75 then 46 else 46 * (1 - smooth(out * 0.75, out + 0.05, s)), 0.35 + 0.65 * smooth(0, out * 0.6, s), from.LookVector)
+	end, function() end)
+	return snake
+end
+
+function Poison.swing(root: BasePart, index: number)
+	Kit.slashes(root, index, MAIN, 1)
+	Kit.sound(root, "Whoosh", 0.55, 0.95 + index * 0.08)
+end
+function Poison.strike(root: BasePart, index: number)
+	local look = root.CFrame.LookVector * Kit.FLAT
+	if look.Magnitude < 0.01 then return end
+	local seat = CFrame.lookAlong(root.Position, look)
+	local side = if index % 2 == 0 then -1 else 1
+	local at = seat * Vector3.new(0, 0.4, -5)
+	if index < 4 then
+		dart(seat * C(side * 1.6, 1.6, 0.4) * A(-0.16, side * 0.22, 0), 2.7, 7.5, 0.09, 0.05)
+	else
+		for s = -1, 1, 2 do dart(seat * C(s * 2, 2, 0.4) * A(-0.12, s * 0.26, 0), 4, 12, 0.1, 0.12, seat.RightVector * s * 2) end
+		splat(Kit.ground(at), 9)
+		Kit.smoke(at, 5, 4, 8, 0.8, FUME)
+	end
+	Kit.sparks(at, if index == 4 then 18 else 7, 26, 0.6, 0.45, ACID, { Acceleration = up(-30) })
+end
+
+-- Spits a bomb of acid that leaves a puddle.
+function Poison.cast.wave(c)
+	local p, at = c.p, c.at
+	local from = c.from * Vector3.new(0.8, 1.2, -1.6)
+	local ball = Kit.sphere(from, 2.1, MAIN, 0.05, p.time + 0.1)
+	local skin = Kit.sphere(from, 3, PALE, 0.6, p.time + 0.1)
+	Kit.emitter(ball, { Texture = ID.Glow, Color = ACID, Rate = 60, Lifetime = range(0.3, 0.6), Speed = range(0, 3), SpreadAngle = Vector2.new(180, 180), Acceleration = up(-20), Size = seq(0.9, 0), Brightness = 2.5, LightEmission = 0.7 })
+	Kit.emitter(ball, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.15, Rate = 26, Lifetime = range(0.4, 0.7), Speed = range(0, 1), Rotation = range(0, 360), Size = seq(2, 3.4), Transparency = seq(0.4, 0.7, 1) }))
+	local far = (at - from).Magnitude
+	Kit.during(p.time, function(t)
+		local cf = C(from:Lerp(at + up(0.6), t) + up(4 * t * (1 - t) * (4 + far * 0.16)))
+		local w = 0.16 * math.sin(t * 40)
+		ball.CFrame, ball.Size = cf, Vector3.new(2.3 + w, 2.3 - w, 2.3 + w)
+		skin.CFrame, skin.Size = cf, Vector3.new(3.2 - w, 3.2 + w, 3.2 - w)
+	end, function()
+		ball:Destroy()
+		skin:Destroy()
+		splat(at, 16)
+		for i = 1, 5 do splat(at + around(i / 5 * TAU, p.radius * 0.6), 7) end
+		Kit.floor(at, ID.Puddle, 4, p.radius * 2.2, 0.3, p.stay + 0.3, MAIN, { bright = 1.4, close = 0.5 })
+		bubbles(at, p.radius, 26, p.stay)
+		Kit.field(at + up(0.5), Vector3.new(p.radius * 1.4, 0.3, p.radius * 1.4), 7, p.stay, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.15, Rotation = range(0, 360), Speed = range(1, 4), Lifetime = range(1, 1.6), Size = seq(3, 6), Transparency = seq(0.8, 0.65, 1) }))
+		Kit.smoke(at + up(2), 8, 6, 14, 1.1, FUME)
+		Kit.star(at + up(1), 11, 0.2, ACID)
+		Kit.light(at + up(3), MAIN, 26, 4, p.stay)
+		Kit.shake(at, 1.4, 0.3)
+		Kit.sound(at, "HitSound", 0.9, 0.6)
+	end)
+	Kit.sound(c.root, "Whoosh", 0.8, 0.8)
+end
+
+-- Vines crawl out of the middle and wind themselves round everybody.
+function Poison.cast.rain(c)
+	local p, at, R = c.p, c.at, c.p.radius
+	local life = p.time + 0.5
+	Kit.floor(at, ID.Puddle, 3, R * 2.2, 0.4, life, DEEP, { bright = 1.3, close = 0.5 })
+	Kit.crack(at, R * 1.7, life, MAIN)
+	local goals = {}
+	for _, target in c.data.list or {} do
+		local root = Kit.rootOf(target)
+		if root then table.insert(goals, root) end
+	end
+	local count = math.max(#goals, 7)
+	for i = 1, count do
+		local root = goals[i]
+		local a = i / count * TAU + 0.4
+		local finish = if root then root.Position - up(2.6) else at + around(a, R * rng:NextNumber(0.6, 0.95), 0.4)
+		local rope = Kit.rope(6, at, { texture = ID.Vine, width = function(k) return 2.6 - 1.1 * k end, life = life + 0.1, repeats = 1.4, lit = 0.5, bright = 1.2 })
+		local bend = around(a + 1.57, rng:NextNumber(2, 5) * (if i % 2 == 0 then 1 else -1))
+		Kit.during(life, function(t)
+			local s = t * life
+			local reach = smooth(0, 0.34, s)
+			local points = {}
+			for j = 0, 6 do
+				local k = j / 6 * reach
+				points[j + 1] = at:Lerp(finish, k) + bend * (4 * k * (1 - k)) + up(0.5 + 1.8 * math.abs(math.sin(k * 8 + i)) * (1 - k * 0.6))
+			end
+			rope.set(points, 1 - smooth(life - 0.3, life, s))
+		end, function() end)
+		if root then
+			local coil = Kit.mesh("VineCoil", C(0, -500, 0), 0.1, life + 0.1)
+			local wide = 4.4 + (root.Parent and root.Parent:GetAttribute("Radius") or 0) * 1.6
+			Kit.during(life, function(t)
+				local s = t * life
+				if not root.Parent then return end
+				local tight = 1 + 0.05 * math.sin(s * 9) - 0.14 * smooth(p.time - 0.3, p.time, s)
+				Kit.put(coil, C(root.Position - up(2.9)) * A(0, i + 2 * smooth(0.2, 0.55, s), 0), Vector3.new(wide * tight, 5.4 * smooth(0.22, 0.6, s) * (1 - smooth(p.time, life, s)) + 0.05, wide * tight))
+			end, function() end)
+			task.delay(0.35, function()
+				Kit.sparks(root.Position, 12, 24, 0.7, 0.5, ACID)
+				Kit.sound(root, "HitSound", 0.5, 0.8)
+			end)
+		end
+	end
+	for i = 1, 14 do -- thorns stay standing between them
+		local a, far = rng:NextNumber(0, TAU), R * rng:NextNumber(0.25, 0.95)
+		task.delay(0.2 + i * 0.03, Kit.grow, "Thorn", CFrame.lookAlong(at + around(a, far), around(a, 1)) * A(-rng:NextNumber(0, 0.6), 0, 0), rng:NextNumber(2, 3.8), 0.14, p.time - 0.6)
+	end
+	Kit.shake(at, 1.1, 0.4)
+	Kit.sound(at, "Whoosh", 1, 0.45)
+	task.delay(p.time, function()
+		splat(at, 15)
+		Kit.ring(at + up(0.5), 3, R * 2.5, 0.4, PALE, MAIN)
+		Kit.smoke(at + up(1), 9, 6, 16, 1, FUME, { box = Vector3.new(R, 1, R) })
+		Kit.shake(at, 1.8, 0.35)
+		Kit.sound(at, "HitSound", 1, 0.5)
+	end)
+end
+
+-- A cloud that eats away whoever breathes it.
+function Poison.cast.skill(c)
+	local p, at, R = c.p, c.at, c.p.radius
+	Kit.floor(at, ID.Puddle, 4, R * 2.1, 0.6, p.time + 0.6, MAIN, { bright = 0.9, clear = 0.25, close = 0.6 })
+	Kit.floor(at, "rbxassetid://__SEALPOISON__", 3, R * 1.9, 0.6, p.time + 0.5, WHITE, { bright = 1.2, spin = 0.07, close = 0.5, high = 0.2, clear = 0.2 })
+	local low = Kit.spot(at + up(2.2), Vector3.new(R * 1.55, 2.6, R * 1.55), p.time + 3)
+	local clouds = Kit.emitter(low, Kit.with(Kit.BOOK, { Texture = ID.Smoke, FlipbookMode = Enum.ParticleFlipbookMode.PingPong, Color = FUME, LightEmission = 0.12, LightInfluence = 0.2, Rate = 30, Lifetime = range(1.6, 2.4), Speed = range(0.6, 2.4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), RotSpeed = range(-24, 24), Size = seq(4, 8.5, 9.5), Transparency = seq(1, 0.5, 0.5, 1) }))
+	clouds:Emit(math.floor(14 * FX.quality))
+	local wisps = Kit.emitter(low, Kit.with(Kit.BOOK, { Texture = ID.Wisp, Color = ACID, LightEmission = 0.9, Rate = 10, Lifetime = range(0.8, 1.2), Speed = range(1, 3), EmissionDirection = Enum.NormalId.Top, Size = seq(3, 5), Transparency = seq(0.3, 1), Brightness = 2, ZOffset = 1 }))
+	bubbles(at, R, 28, p.time)
+	Kit.light(at + up(4), MAIN, 40, 3, p.time + 0.5)
+	task.delay(p.time, function() clouds.Enabled, wisps.Enabled = false, false end)
+	Kit.ring(at + up(0.5), 3, R * 2.4, 0.5, PALE, MAIN)
+	Kit.sound(at, "Whoosh", 1, 0.35)
+end
+
+-- A snake as thick as a tree lunges past the hero.
+function Poison.cast.four(c)
+	local p = c.p
+	local seat = CFrame.lookAlong(c.from.Position + up(1.2), c.look)
+	dart(seat * C(0, 1.4, 5) * A(-0.05, 0, 0), 9.5, p.length + 3, p.time, 0.3, up(3))
+	local floor = Kit.ground(seat * Vector3.new(0, 0, 4))
+	Kit.floor(floor, ID.Puddle, 2, 13, 0.2, 1.3, DEEP, { bright = 1.5, close = 0.4 })
+	Kit.smoke(floor + up(1), 6, 5, 11, 0.9, FUME)
+	Kit.path(c.from, p.length, 6, p.time, function(_, at)
+		Kit.smoke(at + up(0.6), 2, 4, 9, 0.8, FUME)
+		Kit.sparks(at + up(1), 6, 24, 0.7, 0.5, ACID, { Acceleration = up(-30) })
+		Kit.shake(at, 0.9, 0.2)
+	end)
+	task.delay(p.time * 0.85, function()
+		local at = Kit.ground(seat * Vector3.new(0, 0, -p.length))
+		splat(at, 14)
+		Kit.crack(at, 14, 1.3, MAIN)
+		Kit.shake(at, 1.8, 0.35)
+		Kit.sound(at, "HitSound", 1, 0.55)
+	end)
+	Kit.sound(c.root, "Whoosh", 1, 0.55)
+end
+
+-- Wasps.
+function Poison.cast.five(c)
+	local p = c.p
+	local life = p.time + 0.5
+	local start = c.from.Position + up(2.4)
+	local hive = Kit.spot(start, 4.5, life + 1)
+	local swarm = Kit.emitter(hive, {
+		Texture = ID.Wasp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(30), FlipbookStartRandom = true, LightEmission = 0.1, LightInfluence = 0.3, Brightness = 1.3,
+		Rate = 60, Lifetime = range(0.25, 0.45), Speed = range(4, 13), SpreadAngle = Vector2.new(180, 180), Rotation = range(-40, 40), Size = seq(1.7), Transparency = seq(0.3, 0, 0, 0.6), ZOffset = 1,
+	})
+	local haze = Kit.emitter(hive, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.1, Rate = 14, Lifetime = range(0.5, 0.8), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(3, 5), Transparency = seq(0.7, 0.8, 1), ZOffset = -1 }))
+	local leaders = {}
+	for i = 1, 6 do
+		leaders[i] = Kit.spot(start, 0.2, life + 0.6)
+		Kit.streak(leaders[i], 0.22, 0.3, PALE, MAIN)
+	end
+	c.swarm = { at = start, goal = start, speed = p.speed }
+	Kit.during(life, function(t, dt)
+		local s, w = t * life, c.swarm
+		local way = w.goal - w.at
+		if way.Magnitude > 0.05 then w.at += way.Unit * math.min(way.Magnitude, w.speed * 1.2 * dt) end
+		local at = w.at + Vector3.new(math.sin(s * 5), 0.6 * math.sin(s * 7), math.cos(s * 4)) * 0.7
+		hive.CFrame = C(at)
+		for i, l in leaders do l.CFrame = C(at + Vector3.new(math.sin(s * (7 + i) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.7, math.cos(s * (6 + i * 0.8) + i)) * 2.9) end
+	end, function() swarm.Enabled, haze.Enabled = false, false end)
+	for i = 0, math.floor(p.time / 0.4) do task.delay(i * 0.4, function() if hive.Parent then Kit.sound(hive, "Whoosh", 0.35, 2.6 + (i % 2) * 0.3) end end) end
+end
+function Poison.cue.five(c, place: Vector3)
+	if not c.swarm then return end
+	c.swarm.goal = place
+	Kit.sparks(place, 4, 18, 0.5, 0.35, ACID)
+end
+
+-- The hydra: three heads rise out of a swamp.
+function Poison.cast.ult(c)
+	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.poison
+	local life = p.time + 1.3
+	Blocks.dusk(at, S, p.time + 0.5)
+	Kit.floor(at, ID.Puddle, 5, R * 2.5, 0.7, life, MAIN, { bright = 1.4, close = 0.8 })
+	Kit.floor(at, ID.Swirl, 4, R * 1.9, 0.7, life, DEEP, { bright = 1.5, spin = 0.3, close = 0.7, high = 0.2, clear = 0.15 })
+	Kit.crack(at, R * 2.6, 2.4, MAIN)
+	bubbles(at, R, 60, p.time)
+	Kit.field(at + up(0.6), Vector3.new(R * 1.6, 0.4, R * 1.6), 14, p.time, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.12, Rotation = range(0, 360), Speed = range(2, 6), Lifetime = range(1.2, 2), Size = seq(5, 9), Transparency = seq(1, 0.6, 1), ZOffset = -2 }))
+	Kit.light(at + up(8), MAIN, 58, 4, life)
+	splat(at, 22)
+	Kit.shake(at, 2.2, 0.7)
+	Kit.sound(at, "Thunder", 0.9, 0.45)
+	local SIZE = 8.5
+	c.heads = {}
+	for i = 1, 3 do
+		local a = i / 3 * TAU + c.data.seed % 6
+		local h = { bite = -9, spot = at, a = a }
+		c.heads[i] = h
+		local foot = at + around(a, R * 0.22) - up(4)
+		local snake = Kit.serpent(at, { head = "Snake", size = SIZE, count = 9, width = function(k) return SIZE * (0.5 - 0.16 * k) end, color = SKIN, life = life + 0.1, repeats = 0.8, lit = 0.35 })
+		local look, now = around(a, 1), 0
+		task.delay(0.1 + i * 0.14, splat, foot + up(4), 15)
+		Kit.during(life, function(t, dt)
+			now = t * life
+			local rise = smooth(0.1 + i * 0.14, 0.85 + i * 0.1, now) * (1 - smooth(p.time + 0.45, life, now))
+			local sway = around(a, R * 0.42 + 2 * math.sin(now * 1.9 + i)) + around(a + 1.57, 3.4 * math.sin(now * 1.4 + i * 2))
+			local high = at + sway + up(17 + 2.5 * math.sin(now * 2.3 + i * 1.7) + (i - 2) * 2)
+			local b = now - h.bite -- the bite: back, down in 0.22 s, a moment there, up again
+			local down = if b < 0 or b > 1 then 0 elseif b < 0.22 then (b / 0.22) ^ 2 else 1 - smooth(0.34, 0.95, b)
+			local goal = h.spot + up(2.6)
+			local neck = foot:Lerp(high, rise):Lerp(goal, down)
+			local aim = if down > 0.02 then (goal - high) else (around(a, 1) + up(-0.35))
+			look = look:Lerp(aim.Unit, math.min(dt * (if b >= 0 and b < 0.4 then 26 else 7), 1))
+			local mid = foot:Lerp(neck, 0.5) + up(8 * rise * (1 - down * 0.2)) + around(a + math.pi, 3 * rise * (1 - down))
+			local points = {}
+			for j = 0, 9 do
+				local k = j / 9
+				points[j + 1] = foot * ((1 - k) ^ 2) + mid * (2 * k * (1 - k)) + neck * (k * k)
+			end
+			local open = if b >= -0.05 and b < 0.2 then 54 elseif b >= 0.2 and b < 0.4 then 4 else 10 + 9 * math.max(math.sin(now * 1.7 + i * 2), 0)
+			snake.set(points, open, math.max(rise, 0.05), look.Unit)
+		end, function() end)
+	end
+	c.clock = os.clock()
+end
+function Poison.cue.ult(c, number: number, spot: Vector3)
+	if not c.heads then return end
+	local now = os.clock() - c.clock
+	for i, head in c.heads do
+		if number == 0 or number == i then head.bite, head.spot = now, if number == 0 then spot + around(i / 3 * TAU, 3) else spot end
+	end
+	local R = c.p.radius
+	task.delay(if number == 0 then 0.24 else 0.2, function()
+		if number > 0 then
+			splat(spot, 13)
+			Kit.crack(spot, 14, 1.4, MAIN)
+			Kit.star(spot + up(1.5), 10, 0.2, ACID)
+			Kit.shake(spot, 1.6, 0.25)
+			Kit.sound(spot, "HitSound", 0.9, 0.55)
+			return
+		end
+		splat(spot, 30)
+		for i = 1, 9 do splat(spot + around(i / 9 * TAU, R * 0.7), 12) end
+		Blocks.pillar(spot, Blocks.STYLES.poison, 80, 13, 0.9)
+		Blocks.booms(spot + up(3), Blocks.STYLES.poison, 8, 11, 36, 0.3, 0.9)
+		Blocks.embers(spot + up(2), Blocks.STYLES.poison, 50, 74, 1.4)
+		Kit.smoke(spot + up(3), 14, 11, 30, 1.6, FUME)
+		Kit.ring(spot + up(0.7), 4, R * 3.4, 0.55, PALE, MAIN)
+		Kit.star(spot + up(4), 34, 0.28, ACID)
+		Kit.shake(spot, 4, 0.8)
+		Kit.sound(spot, "Thunder", 1, 0.6)
+	end)
+end
+
+return Poison

@@ -59,7 +59,7 @@ task.spawn(function()
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	b.Position = Vector3.new(0, 0.04, 0)
 	a.Parent, b.Parent = speck, speck
-	for _, id in { ID.Bolt, ID.BoltB, "rbxassetid://__STREAM__", "rbxassetid://__FLOW__" } do
+	for _, id in { ID.Bolt, ID.BoltB, "rbxassetid://__STREAM__", "rbxassetid://__FLOW__", "rbxassetid://__ARM__", "rbxassetid://__SCALES__", "rbxassetid://__CHAIN__", "rbxassetid://__VINE__" } do
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1, beam.Texture, beam.Segments = a, b, id, 1
 		beam.Width0, beam.Width1, beam.Transparency, beam.FaceCamera = 0.04, 0.04, NumberSequence.new(0.97), true
@@ -92,7 +92,15 @@ local function anchor(cf: CFrame, size: Vector3, life: number): Part
 	return part
 end
 
+-- How much is drawn: everybody picks it in the settings, "auto" goes down by itself when the pictures come too slowly.
+local LEVELS = { LOW = 0.35, MEDIUM = 0.65, HIGH = 1, ULTRA = 1.45 }
+FX.quality, FX.level, FX.shakes, FX.flashes = 1, "HIGH", true, true
+function FX.setQuality(name: string)
+	FX.level, FX.quality = name, LEVELS[name] or 1
+end
+
 local function burst(parent: Instance, count: number, props: { [string]: any })
+	if count > 3 then count = math.max(math.floor(count * FX.quality + 0.5), 3) end
 	local e = Instance.new("ParticleEmitter")
 	e.Enabled = false
 	e.LightEmission = 1
@@ -406,7 +414,9 @@ local PALETTE: { [string]: { Color3 } } = { -- light, deep
 }
 local function palette(mode: string?): (Color3, Color3)
 	local colors = PALETTE[mode or "normal"]
-	return colors[1], colors[2]
+	if colors then return colors[1], colors[2] end
+	local hero = (require(ReplicatedStorage:WaitForChild("HeroData")) :: any).list[mode]
+	return hero.main, hero.deep
 end
 
 function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: string?) -- light gathers at the hands
@@ -760,6 +770,7 @@ end
 -- Screen feel ------------------------------------------------------------------
 local shakeUntil, shakeTime, shakePower = 0, 1, 0
 function FX.shake(power: number, time: number)
+	if not FX.shakes then return end
 	shakeUntil, shakeTime, shakePower = os.clock() + time, time, power
 end
 RunService:BindToRenderStep("CombatShake", Enum.RenderPriority.Camera.Value + 1, function()
@@ -773,7 +784,7 @@ end)
 local baseFov, wide = 70, 0
 function FX.punchFov(amount: number, time: number)
 	local camera = workspace.CurrentCamera
-	if not camera then return end
+	if not camera or not FX.shakes then return end
 	camera.FieldOfView = baseFov + wide - amount
 	tween(camera, time, { FieldOfView = baseFov + wide }, Enum.EasingStyle.Quint)
 end
@@ -792,6 +803,7 @@ function FX.widen(amount: number, time: number) -- shows more of the sky for a w
 end
 
 function FX.screenFlash() -- one soft pulse, no strobing
+	if not FX.flashes then return end
 	local c = Instance.new("ColorCorrectionEffect")
 	c.Brightness = 0.12
 	c.Contrast = 0.5
