@@ -14,6 +14,15 @@ local TEXTURES = {
 	Spark = "rbxassetid://__SPARK__",
 	Ring = "rbxassetid://__RING__",
 }
+local FIRE_TEXTURES = { -- used while the fire dragons are on
+	Energy = "rbxassetid://__FIREENERGY__",
+	Beam = "rbxassetid://__FIREBEAM__",
+	Haze = "rbxassetid://__FIREHAZE__",
+	Spark = "rbxassetid://__FIRESPARK__",
+	Ring = "rbxassetid://__FIRERING__",
+}
+local FIRE_TAG = "DragonArms"
+local FIRE_LIGHT = Color3.fromRGB(255, 110, 25)
 local BEAM_COUNT = 5
 local BEAM_INTERVAL = 0.09 -- seconds between lightning re-rolls
 local LIGHT_COLOR = Color3.fromRGB(70, 150, 255)
@@ -57,6 +66,10 @@ local function startAura(character: Model)
 		return
 	end
 
+	local onFire = CollectionService:HasTag(character, FIRE_TAG)
+	local textures = if onFire then FIRE_TEXTURES else TEXTURES
+	local emission = if onFire then 0.45 else 1 -- fully additive fire would burn out to white
+
 	local feet = -(root.Size.Y / 2 + (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight))
 	local folder = Instance.new("Folder")
 	folder.Name = "AuraFX"
@@ -75,7 +88,8 @@ local function startAura(character: Model)
 	local loops: { ParticleEmitter } = {}
 	local function energy(rate: number, peak: number, offset: number)
 		table.insert(loops, emitter(center, {
-			Texture = TEXTURES.Energy,
+			LightEmission = emission,
+		Texture = textures.Energy,
 			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4,
 			FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Orientation = Enum.ParticleOrientation.FacingCameraWorldUp,
@@ -94,7 +108,8 @@ local function startAura(character: Model)
 	energy(3, 0.45, 1.5) -- faint layer in front
 
 	table.insert(loops, emitter(center, {
-		Texture = TEXTURES.Haze,
+		LightEmission = emission,
+		Texture = textures.Haze,
 		LockedToPart = true,
 		Rate = 6,
 		Lifetime = NumberRange.new(1, 1.6),
@@ -107,7 +122,8 @@ local function startAura(character: Model)
 		ZOffset = -2,
 	}))
 	local sparks = emitter(ground, {
-		Texture = TEXTURES.Spark,
+		LightEmission = emission,
+		Texture = textures.Spark,
 		Rate = 28,
 		Lifetime = NumberRange.new(0.5, 1.1),
 		Speed = NumberRange.new(3, 8),
@@ -118,7 +134,8 @@ local function startAura(character: Model)
 	})
 	table.insert(loops, sparks)
 	local ring = emitter(ground, {
-		Texture = TEXTURES.Ring,
+		LightEmission = emission,
+		Texture = textures.Ring,
 		Enabled = false,
 		Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
 		Lifetime = NumberRange.new(0.55),
@@ -129,7 +146,7 @@ local function startAura(character: Model)
 	})
 
 	local light = Instance.new("PointLight")
-	light.Color = LIGHT_COLOR
+	light.Color = if onFire then FIRE_LIGHT else LIGHT_COLOR
 	light.Range = 18
 	light.Brightness = 10
 	light.Parent = center
@@ -138,11 +155,11 @@ local function startAura(character: Model)
 	for _ = 1, BEAM_COUNT do
 		local a, b = attach(0), attach(0)
 		local beam = Instance.new("Beam")
-		beam.Texture = TEXTURES.Beam
+		beam.Texture = textures.Beam
 		beam.TextureMode = Enum.TextureMode.Stretch
 		beam.TextureLength = 1
 		beam.TextureSpeed = 0
-		beam.LightEmission = 1
+		beam.LightEmission = emission
 		beam.LightInfluence = 0
 		beam.Brightness = 3
 		beam.FaceCamera = true
@@ -207,6 +224,13 @@ end
 
 CollectionService:GetInstanceAddedSignal(TAG):Connect(startAura)
 CollectionService:GetInstanceRemovedSignal(TAG):Connect(stopAura)
+local function recolor(character: Model) -- dragons switched on or off: restart the aura in the other colour
+	if not active[character] then return end
+	stopAura(character)
+	if CollectionService:HasTag(character, TAG) then startAura(character) end
+end
+CollectionService:GetInstanceAddedSignal(FIRE_TAG):Connect(recolor)
+CollectionService:GetInstanceRemovedSignal(FIRE_TAG):Connect(recolor)
 for _, character in CollectionService:GetTagged(TAG) do
 	task.spawn(startAura, character)
 end

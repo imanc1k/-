@@ -21,6 +21,7 @@ local ID = {
 	RayRing = "rbxassetid://__RAYRING__",
 	RaySpikes = "rbxassetid://__RAYSPIKES__",
 	RaySplash = "rbxassetid://__RAYSPLASH__",
+	FireCrack = "rbxassetid://__FIRECRACK__",
 	RingWhite = "rbxassetid://__RINGWHITE__",
 	GlowWhite = "rbxassetid://__GLOWWHITE__",
 	ImpactWhite = "rbxassetid://__IMPACTWHITE__",
@@ -594,6 +595,41 @@ function FX.ray(ground: Vector3, lean: Vector3, scale: number, fall: number)
 	end)
 
 	task.delay(fall, function()
+		-- floor: glowing crack, shockwave, rolling dust, flying stones
+		local crack = anchor(CFrame.new(ground + Vector3.new(0, rng:NextNumber(0.05, 0.12), 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Vector3.new(3 * scale, 0.05, 3 * scale), 2.6)
+		local mark = Instance.new("Decal")
+		mark.Face = Enum.NormalId.Top
+		mark.Texture = ID.FireCrack
+		mark.Color3 = Color3.new(2, 2, 2)
+		mark.Parent = crack
+		tween(crack, 0.14, { Size = Vector3.new(12 * scale, 0.05, 12 * scale) })
+		tween(mark, 1.2, { Color3 = Color3.new(0.7, 0.7, 0.7) })
+		task.delay(1.4, function() tween(mark, 1, { Transparency = 1 }) end)
+
+		local base = anchor(CFrame.new(ground + Vector3.new(0, 0.35, 0)), Vector3.one * 0.2, 2)
+		burst(base, 1, {
+			Texture = ID.RingWhite, Color = ColorSequence.new(YELLOW, ORANGE), Orientation = Enum.ParticleOrientation.VelocityPerpendicular,
+			Lifetime = NumberRange.new(0.4), Speed = NumberRange.new(0.05), Size = NumberSequence.new(2 * scale, 15 * scale),
+			Transparency = NumberSequence.new(0, 1), Brightness = 3,
+		})
+		burst(base, math.floor(7 * scale), {
+			Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.3, Color = ColorSequence.new(Color3.fromRGB(215, 175, 135)),
+			Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(9 * scale, 18 * scale), SpreadAngle = Vector2.new(180, 8),
+			EmissionDirection = Enum.NormalId.Front, Drag = 4, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-60, 60),
+			Size = NumberSequence.new(1.5 * scale, 4.5 * scale), Transparency = NumberSequence.new(0.35, 1),
+		})
+		for i = 1, if scale > 2 then 14 else 4 do
+			local angle = rng:NextNumber(0, 2 * math.pi)
+			local size = rng:NextNumber(0.35, 0.75) * math.min(scale, 1.8)
+			local rock = anchor(CFrame.new(ground + Vector3.new(0, 0.6, 0)) * CFrame.Angles(angle, angle * 2, 0), Vector3.new(size * 1.3, size, size), 1.3)
+			rock.Transparency = 0
+			rock.Material = if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Slate -- every other stone glows
+			rock.Color = if i % 2 == 0 then ORANGE else Color3.fromRGB(105, 80, 68)
+			rock.Anchored = false
+			rock.AssemblyLinearVelocity = Vector3.new(math.cos(angle) * rng:NextNumber(8, 20), rng:NextNumber(28, 52), math.sin(angle) * rng:NextNumber(8, 20))
+			rock.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-15, 15), rng:NextNumber(-15, 15), rng:NextNumber(-15, 15))
+		end
+
 		local splash, spikes = 9 * scale, 10 * scale
 		local a = anchor(CFrame.new(ground + Vector3.new(0, splash * 0.38, 0)), Vector3.one * 0.2, 2)
 		burst(a, 1, {

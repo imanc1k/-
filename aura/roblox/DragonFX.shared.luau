@@ -6,8 +6,8 @@ local TweenService = game:GetService("TweenService")
 
 local FIRE, GLOW = "rbxassetid://__DRAGONFIRE__", "rbxassetid://__GLOWWHITE__"
 local COLORS = {
-	Upper = Color3.fromRGB(255, 176, 32), Lower = Color3.fromRGB(255, 176, 32), Mouth = Color3.fromRGB(255, 240, 170),
-	Mane = Color3.fromRGB(255, 105, 12), ManeOuter = Color3.fromRGB(225, 38, 8), Brow = Color3.fromRGB(110, 12, 4),
+	Upper = Color3.fromRGB(255, 140, 15), Lower = Color3.fromRGB(225, 88, 8), Mouth = Color3.fromRGB(95, 5, 0),
+	Mane = Color3.fromRGB(255, 72, 5), ManeOuter = Color3.fromRGB(185, 18, 2), Brow = Color3.fromRGB(45, 4, 0),
 	TeethUpper = Color3.fromRGB(255, 250, 230), TeethLower = Color3.fromRGB(255, 250, 230), Eyes = Color3.fromRGB(255, 255, 235),
 }
 local JAW = { Lower = true, TeethLower = true }
@@ -56,6 +56,7 @@ end
 local function fire(parent: Instance, rate: number, size: number, life: number, offset: number): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = FIRE
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 160, 60), Color3.fromRGB(255, 85, 30)) -- keeps the hot core golden instead of white
 	e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
 	e.FlipbookMode = Enum.ParticleFlipbookMode.Loop
 	e.FlipbookFramerate = NumberRange.new(22, 30)
@@ -67,10 +68,10 @@ local function fire(parent: Instance, rate: number, size: number, life: number, 
 	e.Acceleration = Vector3.new(0, 7, 0)
 	e.Rotation = NumberRange.new(-20, 20)
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.7), NumberSequenceKeypoint.new(0.25, size), NumberSequenceKeypoint.new(1, size * 0.15) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 1) })
-	e.LightEmission = 0.6
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	e.LightEmission = 0.15 -- additive flames pile up to plain white
 	e.LightInfluence = 0
-	e.Brightness = 1.6
+	e.Brightness = 1.7
 	e.ZOffset = offset
 	e.Parent = parent
 	return e
@@ -95,10 +96,10 @@ local function embers(parent: Instance, rate: number): ParticleEmitter
 end
 
 -- Worn dragons ---------------------------------------------------------------
-type Arm = { head: Head, hand: BasePart, r6: boolean, bite: number }
+type Arm = { head: Head, hand: BasePart, root: BasePart, r6: boolean, bite: number }
 type Worn = { arms: { [string]: Arm }, effects: { Instance }, start: number }
 local worn: { [Model]: Worn } = {}
-local SCALE = 0.8
+local SCALE = 1.6
 
 local ARM_PARTS = {
 	R = { "RightHand", "RightLowerArm", "RightUpperArm", "Right Arm" },
@@ -106,7 +107,8 @@ local ARM_PARTS = {
 }
 
 function Dragon.start(character: Model)
-	if worn[character] then return end
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if worn[character] or not root then return end
 	local state: Worn = { arms = {}, effects = {}, start = os.clock() }
 	worn[character] = state
 	for side, names in ARM_PARTS do
@@ -117,18 +119,18 @@ function Dragon.start(character: Model)
 			r6 = true
 		end
 		if not hand then continue end
-		state.arms[side] = { head = newHead(), hand = hand, r6 = r6, bite = 0 }
+		state.arms[side] = { head = newHead(), hand = hand, root = root, r6 = r6, bite = 0 }
 		for i, name in names do
 			local part = character:FindFirstChild(name)
 			if part and part:IsA("BasePart") then
-				table.insert(state.effects, fire(part, if r6 then 34 else 15, if i == 3 then 1.6 else 2, 0.55, 0.2))
+				table.insert(state.effects, fire(part, if r6 then 40 else 18, if i == 3 then 2.3 else 3, 0.6, -1.5))
 				if i ~= 2 then table.insert(state.effects, embers(part, 7)) end
 			end
 		end
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 130, 35)
-		light.Range = 14
-		light.Brightness = 3
+		light.Range = 16
+		light.Brightness = 1.8
 		light.Parent = hand
 		table.insert(state.effects, light)
 		for _, e in state.effects do
@@ -166,22 +168,26 @@ RunService.RenderStepped:Connect(function()
 		local grow = math.min((now - state.start) / 0.25, 1)
 		for side, arm in state.arms do
 			local cf = arm.hand.CFrame
-			local forward = -cf.UpVector -- along the fingers
-			local position = cf.Position + forward * (if arm.r6 then 0.95 else 0.15)
+			local fingers = -cf.UpVector
+			-- lean towards where the player faces, so hanging arms do not push the snouts into the floor
+			local mix = fingers + arm.root.CFrame.LookVector * 1.2
+			local forward = if mix.Magnitude > 0.3 then mix.Unit else fingers
+			local outward = arm.root.CFrame.RightVector * (if side == "R" then 0.6 else -0.6)
+			local position = cf.Position + fingers * (if arm.r6 then 0.95 else 0.15) + forward * 0.5 + outward
 			local since = now - arm.bite
 			local open = 14 + 7 * math.sin(now * 5 + (if side == "R" then 0 else 2))
 			if since < 0.45 then open = 48 * math.sin(math.clamp(since / 0.45, 0, 1) * math.pi) end
-			poseHead(arm.head, CFrame.lookAlong(position, forward, cf.LookVector), math.max(SCALE * grow, 0.05), open)
+			poseHead(arm.head, CFrame.lookAlong(position, forward, if math.abs(forward.Y) > 0.95 then cf.LookVector else Vector3.yAxis), math.max(SCALE * grow, 0.05), open)
 		end
 	end
 end)
 
 -- Leaping dragon ---------------------------------------------------------------
 local PATHS = { -- forward / up reach in studs, head size, how wide it coils, seconds
-	{ forward = 10, up = 0.6, size = 1.35, coil = 1.8, time = 0.4 },
-	{ forward = 10, up = 0.6, size = 1.35, coil = 1.8, time = 0.4 },
-	{ forward = 6, up = 12, size = 1.6, coil = 2.4, time = 0.5 },
-	{ forward = 19, up = 2.5, size = 2.5, coil = 4.2, time = 0.65 },
+	{ forward = 13, up = 1.6, size = 2.3, coil = 1.8, time = 0.5 },
+	{ forward = 13, up = 1.6, size = 2.3, coil = 1.8, time = 0.5 },
+	{ forward = 7, up = 14, size = 2.7, coil = 2.4, time = 0.6 },
+	{ forward = 24, up = 5, size = 4, coil = 5, time = 0.85 },
 }
 
 local function launch(root: BasePart, index: number, side: number, phase: number)
@@ -201,32 +207,35 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 	core.CFrame = CFrame.new(origin)
 	core.Parent = workspace
 
-	local flames = fire(core, 110, 2.4 * path.size, 0.5, 0)
-	local sparks = embers(core, 45)
+	local tail = Instance.new("Attachment") -- fire streams from behind the head and never covers the face
+	tail.Position = Vector3.new(0, 0.2, 1.7) * path.size
+	tail.Parent = core
+	local flames = fire(tail, 75, 1.7 * path.size, 0.5, -1.5)
+	local sparks = embers(tail, 45)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 130, 35)
-	light.Range = 14 + 8 * path.size
-	light.Brightness = 7
+	light.Range = 14 + 6 * path.size
+	light.Brightness = 2.5
 	light.Parent = core
 
 	-- two crossed ribbons make the burning body
 	for i, axis in { Vector3.xAxis, Vector3.yAxis } do
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Position = axis * 0.6 * path.size
-		b.Position = -axis * 0.6 * path.size
+		a.Position = (axis * 0.45 + Vector3.zAxis) * path.size
+		b.Position = (-axis * 0.45 + Vector3.zAxis) * path.size
 		a.Parent = core
 		b.Parent = core
 		local trail = Instance.new("Trail")
 		trail.Attachment0 = a
 		trail.Attachment1 = b
 		trail.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 235, 140)),
-			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 140, 25)),
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 200, 60)),
+			ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 115, 10)),
 			ColorSequenceKeypoint.new(1, Color3.fromRGB(215, 30, 5)),
 		})
 		trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.3), NumberSequenceKeypoint.new(1, 1) })
 		trail.WidthScale = NumberSequence.new(1, 0.1)
-		trail.LightEmission = 0.7
+		trail.LightEmission = 0.2
 		trail.LightInfluence = 0
 		trail.Brightness = 2
 		trail.Lifetime = path.time * 0.85
