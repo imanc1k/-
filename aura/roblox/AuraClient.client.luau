@@ -27,7 +27,7 @@ local STYLES: { [string]: Style } = {
 		sparks = { Rate = 22, Size = NumberSequence.new(0.5, 0.1), Speed = NumberRange.new(4, 9) },
 	},
 }
-local LANCE = { Lance_0 = Color3.fromRGB(45, 130, 235), Lance_1 = Color3.fromRGB(110, 200, 250), Lance_2 = Color3.fromRGB(205, 240, 255) }
+local LANCE = { Lance_0 = Color3.fromRGB(20, 75, 170), Lance_1 = Color3.fromRGB(45, 130, 205), Lance_2 = Color3.fromRGB(105, 180, 225) }
 local CELL = 256 -- the bodies are 4x4 flipbooks of 16 looping frames
 
 local rng = Random.new()
@@ -116,7 +116,7 @@ local function startAura(character: Model, tag: string)
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = character
 	rim.Parent = folder
-	TweenService:Create(rim, TweenInfo.new(0.4), { FillTransparency = 0.78, OutlineTransparency = 0.15 }):Play()
+	TweenService:Create(rim, TweenInfo.new(0.4), { FillTransparency = 0.66, OutlineTransparency = 0.15 }):Play()
 
 	local base = ghost(Vector3.new(4, 0.2, 4), folder)
 	local function emitter(props: { [string]: any }): ParticleEmitter
@@ -209,7 +209,7 @@ local function startAura(character: Model, tag: string)
 		local visible = grow * (if fading then math.clamp(1 - (now - fading) / 0.35, 0, 1) else 1)
 		local floor = root.Position + Vector3.new(0, feet, 0)
 		base.CFrame = CFrame.new(floor + Vector3.new(0, 0.2, 0))
-		light.Brightness = visible * (2.4 + 0.5 * math.sin(now * 11) * math.sin(now * 7) + 5 * math.exp(-age / 0.2))
+		light.Brightness = visible * (2.4 + 0.5 * math.sin(now * 11) * math.sin(now * 7) + 2 * math.exp(-age / 0.2))
 		local holder = light.Parent :: Part
 		holder.CFrame = CFrame.new(floor + Vector3.new(0, 7.5, 0))
 
@@ -221,13 +221,16 @@ local function startAura(character: Model, tag: string)
 				-- running: the top of the flame is left behind
 				local side = root.AssemblyLinearVelocity:Dot(facing:Cross(Vector3.yAxis)) / 16
 				lean += (math.clamp(side, -1.3, 1.3) * 0.3 - lean) * math.min(dt * 6, 1)
+				-- seen from above, the back card leans away so the flame keeps its height on the screen
+				local above = math.atan2(camera.CFrame.Position.Y - root.Position.Y, toCamera.Magnitude)
+				local tilt = math.clamp(above, 0, 1.2) * 0.65
 				local frame = age * style.fps
 				local index, blend = math.floor(frame) % 16, frame % 1
 				local following = (index + 1) % 16
 				for i, c in cards do
 					local height = c.height * grow * overshoot * (1 + 0.025 * math.sin(now * 5 + i))
 					c.part.Size = Vector3.new(c.width * (0.6 + 0.4 * grow), math.max(height, 0.1), 0.05)
-					c.part.CFrame = CFrame.lookAlong(floor + facing * c.offset - Vector3.new(0, 0.15, 0), facing) * CFrame.Angles(0, 0, lean) * CFrame.new(0, height / 2, 0)
+					c.part.CFrame = CFrame.lookAlong(floor + facing * c.offset - Vector3.new(0, 0.15, 0), facing) * CFrame.Angles(if i == 1 then tilt else 0, 0, 0) * CFrame.Angles(0, 0, lean) * CFrame.new(0, height / 2, 0)
 					c.a.ImageRectOffset = Vector2.new(index % 4, index // 4) * CELL
 					c.b.ImageRectOffset = Vector2.new(following % 4, following // 4) * CELL
 					local alpha = c.alpha * visible

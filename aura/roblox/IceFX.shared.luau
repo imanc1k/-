@@ -1,4 +1,4 @@
--- Ice mode: orbs at the hands, swirling clouds under and above the player, snow. Client-side visuals only.
+-- Ice mode: orbs at the hands, swirling clouds under the player, snow. Client-side visuals only.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
@@ -117,7 +117,6 @@ function Ice.start(character: Model, instant: boolean)
 	end
 	local emitters = {
 		clouds(low, { Rate = 9, Lifetime = NumberRange.new(2, 3), Size = NumberSequence.new(4, 5.5), Transparency = soft(0.45), Color = ColorSequence.new(Color3.fromRGB(120, 165, 255)) }),
-		clouds(high, { Rate = 6, Lifetime = NumberRange.new(2.5, 3.5), Size = NumberSequence.new(4.5, 6), Transparency = soft(0.3), Color = ColorSequence.new(Color3.fromRGB(215, 230, 245)) }),
 		emitter(high, { -- snow
 			Texture = ID.Flake, Enabled = false, Rate = 5, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(2, 3.5), EmissionDirection = Enum.NormalId.Bottom,
 			SpreadAngle = Vector2.new(25, 25), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-70, 70), Size = NumberSequence.new(0.7, 0.4),

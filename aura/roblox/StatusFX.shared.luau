@@ -14,7 +14,7 @@ local ID = {
 	Ring = "rbxassetid://__RINGWHITE__",
 }
 local PALE, CYAN, DEEP = Color3.fromRGB(205, 242, 255), Color3.fromRGB(110, 200, 255), Color3.fromRGB(45, 130, 245)
-local LANCE = { Lance_0 = DEEP, Lance_1 = CYAN, Lance_2 = PALE }
+local LANCE = { Lance_0 = Color3.fromRGB(20, 75, 170), Lance_1 = Color3.fromRGB(45, 130, 205), Lance_2 = Color3.fromRGB(105, 180, 225) } -- neon: brighter ones glow white
 local rng = Random.new()
 local Status = {}
 
