@@ -1,20 +1,11 @@
--- Draws the electric aura on every tagged character and adds the toggle button (also key G).
+-- Every character has its own aura. It comes on by itself when the character is picked.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
-local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 
-local TAG = "ElectricAura"
-local TEXTURES = {
-	Energy = "rbxassetid://__ENERGY__",
-	Beam = "rbxassetid://__BEAM__",
-	Haze = "rbxassetid://__HAZE__",
-	Spark = "rbxassetid://__SPARK__",
-	Ring = "rbxassetid://__RING__",
-}
-local FIRE_TEXTURES = { -- used while the fire dragons are on
+local FIRE_TEXTURES = {
 	Energy = "rbxassetid://__FIREENERGY__",
 	Beam = "rbxassetid://__FIREBEAM__",
 	Haze = "rbxassetid://__FIREHAZE__",
@@ -40,7 +31,6 @@ local FIRE_TAG = "DragonArms"
 local FIRE_LIGHT = Color3.fromRGB(255, 110, 25)
 local BEAM_COUNT = 5
 local BEAM_INTERVAL = 0.09 -- seconds between lightning re-rolls
-local LIGHT_COLOR = Color3.fromRGB(70, 150, 255)
 
 local rng = Random.new()
 
@@ -83,8 +73,7 @@ local function startAura(character: Model)
 
 	local onFire = CollectionService:HasTag(character, FIRE_TAG)
 	local icy = CollectionService:HasTag(character, ICE_TAG)
-	local atomic = CollectionService:HasTag(character, ATOM_TAG)
-	local textures: { [string]: string } = if onFire then FIRE_TEXTURES elseif icy then ICE_TEXTURES elseif atomic then ATOM_TEXTURES else TEXTURES
+	local textures: { [string]: string } = if onFire then FIRE_TEXTURES elseif icy then ICE_TEXTURES else ATOM_TEXTURES
 	local emission = if onFire then 0.45 elseif icy then 0.7 else 1 -- fully additive fire would burn out to white
 
 	local feet = -(root.Size.Y / 2 + (if humanoid.RigType == Enum.HumanoidRigType.R6 then 2 else humanoid.HipHeight))
@@ -167,7 +156,7 @@ local function startAura(character: Model)
 	})
 
 	local light = Instance.new("PointLight")
-	light.Color = if onFire then FIRE_LIGHT elseif icy then ICE_LIGHT elseif atomic then ATOM_LIGHT else LIGHT_COLOR
+	light.Color = if onFire then FIRE_LIGHT elseif icy then ICE_LIGHT else ATOM_LIGHT
 	light.Range = 18
 	light.Brightness = 10
 	light.Parent = center
@@ -324,50 +313,24 @@ local function stopAura(character: Model)
 	aura.stop(not character:IsDescendantOf(workspace))
 end
 
-CollectionService:GetInstanceAddedSignal(TAG):Connect(startAura)
-CollectionService:GetInstanceRemovedSignal(TAG):Connect(stopAura)
-local function recolor(character: Model) -- another character picked: restart the aura in the other colour
-	if not active[character] then return end
+-- Seconds from picking a character to its aura: it bursts out at the peak of the entrance.
+local DELAY = { [FIRE_TAG] = 0.8, [ICE_TAG] = Moves.ICE_LAND, [ATOM_TAG] = Moves.ATOM_BURST }
+local shown: { [Model]: string } = {}
+local function sync(character: Model, instant: boolean)
+	local want: string? = nil
+	for tag in DELAY do
+		if CollectionService:HasTag(character, tag) then want = tag end
+	end
+	if shown[character] == want then return end
+	shown[character] = want :: any
 	stopAura(character)
-	if CollectionService:HasTag(character, TAG) then startAura(character) end
+	if not want then return end
+	if not instant then task.wait(DELAY[want]) end
+	if shown[character] == want then startAura(character) end -- unless another one was picked meanwhile
 end
-for _, tag in { FIRE_TAG, ICE_TAG, ATOM_TAG } do
-	CollectionService:GetInstanceAddedSignal(tag):Connect(recolor)
-	CollectionService:GetInstanceRemovedSignal(tag):Connect(recolor)
+for tag in DELAY do
+	-- deferred, so that swapping characters (one tag off, another on) counts as one change
+	CollectionService:GetInstanceAddedSignal(tag):Connect(function(character) task.defer(sync, character, false) end)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(function(character) task.defer(sync, character, false) end)
+	for _, character in CollectionService:GetTagged(tag) do task.spawn(sync, character, true) end
 end
-for _, character in CollectionService:GetTagged(TAG) do
-	task.spawn(startAura, character)
-end
-
--- Toggle: button on screen + key G
-local toggle = ReplicatedStorage:WaitForChild("ToggleElectricAura") :: RemoteEvent
-local gui = Instance.new("ScreenGui")
-gui.Name = "AuraGui"
-gui.ResetOnSpawn = false
-gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-
-local button = Instance.new("TextButton")
-button.AnchorPoint = Vector2.new(1, 0.5)
-button.Position = UDim2.new(1, -20, 0.42, 0)
-button.Size = UDim2.fromOffset(84, 84)
-button.BackgroundColor3 = Color3.fromRGB(12, 22, 45)
-button.BackgroundTransparency = 0.2
-button.Text = "АУРА"
-button.TextColor3 = Color3.fromRGB(190, 225, 255)
-button.TextSize = 20
-button.Font = Enum.Font.GothamBold
-button.Parent = gui
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(1, 0)
-corner.Parent = button
-local stroke = Instance.new("UIStroke")
-stroke.Color = LIGHT_COLOR
-stroke.Thickness = 3
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = button
-
-button.Activated:Connect(function() toggle:FireServer() end)
-ContextActionService:BindAction("ToggleElectricAura", function(_, state)
-	if state == Enum.UserInputState.Begin then toggle:FireServer() end
-	return Enum.ContextActionResult.Pass
-end, false, Enum.KeyCode.G)

@@ -173,10 +173,6 @@ bindMode("IceMode", "ice", Ice, function(character, root)
 	end)
 end)
 
-local function hasAura(character: Model?): boolean
-	return character ~= nil and CollectionService:HasTag(character, "ElectricAura")
-end
-
 local function modeOf(character: Model?): string
 	return if Ice.isOn(character) then "ice" elseif Dragon.isOn(character) then "dragon" elseif Atom.isOn(character) then "atom" else "normal"
 end
@@ -203,7 +199,7 @@ local function swing(character: Model, index: number)
 		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), modeOf(character))
 		return
 	end
-	local aura = hasAura(character)
+	local aura = modeOf(character) ~= "normal"
 	task.delay(math.max(move.impact - 0.07, 0), function()
 		if not root.Parent then return end
 		if dragon then
@@ -291,7 +287,7 @@ type Hit = { target: Model?, position: Vector3, direction: Vector3, index: numbe
 local function onHit(hit: Hit)
 	local heavy = Moves.list[hit.index].heavy == true
 	local attackerCharacter = hit.attacker.Character
-	local aura = hasAura(attackerCharacter)
+	local aura = modeOf(attackerCharacter) ~= "normal"
 	local mine = hit.attacker == player
 	local victim = hit.target ~= nil and hit.target == player.Character
 
