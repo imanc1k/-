@@ -1,6 +1,7 @@
 -- Four-hit M1 combo: the server owns timing, hit detection, damage and knockback. Also spawns training dummies.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local HITS = Moves.list
@@ -177,6 +178,17 @@ remote.OnServerEvent:Connect(function(player, action: any)
 	local state = states[player] or { index = 0, last = 0, busyUntil = 0, ready = {} }
 	states[player] = state
 	if now < state.busyUntil then return end
+
+	if action == "dragon" then -- fire dragons on the fists: on/off
+		if now < (state.ready.dragon or 0) then return end
+		state.ready.dragon = now + 0.4
+		if CollectionService:HasTag(character, "DragonArms") then
+			CollectionService:RemoveTag(character, "DragonArms")
+		else
+			CollectionService:AddTag(character, "DragonArms")
+		end
+		return
+	end
 
 	local ability = if type(action) == "string" then ABILITIES[action] else nil
 	if ability then

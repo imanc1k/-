@@ -386,18 +386,18 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3) -- light g
 	Debris:AddItem(a, time + 0.35)
 end
 
-function FX.goldImpact(position: Vector3)
+function FX.goldImpact(position: Vector3, scale: number)
 	local part = anchor(CFrame.new(position), Vector3.one * 0.2, 2)
 	local gold = ColorSequence.new(YELLOW, ORANGE)
 	burst(part, 1, {
 		Texture = ID.ImpactWhite, Color = gold, Lifetime = NumberRange.new(0.2), Speed = NumberRange.new(0), Rotation = NumberRange.new(0, 360),
-		Size = NumberSequence.new(6, 13), Transparency = NumberSequence.new(0, 1), Brightness = 4, ZOffset = 2,
+		Size = NumberSequence.new(6 * scale, 13 * scale), Transparency = NumberSequence.new(0, 1), Brightness = 4, ZOffset = 2,
 	})
-	burst(part, 24, {
+	burst(part, math.floor(24 * scale), {
 		Texture = ID.GlowWhite, Color = gold, Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = NumberRange.new(0.25, 0.6),
 		Speed = NumberRange.new(25, 60), SpreadAngle = Vector2.new(180, 180), Drag = 4, Size = NumberSequence.new(1.4, 0), Squash = NumberSequence.new(2), Brightness = 4,
 	})
-	FX.sound(part, "HitSound", 1, 0.65)
+	FX.sound(part, "HitSound", math.min(scale, 1), 0.65 / math.min(scale, 1) ^ 0.7)
 end
 
 -- A widening blast that runs along `origin`: rock walls on both sides, rings, neon shards and speed lines.

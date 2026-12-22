@@ -11,6 +11,17 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
+
+CollectionService:GetInstanceAddedSignal("DragonArms"):Connect(function(character)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if root and CollectionService:HasTag(character, "DragonArms") then
+		Dragon.start(character)
+		FX.sound(root, "Whoosh", 0.9, 0.55)
+	end
+end)
+CollectionService:GetInstanceRemovedSignal("DragonArms"):Connect(Dragon.stop)
+for _, character in CollectionService:GetTagged("DragonArms") do Dragon.start(character) end
 
 -- Animation ------------------------------------------------------------------
 local R15 = {
@@ -113,14 +124,21 @@ local function swing(character: Model, index: number)
 
 	local names = LIMBS[move.limb]
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
-	if limb and limb:IsA("BasePart") then FX.trail(limb, move.duration) end
+	local dragon = Dragon.isOn(character)
+	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration) end
 	if index > Moves.COMBO then
 		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0))
 		return
 	end
 	local aura = hasAura(character)
 	task.delay(math.max(move.impact - 0.07, 0), function()
-		if root.Parent then FX.swing(root, index, aura) end
+		if not root.Parent then return end
+		if dragon then
+			Dragon.strike(character, root, index)
+			FX.sound(root, "Whoosh", if index == 4 then 1 else 0.7, if index == 4 then 0.55 else 0.75)
+		else
+			FX.swing(root, index, aura)
+		end
 	end)
 	if index >= 3 then
 		for i = 1, if index == 4 then 4 else 2 do
@@ -206,7 +224,9 @@ local function onHit(hit: Hit)
 	if hit.index == Moves.RAIN then
 		-- the ray itself is the effect
 	elseif wave then
-		FX.goldImpact(hit.position)
+		FX.goldImpact(hit.position, 1)
+	elseif Dragon.isOn(attackerCharacter) then
+		FX.goldImpact(hit.position, if heavy then 1.2 elseif hit.index == 3 then 0.8 else 0.6)
 	else
 		FX.impact(hit.position, hit.direction, hit.index, aura)
 	end
@@ -350,6 +370,9 @@ local function bindAbility(b: TextButton, name: string, move: number)
 end
 bindAbility(waveButton, "wave", Moves.WAVE)
 bindAbility(rainButton, "rain", Moves.RAIN)
+local dragonButton = roundButton("ДРАКОН", Color3.fromRGB(60, 14, 4), Color3.fromRGB(255, 115, 25))
+dragonButton.TextSize = 16
+dragonButton.Activated:Connect(function() remote:FireServer("dragon") end)
 
 local function layout() -- sit left of the default jump button, which is larger on tablets
 	local size = gui.AbsoluteSize
@@ -357,6 +380,7 @@ local function layout() -- sit left of the default jump button, which is larger 
 	button.Position = if small then UDim2.new(1, -115, 1, -18) else UDim2.new(1, -195, 1, -100)
 	waveButton.Position = button.Position - UDim2.fromOffset(98, 0)
 	rainButton.Position = button.Position - UDim2.fromOffset(0, 98)
+	dragonButton.Position = button.Position - UDim2.fromOffset(98, 98)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()
@@ -372,6 +396,7 @@ button.InputBegan:Connect(function(input)
 end)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.R then cast("wave", Moves.WAVE) end
+	if not processed and input.KeyCode == Enum.KeyCode.F then remote:FireServer("dragon") end
 	if not processed and input.KeyCode == Enum.KeyCode.T then cast("rain", Moves.RAIN) end
 	if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
 		holding = true

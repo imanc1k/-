@@ -29,6 +29,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (vars, files): (Vec<_>, Vec<_>) = a[3..].iter().partition(|x| x.contains('='));
     let lua = mlua::Lua::new();
     for f in files {
+        if let Some(name) = std::path::Path::new(f).file_name().unwrap().to_str().unwrap().strip_suffix(".rbxm") {
+            // model file: put its MeshParts, ungrouped, into a Folder in ReplicatedStorage
+            let src = rbx_binary::from_reader(&fs::read(f)?[..])?;
+            let root = d.root_ref();
+            let p = ensure(&mut d, root, "ReplicatedStorage");
+            let old: Vec<Ref> = d.get_by_ref(p).unwrap().children().iter().copied()
+                .filter(|r| d.get_by_ref(*r).unwrap().name == name).collect();
+            for r in old { d.destroy(r); }
+            let folder = d.insert(p, InstanceBuilder::new("Folder").with_name(name));
+            let meshes: Vec<Ref> = src.descendants().filter(|i| i.class == "MeshPart").map(|i| i.referent()).collect();
+            for m in meshes {
+                let r = src.clone_into_external(m, &mut d);
+                d.transfer_within(r, folder);
+            }
+            continue;
+        }
         let mut src = fs::read_to_string(f)?;
         for v in &vars {
             let (k, id) = v.split_once('=').unwrap();
