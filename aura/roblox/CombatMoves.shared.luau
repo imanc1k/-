@@ -125,7 +125,9 @@ Moves.COMBO = 4 -- list entries after this one are special moves
 Moves.WAVE = 5
 Moves.RAIN = 6
 Moves.RAIN_FINAL = 7
-Moves.rain = { cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, finalScale = 2.3 }
+-- open: seconds for the magic circle, sky: its height above the floor (low enough to be seen from behind the caster), circle: its width,
+-- tilt: degrees its lower side is turned to the caster
+Moves.rain = { open = 0.55, sky = 19, circle = 34, tilt = 14, cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, finalScale = 2.3 }
 -- Seconds a projectile of the rain is in the air: { ordinary, last one }. The damage lands with it.
 Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.4, 0.75 }, atom = { 0.35, 0.8 }, ice = { 0.28, 0.45 } }
 Moves.wave = { cooldown = 7, length = 80, steps = 16, stepTime = 0.032, startWidth = 6, endWidth = 24 }
@@ -327,7 +329,7 @@ Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by la
 Moves.powers = {
 	dragon = { skill = { time = 2.4, ticks = 8, radius = 7, ahead = 6, length = 34 }, ult = { time = 3.2, ticks = 8, radius = 22 } },
 	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.7, radius = 26 } },
-	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 1, radius = 28 } },
+	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 3.1, grip = 1.1, ticks = 4, radius = 28 } },
 } :: { [string]: { [string]: any } }
 
 local dashKeys: { Key } = {
@@ -386,8 +388,8 @@ power("ice", Moves.ULT, { duration = 1.2, impact = 0.61, lock = 1.5, damage = 8,
 power("ice", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 34, heavy = true, push = 70, lift = 50, dash = 0, limb = "R", keys = iceSlam })
 power("atom", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 2, push = 30, lift = 6, dash = 0, limb = "R", keys = palmBlast })
 power("atom", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 8, heavy = true, push = 55, lift = 45, dash = 0, limb = "R", keys = palmBlast })
-power("atom", Moves.ULT, { duration = 2.1, impact = 1.2, lock = 2.1, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = nukeKeys })
-power("atom", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 55, heavy = true, push = 110, lift = 60, dash = 0, limb = "R", keys = nukeKeys })
+power("atom", Moves.ULT, { duration = 2.1, impact = 1.2, lock = 2.1, damage = 2, push = 24, lift = 5, dash = 0, limb = "R", keys = nukeKeys })
+power("atom", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 100, heavy = true, push = 110, lift = 60, dash = 0, limb = "R", keys = nukeKeys })
 
 -- What the cave boss does to a player: a bolt, the head slam, the breath, the ring on the floor.
 Moves.kits.boss = {

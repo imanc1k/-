@@ -317,6 +317,11 @@ local function releaseRain(_: Player, character: Model)
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = bodies
 
+	local below = workspace:Raycast(center + Vector3.new(0, 8, 0), Vector3.new(0, -40, 0), params)
+	local foot = if below then below.Position else center - Vector3.new(0, 2.9, 0)
+	local sky = CFrame.lookAlong(foot + Vector3.new(0, rain.sky, 0), look.Unit) * CFrame.Angles(-math.rad(rain.tilt), 0, 0)
+	remote:FireAllClients("sky", sky, mode)
+	task.wait(rain.open) -- the magic circle opens first, everything falls out of it
 	for i = 1, rain.count + 1 do
 		local final = i > rain.count
 		if final then task.wait(0.3) end
@@ -337,8 +342,8 @@ local function releaseRain(_: Player, character: Model)
 			local ground = floor.Position
 			local fall = Moves.rainFall[mode][if final then 2 else 1]
 			local scale = if final then rain.finalScale else rng:NextNumber(0.8, 1.2)
-			local out = (ground - center) * Vector3.new(0.45, 0, 0.45)
-			remote:FireAllClients("ray", ground, if final then Vector3.zero else out, scale, mode)
+			local over = sky:PointToObjectSpace(Vector3.new(ground.X, sky.Position.Y, ground.Z)) * Vector3.new(0.75, 0, 0.75)
+			remote:FireAllClients("ray", ground, if final then sky.Position else sky * over, scale, mode)
 			task.delay(fall, function()
 				local size = 7 * scale
 				eachTarget(CFrame.new(ground + Vector3.new(0, 5, 0)), Vector3.new(size, 14, size), { [character] = true }, function(target, humanoid, targetRoot)
@@ -415,7 +420,11 @@ local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } =
 			area(character, center, p.radius * 0.7, Moves.SKILL_END, "atom", outward(center))
 		end,
 		ult = function(character, _, origin, p)
-			task.wait(p.time)
+			task.wait(p.grip) -- the cube flies there and opens, then its light drags everyone in
+			for _ = 1, p.ticks do
+				area(character, origin.Position, p.radius, Moves.ULT, "atom", inward(origin.Position, 10))
+				task.wait((p.time - p.grip) / p.ticks)
+			end
 			area(character, origin.Position, p.radius, Moves.ULT_END, "atom", outward(origin.Position))
 		end,
 	},
@@ -531,9 +540,15 @@ end)
 
 local function watch(player: Player)
 	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+		if humanoid then
+			humanoid.Died:Once(function() -- the powers go out with the hero; `chosen` brings them back after the respawn
+				for _, tag in MODES do CollectionService:RemoveTag(character, tag) end
+			end)
+		end
 		task.wait(0.8) -- let the body load on the clients first
 		local mode = chosen[player]
-		if mode and player.Character == character and modeOf(character) == "normal" then CollectionService:AddTag(character, mode) end
+		if mode and player.Character == character and modeOf(character) == "normal" and not (humanoid and humanoid.Health <= 0) then CollectionService:AddTag(character, mode) end
 	end)
 end
 Players.PlayerAdded:Connect(watch)

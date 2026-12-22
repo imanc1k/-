@@ -143,13 +143,20 @@ local function refresh()
 		local cost = pad:GetAttribute("Price") or 0
 		pad.Color = if coins >= cost then GREEN else RED
 		pad.Transparency = if coins >= cost then 0 else 0.35
+		local own = pad:FindFirstChild("Board")
+		local card = own and own:FindFirstChild("Card")
+		local edge, text = card and card:FindFirstChild("Edge"), card and card:FindFirstChild("Price")
+		if edge and text then -- green: can be bought right now
+			edge.Color = if coins >= cost then GREEN else RED
+			text.TextColor3 = if coins >= cost then Color3.fromRGB(150, 255, 170) else Color3.fromRGB(255, 215, 90)
+		end
 		local item = Data.byId[pad.Name]
 		if item and cost < price then best, price = pad, cost end
 	end
 	local core = base:FindFirstChild("Core")
 	local collect = core and core:FindFirstChild("Collect") :: BasePart?
 	local board = collect and collect:FindFirstChild("Board")
-	local sum = board and board:FindFirstChild("Price") :: TextLabel?
+	local sum = board and board:FindFirstChild("Price", true) :: TextLabel?
 	if sum then sum.Text = Data.text(bank) end
 	if not best then
 		if pads and income > 0 then goalLabel.Text = "База построена полностью!" end

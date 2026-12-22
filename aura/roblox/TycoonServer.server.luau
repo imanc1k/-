@@ -222,25 +222,62 @@ local function build(base: Base, item: any, fresh: boolean)
 	m.Parent = base.builds
 end
 
-local function board(parent: BasePart, text: string, sub: string, width: number, height: number)
+-- A sign that always faces the player. It hangs on an upright attachment: offsets of the gui itself follow the part, and the pads lie on their side.
+local function board(parent: BasePart, text: string, sub: string, width: number, height: number, coin: boolean)
+	local spot = Instance.new("Attachment")
+	spot.Name = "BoardSpot"
+	spot.Parent = parent
+	spot.WorldPosition = parent.Position + V(0, height, 0)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Board"
-	gui.Size = UDim2.fromScale(width, width * 0.32)
-	gui.StudsOffsetWorldSpace = V(0, height, 0)
-	gui.MaxDistance = 90
+	gui.Adornee = spot
+	gui.Size = UDim2.fromScale(width, width * 0.42)
+	gui.MaxDistance = 110
 	gui.LightInfluence = 0
-	for i, line in { text, sub } do
-		local label = Instance.new("TextLabel")
-		label.Name = if i == 1 then "Title" else "Price"
-		label.BackgroundTransparency = 1
-		label.Position = UDim2.fromScale(0, (i - 1) * 0.5)
-		label.Size = UDim2.fromScale(1, 0.5)
-		label.Font = Enum.Font.GothamBlack
-		label.TextScaled = true
-		label.Text = line
-		label.TextColor3 = if i == 1 then Color3.new(1, 1, 1) else Color3.fromRGB(255, 215, 90)
-		label.TextStrokeTransparency = 0.2
-		label.Parent = gui
+	local card = Instance.new("Frame")
+	card.Name = "Card"
+	card.Size = UDim2.fromScale(1, 1)
+	card.BackgroundColor3 = Color3.fromRGB(16, 18, 28)
+	card.BackgroundTransparency = 0.12
+	card.BorderSizePixel = 0
+	card.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.16, 0)
+	corner.Parent = card
+	local edge = Instance.new("UIStroke")
+	edge.Name = "Edge"
+	edge.Thickness = 3
+	edge.Color = Color3.fromRGB(255, 205, 80)
+	edge.Parent = card
+	local function label(name: string, line: string, x: number, y: number, w: number, h: number, color: Color3): TextLabel
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l.BackgroundTransparency = 1
+		l.Position, l.Size = UDim2.fromScale(x, y), UDim2.fromScale(w, h)
+		l.Font = Enum.Font.GothamBlack
+		l.TextScaled = true
+		l.Text = line
+		l.TextColor3 = color
+		l.Parent = card
+		return l
+	end
+	label("Title", text, 0.05, 0.07, 0.9, 0.34, Color3.new(1, 1, 1))
+	label("Price", sub, if coin then 0.25 else 0.05, 0.42, if coin then 0.7 else 0.9, 0.52, Color3.fromRGB(255, 215, 90))
+	if coin then
+		local disc = Instance.new("Frame")
+		disc.Name = "Coin"
+		disc.AnchorPoint = Vector2.new(0.5, 0.5)
+		disc.Position, disc.Size = UDim2.fromScale(0.15, 0.68), UDim2.fromScale(0.16, 0.38)
+		disc.BackgroundColor3 = Color3.fromRGB(255, 200, 50)
+		disc.BorderSizePixel = 0
+		disc.Parent = card
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(1, 0)
+		round.Parent = disc
+		local rim = Instance.new("UIStroke")
+		rim.Thickness = 2
+		rim.Color = Color3.fromRGB(170, 105, 10)
+		rim.Parent = disc
 	end
 	gui.Parent = parent
 end
@@ -255,7 +292,7 @@ local function pads(base: Base, owned: { [string]: boolean })
 		pad.CastShadow = false
 		pad.Name = item.id
 		pad:SetAttribute("Price", item.price)
-		board(pad, item.name, if item.price == 0 then "БЕСПЛАТНО" else Data.text(item.price) .. " монет", 9, 3.6)
+		board(pad, item.name, if item.price == 0 then "БЕСПЛАТНО" else Data.text(item.price), 9, 4.6, item.price > 0)
 	end
 end
 
@@ -292,11 +329,11 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	local pad = drum(m, o, 0.3, 7, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(235, 180, 40), Enum.Material.Neon)
 	pad.Name = "Collect"
 	pad.CastShadow = false
-	board(pad, "ЗАБРАТЬ МОНЕТЫ", "0", 9, 4)
+	board(pad, "ЗАБРАТЬ МОНЕТЫ", "0", 9, 4.6, true)
 	local sign = block(m, o, V(1, 1, 1), C(0, 17, -H), DARK)
 	sign.Name = "Sign"
 	sign.Transparency, sign.CanCollide = 1, false
-	board(sign, "БАЗА", player.DisplayName, 18, 2)
+	board(sign, "БАЗА", player.DisplayName, 16, 3, false)
 	m.Parent = base.model
 end
 

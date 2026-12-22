@@ -583,8 +583,7 @@ end
 
 -- Light rain ----------------------------------------------------------------------
 -- One ray: star in the sky -> disc -> ray hits the ground -> ring fades while the ray breaks into dashes.
-function FX.ray(ground: Vector3, lean: Vector3, scale: number, fall: number)
-	local top = ground + lean + Vector3.new(0, 20 + 4 * scale, 0)
+function FX.ray(ground: Vector3, top: Vector3, scale: number, fall: number) -- `top`: a point of the magic circle
 	local axis = (top - ground).Unit
 	local flat = CFrame.lookAlong(top, axis, Vector3.xAxis) -- front face points up the ray
 
@@ -737,12 +736,25 @@ RunService:BindToRenderStep("CombatShake", Enum.RenderPriority.Camera.Value + 1,
 	camera.CFrame *= CFrame.new(math.noise(t, 1) * p, math.noise(t, 9) * p, 0) * CFrame.Angles(0, 0, math.noise(t, 17) * p * 0.03)
 end)
 
-local baseFov = 70
+local baseFov, wide = 70, 0
 function FX.punchFov(amount: number, time: number)
 	local camera = workspace.CurrentCamera
 	if not camera then return end
-	camera.FieldOfView = baseFov - amount
-	tween(camera, time, { FieldOfView = baseFov }, Enum.EasingStyle.Quint)
+	camera.FieldOfView = baseFov + wide - amount
+	tween(camera, time, { FieldOfView = baseFov + wide }, Enum.EasingStyle.Quint)
+end
+
+local widenings = 0
+function FX.widen(amount: number, time: number) -- shows more of the sky for a while
+	widenings += 1
+	local mine = widenings
+	wide = amount
+	tween(workspace.CurrentCamera, 0.45, { FieldOfView = baseFov + wide })
+	task.delay(time, function()
+		if widenings ~= mine then return end
+		wide = 0
+		tween(workspace.CurrentCamera, 0.6, { FieldOfView = baseFov })
+	end)
 end
 
 function FX.screenFlash() -- one soft pulse, no strobing

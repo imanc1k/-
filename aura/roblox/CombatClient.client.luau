@@ -17,6 +17,7 @@ local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("StatusFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local Ult = require(ReplicatedStorage:WaitForChild("UltFX")) :: any
+local Circle = require(ReplicatedStorage:WaitForChild("MagicCircle")) :: any
 local Aim = require(ReplicatedStorage:WaitForChild("UltAim")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 
@@ -219,9 +220,16 @@ local function swing(character: Model, index: number, kind: string) -- GHOST als
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 	local dragon = kind == "dragon"
 	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[kind]) end
+	if index == Moves.WAVE then -- every ability opens its magic circle; the one of the rain comes with "sky"
+		Circle.wave(root, kind, move.impact)
+	elseif index == Moves.SKILL then
+		Circle.skill(root, kind, move.impact)
+	elseif index == Moves.ULT then
+		Circle.cast(root, kind, move.impact)
+	end
 	if index == Moves.ULT and kind == "atom" then
 		Ult.charge(character, root, move.impact)
-		if character == player.Character then FX.punchFov(-14, move.impact + 0.3) end -- the ball hangs high: show more of the sky
+		if character == player.Character then FX.widen(14, move.impact + 0.5) end -- the cube hangs high: show more of the sky
 		return
 	end
 	if index > Moves.COMBO then
@@ -420,7 +428,7 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 			task.delay(p.time, FX.shake, if c == "ult" then 3.4 else 1.8, if c == "ult" then 0.9 else 0.45)
 		end
 		if c == "ult" and a and a == player.Character then
-			FX.punchFov(-14, p.time)
+			FX.widen(14, p.time)
 			task.delay(p.time, FX.punchFov, 16, 0.8)
 			task.delay(p.time, FX.screenFlash)
 		end
@@ -429,12 +437,18 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 	elseif kind == "tick" then -- burning
 		local root = a and a:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then FX.damageNumber(root.Position, b, false, Color3.fromRGB(255, 140, 40)) end
-	elseif kind == "ray" then -- a: ground, b: lean, c: scale, d: mode
+	elseif kind == "sky" then -- the rain opens its magic circle. a: place, b: mode
+		local rain = Moves.rain
+		local time = rain.open + rain.count * rain.interval * 1.1 + 0.9 -- closes behind the last blow
+		Circle.rain(a, b, time)
+		if (workspace.CurrentCamera.CFrame.Position - a.Position).Magnitude < 60 then FX.widen(12, time) end
+	elseif kind == "ray" then -- a: ground, b: where it leaves the circle, c: scale, d: mode
 		local final = c > 2
 		local fall = Moves.rainFall[d][if final then 2 else 1]
+		Circle.drop(b, d, c)
 		if d == "dragon" then
-			if final then -- a dragon dives out of the sky
-				Dragon.dive(a, fall)
+			if final then -- a dragon dives out of the circle
+				Dragon.dive(a, b, fall)
 				task.delay(fall, Rain.fireLanding, a, c)
 			else
 				Rain.meteor(a, b, c, fall)

@@ -8,21 +8,22 @@ local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
+local Circle = require(ReplicatedStorage:WaitForChild("MagicCircle")) :: any
 local tween, during, emitter, sphere, shockRing, streak = Power.tween, Power.during, Power.emitter, Power.sphere, Power.shockRing, Power.streak
 
 local FLOW, FLAKE, GLOW = "rbxassetid://__FLOW__", "rbxassetid://__ICEFLAKE__", "rbxassetid://__GLOWWHITE__"
-type Style = { name: string, boom: string, circle: string, ground: string, pale: Color3, main: Color3, deep: Color3, tint: Color3, rock: Color3, cloud: Color3, shine: number }
+type Style = { name: string, boom: string, ground: string, pale: Color3, main: Color3, deep: Color3, tint: Color3, rock: Color3, cloud: Color3, shine: number }
 local STYLES: { [string]: Style } = {
 	dragon = {
-		name = "ВЕЛИКИЙ ДРАКОН", boom = "rbxassetid://__BOOMFIRE__", circle = "rbxassetid://__CIRCLEFIRE__", ground = "rbxassetid://__GROUNDFIRE__",
+		name = "ВЕЛИКИЙ ДРАКОН", boom = "rbxassetid://__BOOMFIRE__", ground = "rbxassetid://__GROUNDFIRE__",
 		pale = Color3.fromRGB(255, 215, 120), main = Color3.fromRGB(255, 120, 25), deep = Color3.fromRGB(200, 35, 5), tint = Color3.fromRGB(255, 214, 190), rock = Color3.fromRGB(52, 38, 36), cloud = Color3.new(1, 1, 1), shine = 1.3,
 	},
 	ice = {
-		name = "ЛЕДНИКОВЫЙ ПЕРИОД", boom = "rbxassetid://__BOOMICE__", circle = "rbxassetid://__CIRCLEICE__", ground = "rbxassetid://__GROUNDICE__",
+		name = "ЛЕДНИКОВЫЙ ПЕРИОД", boom = "rbxassetid://__BOOMICE__", ground = "rbxassetid://__GROUNDICE__",
 		pale = Color3.fromRGB(205, 242, 255), main = Color3.fromRGB(95, 190, 255), deep = Color3.fromRGB(35, 110, 235), tint = Color3.fromRGB(190, 222, 255), rock = Color3.fromRGB(95, 165, 215), cloud = Color3.fromRGB(165, 205, 245), shine = 0.9,
 	},
 	atom = {
-		name = "ЯДЕРНЫЙ УДАР", boom = "rbxassetid://__BOOMATOM__", circle = "rbxassetid://__CIRCLEATOM__", ground = "rbxassetid://__GROUNDATOM__",
+		name = "ЯДЕРНЫЙ УДАР", boom = "rbxassetid://__BOOMATOM__", ground = "rbxassetid://__GROUNDATOM__",
 		pale = Color3.fromRGB(245, 215, 255), main = Color3.fromRGB(215, 85, 255), deep = Color3.fromRGB(105, 30, 235), tint = Color3.fromRGB(226, 200, 255), rock = Color3.fromRGB(44, 34, 62), cloud = Color3.fromRGB(240, 225, 255), shine = 1.15,
 	},
 }
@@ -31,12 +32,15 @@ local Ult = {}
 
 task.spawn(function() -- the big pictures must be there before the first ultimate
 	local list: { Instance } = {}
+	local ids = { "rbxassetid://__CUBECOSMOS__", "rbxassetid://__CUBEGLASS__", "rbxassetid://__GALAXY__" }
 	for _, s in STYLES do
-		for _, id in { s.boom, s.circle, s.ground } do
-			local d = Instance.new("Decal")
-			d.Texture = id
-			table.insert(list, d)
-		end
+		table.insert(ids, s.boom)
+		table.insert(ids, s.ground)
+	end
+	for _, id in ids do
+		local d = Instance.new("Decal")
+		d.Texture = id
+		table.insert(list, d)
 	end
 	game:GetService("ContentProvider"):PreloadAsync(list)
 end)
@@ -55,16 +59,6 @@ local function flat(at: Vector3, texture: string, from: number, to: number, grow
 	tween(plate, grow, { Size = Vector3.new(to, 0.05, to) })
 	task.delay(life - 0.7, function() tween(decal, 0.7, { Transparency = 1 }) end)
 	return plate, decal
-end
-
-local function circle(at: Vector3, s: Style, size: number, life: number) -- summoning circle: one on the floor, a smaller one turning the other way above it
-	local low = flat(at + up(0.16), s.circle, 2, size, 0.35, life, 1.7)
-	local high = flat(at + up(3.2), s.circle, size * 1.5, size * 0.55, 0.5, life * 0.8, 1.5)
-	local a, b = low.CFrame, high.CFrame
-	during(life, function(t)
-		low.CFrame = a * CFrame.Angles(0, t * life * 0.9, 0)
-		high.CFrame = b * CFrame.Angles(0, -t * life * 1.8, 0) + up(5 * t)
-	end, function() end)
 end
 
 local function pillar(at: Vector3, s: Style, height: number, width: number, life: number) -- rushing column of light
@@ -214,7 +208,7 @@ local function greatDragon(ground: Vector3)
 	local data, s = Moves.powers.dragon.ult, STYLES.dragon
 	local time, R = data.time, data.radius
 	dusk(ground, s, time + 0.8)
-	circle(ground, s, R * 2.2, time + 0.3)
+	Circle.ult(ground, "dragon", R * 2.2, time + 0.3)
 	mist(ground, s, R, 40, time)
 	pillar(ground, s, 60, 11, 0.7)
 	crater(ground, s, 8, 12, time + 0.2)
@@ -264,7 +258,7 @@ local function iceAge(ground: Vector3)
 	local data, s = Moves.powers.ice.ult, STYLES.ice
 	local time, R = data.time, data.radius
 	dusk(ground, s, time + 0.9)
-	circle(ground, s, R * 2.1, time + 0.2)
+	Circle.ult(ground, "ice", R * 2.1, time + 0.2)
 	flat(ground + up(0.1), s.ground, 8, R * 2.35, 0.4, time + 3.6, 1.15)
 	booms(ground + up(1.5), s, 9, 9, 34, 0.08, 0.9)
 	lamp(ground + up(8), s.main, 6, time)
@@ -312,7 +306,7 @@ local function iceAge(ground: Vector3)
 		local fall = time - WAIT
 		pillar(ground, s, 95, 5, fall + 0.1)
 		Rain.closing(ground + up(0.3), 3.4, fall, s.pale)
-		flat(ground + up(HANG + 10), s.circle, 4, 40, 0.3, fall + 0.5, 1.8)
+		Circle.open(CFrame.new(ground + up(HANG + 10)), "ice", 40, fall + 0.4) -- the lance comes through a second circle in the sky
 		local folder, place = Rain.spear(ground + up(SKY), Vector3.yAxis, LENGTH, 0.4)
 		during(fall, function(t)
 			local height: number
@@ -357,148 +351,332 @@ local function iceAge(ground: Vector3)
 	end)
 end
 
--- Atom: the ball grows above the raised hands, falls, and a mushroom cloud rises. -------------------------------------------
-type Bomb = { parts: { Part }, scales: { number }, light: PointLight, thrown: boolean, orbits: { { part: Part, trail: Trail, turn: CFrame } } }
-local bombs: { [Model]: Bomb } = {}
-local HAND = 11.6 -- how high the ball hangs above the caster
+-- Atom: a glass cube with a galaxy inside. A square opens above the raised hands and becomes a cube, it flies to the place, bursts into plates
+-- that close to a huge cube, glows, presses itself together while it spins faster and faster, and goes off as a turning galaxy.
+local COSMOS, GLASS, GALAXY = "rbxassetid://__CUBECOSMOS__", "rbxassetid://__CUBEGLASS__", "rbxassetid://__GALAXY__" -- made in Blender: src/atom_cube.py
+local frameMesh = ReplicatedStorage:WaitForChild("CubeFrame")
+local HAND, SMALL, BIG, HIGH = 8.2, 4.4, 17, 13.5 -- height above the caster, size there, full size, height above the target
+local FLY, FULL, PRESS, TINY = 0.45, 1.1, 1.85, 2.65 -- seconds after the throw: it arrives, is a cube again, starts to shrink, is as small as it gets
+local CORNER = CFrame.Angles(math.atan(1 / math.sqrt(2)), 0, 0) * CFrame.Angles(0, 0, math.pi / 4) -- stands on one corner
+local FACES = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0), CFrame.Angles(math.pi / 2, 0, 0), CFrame.Angles(-math.pi / 2, 0, 0) }
+type Cube = {
+	frame: BasePart, faces: { { part: Part, images: { ImageLabel }, turn: CFrame, depth: number } }, core: Part, halo: Part, glare: ParticleEmitter, light: PointLight,
+	at: Vector3, angle: number, thrown: boolean,
+}
+local cubes: { [Model]: Cube } = {}
 
-local function place(bomb: Bomb, at: Vector3, size: number)
-	for i, p in bomb.parts do
-		p.Size = Vector3.one * math.max(size * bomb.scales[i], 0.05)
-		p.CFrame = CFrame.new(at) * CFrame.Angles(0, os.clock() * 3, 0)
-	end
-	for i, o in bomb.orbits do
-		local a = os.clock() * 13 + i * 2.1
-		o.part.CFrame = CFrame.new(at) * o.turn * CFrame.new(math.cos(a) * size * 0.85, 0, math.sin(a) * size * 0.85)
-	end
+local function ease(a: number, b: number, x: number): number -- 0 before a, 1 after b, soft at both ends
+	local t = math.clamp((x - a) / (b - a), 0, 1)
+	return t * t * (3 - 2 * t)
 end
-local function remove(bomb: Bomb)
-	for _, p in bomb.parts do p:Destroy() end
-	for _, o in bomb.orbits do
-		o.part.Transparency = 1
-		o.trail.Enabled = false
+local function spring(a: number, b: number, x: number): number -- goes a little too far
+	local t = math.clamp((x - a) / (b - a), 0, 1) - 1
+	return 1 + 2.7 * t * t * t + 1.7 * t * t
+end
+
+local function newCube(at: Vector3, life: number): Cube
+	local s = STYLES.atom
+	local frame = frameMesh:Clone() :: BasePart
+	frame.Anchored, frame.CanCollide, frame.CanQuery, frame.CanTouch, frame.CastShadow = true, false, false, false, false
+	frame.Material, frame.Color = Enum.Material.Neon, s.pale
+	frame.CFrame = CFrame.new(at)
+	frame.Parent = workspace
+	Debris:AddItem(frame, life)
+	local core, halo = sphere(at, 0.1, s.pale, 0, life), sphere(at, 0.1, s.main, 0.55, life)
+	local cube: Cube = {
+		frame = frame, faces = {}, core = core, halo = halo, light = Instance.new("PointLight"), at = at, angle = 0, thrown = false,
+		glare = emitter(core, { -- soft light around the middle
+			Texture = GLOW, Color = ColorSequence.new(s.pale, s.main), LightEmission = 1, Brightness = 2, Rate = 16, Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = 2,
+			Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(1), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+		}),
+	}
+	for _, layer in { { 0.93, COSMOS, 1.5 }, { 1, GLASS, 1.7 } } do
+		for i, turn in FACES do
+			local part, images = Power.picture(layer[2], layer[3], life)
+			table.insert(cube.faces, { part = part, images = images, turn = turn * CFrame.Angles(0, 0, i * math.pi / 2), depth = layer[1] :: number })
+		end
+	end
+	cube.light.Color, cube.light.Range, cube.light.Brightness = s.main, 50, 0
+	cube.light.Parent = core
+	return cube
+end
+
+-- size: of the glass, heart: of the light in the middle, alpha: how much of the glass is there
+local function place(cube: Cube, cf: CFrame, size: Vector3, heart: number, alpha: number)
+	cube.at = cf.Position
+	cube.frame.Size, cube.frame.CFrame, cube.frame.Transparency = size * 1.01, cf, 1 - alpha
+	for _, f in cube.faces do
+		local out = f.turn.LookVector
+		local across = Vector3.new(math.abs(f.turn.RightVector:Dot(size)), math.abs(f.turn.UpVector:Dot(size)), 0.05)
+		f.part.Size = Vector3.new(math.max(across.X * f.depth, 0.05), math.max(across.Y * f.depth, 0.05), 0.05)
+		f.part.CFrame = cf * f.turn * CFrame.new(0, 0, -math.abs(out:Dot(size)) / 2 * f.depth)
+		for _, image in f.images do image.ImageTransparency = 1 - alpha end
+	end
+	local at = CFrame.new(cube.at)
+	cube.core.Size, cube.core.CFrame = Vector3.one * math.max(heart, 0.05), at
+	cube.halo.Size, cube.halo.CFrame = Vector3.one * math.max(heart * 1.7, 0.05), at
+	cube.glare.Size = NumberSequence.new(heart * 5.5, heart * 7)
+	cube.light.Brightness = math.min(heart * 3, 14)
+end
+local function remove(cube: Cube)
+	cube.frame:Destroy()
+	for _, f in cube.faces do f.part:Destroy() end
+	cube.halo:Destroy()
+	cube.core.Transparency = 1
+	cube.glare.Enabled = false
+	cube.light.Enabled = false
+end
+
+local function suck(at: Vector3, s: Style, width: number, rate: number, life: number): (Part, ParticleEmitter) -- sparks drawn in from all around
+	local p = FX.anchor(CFrame.new(at), Vector3.one * width, life + 0.6)
+	return p, emitter(p, {
+		Texture = GLOW, Color = ColorSequence.new(s.main, s.pale), LightEmission = 0.8, Brightness = 3, Rate = rate, Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(width * 0.85, width * 1.05),
+		Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
+		Size = NumberSequence.new(width * 0.055, 0.4), Transparency = NumberSequence.new(0.7, 0),
+	})
+end
+
+type Rays = { hub: Part, beams: { { beam: Beam, tip: Attachment, way: Vector3, long: number } } }
+local function rays(s: Style, count: number, life: number): Rays -- blades of light in all directions, they turn with the hub
+	local hub = FX.anchor(CFrame.new(0, -500, 0), Vector3.one * 0.2, life)
+	local middle = Instance.new("Attachment")
+	middle.Parent = hub
+	local list = {}
+	for i = 1, count do
+		local z = 1 - 2 * (i - 0.5) / count
+		local tip, b = Instance.new("Attachment"), Instance.new("Beam")
+		tip.Parent = hub
+		b.Attachment0, b.Attachment1 = middle, tip
+		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = FLOW, Enum.TextureMode.Stretch, 1, 0.8
+		b.FaceCamera, b.LightEmission, b.LightInfluence, b.Brightness, b.Segments = true, 1, 0, 1.6, 1
+		b.Color = ColorSequence.new(s.pale, s.main)
+		b.Width0, b.Width1 = 0, 0
+		b.Parent = hub
+		local flatness = math.sqrt(1 - z * z)
+		table.insert(list, { beam = b, tip = tip, way = Vector3.new(math.cos(i * 2.4) * flatness, z, math.sin(i * 2.4) * flatness), long = rng:NextNumber(0.6, 1.2) })
+	end
+	return { hub = hub, beams = list }
+end
+local function shine(r: Rays, cf: CFrame, length: number, width: number, alpha: number)
+	r.hub.CFrame = cf
+	for _, b in r.beams do
+		b.tip.Position = b.way * length * b.long
+		b.beam.Width0, b.beam.Width1 = width * 0.12, width * b.long
+		b.beam.Transparency = NumberSequence.new(1 - alpha, 1)
 	end
 end
 
 function Ult.charge(character: Model, root: BasePart, time: number)
 	local s = STYLES.atom
-	local at = root.Position + up(HAND)
-	local life = time + Moves.powers.atom.ult.time + 0.8
-	local bomb: Bomb = {
-		parts = { sphere(at, 0.5, s.deep, 0.62, life), sphere(at, 0.4, s.main, 0.35, life), sphere(at, 0.3, s.pale, 0, life), sphere(at, 0.5, s.pale, 0.2, life) },
-		scales = { 1, 0.78, 0.5, 1.25 }, light = Instance.new("PointLight"), thrown = false, orbits = {},
-	}
-	bomb.parts[4].Material = Enum.Material.ForceField
-	bomb.light.Color, bomb.light.Range, bomb.light.Brightness = s.main, 44, 2.5
-	bomb.light.Parent = bomb.parts[3]
-	for i = 1, 3 do -- electrons race round it
-		local p = sphere(at, 0.7, s.pale, 0, life)
-		table.insert(bomb.orbits, { part = p, trail = streak(p, 0.6, 0.28, s.pale, s.main), turn = CFrame.Angles(math.rad(70), 0, i * math.pi / 3) })
-	end
-	bombs[character] = bomb
-	local ground = root.Position - up(2.9)
-	circle(ground, s, 24, time + 0.4)
-	mist(ground, s, 11, 34, time)
-	local pull = emitter(FX.anchor(CFrame.new(at), Vector3.one * 22, life), { -- energy is sucked in from all around
-		Texture = GLOW, Color = ColorSequence.new(s.main, s.pale), LightEmission = 0.8, Brightness = 3, Rate = 60, Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(19, 24),
-		Shape = Enum.ParticleEmitterShape.Sphere, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward,
-		Size = NumberSequence.new(1.3, 0.4), Transparency = NumberSequence.new(0.7, 0),
-	})
-	FX.sound(bomb.parts[3], "Whoosh", 1, 0.3)
-	during(time, function(t)
-		if bomb.thrown then return end
-		place(bomb, root.Position + up(HAND), 7.5 * math.clamp((t - 0.25) / 0.7, 0.03, 1) ^ 0.7 * (1 + 0.06 * math.sin(os.clock() * 30)))
+	local cube = newCube(root.Position + up(HAND), time + Moves.powers.atom.ult.time + 0.8)
+	cubes[character] = cube
+	mist(root.Position - up(2.9), s, 9, 34, time)
+	local _, pull = suck(root.Position + up(HAND), s, 20, 60, time)
+	FX.sound(cube.core, "Whoosh", 1, 0.3)
+	local facing = root.CFrame.Rotation
+	during(time, function(t, dt)
+		if cube.thrown then return end
+		local open, deep, turn = spring(0.02, 0.3, t), spring(0.28, 0.52, t), ease(0.3, 0.6, t)
+		cube.angle += dt * 14 * ease(0.35, 1, t)
+		local size = SMALL * (0.8 + 0.2 * t)
+		-- first a square seen from behind the caster, then it gets its depth and rises on one corner
+		place(cube, (facing + root.Position + up(HAND)):Lerp(CFrame.new(root.Position + up(HAND)) * CFrame.Angles(0, cube.angle, 0) * facing * CORNER, turn),
+			Vector3.new(math.max(open, 0.03), 0.25 + 0.75 * math.max(open, 0), math.max(deep, 0.02)) * size, 1.5 * ease(0.4, 1, t) * (1 + 0.08 * math.sin(os.clock() * 30)), 1)
 	end, function()
 		pull.Enabled = false
 		task.delay(0.7, function() -- never thrown: the caster went down
-			if bombs[character] ~= bomb or bomb.thrown then return end
-			bombs[character] = nil
-			remove(bomb)
+			if cubes[character] ~= cube or cube.thrown then return end
+			cubes[character] = nil
+			remove(cube)
 		end)
 	end)
 end
 
-local function mushroom(ground: Vector3, s: Style)
-	local cap, stem = {}, {}
-	local function puffs(size: number, rate: number): (Part, ParticleEmitter)
-		local p = FX.anchor(CFrame.new(ground), Vector3.one * (size * 0.3), 4.2)
-		return p, emitter(p, {
-			Texture = s.boom, Color = ColorSequence.new(s.cloud), LightEmission = 0, Brightness = s.shine, Rate = rate, Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Lifetime = NumberRange.new(1, 1.4),
-			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Rotation = NumberRange.new(-40, 40), RotSpeed = NumberRange.new(-12, 12),
-			Size = NumberSequence.new(size * 0.8, size * 1.2),
-		})
-	end
-	for i = 1, 9 do
-		local p, e = puffs(if i == 9 then 17 else 13, 5)
-		table.insert(cap, { part = p, puff = e, angle = i / 8 * 2 * math.pi, middle = i == 9 })
-	end
-	for i = 1, 5 do
-		local p, e = puffs(12.5 - i * 0.6, 5)
-		table.insert(stem, { part = p, puff = e, k = (i - 0.6) / 4.6 })
-	end
-	during(2.4, function(t)
-		local rise = 1 - (1 - t) ^ 2.4
-		local height = 6 + 17 * rise
-		for _, c in cap do
-			local a = c.angle + t * 1.2
-			c.part.CFrame = CFrame.new(ground + (if c.middle then up(height + 4.5) else around(a, 3 + 9.5 * rise, height)))
+-- The glass plates: thrown out of the light like the rays of a star, then every one finds its place on a side of the big cube.
+local function plates(where: () -> CFrame, time: number)
+	local list = {}
+	for i, turn in FACES do
+		for k = 0, 3 do
+			local spot = Vector3.new(if k % 2 == 0 then -0.25 else 0.25, if k < 2 then -0.25 else 0.25, -0.5)
+			local part, images = Power.picture(GLASS, 1.7, time + 0.3)
+			local way = turn * spot.Unit
+			table.insert(list, {
+				part = part, images = images, home = turn * CFrame.new(spot * BIG), far = rng:NextNumber(8, 12), wide = rng:NextNumber(1.6, 3), long = rng:NextNumber(5, 8),
+				star = CFrame.lookAlong(Vector3.zero, way, if math.abs(way.Y) > 0.9 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, i + k * 1.3, 0), way = way,
+			})
 		end
-		for _, c in stem do c.part.CFrame = CFrame.new(ground + around(t * 9 + c.k * 7, 1.1, c.k * height)) end
+	end
+	during(time, function(t)
+		local cf = where()
+		local out, close = 1 - (1 - math.min(t / 0.42, 1)) ^ 3, ease(0.42, 0.95, t)
+		for _, p in list do
+			local star = p.star + p.way * (1 + p.far * out)
+			p.part.CFrame = cf * star:Lerp(p.home, close)
+			p.part.Size = Vector3.new(p.wide * out, p.long * out, 0.05):Lerp(Vector3.new(BIG / 2, BIG / 2, 0.05), close) + Vector3.one * 0.02
+			for _, image in p.images do image.ImageTransparency = ease(0.9, 1, t) end
+		end
 	end, function()
-		for _, c in cap do c.puff.Enabled = false end
-		for _, c in stem do c.puff.Enabled = false end
+		for _, p in list do p.part:Destroy() end
 	end)
+end
+
+local function flare(at: Vector3, color: Color3) -- one bright pulse for everybody close by
+	if not near(at, 150) then return end
+	local c = Instance.new("ColorCorrectionEffect")
+	c.Brightness, c.TintColor = 0.45, color
+	c.Parent = Lighting
+	tween(c, 0.7, { Brightness = 0, TintColor = Color3.new(1, 1, 1) })
+	Debris:AddItem(c, 0.8)
+end
+
+local function galaxy(ground: Vector3, s: Style, R: number) -- the blast itself: turning spirals of light and cloud
+	local discs = {}
+	for i, d in { { 0.9, 2.7, 0 }, { 7, 2.1, 0.16 }, { 13, 1.4, -0.22 } } do
+		local part, images = Power.picture(GALAXY, 2.4, 2.1)
+		table.insert(discs, { part = part, images = images, high = d[1], wide = R * d[2], lean = CFrame.Angles(d[3], i * 2, d[3] * 0.7) })
+	end
+	local puffs = {}
+	for i = 0, 11 do -- three arms of clouds
+		local p = FX.anchor(CFrame.new(ground), Vector3.one * 3, 3.4)
+		local size = 9 + (i % 4) * 1.6
+		table.insert(puffs, { part = p, arm = (i % 3) * 2 * math.pi / 3, k = (math.floor(i / 3) + 0.7) / 4, puff = emitter(p, {
+			Texture = s.boom, Color = ColorSequence.new(s.cloud), LightEmission = 0.25, Brightness = s.shine, Rate = 6, Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180), Lifetime = NumberRange.new(0.8, 1.2),
+			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Rotation = NumberRange.new(-40, 40), RotSpeed = NumberRange.new(-12, 12), Size = NumberSequence.new(size * 0.8, size * 1.3),
+		}) })
+	end
+	local comets = {}
+	for i = 1, 6 do
+		local p = sphere(ground, 1.6, s.pale, 0, 2.6)
+		table.insert(comets, { part = p, trail = streak(p, 1.6, 0.45, s.pale, s.main), start = i * math.pi / 3, high = 4 + (i % 3) * 5 })
+	end
+	local blades = rays(s, 16, 2)
+	during(2, function(t)
+		local age = t * 2
+		local grown = 1 - (1 - math.min(age / 0.75, 1)) ^ 3
+		local angle = 9 * (1 - math.exp(-age * 1.1)) -- fast at first, then slower and slower
+		for i, d in discs do
+			local size = d.wide * (0.12 + 0.88 * grown) * (1 + 0.1 * t)
+			d.part.Size = Vector3.new(size, size, 0.05)
+			d.part.CFrame = CFrame.new(ground + up(d.high)) * d.lean * CFrame.Angles(0, -angle * (1 + i * 0.15), 0) * CFrame.Angles(math.pi / 2, 0, 0)
+			for _, image in d.images do image.ImageTransparency = ease(0.45, 0.95, t) end
+		end
+		for _, p in puffs do
+			local a, r = p.arm - angle * 0.9 - p.k * 2.2, R * 0.95 * p.k * grown
+			p.part.CFrame = CFrame.new(ground + around(a, r, 3 + (1 - p.k) * 13 * grown))
+			if t > 0.55 then p.puff.Enabled = false end
+		end
+		for _, c in comets do
+			local a = c.start - angle * 1.5
+			c.part.CFrame = CFrame.new(ground + around(a, 5 + R * 1.05 * grown, c.high + 3 * math.sin(a * 2)))
+			if t > 0.6 then
+				c.part.Transparency = 1
+				c.trail.Enabled = false
+			end
+		end
+		shine(blades, CFrame.new(ground + up(7)) * CFrame.Angles(0, -angle * 0.35, 0), 58 * grown, 7, 0.75 * (1 - ease(0.1, 0.5, t)))
+	end, function() end)
 end
 
 local function nuke(character: Model?, ground: Vector3)
 	local data, s = Moves.powers.atom.ult, STYLES.atom
 	local time, R = data.time, data.radius
+	local center = ground + up(HIGH)
 	dusk(ground, s, time + 1.6)
-	circle(ground, s, R * 1.9, time + 0.2)
-	Rain.closing(ground + up(0.3), 5, time, s.pale)
-	pillar(ground, s, 70, 3, time + 0.1)
-	local bomb = character and bombs[character]
-	if character and bomb then
-		bombs[character] = nil
-		bomb.thrown = true
-		local from = bomb.parts[3].Position
-		local arc = math.min((from - ground).Magnitude * 0.18, 9)
-		during(time, function(t)
-			local k = t ^ 1.6
-			place(bomb, from:Lerp(ground + up(1.5), k) + up(arc * math.sin(k * math.pi)), 7.5 * (if t > 0.9 then 1 - (t - 0.9) * 8 else 1)) -- shrinks to a point before it goes off
-		end, function() remove(bomb) end)
+	Circle.ult(ground, "atom", R * 1.9, time + 0.1)
+	pillar(ground, s, 70, 2.4, FULL)
+	local cube = character and cubes[character]
+	if character then cubes[character] = nil end
+	if not cube then cube = newCube(center, time + 0.8) end -- the caster is too far away to be loaded here
+	local c = cube :: Cube
+	c.thrown = true
+	local from, start = c.at, c.angle
+	local spin = CFrame.identity
+	local blades = rays(s, 16, time + 0.2)
+	local tail = streak(c.core, 2.2, 0.3, s.pale, s.main)
+	local _, pull = suck(center, s, R * 1.5, 0, time)
+	local winders = {}
+	for i = 1, 3 do -- streaks that wind round the cube, closer and closer
+		local p = sphere(center, 0.8, s.pale, 1, time + 0.7)
+		table.insert(winders, { part = p, trail = nil :: Trail?, lean = CFrame.Angles(0.35, i * 2.1, 0) })
 	end
-	task.delay(time, function()
-		for i, d in { { 2.3, s.deep, 0.5, 0.85 }, { 1.7, s.main, 0.35, 0.6 }, { 1.15, s.pale, 0.05, 0.4 } } do -- light swells in three shells
-			local shell = sphere(ground, 4, d[2] :: Color3, d[3] :: number, 1)
+	task.delay(FLY, function() -- bursts open
+		plates(function() return CFrame.new(center) * spin end, FULL - FLY)
+		shockRing(center, 3, 30, 0.45, s.pale, s.deep)
+		FX.sound(c.core, "HitSound", 1, 1.7)
+		FX.sound(c.core, "Whoosh", 1, 0.45)
+		tail.Enabled = false
+	end)
+	task.delay(FULL, function() -- the big cube closes
+		pull.Rate = 90
+		shockRing(center, 12, 40, 0.5, s.pale, s.main)
+		FX.sound(c.core, "HitSound", 0.8, 2.3)
+	end)
+	task.delay(PRESS, function()
+		FX.sound(c.core, "Whoosh", 1, 0.32)
+		Rain.closing(ground + up(0.3), 5, time - PRESS, s.pale)
+	end)
+	during(time, function(t, dt)
+		local age = t * time
+		local press, tiny = ease(PRESS, TINY, age) ^ 1.6, ease(TINY, time, age)
+		start += dt * (if age < FLY then 14 elseif age < FULL then 5 else 2 + 26 * press)
+		spin = CFrame.Angles(0, start, 0) * CORNER
+		if age < FLY then
+			local k = age / FLY
+			place(c, CFrame.new(from:Lerp(center, k ^ 1.4) + up(5 * math.sin(k * math.pi))) * spin, Vector3.one * SMALL * (1 - 0.35 * k), 1.5, 1)
+			return
+		end
+		local at = center - up(5 * press)
+		local shake = tiny * 0.35
+		local size = if age < FULL then BIG else BIG + (2.4 - BIG) * press - 1.4 * tiny
+		local heart = 1.2 + 2.6 * ease(FLY, PRESS, age) - 1.6 * press + 2.2 * tiny ^ 2 + 0.15 * math.sin(age * 34)
+		if age > time - 0.07 then size, heart = 0.3, 0.6 end -- falls into one point just before it goes off
+		place(c, CFrame.new(at + Vector3.new(rng:NextNumber(-shake, shake), rng:NextNumber(-shake, shake), rng:NextNumber(-shake, shake))) * spin, Vector3.one * math.max(size, 0.1), heart, ease(FULL - 0.16, FULL, age))
+		local light = ease(FULL, PRESS, age)
+		shine(blades, CFrame.new(at) * CFrame.Angles(0.3, start * 0.4, 0), 10 + 14 * light + 26 * press, 2 + 2.5 * light + 1.5 * press, 0.35 * light + 0.45 * press)
+		for i, w in winders do
+			local k = ease(PRESS - 0.35, time - 0.1, age)
+			if k <= 0 then continue end
+			local a = i * 2.1 + 15 * k + 9 * k * k
+			w.part.CFrame = CFrame.new(at) * w.lean * CFrame.new(math.cos(a) * (17 * (1 - k) + 1), 0, math.sin(a) * (17 * (1 - k) + 1))
+			w.part.Transparency = 0
+			if not w.trail then w.trail = streak(w.part, 0.9, 0.35, s.pale, s.main) end
+		end
+	end, function()
+		remove(c)
+		pull.Enabled = false
+		for _, w in winders do
+			w.part.Transparency = 1
+			if w.trail then w.trail.Enabled = false end
+		end
+		flare(ground, s.pale)
+		for i, d in { { 2.4, s.deep, 0.5, 0.95 }, { 1.7, s.main, 0.35, 0.65 }, { 1.15, s.pale, 0.05, 0.42 } } do -- light swells in three shells
+			local shell = sphere(ground + up(6), 4, d[2] :: Color3, d[3] :: number, 1.1)
 			if i == 1 then shell.Material = Enum.Material.ForceField end
 			tween(shell, d[4] :: number, { Size = Vector3.one * R * (d[1] :: number), Transparency = 1 }, Enum.EasingStyle.Quint)
 		end
-		flat(ground + up(0.2), s.ground, 10, R * 2.4, 0.2, 5.2, 1.3)
-		pillar(ground, s, 130, 30, 0.8)
+		galaxy(ground, s, R)
+		flat(ground + up(0.2), s.ground, 10, R * 2.5, 0.2, 5.2, 1.3)
+		pillar(ground, s, 130, 30, 0.9)
 		crater(ground, s, R * 0.62, 22, 4)
-		booms(ground + up(2.5), s, 14, 12, 44, 0.06, 1.3)
-		for i = 0, 3 do task.delay(i * 0.1, shockRing, ground + up(0.6 + i * 8), 8, R * 3.6 - i * 20, 0.9, s.pale, s.deep) end
-		embers(ground + up(2), s, 60, 84, 1.5)
-		mist(ground, s, R, 26, 3.2)
-		mushroom(ground, s)
-		for i = 1, 3 do -- the sign of the atom is drawn around the cloud
-			local p = sphere(ground, 2, s.pale, 0, 2.6)
-			local trail = streak(p, 1.7, 0.5, s.pale, s.main)
-			local turn = CFrame.Angles(math.rad(62), 0, i * math.pi / 3)
-			during(1.9, function(t)
-				local a, r = t * 1.9 * 9 + i * 2.1, 27 * (1 - (1 - math.min(t * 3, 1)) ^ 2)
-				p.CFrame = CFrame.new(ground + up(16)) * turn * CFrame.new(math.cos(a) * r, 0, math.sin(a) * r)
-			end, function()
-				p.Transparency = 1
-				trail.Enabled = false
-			end)
+		booms(ground + up(2.5), s, 12, 12, 46, 0.06, 1.3)
+		for i = 0, 3 do task.delay(i * 0.1, shockRing, ground + up(0.6 + i * 7), 8, R * 3.8 - i * 20, 0.9, s.pale, s.deep) end
+		embers(ground + up(2), s, 70, 88, 1.5)
+		mist(ground, s, R, 26, 3)
+		for i = 1, 18 do -- the glass flies apart in a spiral
+			local part, images = Power.picture(GLASS, 1.8, 1.5)
+			local a, size, high, tumble = i * 2.4, rng:NextNumber(1.6, 3.6), rng:NextNumber(-4, 16), rng:NextNumber(5, 11)
+			during(1.3, function(t)
+				local far = R * 1.35 * (1 - (1 - t) ^ 3)
+				part.Size = Vector3.new(size, size, 0.05) * (1 - 0.7 * t)
+				part.CFrame = CFrame.new(ground + around(a - 2.4 * t, 2 + far, math.max(8 + high * t - 14 * t * t, 0.5))) * CFrame.Angles(t * tumble, i + t * tumble, 0)
+				for _, image in images do image.ImageTransparency = ease(0.6, 1, t) end
+			end, function() end)
 		end
 		local base = Rain.land(ground, 2.6, s.ground, { s.pale, s.main, s.deep }, 14)
 		FX.sound(base, "Thunder", 1, 0.45)
 		FX.sound(base, "Thunder", 0.8, 0.8)
 		FX.sound(base, "HitSound", 1, 0.45)
-		lamp(ground + up(14), s.main, 13, 1.6)
+		lamp(ground + up(14), s.main, 14, 1.8)
 	end)
 end
 

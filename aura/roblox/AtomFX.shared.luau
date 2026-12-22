@@ -155,21 +155,21 @@ function Atom.blast(ground: Vector3, scale: number)
 	end)
 end
 
--- Rain: atoms drop out of the sky; the last one is the bomb.
-function Atom.bomb(ground: Vector3, lean: Vector3, scale: number, fall: number)
+-- Rain: atoms drop out of the magic circle; the last one is the bomb.
+function Atom.bomb(ground: Vector3, top: Vector3, scale: number, fall: number)
 	local big = scale > 2
 	Rain.closing(ground, scale, fall, PINK)
-	local top = ground + lean * 1.4 + Vector3.new(0, if big then 40 else 32, 0)
 	local shape = newAtom(true, if big then 4 else 2, 0.14 * scale, 0.16)
 	local clump = (if big then 2 else 1.7) * scale
 	if big then -- a needle of light marks the spot
 		local needle = ball(1, PALE, 0.1, workspace)
 		needle.Shape = Enum.PartType.Block
-		needle.Size = Vector3.new(0.3, 60, 0.3)
-		needle.CFrame = CFrame.new(ground + Vector3.new(0, 30, 0))
-		tween(needle, fall, { Size = Vector3.new(2.6, 60, 2.6), Color = PINK })
+		local length = (top - ground).Magnitude
+		needle.Size = Vector3.new(0.3, 0.3, length)
+		needle.CFrame = CFrame.lookAt((top + ground) / 2, ground, Vector3.xAxis)
+		tween(needle, fall, { Size = Vector3.new(2.6, 2.6, length), Color = PINK })
 		task.delay(fall, function()
-			tween(needle, 0.3, { Size = Vector3.new(0.05, 60, 0.05), Transparency = 1 })
+			tween(needle, 0.3, { Size = Vector3.new(0.05, 0.05, length), Transparency = 1 })
 			task.delay(0.35, function() needle:Destroy() end)
 		end)
 	end
