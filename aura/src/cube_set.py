@@ -1,5 +1,5 @@
 """One file for Studio's 3D importer with the shapes of the atom ultimate and a card for every picture, so that one import uploads all of them.
-python (with bpy) cube_set.py OUT.glb [cube | vortex]   both if none is named; cube_place.luau takes them out of the place again"""
+python (with bpy) cube_set.py OUT.glb [cube | vortex | rocks | light]   all if none is named; cube_place.luau takes them out of the place again"""
 import sys
 from pathlib import Path
 import bpy
@@ -8,6 +8,8 @@ AURA = Path(__file__).resolve().parent.parent
 SETS = {
     'cube': ('cube_frame', {'Cosmos': 'cube_cosmos', 'Glass': 'cube_glass', 'Galaxy': 'ult_galaxy', 'Burst': 'ult_burst'}),
     'vortex': ('vortex', {'Vortex': 'ult_vortex_4x4'}),
+    'rocks': ('rocks', {}),
+    'light': (None, {'Stream': 'fx_stream', 'Bolt': 'fx_bolt', 'BoltB': 'fx_bolt_b'}),
 }
 out = next(a for a in sys.argv if a.endswith('.glb'))
 wanted = [name for name in SETS if name in sys.argv] or list(SETS)
@@ -15,7 +17,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 pictures = {}
 for name in wanted:
     model, cards = SETS[name]
-    bpy.ops.import_scene.gltf(filepath=str(AURA / f'models/{model}.glb'))
+    if model: bpy.ops.import_scene.gltf(filepath=str(AURA / f'models/{model}.glb'))
     pictures |= cards
 for i, (name, file) in enumerate(pictures.items()):
     bpy.ops.mesh.primitive_plane_add(size=2, location=(3 + 3 * i, 3, 0), rotation=(1.5708, 0, 0))

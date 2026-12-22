@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
 local world = workspace:WaitForChild("Tycoon")
 local player = Players.LocalPlayer
@@ -254,7 +255,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 	local root = rootOf()
 	local at = goalAt
-	path.Enabled = at ~= nil and root ~= nil and (at - root.Position).Magnitude > 6
+	path.Enabled = at ~= nil and root ~= nil and (at - root.Position).Magnitude > 6 and not Scene.running()
 	if at and root then
 		from.WorldPosition = root.Position - Vector3.new(0, 2, 0)
 		to.WorldPosition = at + Vector3.new(0, 0.8, 0)

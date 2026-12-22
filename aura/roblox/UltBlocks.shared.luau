@@ -6,12 +6,12 @@ local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local tween, emitter = Power.tween, Power.emitter
 
-local FLOW, GLOW = "rbxassetid://__FLOW__", "rbxassetid://__GLOWWHITE__"
+local STREAM, GLOW = "rbxassetid://__STREAM__", "rbxassetid://__GLOWWHITE__" -- src/light_textures.py
 export type Style = { name: string, boom: string, ground: string, pale: Color3, main: Color3, deep: Color3, tint: Color3, rock: Color3, cloud: Color3, shine: number }
 local STYLES: { [string]: Style } = {
 	dragon = {
 		name = "ВЕЛИКИЙ ДРАКОН", boom = "rbxassetid://__BOOMFIRE__", ground = "rbxassetid://__GROUNDFIRE__",
-		pale = Color3.fromRGB(255, 215, 120), main = Color3.fromRGB(255, 120, 25), deep = Color3.fromRGB(200, 35, 5), tint = Color3.fromRGB(255, 214, 190), rock = Color3.fromRGB(52, 38, 36), cloud = Color3.new(1, 1, 1), shine = 1.3,
+		pale = Color3.fromRGB(255, 215, 120), main = Color3.fromRGB(255, 120, 25), deep = Color3.fromRGB(200, 35, 5), tint = Color3.fromRGB(255, 214, 190), rock = Color3.fromRGB(86, 64, 58), cloud = Color3.new(1, 1, 1), shine = 1.3,
 	},
 	ice = {
 		name = "ЛЕДНИКОВЫЙ ПЕРИОД", boom = "rbxassetid://__BOOMICE__", ground = "rbxassetid://__GROUNDICE__",
@@ -19,7 +19,7 @@ local STYLES: { [string]: Style } = {
 	},
 	atom = {
 		name = "ЯДЕРНЫЙ УДАР", boom = "rbxassetid://__BOOMATOM__", ground = "rbxassetid://__GROUNDATOM__",
-		pale = Color3.fromRGB(245, 215, 255), main = Color3.fromRGB(215, 85, 255), deep = Color3.fromRGB(105, 30, 235), tint = Color3.fromRGB(226, 200, 255), rock = Color3.fromRGB(44, 34, 62), cloud = Color3.fromRGB(240, 225, 255), shine = 1.15,
+		pale = Color3.fromRGB(245, 215, 255), main = Color3.fromRGB(215, 85, 255), deep = Color3.fromRGB(105, 30, 235), tint = Color3.fromRGB(226, 200, 255), rock = Color3.fromRGB(92, 74, 126), cloud = Color3.fromRGB(240, 225, 255), shine = 1.15,
 	},
 }
 local rng = Random.new()
@@ -49,9 +49,9 @@ local function pillar(at: Vector3, s: Style, height: number, width: number, life
 		local wide = width * (layer[1] :: number)
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = bottom, top
-		b.Texture = FLOW
+		b.Texture = STREAM
 		b.TextureMode = Enum.TextureMode.Static
-		b.TextureLength = 28
+		b.TextureLength = 44
 		b.TextureSpeed = layer[4]
 		b.FaceCamera = true
 		b.LightEmission = 0.5
@@ -61,7 +61,7 @@ local function pillar(at: Vector3, s: Style, height: number, width: number, life
 		b.Transparency = NumberSequence.new(layer[3] :: number, 1)
 		b.Width0, b.Width1 = 0, 0
 		b.Parent = holder
-		tween(b, 0.14, { Width0 = wide * 1.25, Width1 = wide * 0.8 })
+		tween(b, 0.14, { Width0 = wide * 1.9, Width1 = wide * 1.3 })
 		task.delay(math.max(life - 0.35, 0.15), function() tween(b, 0.35, { Width0 = 0, Width1 = 0 }) end)
 	end
 end
@@ -82,12 +82,9 @@ local function crater(at: Vector3, s: Style, radius: number, count: number, life
 	for i = 1, count do
 		local angle = (i + rng:NextNumber(-0.25, 0.25)) / count * 2 * math.pi
 		local k = radius / 13 * rng:NextNumber(0.75, 1.3)
-		local size = Vector3.new(2.6 * k, 3.6 * k, 1.4 * k)
+		local size = Vector3.new(2.9 * k, 3.8 * k, 1.8 * k)
 		local foot = CFrame.lookAlong(at + around(angle, radius * rng:NextNumber(0.92, 1.08), 0), around(angle, 1, 0)) * CFrame.Angles(math.rad(-rng:NextNumber(28, 52)), 0, math.rad(rng:NextNumber(-14, 14)))
-		local slab = FX.anchor(foot * CFrame.new(0, -size.Y, 0), size, life + 0.1)
-		slab.Transparency = 0
-		slab.Material = Enum.Material.Slate
-		slab.Color = s.rock:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.1))
+		local slab = FX.rock(foot * CFrame.new(0, -size.Y, 0), size, s.rock:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.1)), life + 0.1, if i % 3 == 0 then 3 else 1)
 		tween(slab, 0.16, { CFrame = foot * CFrame.new(0, size.Y * 0.12, 0) }, Enum.EasingStyle.Back)
 		task.delay(life - 0.6, function() tween(slab, 0.6, { CFrame = foot * CFrame.new(0, -size.Y * 1.2, 0) }) end)
 	end

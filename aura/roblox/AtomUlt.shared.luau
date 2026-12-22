@@ -20,6 +20,7 @@ local up, around, ease, spring, near = Blocks.up, Blocks.around, Blocks.ease, Bl
 local COSMOS, GLASS, GALAXY, BURST = "rbxassetid://__CUBECOSMOS__", "rbxassetid://__CUBEGLASS__", "rbxassetid://__GALAXY__", "rbxassetid://__BURST__" -- src/cube_textures.py
 local VORTEX = "rbxassetid://__VORTEX__" -- src/vortex_texture.py
 local FLOW, GLOW, RING = "rbxassetid://__FLOW__", "rbxassetid://__GLOWWHITE__", "rbxassetid://__RINGWHITE__"
+local STREAM, BOLTS = "rbxassetid://__STREAM__", { "rbxassetid://__BOLT__", "rbxassetid://__BOLTB__" } -- src/light_textures.py
 local frameMesh = ReplicatedStorage:WaitForChild("CubeFrame")
 local player = Players.LocalPlayer
 local s = Blocks.STYLES.atom
@@ -33,13 +34,14 @@ local CORNER = CFrame.Angles(math.atan(1 / math.sqrt(2)), 0, 0) * CFrame.Angles(
 local FACES = { CFrame.identity, CFrame.Angles(0, math.pi, 0), CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, -math.pi / 2, 0), CFrame.Angles(math.pi / 2, 0, 0), CFrame.Angles(-math.pi / 2, 0, 0) }
 local LIE = CFrame.Angles(math.pi / 2, 0, 0)
 local WHITE = Color3.new(1, 1, 1)
+local VIOLET = Color3.fromRGB(150, 55, 255) -- light on light turns pink and white, so whatever shines on its own starts out more violet than s.main
 
 type Face = { part: Part, outside: ImageLabel, inside: ImageLabel, turn: CFrame, depth: number, space: boolean }
 type Cube = { frame: BasePart, faces: { Face }, core: Part, halo: Part, glare: ParticleEmitter, star: ParticleEmitter, light: PointLight, at: Vector3, angle: number, thrown: boolean }
 type Act = {
 	ground: Vector3, center: Vector3, start: number, facing: CFrame, size: number, known: boolean, empty: boolean, caught: { any }, cube: Cube,
 }
-type Captive = { act: Act, target: Model, root: BasePart, humanoid: Humanoid, from: CFrame, seat: CFrame, number: number, since: number, scale: number, glow: Highlight }
+type Captive = { act: Act, target: Model, root: BasePart, humanoid: Humanoid, from: CFrame, seat: CFrame, number: number, since: number, scale: number, glow: Highlight, named: () -> () }
 
 local Ult = {}
 Ult.captives = {} :: { [Model]: Captive }
@@ -48,7 +50,7 @@ local acts: { [Model]: Act } = {}
 
 task.spawn(function() -- the big pictures must be there before the first one
 	local list: { Instance } = {}
-	for _, id in { COSMOS, GLASS, GALAXY, BURST, VORTEX } do
+	for _, id in { COSMOS, GLASS, GALAXY, BURST, VORTEX, STREAM, BOLTS[1], BOLTS[2] } do
 		local d = Instance.new("Decal")
 		d.Texture = id
 		table.insert(list, d)
@@ -224,14 +226,15 @@ local function release(c: Captive, rest: number) -- at the blast: nothing is lef
 	if not c.target.Parent then return end
 	c.target:ScaleTo(c.scale)
 	visible(c.target, false)
-	local names = c.humanoid.DisplayDistanceType
-	c.humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	task.delay(0.5, function()
-		if not c.target.Parent or c.humanoid.Health <= 0 then return end
+		if not c.target.Parent or c.humanoid.Health <= 0 then
+			task.delay(10, c.named)
+			return
+		end
 		task.wait(rest - 0.5)
 		if not c.target.Parent then return end
 		visible(c.target, true)
-		c.humanoid.DisplayDistanceType = names
+		c.named()
 		shockRing(c.root.Position - up(2.6), 1, 6, 0.4, s.pale, s.main)
 		FX.burst(FX.anchor(c.root.CFrame, Vector3.new(2, 5, 1), 1.2), 18, {
 			Texture = GLOW, Color = ColorSequence.new(s.pale, s.main), Lifetime = NumberRange.new(0.3, 0.8), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(180, 180), Size = NumberSequence.new(0.5, 0), Brightness = 2,
@@ -286,10 +289,10 @@ local function column(at: Vector3, height: number, wide: number, life: number): 
 	local bottom, top = Instance.new("Attachment"), Instance.new("Attachment")
 	top.Position = up(height)
 	bottom.Parent, top.Parent = holder, holder
-	for _, layer in { { 1, s.deep, 0.5, 0.7 }, { 0.6, s.main, 0.72, 1.2 } } do
+	for _, layer in { { 1.7, s.deep, 0.35, 0.5 }, { 1.05, VIOLET, 0.55, 0.9 } } do
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = bottom, top
-		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = FLOW, Enum.TextureMode.Static, 24, layer[4]
+		b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = STREAM, Enum.TextureMode.Static, 34, layer[4]
 		b.FaceCamera, b.LightEmission, b.LightInfluence, b.Brightness = true, 0.7, 0, 1
 		b.Color = ColorSequence.new(layer[2] :: Color3)
 		b.Transparency = NumberSequence.new(layer[3] :: number, 0.93)
@@ -301,18 +304,37 @@ local function column(at: Vector3, height: number, wide: number, life: number): 
 	return holder
 end
 
-local function bolt(from: Vector3, to: Vector3, wide: number) -- a flash of violet lightning, made of a few short sticks of light
-	local count = math.clamp(math.floor((to - from).Magnitude / 2.6), 3, 9)
-	local last = from
-	for i = 1, count do
-		local at = from:Lerp(to, i / count)
-		if i < count then at += Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)) * (to - from).Magnitude * 0.09 end
-		local long = (at - last).Magnitude + wide * 0.7
-		local p = FX.anchor(CFrame.lookAt(last:Lerp(at, 0.5), at), Vector3.new(wide, wide, long), 0.24)
-		p.Transparency, p.Material, p.Color = 0, Enum.Material.Neon, s.pale
-		tween(p, 0.22, { Size = Vector3.new(0.05, 0.05, long), Color = s.main }, Enum.EasingStyle.Cubic)
-		last = at
+local function bolt(from: Vector3, to: Vector3, strong: number, free: boolean?) -- a flash of violet lightning: it strikes, flickers and goes out; `free`: ends in the air
+	local holder = FX.anchor(CFrame.new(from), Vector3.one * 0.2, 0.5)
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	b.Position = to - from
+	a.Parent, b.Parent = holder, holder
+	local swap, long = not free and rng:NextNumber() < 0.5, (to - from).Magnitude
+	local function veil(clear: number): NumberSequence
+		return if free then NumberSequence.new({ NumberSequenceKeypoint.new(0, clear), NumberSequenceKeypoint.new(0.45, clear), NumberSequenceKeypoint.new(1, 1) }) else NumberSequence.new(clear)
 	end
+	local flash = Instance.new("Beam")
+	flash.Attachment0, flash.Attachment1 = if swap then b else a, if swap then a else b
+	flash.Texture, flash.TextureMode, flash.TextureLength = BOLTS[rng:NextInteger(1, 2)], Enum.TextureMode.Stretch, 1
+	flash.FaceCamera, flash.LightEmission, flash.LightInfluence, flash.Brightness, flash.Segments = true, 1, 0, 3 + 2 * strong, if free then 8 else 1
+	flash.Color, flash.Transparency = ColorSequence.new(s.pale, s.main), veil(0)
+	flash.Width0, flash.Width1 = long * 0.42, long * 0.42
+	flash.Parent = holder
+	task.delay(0.07, function() flash.Transparency = veil(0.65) end)
+	task.delay(0.11, function()
+		flash.Transparency = veil(0.1)
+		tween(flash, 0.22, { Brightness = 0, Width0 = long * 0.34, Width1 = long * 0.34 })
+	end)
+end
+
+local function thunder(top: Vector3, foot: Vector3) -- two flashes on the same way, light and sparks where they hit the floor
+	bolt(top, foot, 1)
+	task.delay(0.1, bolt, top, foot, 0.5)
+	Blocks.lamp(foot + up(2), s.main, 3, 0.35)
+	shockRing(foot, 0.6, 6.5, 0.4, s.pale, s.main)
+	FX.burst(FX.anchor(CFrame.new(foot), Vector3.one * 0.2, 1.2), 14, {
+		Texture = GLOW, Color = ColorSequence.new(s.pale, s.main), Lifetime = NumberRange.new(0.3, 0.8), Speed = NumberRange.new(12, 32), SpreadAngle = Vector2.new(70, 70), Acceleration = up(-55), Size = NumberSequence.new(0.5, 0), Brightness = 3,
+	})
 end
 
 -- The vortex --------------------------------------------------------------------------------------------------------------------
@@ -331,7 +353,7 @@ local THIN = 0.86 -- from here on it gets narrow and is pulled up into the circl
 local function vortex(ground: Vector3, time: number)
 	local hub = FX.anchor(CFrame.new(ground), Vector3.one * 0.2, time + 1)
 	local shells = {}
-	for name, look in { VortexPale = { s.pale, 0.05, 7.6 }, VortexMain = { s.main, 0.12, 5.8 }, VortexDeep = { s.deep, 0.3, 4.2 } } do -- colour, transparency, speed
+	for name, look in { VortexPale = { Color3.fromRGB(225, 190, 255), 0.15, 7.6 }, VortexMain = { VIOLET, 0.12, 5.8 }, VortexDeep = { Color3.fromRGB(80, 20, 225), 0.25, 4.2 } } do -- colour, transparency, speed
 		local mesh = ReplicatedStorage:FindFirstChild(name)
 		if not mesh then continue end
 		local p = mesh:Clone() :: BasePart
@@ -351,7 +373,7 @@ local function vortex(ground: Vector3, time: number)
 	table.insert(sizes, NumberSequenceKeypoint.new(1, TALL * 0.2))
 	for _, layer in { { -3, 0.05, 1.25 }, { 16, 0.62, 1 } } do -- how far in front, transparency, brightness
 		FX.burst(smoke, 1, {
-			Texture = VORTEX, Color = ColorSequence.new(WHITE), LightEmission = 0.35, Brightness = layer[3], Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(time), Speed = NumberRange.new(0),
+			Texture = VORTEX, Color = ColorSequence.new(Color3.fromRGB(205, 185, 255)), LightEmission = 0.3, Brightness = layer[3], Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(time), Speed = NumberRange.new(0),
 			LockedToPart = true, ZOffset = layer[1], FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NumberRange.new(16), FlipbookStartRandom = false,
 			Size = NumberSequence.new(sizes), Squash = NumberSequence.new(squash),
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.05, layer[2]), NumberSequenceKeypoint.new(0.9, layer[2]), NumberSequenceKeypoint.new(1, 1) }),
@@ -359,7 +381,7 @@ local function vortex(ground: Vector3, time: number)
 	end
 
 	FX.burst(smoke, 1, { -- its light in the air behind it
-		Texture = GLOW, Color = ColorSequence.new(s.main, s.deep), LightEmission = 1, Brightness = 1, Lifetime = NumberRange.new(time), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = -14,
+		Texture = GLOW, Color = ColorSequence.new(VIOLET, s.deep), LightEmission = 1, Brightness = 1, Lifetime = NumberRange.new(time), Speed = NumberRange.new(0), LockedToPart = true, ZOffset = -14,
 		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 4), NumberSequenceKeypoint.new(0.12, 34), NumberSequenceKeypoint.new(THIN, 32), NumberSequenceKeypoint.new(1, 6) }),
 		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.1, 0.72), NumberSequenceKeypoint.new(0.9, 0.76), NumberSequenceKeypoint.new(1, 1) }),
 	})
@@ -367,9 +389,9 @@ local function vortex(ground: Vector3, time: number)
 	shaft.Attachment0, shaft.Attachment1 = Instance.new("Attachment"), Instance.new("Attachment")
 	shaft.Attachment1.Position = up(TALL + 1)
 	shaft.Attachment0.Parent, shaft.Attachment1.Parent = hub, hub
-	shaft.Texture, shaft.TextureMode, shaft.TextureLength, shaft.TextureSpeed = FLOW, Enum.TextureMode.Static, 26, 2.4
-	shaft.FaceCamera, shaft.LightEmission, shaft.LightInfluence, shaft.Brightness = true, 1, 0, 1.6
-	shaft.Color, shaft.Transparency, shaft.Width0, shaft.Width1 = ColorSequence.new(s.pale, s.main), NumberSequence.new(0.1, 0.55), 0, 0
+	shaft.Texture, shaft.TextureMode, shaft.TextureLength, shaft.TextureSpeed = STREAM, Enum.TextureMode.Static, 30, 2.2
+	shaft.FaceCamera, shaft.LightEmission, shaft.LightInfluence, shaft.Brightness = true, 1, 0, 1.3
+	shaft.Color, shaft.Transparency, shaft.Width0, shaft.Width1 = ColorSequence.new(s.pale, VIOLET), NumberSequence.new(0.35, 0.6), 0, 0
 	shaft.Parent = hub
 
 	local disc, discs = picture(GALAXY, 1.2, time + 0.2) -- a galaxy on the floor that feeds it
@@ -394,8 +416,7 @@ local function vortex(ground: Vector3, time: number)
 	end
 	for i = 1, 14 do
 		local size = rng:NextNumber(0.7, 2)
-		local p = FX.anchor(CFrame.new(ground), Vector3.new(size, size * rng:NextNumber(0.6, 1.1), size * 0.8), time + 0.3)
-		p.Transparency, p.Material, p.Color = 0, Enum.Material.Slate, s.rock
+		local p = FX.rock(CFrame.new(ground), Vector3.new(size, size * rng:NextNumber(0.6, 1.1), size * 0.8), s.rock, time + 0.3)
 		table.insert(flyers, { part = p, phase = i / 14, angle = i * 1.7, speed = rng:NextNumber(3, 4.6), climb = 0.1, out = rng:NextNumber(1.2, 1.6), tumble = rng:NextNumber(2, 6), last = 1 })
 	end
 	for i = 1, 14 do
@@ -406,7 +427,7 @@ local function vortex(ground: Vector3, time: number)
 	end
 
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = s.main, 46, 0
+	light.Color, light.Range, light.Brightness = VIOLET, 46, 0
 	local lantern = Instance.new("Attachment")
 	lantern.Position = up(9)
 	lantern.Parent = hub
@@ -416,7 +437,11 @@ local function vortex(ground: Vector3, time: number)
 		task.delay(i * 0.75, function()
 			FX.sound(hub, "Whoosh", 0.85, 0.42 + 0.06 * (i % 3))
 			if i % 2 == 0 then FX.sound(hub, "Thunder", 0.35, 0.5) end
-			if i > 0 then shockRing(ground + up(0.7), 4, R * 0.75, 0.8, s.main, s.deep) end
+			if i > 0 then
+				local a = i * 2.4 + 0.6 -- the sky strikes once on every side
+				shockRing(ground + up(0.7), 4, R * 0.75, 0.8, s.main, s.deep)
+				thunder(ground + around(a + 0.35, 13, TALL + 1), ground + around(a, 14 + 4 * (i % 2), 0.3))
+			end
 			if near(ground, 120) then FX.shake(0.35, 0.7) end
 		end)
 	end
@@ -434,7 +459,7 @@ local function vortex(ground: Vector3, time: number)
 		end
 		smoke.Position = up(TALL * 0.46 * grown(t))
 		local beat = (0.9 + 0.1 * math.sin(age * 17)) * grown(t) * (1 - 0.8 * thin)
-		shaft.Width0, shaft.Width1 = 5 * beat, 11 * beat
+		shaft.Width0, shaft.Width1 = 9 * beat, 24 * beat
 		local flat = R * 1.9 * grown(t) * (1 - thin)
 		disc.Size = Vector3.new(math.max(flat, 0.05), math.max(flat, 0.05), 0.05)
 		disc.CFrame = CFrame.new(ground + up(0.35)) * CFrame.Angles(0, age * 2.6, 0) * LIE
@@ -467,7 +492,7 @@ local function vortex(ground: Vector3, time: number)
 			strike = age + rng:NextNumber(0.12, 0.34)
 			local h, a = rng:NextNumber(0.45, 0.95), rng:NextNumber(0, 6.28)
 			local from = lean * around(a, funnel(h) * 1.05, h * TALL)
-			bolt(from, if rng:NextNumber() < 0.45 then ground + around(a + rng:NextNumber(-0.7, 0.7), rng:NextNumber(9, 17), 0.3) else lean * around(a + 1.1, funnel(h * 0.6) * 1.1, h * 0.6 * TALL), rng:NextNumber(0.3, 0.55))
+			bolt(from, if rng:NextNumber() < 0.45 then ground + around(a + rng:NextNumber(-0.7, 0.7), rng:NextNumber(9, 17), 0.3) else lean * around(a + 1.1, funnel(h * 0.6) * 1.1, h * 0.6 * TALL), rng:NextNumber(0.3, 1))
 		end
 	end, function()
 		for _, f in flyers do
@@ -493,7 +518,7 @@ local function goOff(act: Act, mine: boolean)
 	local ground, center = act.ground, act.center
 	for _, c in act.caught do release(c, if game:GetService("CollectionService"):HasTag(c.target, "Dummy") then P.vortex else 1) end
 	flare(ground)
-	for _, d in { { 2.1, s.deep, 0.45, 0.8, true }, { 1.5, s.main, 0.35, 0.5, false }, { 0.7, s.pale, 0.1, 0.28, false } } do -- light swells in three shells
+	for _, d in { { 2.1, s.deep, 0.45, 0.8, true }, { 1.5, VIOLET, 0.4, 0.5, false }, { 0.7, s.pale, 0.1, 0.28, false } } do -- light swells in three shells
 		local shell = sphere(center, 2, d[2] :: Color3, d[3] :: number, 1.1)
 		if d[5] then shell.Material = Enum.Material.ForceField end
 		tween(shell, d[4] :: number, { Size = Vector3.one * R * (d[1] :: number), Transparency = 1 }, Enum.EasingStyle.Quint)
@@ -509,6 +534,7 @@ local function goOff(act: Act, mine: boolean)
 	Blocks.booms(center, s, 7, 6.5, 46, 0.55, 0.95)
 	task.delay(0.12, Blocks.booms, center + up(3), s, 4, 5, 26, 1.6, 0.9)
 	for i = 0, 2 do task.delay(i * 0.09, shockRing, ground + up(0.6 + i * 6), 4, R * 1.7 - i * 9, 0.8, s.pale, s.deep) end
+	for i = 0, 6 do task.delay(i * 0.045, bolt, center, center + around(i * 0.9 + 0.3, rng:NextNumber(20, 31), rng:NextNumber(-3, 22)), 1, true) end
 	Blocks.embers(ground + up(2), s, 60, 80, 0.8)
 	local base = FX.anchor(CFrame.new(ground), Vector3.one, 5)
 	FX.sound(base, "Thunder", 1, 0.45)
@@ -544,7 +570,7 @@ local function film(act: Act)
 		end
 		local since = age - BLAST
 		if since > Moves.ULT_WATCH - 0.8 then return nil, nil end
-		return from(ground + up(19), 50 + 9 * since, (46 + 2.5 * since) * Scene.fit(0.95), -3), 70
+		return from(ground + up(20), 50 + 9 * since, (49 + 2.5 * since) * Scene.fit(0.95), -3), 70
 	end)
 end
 
@@ -572,7 +598,7 @@ function Ult.cage(character: Model, list: { any }) -- the server has seized them
 		glow.DepthMode = Enum.HighlightDepthMode.Occluded
 		glow.Adornee = target
 		glow.Parent = target
-		local c: Captive = { act = act, target = target, root = root, humanoid = humanoid, from = item.from, seat = item.seat, number = i, since = ageOf(act), scale = target:GetScale(), glow = glow }
+		local c: Captive = { act = act, target = target, root = root, humanoid = humanoid, from = item.from, seat = item.seat, number = i, since = ageOf(act), scale = target:GetScale(), glow = glow, named = Scene.hush(humanoid) }
 		table.insert(act.caught, c)
 		Ult.captives[target] = c
 		for k = 0, 2 do task.delay(k * 0.22, function() shockRing(item.from.Position + up(-2.7 + k * 1.6), 1, 5.5, 0.5, s.pale, s.main) end) end
@@ -613,8 +639,7 @@ function Ult.play(character: Model?, ground: Vector3) -- the throw
 	local stones = {} -- torn off the floor, they hang in the light
 	for i = 1, 10 do
 		local size = rng:NextNumber(0.3, 0.9)
-		local p = FX.anchor(CFrame.new(ground - up(2)), Vector3.new(size, size * rng:NextNumber(0.6, 1.1), size * 0.8), BLAST + 1)
-		p.Transparency, p.Material, p.Color = 0, Enum.Material.Slate, s.rock
+		local p = FX.rock(CFrame.new(ground - up(2)), Vector3.new(size, size * rng:NextNumber(0.6, 1.1), size * 0.8), s.rock, BLAST + 1)
 		table.insert(stones, { part = p, angle = i * 2.4, far = 6 + (i % 4) * 1.6, high = rng:NextNumber(0.3, 2.2), late = (i % 5) * 0.09, tumble = rng:NextNumber(0.6, 2) })
 	end
 
@@ -694,11 +719,12 @@ function Ult.play(character: Model?, ground: Vector3) -- the throw
 		end
 		c.frame.Color = s.pale:Lerp(s.main, 0.75 * ease(SEAL + 0.1, SEAL + 0.6, age) * (1 - tiny))
 		shine(blades, CFrame.new(middle) * CFrame.Angles(0.12, turned(age) * 0.4, 0), 6 + 24 * press, 1 + 2.4 * press, 0.5 * press ^ 1.5)
+		local calm = act.center + up(0.25 * math.sin(age * 2.1) * (1 - press)) -- they do not tremble with the glass: it would break their trails
 		for i, e in electrons do
 			if not e.trail then continue end
-			local a = i * 2.1 + (age - SEAL) * 5.5 + turned(age) * 0.7
+			local a = i * 2.1 + (age - SEAL) * 5 + turned(age) * 0.12 -- not faster: a trail has one corner per frame
 			local far = size * 0.92 + 0.8
-			e.part.CFrame = CFrame.new(middle) * e.orbit * CFrame.new(math.cos(a) * far, 0, math.sin(a) * far)
+			e.part.CFrame = CFrame.new(calm) * e.orbit * CFrame.new(math.cos(a) * far, 0, math.sin(a) * far)
 			e.part.Size = Vector3.one * (0.6 - 0.25 * press)
 		end
 		for i, stone in stones do
@@ -720,7 +746,7 @@ function Ult.play(character: Model?, ground: Vector3) -- the throw
 			quake = age + 0.14
 			if near(ground, 120) then FX.shake(0.12 + 0.5 * press ^ 2, 0.3) end
 			local a = rng:NextNumber(0, 6.28)
-			bolt(middle + around(a, size * 0.5, -size * 0.3), ground + around(a, rng:NextNumber(6, 13), 0.3), 0.1 + 0.16 * press)
+			bolt(middle + around(a, size * 0.5, -size * 0.3), ground + around(a, rng:NextNumber(6, 13), 0.3), press)
 		end
 	end)
 end

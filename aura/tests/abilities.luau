@@ -9,7 +9,7 @@ local V3, CF = R.Vector3, R.CFrame
 local place = R.deserializePlace(fs.readFile(process.env.PLACE or "/tmp/place/ready.rbxl"))
 local storage = Sim.game:GetService("ReplicatedStorage")
 for _, name in { "IceLance", "DragonHead" } do Sim.import(place:GetService("ReplicatedStorage"):FindFirstChild(name), storage) end
-for _, name in { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep" } do -- film.mjs draws the real shapes
+for _, name in { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep", "RockA", "RockB", "RockC" } do -- film.mjs draws the real shapes
 	local mesh = Sim.new("MeshPart")
 	mesh.Name = name
 	mesh.Parent = storage
@@ -113,6 +113,18 @@ end
 -- The atom ultimate tells a story: whoever stands there is lifted into the glass cube, shrinks with it and does not survive it.
 local function story()
 	local remote = storage:FindFirstChild("Combat")
+	local NAMED, NAMELESS = R.Enum.HumanoidDisplayDistanceType.Viewer, R.Enum.HumanoidDisplayDistanceType.None
+	local sign, line = Sim.new("BillboardGui"), Sim.new("TextLabel") -- something written over the arena
+	sign.Enabled = true
+	line.Parent, sign.Parent = sign, Sim.workspace
+	local function names(): { any }
+		local list = {}
+		for _, m in Sim.workspace:GetChildren() do
+			local h = m.ClassName == "Model" and m:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 then table.insert(list, h) end
+		end
+		return list
+	end
 	local function throw(name: string, immortal: boolean, crowd: number)
 		reset("atom", "ult")
 		local target: any, others = nil, {}
@@ -128,13 +140,17 @@ local function story()
 			local r = others[i]:FindFirstChild("HumanoidRootPart")
 			r.CFrame, r.Anchored = home + V3.new(4 * i, 0, 3), true
 		end
-		local caged, high, small, seen, most, film_ = 0, 0, 1, {}, 0, false
+		local caged, high, small, most, film_, clean = 0, 0, 1, 0, false, true
+		for _, one in names() do one.DisplayDistanceType = NAMED end
 		press("ult")
 		Sim.advance(9, function()
 			local n = 0
 			for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m:GetAttribute("Caged") then n += 1 end end
 			most = math.max(most, n)
-			if Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable then film_ = true end
+			if Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable then
+				film_ = true
+				if sign.Enabled or h.DisplayDistanceType ~= NAMELESS then clean = false end
+			end
 			if not target.Parent then return end
 			if target:GetAttribute("Caged") then caged += 1 end
 			high, small = math.max(high, body.CFrame.Position.Y - home.Position.Y), math.min(small, target:GetScale())
@@ -142,7 +158,7 @@ local function story()
 		check(`{name}: lifted into the cube`, caged > 60 and high > 2.5, string.format("%.1f studs", high))
 		check(`{name}: shrinks with it`, small < 0.45, string.format("to %.2f", small))
 		check(`{name}: all of them`, most == crowd + 1, `{most} caught`)
-		check(`{name}: the camera shows it`, film_)
+		check(`{name}: the camera shows it, nothing is written in the picture`, film_ and clean)
 		if immortal then
 			Sim.advance(4)
 			local shown = target:FindFirstChild("Head").LocalTransparencyModifier == 0
@@ -154,6 +170,9 @@ local function story()
 		end
 		local camera = Sim.workspace.CurrentCamera
 		check(`{name}: camera and buttons are back`, camera.CameraType == R.Enum.CameraType.Custom and player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
+		local back = sign.Enabled
+		for _, one in names() do if one.DisplayDistanceType == NAMELESS then back = false end end
+		check(`{name}: names and signs are back`, back)
 		Sim.advance(4)
 	end
 	throw("cube", false, 0)

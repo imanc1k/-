@@ -1,6 +1,7 @@
 -- A short film with the player's own camera: black bars slide in, the buttons disappear, the hero stands still. Client-side only.
 -- Scene.play(shot, done): `shot(age)` gives the place of the camera and its field of view, or nil when the film is over.
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
@@ -24,6 +25,44 @@ end
 local function soft(x: number): number
 	local t = math.clamp(x, 0, 1)
 	return t * t * (3 - 2 * t)
+end
+
+-- Hides the name and the health bar over somebody until the function it returns is called. Several may ask for it at the same time.
+local quiet: { [Humanoid]: { was: Enum.HumanoidDisplayDistanceType, count: number } } = {}
+function Scene.hush(humanoid: Humanoid): () -> ()
+	local q = quiet[humanoid] or { was = humanoid.DisplayDistanceType, count = 0 }
+	quiet[humanoid] = q
+	q.count += 1
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	local over = false
+	return function()
+		if over then return end
+		over = true
+		q.count -= 1
+		if q.count > 0 then return end
+		quiet[humanoid] = nil
+		humanoid.DisplayDistanceType = q.was
+	end
+end
+
+-- Nothing written in the picture: names, signs over the bases, the list of players. Gives back what it has hidden.
+local function clean(): () -> ()
+	local back: { () -> () } = {}
+	for _, item in workspace:GetDescendants() do
+		if item:IsA("Humanoid") then
+			table.insert(back, Scene.hush(item))
+		elseif item:IsA("BillboardGui") and item.Enabled and item:FindFirstChildWhichIsA("TextLabel", true) then
+			item.Enabled = false
+			table.insert(back, function() item.Enabled = true end)
+		end
+	end
+	local list = Enum.CoreGuiType.PlayerList
+	pcall(function()
+		if not StarterGui:GetCoreGuiEnabled(list) then return end
+		StarterGui:SetCoreGuiEnabled(list, false)
+		table.insert(back, function() StarterGui:SetCoreGuiEnabled(list, true) end)
+	end)
+	return function() for _, undo in back do undo() end end
 end
 
 -- How much further away a camera must stand so that something `wide` times as broad as high still fits on this screen (a phone held upright).
@@ -61,6 +100,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 		end
 	end
 	hold(true)
+	local undo = clean()
 
 	local from, view = camera.CFrame, camera.FieldOfView
 	local character = player.Character
@@ -78,7 +118,20 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 			camera.FieldOfView = 70
 			camera.CFrame = own()
 		end
-		for _, other in hidden do other.Enabled = true end
+		local function giveBack()
+			for _, other in hidden do other.Enabled = true end
+			undo()
+		end
+		if workspace:GetAttribute("Cutscene") then -- the boss is climbing out: everything comes back after his film
+			local waiting: RBXScriptConnection
+			waiting = workspace:GetAttributeChangedSignal("Cutscene"):Connect(function()
+				if workspace:GetAttribute("Cutscene") then return end
+				waiting:Disconnect()
+				giveBack()
+			end)
+		else
+			giveBack()
+		end
 		hold(false)
 		slide(0, 0.25)
 		task.delay(0.3, function() gui:Destroy() end)
