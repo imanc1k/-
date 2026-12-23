@@ -457,7 +457,7 @@ end
 -- Spikes along the back of a rope, so that a body is more than a hose. o: shape, color, high and long (of the width of the body), from and step (joints)
 function Kit.spikes(rope: any, at: Vector3, life: number, o: { [string]: any }): ({ Vector3 }, number) -> ()
 	local list: { [number]: MeshPart } = {}
-	for i = o.from or 2, rope.count - 1, o.step or 1 do
+	for i = o.from or 2, rope.count - 1, (o.step or 1) * (if FX.quality < 0.6 then 2 else 1) do
 		list[i] = Kit.mesh(o.shape or "Thorn", C(at), 0.05, life, with({ TextureID = "", Color = o.color }, o.props or {}))
 	end
 	return function(points, grow)
@@ -475,13 +475,12 @@ end
 -- Where a ribbon turns to the camera its pieces gape: a round picture of the same skin at every joint closes the gaps, as a pencil with a round tip would.
 function Kit.joints(rope: any, life: number, texture: string, color: Color3, bright: number): ({ Vector3 }, number) -> ()
 	local plates = {}
-	for i = 1, rope.count - 1 do
+	for i = 1, if FX.quality < 0.6 then 0 else rope.count - 1 do -- weak devices do without
 		local part, images = Power.picture(texture, bright, life)
-		for _, image in images do
-			image.ImageColor3 = color
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius, corner.Parent = UDim.new(0.5, 0), image
-		end
+		images[1].ImageColor3 = color
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius, corner.Parent = UDim.new(0.5, 0), images[1];
+		(images[2].Parent :: Instance):Destroy() -- nobody sees the back
 		plates[i] = part
 	end
 	return function(points, grow)
