@@ -184,6 +184,7 @@ local function bindMode(tag: string, kind: string, effects: any, entrance: (Mode
 	local function on(character: Model, instant: boolean)
 		local root = character:WaitForChild("HumanoidRootPart", 10) :: BasePart?
 		if not root or not CollectionService:HasTag(character, tag) then return end
+		HeroFX.warm(kind)
 		effects.start(character, instant)
 		stances[character] = { kind = kind, time = if instant then length else 0, weight = 0, run = 0, on = true }
 		if not instant then entrance(character, root) end

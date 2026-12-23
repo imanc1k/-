@@ -64,8 +64,8 @@ function More.dragon.cast.four(c)
 		tongues.Enabled, specks.Enabled = false, false
 		shell:Destroy()
 		heart:Destroy()
-		local at = Kit.ground(from + c.look * (far + 2.5))
-		boom(at, 11)
+		local at = Kit.ground(from + c.look * (far + 6)) -- in front of him, not on him
+		boom(at, 10)
 		Kit.shake(at, 2.2, 0.4)
 		Kit.sound(at, "HitSound", 1, 0.7)
 	end)
@@ -75,7 +75,14 @@ function More.dragon.cast.four(c)
 			return from + c.look * (far + 7) * (1 - (1 - t) ^ 1.6) + up(0.6 + 2.4 * math.sin(angle)) + Vector3.new(-c.look.Z, 0, c.look.X) * 2.6 * math.cos(angle)
 		end, time + 0.12, function() return 1.25 end, 5, 0.7)
 	end
-	Kit.path(c.from, far, 7, time, function(_, floor) burning(floor, 5.5, p.trail, 9) end)
+	Kit.path(c.from, far, 6, time, function(i, floor, cf) -- two rows of flames, the way between them is free: the hero can be seen from behind
+		if i % 2 == 1 then Kit.floor(floor, ID.Crack, 4, 9, 0.15, p.trail, FLAME, { bright = 2.2, high = 0.1 }) end
+		for side = -1, 1, 2 do
+			local at = floor + cf.RightVector * side * 3.6
+			Kit.field(at + up(0.3), Vector3.new(1.6, 0.3, 3), 7, p.trail, Kit.with(LICK, { Lifetime = range(0.4, 0.7), Speed = range(1.5, 4), Acceleration = Vector3.new(0, 7, 0), SpreadAngle = Vector2.new(8, 8), Size = seq(1.8, 3.6, 1.2) }))
+			Kit.field(at + up(0.3), Vector3.new(1.6, 0.3, 3), 5, p.trail, { Color = EMBER, Size = seq(0.5, 0), Speed = range(4, 10) })
+		end
+	end)
 	Kit.ring(from, 2, 15, 0.3, GOLD, RED)
 	Kit.smoke(from - up(1.5), 7, 5, 13, 0.8, SOOT)
 	FX.afterimage(c.character, FLAME)

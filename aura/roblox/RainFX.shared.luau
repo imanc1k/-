@@ -122,10 +122,11 @@ function Rain.meteor(ground: Vector3, top: Vector3, scale: number, fall: number)
 	rock.Color = Color3.fromRGB(252, 158, 28)
 	rock.Transparency = 0
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = Vector3.new(0, size * 0.5, 0), Vector3.new(0, -size * 0.5, 0)
+	a.Position, b.Position = Vector3.new(0, size * 0.8, 0), Vector3.new(0, -size * 0.8, 0)
 	a.Parent, b.Parent = rock, rock
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a, b
+	trail.Texture, trail.TextureMode, trail.Brightness = ID.Glow, Enum.TextureMode.Stretch, 1.6 -- soft edges
 	trail.FaceCamera = true
 	trail.Lifetime = 0.2
 	trail.Color = ColorSequence.new(EMBER, DARK)

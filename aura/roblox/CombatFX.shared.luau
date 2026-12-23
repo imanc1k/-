@@ -59,7 +59,7 @@ task.spawn(function()
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	b.Position = Vector3.new(0, 0.04, 0)
 	a.Parent, b.Parent = speck, speck
-	for _, id in { ID.Bolt, ID.BoltB, "rbxassetid://__STREAM__", "rbxassetid://__FLOW__", "rbxassetid://__ARM__", "rbxassetid://__SCALES__", "rbxassetid://__CHAIN__", "rbxassetid://__VINE__" } do
+	for _, id in { ID.GlowWhite, ID.Bolt, ID.BoltB, "rbxassetid://__STREAM__", "rbxassetid://__FLOW__", "rbxassetid://__ARM__", "rbxassetid://__SCALES__", "rbxassetid://__CHAIN__", "rbxassetid://__VINE__" } do
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1, beam.Texture, beam.Segments = a, b, id, 1
 		beam.Width0, beam.Width1, beam.Transparency, beam.FaceCamera = 0.04, 0.04, NumberSequence.new(0.97), true
@@ -195,25 +195,24 @@ function FX.swing(root: BasePart, index: number, aura: boolean)
 	FX.sound(root, "Whoosh", if index == 4 then 0.9 else 0.5, if index == 4 then 0.75 else 0.95 + index * 0.1)
 end
 
+-- The light a hand or a foot leaves behind it: a coloured glow with a thin bright line inside. One wide white ribbon looks like a sheet of paper.
 function FX.trail(limb: BasePart, time: number, color: Color3?)
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position = Vector3.new(0, 0.6, 0)
-	b.Position = Vector3.new(0, -0.6, 0)
-	a.Parent = limb
-	b.Parent = limb
-	local trail = Instance.new("Trail")
-	trail.Attachment0 = a
-	trail.Attachment1 = b
-	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), color or BLUE)
-	trail.Transparency = NumberSequence.new(0.1, 1)
-	trail.Brightness = 3
-	trail.LightEmission = 1
-	trail.LightInfluence = 0
-	trail.Lifetime = 0.18
-	trail.FaceCamera = true
-	trail.Parent = limb
-	task.delay(time * 0.7, function() trail.Enabled = false end)
-	for _, item in { a, b, trail } :: { Instance } do Later:AddItem(item, time + 0.4) end
+	local main = color or BLUE
+	for _, layer in { { 0.75, 0.45, 0.2, 0.15 }, { 0.26, 0.15, 0.15, 0.75 } } do -- half its width, how clear it is, how long it stays, how white
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Position, b.Position = Vector3.new(0, layer[1], 0), Vector3.new(0, -layer[1], 0)
+		a.Parent, b.Parent = limb, limb
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = a, b
+		trail.Texture, trail.TextureMode = ID.GlowWhite, Enum.TextureMode.Stretch -- soft edges
+		trail.Color = ColorSequence.new(main:Lerp(Color3.new(1, 1, 1), layer[4]), main)
+		trail.Transparency, trail.WidthScale = NumberSequence.new(layer[2], 1), NumberSequence.new(1, 0.3)
+		trail.Brightness, trail.LightEmission, trail.LightInfluence = 2, 1, 0
+		trail.Lifetime, trail.FaceCamera = layer[3], true
+		trail.Parent = limb
+		task.delay(time * 0.7, function() trail.Enabled = false end)
+		for _, item in { a, b, trail } :: { Instance } do Later:AddItem(item, time + 0.4) end
+	end
 end
 
 function FX.afterimage(character: Model, color: Color3?)

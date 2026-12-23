@@ -166,6 +166,33 @@ function Kit.mesh(name: string, cf: CFrame, scale: any, life: number, props: { [
 	Later:AddItem(part, life)
 	return part
 end
+-- The first wave must not be over before its shape has come: a hardly visible speck of every shape that somebody's hero uses hangs in front of the camera, so it is ready
+-- on the graphics card (see BeamPictures in CombatFX).
+local USES: { [string]: { string } } = {
+	dragon = { "Drop", "Torus" }, ice = { "FrostBall", "IceSpireA", "IceSpireB" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
+	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
+	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing" }, demon = { "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
+	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
+}
+local specks: { [string]: BasePart } = {}
+function Kit.warm(kind: string)
+	local first = next(specks) == nil
+	for _, name in USES[kind] or {} do
+		if specks[name] then continue end
+		local part = shapes:FindFirstChild(name):Clone() :: MeshPart
+		part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = "ShapeSpeck", true, false, false, false, false
+		part.Size, part.Transparency, part.Parent = part.Size * 0.03, 0.96, workspace
+		specks[name] = part
+	end
+	if not first then return end
+	task.spawn(function()
+		while true do
+			local at = workspace.CurrentCamera.CFrame * C(0, 0, -6)
+			for _, part in specks do part.CFrame = at end
+			task.wait(0.4)
+		end
+	end)
+end
 function Kit.put(part: BasePart, cf: CFrame, scale: any)
 	local goal, size = place(part.Name, cf, scale)
 	part.CFrame = goal
@@ -619,7 +646,7 @@ function Kit.aura(kind: string, build: (Model, BasePart, { [string]: BasePart },
 		rim.DepthMode, rim.FillColor, rim.OutlineColor, rim.FillTransparency, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, hero.main, hero.pale, 1, 1
 		rim.Adornee, rim.Parent = character, workspace
 		local pale = hero.main.R * 0.3 + hero.main.G * 0.6 + hero.main.B * 0.1 -- light colours need less of both
-		tween(rim, 0.6, { FillTransparency = 0.72 + 0.14 * pale, OutlineTransparency = 0.3 })
+		tween(rim, 0.6, { FillTransparency = 0.58 + 0.12 * pale, OutlineTransparency = 0.25 })
 		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.2), 14, 0.7 - 0.45 * pale, lamp
 		table.insert(a.items, rim)
 		table.insert(a.items, lamp)

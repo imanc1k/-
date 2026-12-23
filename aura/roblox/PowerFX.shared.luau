@@ -66,12 +66,14 @@ local function shockRing(at: Vector3, from: number, to: number, time: number, a:
 end
 
 -- A ribbon of light behind a part: a wide soft one and a thin bright one inside it, a single one looks like a strip of paper. Switching the wide one off switches off both.
+-- The round soft glow is stretched over the whole ribbon: without a picture its edges are as hard as those of a plank.
 local function ribbon(part: BasePart, width: number, life: number, a: Color3, b: Color3, clear: number): Trail
 	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
-	top.Position, bottom.Position = Vector3.new(0, width / 2, 0), Vector3.new(0, -width / 2, 0)
+	top.Position, bottom.Position = Vector3.new(0, width * 0.8, 0), Vector3.new(0, -width * 0.8, 0) -- the outer part of the glow can hardly be seen
 	top.Parent, bottom.Parent = part, part
 	local t = Instance.new("Trail")
 	t.Attachment0, t.Attachment1 = top, bottom
+	t.Texture, t.TextureMode, t.Brightness = ID.Glow, Enum.TextureMode.Stretch, 1.6
 	t.FaceCamera = true
 	t.Lifetime = life
 	t.Color = ColorSequence.new(a, b)

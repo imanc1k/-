@@ -8,7 +8,7 @@ local MODULES: { [string]: any } = {
 	dragon = More.dragon, ice = More.ice, atom = More.atom,
 	demon = module("HeroDemon"), bolt = module("HeroBolt"), water = module("HeroWater"), earth = module("HeroEarth"), wind = module("HeroWind"), light = module("HeroLight"), poison = module("HeroPoison"),
 }
-local Fx = { modules = MODULES }
+local Fx = { modules = MODULES, warm = Kit.warm }
 
 -- What a cast has to remember until it is over, the newest one for every power.
 local casts: { [Model]: { [string]: any } } = setmetatable({}, { __mode = "k" }) :: any

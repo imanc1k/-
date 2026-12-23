@@ -154,10 +154,11 @@ local function startAura(character: Model, tag: string)
 		local part = ghost(Vector3.one * 0.2, folder)
 		part.CFrame = root.CFrame
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Position, b.Position = Vector3.new(0, 0.14, 0), Vector3.new(0, -0.14, 0)
+		a.Position, b.Position = Vector3.new(0, 0.28, 0), Vector3.new(0, -0.28, 0)
 		a.Parent, b.Parent = part, part
 		local trail = Instance.new("Trail")
 		trail.Attachment0, trail.Attachment1 = a, b
+		trail.Texture, trail.TextureMode, trail.Brightness = "rbxassetid://__GLOWWHITE__", Enum.TextureMode.Stretch, 1.6 -- soft edges
 		trail.Lifetime = 0.55
 		trail.Color = ColorSequence.new(style.ribbon[1], style.ribbon[2])
 		trail.Transparency = NumberSequence.new(0.1, 1)
