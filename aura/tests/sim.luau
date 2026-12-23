@@ -774,6 +774,7 @@ local function stepBodies(dt)
 	for _, o in workspace_._kids do
 		if o._class.name == "Model" then
 			local root, h = o:FindFirstChild("HumanoidRootPart"), o:FindFirstChildOfClass("Humanoid")
+			if not h then for _, kid in o._kids do if kid._class.name == "Model" and kid:FindFirstChildOfClass("Humanoid") then limbs(kid) end end end -- bodies in a group
 			if not root or not h then continue end
 			if not root.Anchored then
 				local v, height = root.AssemblyLinearVelocity, Sim.floor + 3

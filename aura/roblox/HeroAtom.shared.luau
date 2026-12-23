@@ -260,20 +260,16 @@ function Nucleus.bind(api: any)
 		release(c)
 	end
 
-	-- The ultimate: he flies up to the cube, takes it between his hands and crushes it in his fist. `u`: its times (Moves.powers.atom.ult), counted from now on without `u.grip`. ----
+	-- The ultimate: he rises in front of the cube and presses his hands together; two great hands beside the glass do the same (AtomUlt). `u`: its times (Moves.powers.atom.ult), counted from now on without `u.grip`. ----
 	function tools.crush(character: Model, humanoid: Humanoid, root: BasePart, middle: Vector3, facing: Vector3, size: number, u: any)
 		local c = { character = character, humanoid = humanoid, root = root, kind = "atom", slot = "ult", look = -facing }
 		if not free(c) then return end
-		local press, point, blast = u.press - u.grip, u.point - u.grip, u.time - u.grip
+		local press, blast = u.press - u.grip, u.time - u.grip
 		local total = blast + u.stay
 		local home = root.CFrame
-		local function before(far: number, low: number): CFrame return CFrame.lookAlong(middle + facing * far - UP * low, -facing) end
+		local before = CFrame.lookAlong(Vector3.new(middle.X, home.Y + 2.5, middle.Z) + facing * (size / 2 + 10), -facing)
 		api.hold(c, { own(c) }, total, "crush", function()
-			return {
-				{ u.lift - u.grip, home },
-				{ press - 0.25, before(size / 2 + 1.3, 0.6), "out" }, { press, before(size / 2 + 1.1, 0.6) },
-				{ point, before(2.5, 0.7), "in" }, { blast + 0.3, before(2.4, 0.7) }, { total, home, "in" },
-			}
+			return { { u.lift - u.grip, home }, { press - 1.1, before, "out" }, { blast + 0.3, before }, { total, home, "in" } }
 		end)
 		task.delay(total, release, c)
 	end

@@ -391,7 +391,7 @@ Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by la
 -- time: how long it lasts, radius: of the damage, ahead: distance from the caster
 -- The atom ultimate is a glass cube. Seconds after the throw: `grip` everyone within `catch` studs is seized, they are up in the air at `lift`, the glass
 -- has closed round them at `seal`, from `press` on the cube spins and shrinks together with them until it is only a `point`, it goes off at `time`.
--- A vortex turns there for `vortex` seconds more. The time from `seal` to `press` is left out if nobody was caught.
+-- Its cloud stands there for `vortex` seconds more. The time from `seal` to `press` is left out if nobody was caught.
 Moves.powers = {
 	dragon = { skill = { time = 1.4, fall = 0.55, ticks = 4, radius = 9, blast = 15, ahead = 24, reach = 48 }, -- burst: he comes out of the ground, apex and high: when and how high he turns over, time: he hits the ground, off: so long after it the hero leaps out of the fire, land: so long after it he stands
 		ult = { burst = 1, apex = 3.95, high = 215, time = 4.85, radius = 22, most = 6, leap = 0.75, off = 0.3, land = 1.15 } },
@@ -1198,16 +1198,14 @@ end
 local SOAR = J({ Root = { -24, 0, 0 }, P = { 0, 0, 0 }, W = { -8, 0, 0 }, N = { 30, 0, 0 }, RS = { -30, 0, 26 }, RE = 12, LS = { -30, 0, -26 }, LE = 12, RH = { -10, 0, 6 }, RK = -40, LH = { 20, 0, -6 }, LK = -64 })
 local WIDE = J({ Root = { 2, 0, 0 }, P = { 0, 0, 0 }, W = { 4, 0, 0 }, N = { 2, 0, 0 }, RS = { 92, 0, 62 }, RE = 14, LS = { 92, 0, -62 }, LE = 14, RH = { 12, 0, 8 }, RK = -44, LH = { -6, 0, -8 }, LK = -34 })
 local CLOSE = J({ Root = { -6, 0, 0 }, P = { 0, 0, 0 }, W = { -10, 0, 0 }, N = { -8, 0, 0 }, RS = { 82, -10, 0 }, RE = 24, LS = { 82, 10, 0 }, LE = 24, RH = { 40, 0, 6 }, RK = -80, LH = { 26, 0, -6 }, LK = -70 })
-local FIST = J({ Root = { -2, -14, 0 }, P = { 0, 0, 0 }, W = { -4, -12, 0 }, N = { -6, 20, 0 }, RS = { 96, -8, 0 }, RE = 34, LS = { -20, 0, -34 }, LE = 50, RH = { 30, 0, 8 }, RK = -76, LH = { 4, 0, -8 }, LK = -40 })
 local OPENED = J({ Root = { 14, 0, 0 }, P = { 0, 0, 0 }, W = { 14, 0, 0 }, N = { 14, 0, 0 }, RS = { 30, 0, 104 }, RE = 8, LS = { 30, 0, -104 }, LE = 8, RH = { -8, 0, 12 }, RK = -30, LH = { 10, 0, -12 }, LK = -46 })
 local REACH = J({ Root = { -4, 34, 0 }, P = { 0, -0.3, 0 }, W = { -2, 24, 0 }, N = { 4, -54, 0 }, RS = { 98, -56, 0 }, RE = 6, LS = { -20, 0, -30 }, LE = 50, RH = { -22, 0, 8 }, RK = -16, LH = { 40, 0, -4 }, LK = -44 })
 local function crushing(t: number): Pose
 	local u = Moves.powers.atom.ult
 	local age = t + u.grip
-	if age > u.time - 0.05 then return mixed(FIST, OPENED, (age - u.time + 0.05) / 0.16) end
-	if age > u.point - 0.12 then return mixed(CLOSE, FIST, (age - u.point + 0.12) / 0.22) end
+	if age > u.time - 0.05 then return mixed(CLOSE, OPENED, (age - u.time + 0.05) / 0.16) end
 	if age > u.press then return mixed(WIDE, CLOSE, (age - u.press) / (u.point - u.press - 0.12)) end
-	return mixed(SOAR, WIDE, (age - u.press + 0.7) / 0.45)
+	return mixed(SOAR, WIDE, (age - u.press + 1.3) / 0.5) -- the great hands come out when he opens his arms
 end
 function Moves.held(kind: string, t: number, number: number): Pose
 	if kind == "statue" then return STATUES[number % 3 + 1] elseif kind == "flit" then return FLIT elseif kind == "snap" then return snapwalk(t) elseif kind == "crush" then return crushing(t) elseif kind == "reach" then return REACH end

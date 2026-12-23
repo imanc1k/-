@@ -559,7 +559,7 @@ local function blast(caster: Model, place: Vector3, caught: { Caged }, p: any) -
 			c.root.Anchored = false
 			continue
 		end
-		local rest = if immortal then p.vortex else 1 -- an immortal dummy comes back when the vortex is gone
+		local rest = if immortal then p.vortex else 1 -- an immortal dummy comes back when the cloud is gone
 		c.root.CFrame = c.from
 		shield(c.humanoid, rest)
 		stun(c.target, c.humanoid, rest)
@@ -929,7 +929,7 @@ local function spawnDummy(info: Dummy)
 	local function again()
 		if gone then return end
 		gone = true
-		task.wait(if dummy:GetAttribute("Caged") then Moves.powers.atom.ult.vortex + 0.5 else 3) -- not into the middle of the vortex
+		task.wait(if dummy:GetAttribute("Caged") then Moves.powers.atom.ult.vortex + 0.5 else 3) -- not into the middle of the cloud
 		dummies[dummy] = nil
 		dummy:Destroy()
 		spawnDummy(info)

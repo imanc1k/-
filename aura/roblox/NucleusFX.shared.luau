@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local function module(name: string): any return require(ReplicatedStorage:WaitForChild(name)) :: any end
 local Kit, Heroes, Ult, Aura, Spark, Decay = module("HeroKit"), module("HeroData"), module("AtomUlt"), module("AtomAura"), module("AtomSpark"), module("DecayFX")
+local Moves = module("CombatMoves")
 local FX, ID, up, around, smooth, rng, range, seq, colors = Kit.FX, Kit.ID, Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
 local V, C, A, TAU, rgb = Vector3.new, CFrame.new, CFrame.Angles, 2 * math.pi, Color3.fromRGB
 local WHITE, PALE, PINK, VIOLET, INK = Color3.new(1, 1, 1), rgb(246, 214, 255), rgb(225, 85, 255), rgb(120, 40, 250), rgb(34, 6, 84)
@@ -16,22 +17,25 @@ local function chestOf(model: Model?): BasePart? return Kit.rootOf(model) end
 
 -- Before the release ---------------------------------------------------------------------------------------------------------
 local rings: { [Model]: any } = {}
-local RING = 4.1 -- scale of the accelerator: he stands in the middle of it
+local RING = 11 -- width of the accelerator: he stands in the middle of it
 local function spinUp(character: Model, root: BasePart, time: number)
 	local p = Heroes.list.atom.powers.four
 	local limbs = Kit.limbs(character)
 	local life = time + p.time + 0.5
-	local ring = Kit.mesh("AtomRing", root.CFrame, 0.2, life + 0.2)
-	local inner = Kit.hoop(life, PINK, 2.4)
+	local tracks = {} -- tracks of light, packets of particles race along them; two of them turn against each other
+	for i = 1, if FX.quality >= 0.6 then 3 else 2 do
+		local part, images = Kit.picture(ID.AccelRing, if i == 3 then 1 else 2, life + 0.2)
+		tracks[i] = { part = part, images = images, way = if i == 2 then -0.7 else 1, wide = if i == 2 then 0.9 elseif i == 3 then 1.12 else 1, deep = (i - 1) * 0.35 }
+	end
 	local runners = {}
 	for i = 1, if FX.quality >= 0.6 then 6 else 3 do
-		local ball = Kit.sphere(root.Position, 0.3, WHITE, 0, life)
-		Kit.streak(ball, 0.7, 0.2, if i % 2 == 0 then PINK else PALE, VIOLET)
+		local ball = Kit.sphere(root.Position, 0.16, WHITE, 0, life)
+		Kit.streak(ball, 0.22, 0.16, if i % 2 == 0 then PINK else PALE, VIOLET)
 		runners[i] = ball
 	end
-	local ball, shell = Kit.sphere(root.Position, 0.2, WHITE, 0, time + 0.1), Kit.sphere(root.Position, 0.3, PINK, 0.55, time + 0.1)
+	local ball, shell = Kit.sphere(root.Position, 0.2, WHITE, 0, time + 0.1), Kit.sphere(root.Position, 0.3, PINK, 0.7, time + 0.1)
 	local lamp = Kit.spot(root.Position, 0.2, life)
-	local light = Kit.light(lamp, PINK, 24, 1, 1000)
+	local light = Kit.light(lamp, PINK, 17, 1, 1000)
 	local s = { fired = false }
 	rings[character] = s
 	Kit.sound(root, "AtomCharge", 1, 1.35 / time)
@@ -48,18 +52,21 @@ local function spinUp(character: Model, root: BasePart, time: number)
 		local kick = if s.fired then 0.12 * math.sin(age * 60) else 0
 		local seat = CFrame.lookAlong(root.Position, root.CFrame.LookVector * FLAT) * C(0, 0.9, 1.9 + 0.5 * open + kick)
 		local scale = RING * open * (1 - out) * (1 + 0.05 * k * math.sin(age * 40))
-		Kit.put(ring, seat * A(0, 0, angle), math.max(scale, 0.02))
-		inner(seat * A(math.pi / 2, 0, 0), 1.9 * scale, 0.85 - 0.4 * k + out)
+		for _, track in tracks do
+			track.part.CFrame = seat * C(0, 0, track.deep) * A(0, 0, angle * track.way)
+			track.part.Size = V(math.max(scale * track.wide, 0.05), math.max(scale * track.wide, 0.05), 0.05)
+			for _, image in track.images do image.ImageTransparency = math.min(0.55 - 0.5 * k + out + (if track.deep > 0.5 then 0.35 else 0), 1) end
+		end
 		for i, r in runners do
 			local a = turn * (if i % 2 == 0 then -1 else 1) + i * TAU / #runners
-			r.CFrame = seat * C(math.cos(a) * 0.68 * scale, math.sin(a) * 0.68 * scale, -0.1 - 0.5 * k)
+			r.CFrame = seat * C(math.cos(a) * 0.373 * scale, math.sin(a) * 0.373 * scale, -0.1)
 			r.Transparency = if out > 0.5 then 1 else 0
 		end
 		lamp.CFrame = seat
-		light.Brightness = (0.3 + 1.1 * k) * (1 - out)
+		light.Brightness = (0.2 + 0.7 * k) * (1 - out)
 		local hands = (Kit.palm(limbs.right) + Kit.palm(limbs.left)) / 2
 		ball.CFrame, shell.CFrame = C(hands), C(hands)
-		ball.Size, shell.Size = Vector3.one * (0.3 + 1 * k), Vector3.one * (0.5 + (1.6 + 0.3 * math.sin(age * 50)) * k)
+		ball.Size, shell.Size = Vector3.one * (0.2 + 0.7 * k), Vector3.one * (0.3 + (0.9 + 0.2 * math.sin(age * 50)) * k)
 	end, function()
 		if rings[character] == s then rings[character] = nil end
 	end)
@@ -105,7 +112,7 @@ local function fly(c: any, shots: { any }, time: number, generation: number)
 		local side = if flat.Magnitude > 1 then flat.Unit:Cross(up(1)) else around(i * math.pi + generation, 1)
 		local bend = side * (if i % 2 == 0 then 1 else -1) * (if generation == 1 then 1.5 elseif flat.Magnitude > 2 then flat.Magnitude * 0.3 else 13) + up(if generation == 1 then 1 else 5)
 		local tail = Kit.spot(s.from, 0.2, time + 0.6)
-		Kit.streak(tail, 1.5 + 0.3 * generation, 0.24, PINK, VIOLET)
+		Kit.streak(tail, 0.8 + 0.15 * generation, 0.3, PINK, VIOLET)
 		Kit.light(tail, PINK, 16, 3, time + 0.2)
 		Kit.during(time, function(t)
 			local to = if body and body.Parent then body.Position else s.to
@@ -140,13 +147,12 @@ function Nucleus.cast.skill(c: any)
 	local life = p.time + 0.25
 	local BALL = 8.5
 	local ball = Kit.sphere(middle, 0.2, Color3.new(), 0, life)
-	local edge, halo = Kit.hoop(life, GOLD, 4), Kit.hoop(life, FIRE, 2.4) -- light that is bent round it: always turned to the eye
+	local halo, haloes = Kit.picture(ID.HoleHalo, 1.5, life) -- light that is bent round it: always turned to the eye
 	local discs = {}
-	for i, d in { { ID.Swirl, FIRE, 3.3, 2.6, 0.15 }, { ID.Swirl, GOLD, 2.55, 4.4, 0 }, { ID.Ring, GOLD, 2.2, 1, 0 }, { ID.Swirl, VIOLET, 4.3, 1.5, 0.35 } } do
-		if i == 4 and not strong then break end
-		local part, images = Kit.picture(d[1], 3, life)
-		for _, image in images do image.ImageColor3 = d[2] end
-		table.insert(discs, { part = part, images = images, wide = d[3], speed = d[4], clear = d[5] })
+	for i, d in { { 3, 0.9, 0 }, { 3.5, 0.55, 0.55 } } do -- one disc of thin threads of fire and a fainter, wider one below
+		if i == 2 and not strong then break end
+		local part, images = Kit.picture(ID.HoleDisc, if i == 1 then 1.7 else 1.1, life)
+		table.insert(discs, { part = part, images = images, wide = d[1], speed = d[2], clear = d[3] })
 	end
 	local tilt = A(0.32, 0, 0.2)
 	local stones = {}
@@ -160,9 +166,8 @@ function Nucleus.cast.skill(c: any)
 		Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = seq(2.2), Rate = 60 * FX.quality, Lifetime = range(0.5), Speed = range(18, 24), Size = seq(0.9, 0.2), Transparency = seq(0.8, 0.1), Brightness = 3, LightEmission = 1,
 	})
 	Kit.crack(ground, p.radius * 1.5, p.time + 1.4, VIOLET)
-	Kit.floor(ground, ID.Swirl, p.radius * 0.8, p.radius * 2, 0.5, p.time, VIOLET, { bright = 1.4, spin = 0.9 })
 	local lamp = Kit.spot(middle, 0.2, life)
-	Kit.light(lamp, FIRE, 34, 3, 1000)
+	Kit.light(lamp, rgb(255, 205, 150), 24, 1.1, 1000)
 	Kit.sound(lamp, "AtomDrone", 1, 3.4 / (p.time + 0.6))
 	Kit.sound(lamp, "Whoosh", 1, 0.4)
 	Kit.shake(middle, 1, p.time)
@@ -174,9 +179,8 @@ function Nucleus.cast.skill(c: any)
 		local shown = open * (0.25 + 0.75 * fall) * BALL
 		ball.CFrame, ball.Size = C(middle), Vector3.one * math.max(size, 0.05)
 		local eye = workspace.CurrentCamera.CFrame.Position
-		local face = CFrame.lookAt(middle, eye) * A(math.pi / 2, 0, 0)
-		edge(face, math.max(size * 1.34, 0.1), 0)
-		halo(face, math.max(size * 1.62, 0.1), 0.35 + 0.1 * math.sin(age * 17))
+		halo.CFrame, halo.Size = CFrame.lookAt(middle, eye), V(math.max(size * 1.7, 0.05), math.max(size * 1.7, 0.05), 0.05)
+		for _, image in haloes do image.ImageTransparency = 0.05 + 0.06 * math.sin(age * 17) end
 		for _, d in discs do
 			d.part.CFrame = C(middle) * tilt * A(0, -age * d.speed * (1 + t), 0) * A(math.pi / 2, 0, 0)
 			d.part.Size = V(d.wide * shown, d.wide * shown, 0.05)
@@ -193,15 +197,13 @@ function Nucleus.cast.skill(c: any)
 		end
 	end, function()
 		pull.Enabled = false
-		edge(C(0, -500, 0), 1, 1)
-		halo(C(0, -500, 0), 1, 1)
+		for _, image in haloes do image.ImageTransparency = 1 end
 		ball.Transparency = 1
 		for _, d in discs do for _, image in d.images do image.ImageTransparency = 1 end end
 		for _, s in stones do s.part.Transparency = 1 end
 		boom(middle, 3, true)
 		Kit.ring(ground + up(0.5), 3, p.radius * 2.4, 0.55, GOLD, VIOLET)
 		Kit.debris(ground + up(1), 9, 1.4, 48, 1.1, rgb(74, 62, 92))
-		Kit.smoke(ground + up(2), math.ceil(7 * FX.quality), 9, 26, 1.1, colors(PINK, VIOLET, INK))
 		Kit.sound(middle, "AtomBoom", 1, 0.95)
 		Kit.shake(middle, 2.8, 0.55)
 	end)
@@ -217,20 +219,20 @@ function Nucleus.cast.four(c: any)
 	local life = p.time + 0.25
 	local people = RaycastParams.new()
 	people.FilterDescendantsInstances = Kit.people()
-	local holder, tip, beams = Kit.ray(root.Position, root.Position + c.look * 10, 7.5, PINK, life, { keep = true, speed = 7, length = 22 })
+	local holder, tip, beams = Kit.ray(root.Position, root.Position + c.look * 10, 8.5, rgb(215, 150, 255), life, { keep = true, speed = 9, length = 46, texture = ID.PlasmaBeam })
 	local wide = {}
 	for i, b in beams do wide[i] = b.Width0 end
 	local COUNT = if strong then 18 else 10
 	local strands = {}
 	for i = 1, if strong then 3 else 2 do
-		strands[i] = Kit.rope(COUNT, root.Position, { texture = ID.Stream, width = function(k) return 0.5 + 0.7 * k end, color = colors(if i == 1 then PALE elseif i == 2 then PINK else VIOLET), life = life, glow = 1, bright = 3, speed = 3, lit = 0 })
+		strands[i] = Kit.rope(COUNT, root.Position, { texture = ID.Stream, width = function(k) return 0.16 + 0.24 * k end, color = colors(if i == 1 then PALE elseif i == 2 then PINK else VIOLET), life = life, glow = 1, bright = 3, speed = 3, lit = 0 })
 	end
 	local hoops = {}
-	for i = 1, if strong then 6 else 3 do hoops[i] = Kit.hoop(life, if i % 2 == 0 then PALE else PINK, 3) end
-	local muzzle, core = Kit.sphere(root.Position, 2.4, PINK, 0.45, life), Kit.sphere(root.Position, 1.6, WHITE, 0, life)
+	for i = 1, if strong then 3 else 2 do hoops[i] = Kit.hoop(life, PALE, 1.2) end
+	local muzzle, core = Kit.sphere(root.Position, 1.6, PINK, 0.75, life), Kit.sphere(root.Position, 1, WHITE, 0, life)
 	local hit = Kit.spot(root.Position, 1.5, life + 0.8)
-	Kit.light(hit, PINK, 30, 4, 1000)
-	Kit.light(holder, PINK, 30, 4, 1000)
+	Kit.light(hit, PINK, 24, 2, 1000)
+	Kit.light(holder, PINK, 20, 1.4, 1000)
 	local spray = {
 		Kit.emitter(hit, { Texture = ID.Glow, Color = PLASMA, Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = seq(1.8), Rate = 90 * FX.quality, Lifetime = range(0.25, 0.6), Speed = range(20, 60), SpreadAngle = Vector2.new(180, 180), Drag = 2, Size = seq(1.1, 0), Brightness = 4, LightEmission = 1 }),
 		Kit.emitter(hit, Kit.with(Kit.BOOK, { Texture = ID.Arc, Color = DECAY, Rate = 22 * FX.quality, Lifetime = range(0.15, 0.3), Speed = range(0, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(5, 9), Brightness = 5, LightEmission = 1 })),
@@ -264,14 +266,15 @@ function Nucleus.cast.four(c: any)
 		end
 		for i, hoop in hoops do
 			local k = (age * 2.1 + i / #hoops) % 1
-			hoop(frame * C(0, 0, -k * far) * A(math.pi / 2, 0, 0), (6 + 8 * k) * strength, 0.15 + 0.8 * k ^ 2)
+			hoop(frame * C(0, 0, -k * far) * A(math.pi / 2, 0, 0), (6 + 8 * k) * strength, 0.6 + 0.4 * k)
 		end
 		muzzle.CFrame, core.CFrame, hit.CFrame = C(from), C(from), C(to)
-		muzzle.Size, core.Size = Vector3.one * math.max(3 * strength, 0.05), Vector3.one * math.max(1.9 * strength, 0.05)
+		muzzle.Size, core.Size = Vector3.one * math.max(1.9 * strength, 0.05), Vector3.one * math.max(1.1 * strength, 0.05)
 		scorched += dt
-		if scorched > 0.11 and age < p.time then
+		if scorched > 0.16 and age < p.time then
 			scorched = 0
-			Kit.floor(Kit.ground(from:Lerp(to, rng:NextNumber(0.15, 1))), ID.Crack, 3, 11, 0.1, 1, PINK, { bright = 2 })
+			Kit.floor(Kit.ground(from:Lerp(to, rng:NextNumber(0.15, 1))), ID.Crack, 3, 9, 0.1, 1, PINK, { bright = 1.4 })
+			Kit.billow(hit.Position, 1, 5, 14, 0.7)
 			Kit.shake(from, 1, 0.16)
 			if strong then Kit.star(from, 6, 0.12, PLASMA) end
 		end
@@ -291,29 +294,79 @@ local function seen(character: Model, on: boolean)
 		if d:IsA("BasePart") or d:IsA("Decal") then (d :: any).LocalTransparencyModifier = if on then 0 else 1 end
 	end
 end
-local function double(character: Model, root: BasePart, color: Color3, life: number): (CFrame, number) -> () -- a body of light in the shape he has right now
-	local parts = {}
-	for _, part in character:GetChildren() do
-		if not part:IsA("BasePart") or part.Name == "HumanoidRootPart" or part.Transparency > 0.9 then continue end
-		local ghost = part:Clone()
-		ghost:ClearAllChildren()
-		ghost.Anchored, ghost.CanCollide, ghost.CanQuery, ghost.CanTouch, ghost.CastShadow = true, false, false, false, false
-		ghost.Material, ghost.Color, ghost.LocalTransparencyModifier, ghost.Transparency = Enum.Material.Neon, color, 0, 1
-		if ghost:IsA("MeshPart") then ghost.TextureID = "" end
-		ghost.Name, ghost.Parent = "Afterimage", workspace
-		module("Later"):AddItem(ghost, life)
-		table.insert(parts, { ghost, root.CFrame:ToObjectSpace(part.CFrame) })
+-- Bodies that look like him, all in one glowing outline. Each is a real copy with his face, hair and clothes; it plays blows of his own.
+local JOINTS = { Root = "Root", W = "Waist", N = "Neck", RS = "RightShoulder", RE = "RightElbow", LS = "LeftShoulder", LE = "LeftElbow", RH = "RightHip", RK = "RightKnee", LH = "LeftHip", LK = "LeftKnee" }
+local OLD = { Root = "RootJoint", N = "Neck", RS = "Right Shoulder", LS = "Left Shoulder", RH = "Right Hip", LH = "Left Hip" }
+local DROP = { LuaSourceContainer = true, ForceField = true, BillboardGui = true, Sound = true, Tool = true, ParticleEmitter = true, Trail = true, Beam = true, Light = true, Highlight = true }
+local Tags = game:GetService("CollectionService")
+local function twins(character: Model, count: number, life: number): { (CFrame?, number, number, number) -> () }
+	local group = Instance.new("Model") -- not straight in the workspace: nothing takes them for people
+	group.Name, group.Parent = "Twins", workspace
+	module("Later"):AddItem(group, life)
+	if FX.quality >= 0.6 then
+		local rim = Instance.new("Highlight")
+		rim.DepthMode, rim.FillColor, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, PINK, 0.82, PALE, 0.1
+		rim.Parent = group
 	end
-	return function(cf, clear)
-		for _, p in parts do p[1].CFrame, p[1].Transparency = cf * p[2], clear end
+	local list = {}
+	local function build(i: number)
+		local was = character.Archivable
+		character.Archivable = true
+		local body = character:Clone()
+		character.Archivable = was
+		if not body then return end
+		for _, tag in Tags:GetTags(body) do Tags:RemoveTag(body, tag) end
+		local parts, joints = {}, {}
+		for _, d in body:GetDescendants() do
+			local gone = false
+			for class in DROP do if d:IsA(class) then gone = true break end end
+			if gone then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow, d.Anchored = false, false, false, false, d.Name == "HumanoidRootPart"
+				if d.Transparency < 0.9 then table.insert(parts, d) end
+			elseif d:IsA("Decal") then
+				table.insert(parts, d)
+			elseif d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
+				joints[d.Name] = d
+			end
+		end
+		local human, root = body:FindFirstChildOfClass("Humanoid"), body:FindFirstChild("HumanoidRootPart") :: BasePart
+		if human then
+			human.RequiresNeck, human.BreakJointsOnDeath, human.EvaluateStateMachine = false, false, false
+			human.DisplayDistanceType, human.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
+		end
+		root.CFrame, body.Name, body.Parent = C(0, -400, 0), "Twin", group
+		local names = if joints.Waist then JOINTS else OLD
+		list[i] = function(cf, clear, blow, t)
+			if not body.Parent then return end
+			for _, part in parts do (part :: any).LocalTransparencyModifier = clear end
+			if not cf then root.CFrame = C(0, -400, 0) return end
+			root.CFrame = cf
+			local pose = Moves.sample(blow, t, nil, "atom") :: any
+			for key, name in names :: any do
+				local joint, d = joints[name], pose[key]
+				if not joint or not d then continue end
+				local turn = CFrame.fromOrientation(math.rad(d[1]), math.rad(d[2]), math.rad(d[3]))
+				if key == "Root" and pose.P then turn = C(pose.P[1], pose.P[2], pose.P[3]) * turn end
+				local basis = if joint:IsA("Motor6D") then joint.C0.Rotation else CFrame.identity
+				joint.Transform = basis:Inverse() * turn * basis
+			end
+		end
 	end
+	for i = 1, count do
+		list[i] = function() end
+		task.delay((i - 1) * 0.03, function() if group.Parent then build(i) end end) -- not all in one frame
+	end
+	return list
 end
 function Nucleus.cast.five(c: any)
 	local p, root, character = c.p, c.root, c.character
 	local middle, behind, look, total = c.at, c.data.behind, c.data.look, c.data.total
 	local from = c.from.Position
-	local copies = {}
-	for i = 1, p.count do copies[i] = double(character, root, if i % 2 == 0 then PINK else rgb(170, 90, 255), total + 0.4) end
+	local bodies = if FX.quality >= 0.6 then p.count else 3 -- a weak device takes the same ones again
+	local copies = twins(character, bodies, total + 0.4)
+	local blows = #(Moves.kits.atom or Moves.list)
 	-- he falls into atoms: they hang in the air for a moment and shoot off to the enemy
 	seen(character, false)
 	Kit.sparks(from, 34, 18, 0.7, 0.6, PLASMA, { box = V(2, 5, 1) })
@@ -334,23 +387,23 @@ function Nucleus.cast.five(c: any)
 	for i = 1, p.count do
 		local angle = (i - 1) * 2 * TAU / p.count + 0.4 -- a star
 		local way = around(angle, 1, if i % 2 == 0 then -0.12 else 0.22).Unit
-		local draw = copies[i]
+		local number, blow = (i - 1) % bodies + 1, (i - 1) % blows + 1
 		task.delay(p.start + (i - 1) * p.gap - 0.06, function()
 			local target = chestOf(c.data.target)
 			local at = if target then target.Position else middle
 			local a, b = at - way * 11, at + way * 8
 			local trail = Kit.spot(a, 0.2, 0.7)
-			Kit.streak(trail, 3.4, 0.2, if i % 2 == 0 then PALE else PINK, VIOLET)
+			Kit.streak(trail, 1.3, 0.22, PALE, VIOLET)
 			Kit.star(a, 4, 0.14, DECAY)
-			Kit.during(0.3, function(t)
+			Kit.during(0.44, function(t)
 				local k = if t < 0.4 then (t / 0.4) ^ 1.6 * 0.58 else 0.58 + 0.42 * (1 - (1 - (t - 0.4) / 0.6) ^ 2)
 				local cf = CFrame.lookAt(a:Lerp(b, k), b + way)
-				draw(cf * A(0, 0, (i % 3 - 1) * 0.5), 0.12 + 0.88 * smooth(0.55, 1, t))
+				copies[number](cf, 0.15 + 0.85 * smooth(0.65, 1, t), blow, math.min(0.1 + 0.75 * t, 1))
 				trail.CFrame = cf
-			end, function() draw(C(0, -500, 0), 1) end)
+			end, function() copies[number](nil, 1, 1, 0) end)
 			task.wait(0.11)
 			Kit.sweep(CFrame.lookAt(at, at + way) * A(0, 0, i * 1.3), 9, -70, 70, 0.16, if i % 2 == 0 then PALE else PINK)
-			Kit.star(at, 6 + i * 0.7, 0.16, PLASMA)
+			Kit.star(at, 4 + i * 0.5, 0.14, PLASMA)
 			Kit.sparks(at, 8, 34, 0.8, 0.35, PLASMA)
 			Kit.sound(at, "AtomZap", 0.55, 1.05 + 0.14 * i) -- a rising scale
 			Kit.shake(at, 0.7, 0.12)

@@ -59,14 +59,6 @@ def veins():  # cracks full of light round an arm that is 1 high and .5 wide
     for i in range(5): crack(i * 2 * math.pi / 5 + .3, -.5, 1 if i % 2 else -1, 11, .021)
     return total(parts)
 
-def accelerator():  # 2 wide, stands upright and looks forward
-    parts = [ring(.86, .14, .2, 48, (.3, .62), 'basalt'), ring(.77, .045, .26, 48, (.75, 1.), 'venom'), ring(.97, .03, .1, 48, (.5, .85), 'venom')]
-    for i in range(12):
-        a = i * math.pi / 6; big = i % 3 == 0
-        parts += [spoke(a, .87, box((.2 if big else .13, .34 if big else .28, .22), tones=(.45, .8), taper=.8)), spoke(a, .79, box((.07, .38 if big else .3, .06), tones=(1, .8), row='magma'))]
-        if big: parts += [spoke(a, 1.08, box((.12, .16, .3), tones=(.4, .95), taper=.12)), spoke(a, 1.04, box((.17, .06, .16), tones=(.9, .6), row='venom', taper=.2))]
-    return total(parts)
-
 def cluster():  # protons and neutrons, 1 wide
     parts, spots = [], [np.zeros(3)] + [unit(p) * .3 for p in around(13, 5)]
     for i, p in enumerate(spots):
@@ -83,7 +75,25 @@ def cell():  # a plate out of the living wall, 1 wide, six corners
         for k in range(5): a, b = 2 + k * 6, 8 + k * 6; f += [(a + i, a + m, b + m), (a + i, b + m, b + i)]
     return Mesh(v, f, t, 'venom', flat=True)
 
-PARTS = {'AtomReactor': reactor, 'AtomVeins': veins, 'AtomRing': accelerator, 'AtomCluster': cluster, 'AtomCell': cell}
+def palm():  # a great right hand, open, its hollow looks forward; 1.2 high, the wrist ends at -.42
+    c = Clay((-.44, -.2, -.46), (.36, .34, .92), .0105)
+    c.chain([(0, -.01, -.44), (0, -.005, -.3), (0, 0, -.12)], (.105, .092, .1), .06)
+    c.ball((0, 0, .08), (.175, .07, .2), k=.07).ball((-.1, .035, .0), (.08, .06, .14), turn(0, -22), k=.05).ball((.105, .03, .0), (.055, .05, .15), k=.05)  # the ball of the thumb, the edge of the hand
+    c.ball((0, .115, .1), (.075, .06, .1), k=.05, cut=True)  # its hollow
+    for x, z, lean, long, thick in ((-.125, .235, -9, .43, .042), (-.043, .265, -2, .49, .044), (.043, .255, 5, .455, .042), (.122, .215, 13, .36, .036)):
+        a, bend, p, pts = math.radians(lean), 0., np.array((x, 0., z)), []
+        pts.append(p)
+        for part, curl in ((.46, 9), (.31, 15), (.23, 12)):
+            bend += math.radians(curl); p = p + np.array((math.sin(a) * math.cos(bend), math.sin(bend), math.cos(a) * math.cos(bend))) * long * part; pts.append(p)
+        c.chain(pts, (thick * 1.18, thick * 1.02, thick * .93, thick * .74), .02)
+        for q, w in ((pts[1], 1.1), (pts[2], 1.0)): c.ball(q + (0, -.008, 0), thick * w, k=.02)  # knuckles
+    t = [np.array(q) for q in ((-.12, .02, .0), (-.225, .06, .12), (-.29, .1, .25), (-.31, .135, .36))]
+    c.chain(t, (.066, .054, .047, .035), .035)
+    for x, z in ((-.12, .23), (-.043, .26), (.043, .25), (.118, .21)): c.rod((x * .4, -.062, -.05), (x, -.04, z), .012, .018, .025)  # sinews on the back
+    return c.mesh(2600, 'venom', lambda v, free: np.clip(1. - .5 * smooth(.25, .85, free) + .12 * smooth(.5, .9, v[:, 2]) + .06 * waves(v * 8, 3), .04, 1))  # light sits in the folds
+def palm_left(): return palm().move(np.diag([-1., 1, 1]))
+
+PARTS = {'AtomReactor': reactor, 'AtomVeins': veins, 'AtomCluster': cluster, 'AtomCell': cell, 'AtomPalm': palm, 'AtomPalmL': palm_left}
 
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True)

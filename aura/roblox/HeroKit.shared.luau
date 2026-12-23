@@ -24,6 +24,9 @@ Kit.ID = {
 	Eclipse = id("__ECLIPSE__"), Rift = id("__RIFT__"), Impact = id("__IMPACTWHITE__"),
 }
 local ID = Kit.ID
+-- The pictures of src/nuke_textures.py. One that has no number yet (not uploaded) gives way to an older one; in the pretend world no picture has a number.
+local function fresh(name: string, other: string): string return if string.match(ID.Glow, "%d$") and not string.match(name, "%d$") then other else id(name) end
+ID.HoleDisc, ID.HoleHalo, ID.AccelRing, ID.PlasmaBeam, ID.Puff = fresh("__HOLEDISC__", ID.Swirl), fresh("__HOLEHALO__", ID.Ring), fresh("__ACCELRING__", ID.Ring), fresh("__PLASMABEAM__", ID.Stream), fresh("__NUKEPUFF__", ID.Smoke)
 task.spawn(function()
 	local list: { Instance } = {}
 	for _, texture in ID do
@@ -70,6 +73,7 @@ local function with(a: { [string]: any }, b: { [string]: any }?): { [string]: an
 	return out
 end
 Kit.with, Kit.BOOK = with, BOOK
+local PUFF = if ID.Puff == ID.Smoke then BOOK.FlipbookLayout else Enum.ParticleFlipbookLayout.Grid8x8
 local function boxless(props: { [string]: any }?): { [string]: any }? -- `box` is for the carrier, not for the particles
 	if not props or not props.box then return props end
 	local out = table.clone(props)
@@ -110,7 +114,7 @@ end
 local OFFSET: { [string]: Vector3 } = {
 	AtomCell = Vector3.zero,
 	AtomReactor = Vector3.zero,
-	AtomRing = Vector3.zero,
+	AtomPalm = Vector3.new(-0.061, 0.144, -0.040), AtomPalmL = Vector3.new(0.061, 0.144, -0.040),
 	AtomVeins = Vector3.new(0, 0.010, -0.002),
 	AtomCluster = Vector3.new(-0.030, 0, 0.003),
 	AbyssEye = Vector3.new(0, 0.000, 0),
@@ -203,7 +207,7 @@ end
 -- on the graphics card (see BeamPictures in CombatFX).
 local USES: { [string]: { string } } = {
 	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB", "IcePauldron", "IceGauntlet", "IceCrown", "IceWave", "IceSpear", "IceMirror", "IceMirrorGlass", "IceBall", "IceBlade", "IceBladeCore", "IceTomb", "IceBurst" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
-	atom = { "AtomReactor", "AtomVeins", "AtomRing", "AtomCluster", "AtomCell" },
+	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw", "Thorn" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
@@ -212,7 +216,7 @@ local USES: { [string]: { string } } = {
 -- the place keep flying along the lower edge of what the camera sees, too small and too faint for an eye.
 local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
-	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Swirl", "Ring", "Smoke" }, wind = { "Wisp", "Twister", "Smoke", "Dust" }, water = { "Splash", "Bubble", "Dust", "Star" },
+	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Wisp", "Twister", "Smoke", "Dust" }, water = { "Splash", "Bubble", "Dust", "Star" },
 	poison = { "Wasp", "Smoke", "Splash", "Bubble", "Wisp", "Dust" }, earth = { "Smoke", "Ring", "Dust" }, bolt = { "Arc", "Ring", "Smoke" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
 }
 local specks: { [string]: BasePart } = {}
@@ -231,7 +235,7 @@ function Kit.warm(kind: string)
 		part.Parent = workspace
 		gallery = part
 	end
-	for _, name in PICTURES[kind] or {} do show(ID[name], if FILMS[name] then BOOK.FlipbookLayout elseif name == "Wasp" then Enum.ParticleFlipbookLayout.Grid2x2 else nil) end
+	for _, name in PICTURES[kind] or {} do show(ID[name], if name == "Puff" then PUFF elseif FILMS[name] then BOOK.FlipbookLayout elseif name == "Wasp" then Enum.ParticleFlipbookLayout.Grid2x2 else nil) end
 	local style = Blocks.STYLES[kind]
 	if style and style.boom then show(style.boom, BOOK.FlipbookLayout) end -- the explosion of the ultimate
 	for _, name in USES[kind] or {} do
@@ -310,6 +314,17 @@ function Kit.smoke(at: any, count: number, size: number, speed: number, life: nu
 		Texture = ID.Smoke, Color = color, LightEmission = 0.05, LightInfluence = 0.15, Brightness = 1, Lifetime = range(life * 0.6, life), Speed = range(speed * 0.4, speed), SpreadAngle = Vector2.new(180, 180), Drag = 3,
 		Rotation = range(0, 360), RotSpeed = range(-30, 30), Size = seq(size * 0.5, size, size * 1.25), Transparency = seq(0.25, 0.5, 1),
 	}, BOOK), boxless(more)))
+end
+-- A billow of a nuclear blast: white hot, then fire, then dark smoke that comes apart; the picture has its own colours. Gives the settings of one particle.
+function Kit.fume(size: number, life: number, more: { [string]: any }?): { [string]: any }
+	return with({
+		Texture = ID.Puff, Color = if ID.Puff == ID.Smoke then ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 225, 180)), ColorSequenceKeypoint.new(0.35, Color3.fromRGB(230, 90, 110)), ColorSequenceKeypoint.new(1, Color3.fromRGB(70, 45, 120)) }) else ColorSequence.new(Color3.new(1, 1, 1)),
+		FlipbookLayout = PUFF, FlipbookMode = Enum.ParticleFlipbookMode.OneShot, LightEmission = 0.1, LightInfluence = 0, Brightness = 1.1, Lifetime = range(life * 0.85, life), Speed = range(0), SpreadAngle = Vector2.new(180, 180), Drag = 4,
+		Rotation = range(-35, 35), RotSpeed = range(-12, 12), Size = seq(size * 0.5, size, size * 1.25), Transparency = seq(0, 0, 0.35),
+	}, more)
+end
+function Kit.billow(at: any, count: number, size: number, speed: number, life: number, more: { [string]: any }?)
+	burst(spot(at, size * 0.25, life + 0.3), count, Kit.fume(size, life, with({ Speed = range(speed * 0.4, speed) }, more)))
 end
 function Kit.mist(at: any, count: number, size: number, speed: number, life: number, color: ColorSequence, more: { [string]: any }?) -- thin and soft, for water and wind
 	burst(spot(at, (more and more.box) or size * 0.3, life + 0.4), count, with({
