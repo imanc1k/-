@@ -1,5 +1,6 @@
 -- The way into the game (EntryClient, EntryStage) with the real scripts in the pretend world: parade, looking round, buying, picking, waking up on the own base. From aura/:
 --   lune run tests/entry.luau                             all checks
+--   lune run tests/entry.luau frame SCREEN SCALE          are all ten heroes in the picture from hair to feet, for a body SCALE times as big
 --   lune run tests/entry.luau film OUT.json SCREEN [fps]     writes parade, overview and a look at some heroes down for film.mjs
 local process, R, fs = require("@lune/process"), require("@lune/roblox"), require("@lune/fs")
 local Sim, Layout = require("./sim"), require("./layout")
@@ -16,6 +17,7 @@ for _, item in place:GetService("Lighting"):GetChildren() do if item.ClassName =
 Sim.modules()
 Sim.floor = 0.5
 local film = process.args[1] == "film"
+local framing = process.args[1] == "frame" -- SCREEN SCALE: does everybody's head stay in the picture, with a body of that size
 local Heroes, Data = Sim.module("server", "HeroData"), Sim.module("server", "TycoonData")
 local fails = 0
 local function check(what: string, ok: any, extra: any?)
@@ -36,14 +38,23 @@ Sim.start("server", "TycoonServer.server.luau")
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3.5, 0), { Head = R.Color3.fromRGB(232, 190, 150), All = R.Color3.fromRGB(66, 70, 84), RightUpperArm = R.Color3.fromRGB(150, 40, 44), LeftUpperArm = R.Color3.fromRGB(150, 40, 44) })
 local hero = spawnBody()
 -- As seen in Studio: the body comes piece by piece, limbs before the torso and the head, clothes last, and HasAppearanceLoaded says yes all the time.
+if framing then
+	local k = tonumber(process.args[3]) or 1
+	for _, part in hero:GetDescendants() do
+		if part:IsA("BasePart") then part.Size *= k elseif part:IsA("Motor6D") then part.C0, part.C1 = CF.new(part.C0.Position * k), CF.new(part.C1.Position * k) end
+	end
+	hero:FindFirstChildOfClass("Humanoid").HipHeight = 2 * k
+end
 local late: { any } = {}
 if not film then
 	local hat = Sim.new("Accessory")
 	hat.Name = "Hat"
 	local handle = Sim.new("Part", hat)
 	handle.Name = "Handle"
-	local weld = Sim.new("Weld", handle)
-	weld.Part0, weld.Part1 = handle, hero:FindFirstChild("Head")
+	handle.Size = V3.new(1.6, 1.4, 1.6)
+	local rigid = Sim.new("RigidConstraint", handle) -- as in Studio, not a Weld
+	rigid.Attachment0, rigid.Attachment1 = Sim.new("Attachment", handle), Sim.new("Attachment", hero:FindFirstChild("Head"))
+	rigid.Attachment1.CFrame = CF.new(0, 0.5, 0)
 	for _, name in { "LowerTorso", "UpperTorso", "Head" } do
 		local part = hero:FindFirstChild(name)
 		part.Parent = nil
@@ -53,7 +64,7 @@ if not film then
 end
 local root, human = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
 local home, camera = player:FindFirstChild("PlayerGui"), workspace.CurrentCamera
-Layout.install(Sim, Layout.SCREENS[process.args[3] or "pro"])
+Layout.install(Sim, Layout.SCREENS[if framing then process.args[2] else process.args[3] or "pro"])
 Sim.look = function() return CF.new(root.CFrame.Position + V3.new(0, 14, 0)) * CF.Angles(-0.5, 0, 0) * CF.new(0, 0, 25) end
 Sim.start("client", "EntryClient.client.luau")
 for _, name in { "CombatClient", "AuraClient", "TycoonClient" } do Sim.start("client", name .. ".client.luau") end
@@ -106,7 +117,9 @@ for _, part in late do
 	Sim.advance(0.2)
 end
 check("nor before the clothes are on", bodies() == 0, bodies())
-Sim.advance(1.4)
+Sim.advance(1)
+check("the first one steps out soon afterwards", bodies() == 1, bodies())
+Sim.advance(0.4)
 errors()
 do
 	local copy, missing = workspace:FindFirstChild("Entry_dragon"), {}
@@ -128,6 +141,34 @@ check("the choice is open", find("Choice").Visible)
 check("the first hero wears his aura, nobody else", table.concat(dressed(), ",") == "dragon", table.concat(dressed(), ","))
 check("a free hero can be played", find("Go").Text == "ИГРАТЬ", find("Go").Text)
 check("the camera is on the stage", camera.CameraType == Enum.CameraType.Scriptable and camera.CFrame.Position.Y > 1000)
+
+if framing then
+	local size = camera.ViewportSize
+	for i, kind in Heroes.order do
+		look(kind)
+		Sim.advance(1.2)
+		local high, low, wide = 1, 0, true
+		for _ = 1, 40 do -- also while he puts on his stance and sways
+			Sim.advance(0.1)
+			local body, t = workspace:FindFirstChild("Entry_" .. kind), math.tan(math.rad(camera.FieldOfView) / 2)
+			local function seen(p: any): (number, number)
+				local q = camera.CFrame:PointToObjectSpace(p)
+				return 0.5 + q.X / (-q.Z * t * 2 * size.X / size.Y), 0.5 - q.Y / (-q.Z * t * 2)
+			end
+			for _, part in { body:FindFirstChild("Head"), body:FindFirstChild("Hat"):FindFirstChild("Handle"), body:FindFirstChild("LeftFoot"), body:FindFirstChild("RightFoot") } do
+				for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
+					local h, v = seen((part.CFrame * CF.new(part.Size * V3.new(x, y, z) / 2)).Position)
+					high, low = math.min(high, v), math.max(low, v)
+					if h < 0 or h > 1 then wide = false end
+				end end end
+			end
+		end
+		check(`{kind} is in the picture`, high > 0.03 and low < 0.95 and wide, string.format("%.2f to %.2f", high, low))
+	end
+	errors()
+	print(if fails == 0 then "ALL PASSED" else fails .. " FAILED")
+	return
+end
 
 for kind, words in { demon = "НУЖНО ЕЩЁ 830 000", water = "КУПИТЬ ЗА 60 000", wind = "ИГРАТЬ" } do
 	look(kind)

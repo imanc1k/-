@@ -116,6 +116,7 @@ for _, way in { -1, 1 } do
 end
 
 local free = 0.6 -- the part of the screen left of the card, there the hero stands
+local roof, ground = 60, 80 -- points: from the upper edge to below the heading, from the lower edge to above the buttons
 local function layout()
 	local size = gui.AbsoluteSize
 	if size.X <= 0 or size.Y <= 0 then return end
@@ -132,6 +133,8 @@ local function layout()
 	local high = math.min(size.Y - below - top, if upright then 340 else 520)
 	card.Position, card.Size = UDim2.new(1, -10, 0, top), UDim2.fromOffset(wide, high)
 	free = if upright then 1 else 1 - (wide + 10) / size.X
+	roof = workspace.CurrentCamera.ViewportSize.Y - size.Y + (if small then 42 elseif UserInputService.KeyboardEnabled then 136 else 114)
+	ground = if upright then size.Y - top + 8 else below
 	local k = if high > 400 then 1.25 else 1
 	title.TextSize, title.Position, title.Size = 24 * k, UDim2.fromOffset(14, 6), UDim2.new(0.55, -14, 0, 28 * k)
 	purse.TextSize, purse.Position, purse.Size = 13 * k, UDim2.new(0.5, 0, 0, 6), UDim2.new(0.5, -14, 0, 28 * k)
@@ -201,7 +204,7 @@ local function body(): Model -- complete and with its clothes on; HasAppearanceL
 		local parts = #character:GetDescendants()
 		if parts ~= count then still, count = now, parts end
 		local whole, dressed = Stage.whole(character)
-		if whole and (now - from > 6 or dressed and player:HasAppearanceLoaded() and now - still >= 0.3) then break end
+		if whole and (now - from > 3 or dressed and player:HasAppearanceLoaded() and now - still >= 0.3) then break end
 		if now - from > 20 and character:FindFirstChild("HumanoidRootPart") and character:FindFirstChildOfClass("Humanoid") then break end -- better a hero with something missing than none
 		task.wait(0.1)
 	end
@@ -223,10 +226,12 @@ local function overview(): CFrame -- all ten of them
 end
 local function close(i: number): CFrame -- one hero, in the middle of what the card leaves free
 	local size, spot = camera.ViewportSize, Stage.spot(i)
-	local far = (if math.min(size.X, size.Y) <= 500 then 14.5 else 12.5) * Scene.fit(1.1)
 	local t = math.tan(math.rad(NEAR) / 2)
+	local tall = stage.top(i) + 0.5 -- from the floor to the hair, floating and all
+	local over_, under = roof / math.max(size.Y, 1), 1 - ground / math.max(size.Y, 1) -- between these heights of the screen he has to stand
+	local far = math.max((if math.min(size.X, size.Y) <= 500 then 14.5 else 12.5) * Scene.fit(1.1), tall / (2 * t * math.max(under - over_, 0.2)) + 0.8) -- hair and hands are a little nearer than he
 	local aside = (1 - free) * far * t * size.X / math.max(size.Y, 1)
-	local high = if free == 1 then 0.4 else 1.75 -- of the eye: below lies the row of buttons, or the card on a phone held upright
+	local high = tall / 2 - (1 - over_ - under) * t * far -- of the eye: his middle comes to the middle of that room
 	local sway = math.sin(os.clock() * 0.5) * 0.25
 	return spot * CFrame.new(-aside + sway, high, -far) * CFrame.Angles(0, math.pi, 0)
 end

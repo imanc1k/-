@@ -713,6 +713,11 @@ local function limbs(model) -- the joints carry the limbs
 		local joint = p and p:FindFirstChild(b[4])
 		if joint and joint.Part0 and joint.Part0._parent then p._p.CFrame = at(joint.Part0) * joint.C0 * joint.Transform * joint.C1:Inverse() end
 	end
+	for _, item in model._kids do -- and the head carries the hair
+		local handle = item._class.name == "Accessory" and item:FindFirstChild("Handle")
+		local rigid = handle and handle:FindFirstChildOfClass("RigidConstraint")
+		if rigid and rigid.Attachment0 and rigid.Attachment1 and rigid.Attachment1._parent then rigid.Attachment0._parent._p.CFrame = at(rigid.Attachment1._parent) * rigid.Attachment1.CFrame * rigid.Attachment0.CFrame:Inverse() end
+	end
 end
 function Sim.body(name: string, colors: { [string]: Color3 }?): any
 	local model = new("Model")
