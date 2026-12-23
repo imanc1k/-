@@ -211,7 +211,7 @@ function Sky.close(sudden: boolean?)
 	before = nil
 	s.tint.Brightness = if FX.flashes then 0.5 else 0.08
 	tween(s.tint, 0.9, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) })
-	game:GetService("Debris"):AddItem(s.tint, 1)
+	task.delay(1, s.tint.Destroy, s.tint)
 	s.folder:Destroy()
 end
 -- Where the ring burns, for what falls out of it.

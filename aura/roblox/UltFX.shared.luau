@@ -1,7 +1,7 @@
 -- The three ultimates. Client-side visuals only; the damage follows the same times from Moves.powers.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
@@ -79,7 +79,7 @@ function Ult.title(kind: string)
 		tween(stroke, 0.3, { Transparency = 1 })
 		for _, bar in bars do tween(bar, 0.3, { Size = UDim2.fromScale(1, 0) }) end
 	end)
-	Debris:AddItem(gui, 1.45)
+	Later:AddItem(gui, 1.45)
 end
 
 -- Fire: a dragon climbs out of the burning circle, coils above it and dives back in. -------------------------------

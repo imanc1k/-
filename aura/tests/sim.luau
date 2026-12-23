@@ -440,6 +440,7 @@ local dying = {}
 own.Debris = { AddItem = function(_, item, life)
 	if not isInstance(item) then error("AddItem needs an Instance", 0) end
 	table.insert(dying, { item = item, at = Sim.now + (life or 10) })
+	if #dying > 1000 then table.remove(dying, 1).item:Destroy() end -- like the real one: the oldest thing goes at once
 end }
 local steps = {}
 local run = { RenderStepped = signal(), Heartbeat = signal(), PreSimulation = signal(), PostSimulation = signal(), PreRender = signal(), PreAnimation = signal(), Stepped = signal() }

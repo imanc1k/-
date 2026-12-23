@@ -1,5 +1,5 @@
 -- Client-side visual effects for combat. Everything here is cosmetic and cleans itself up.
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -88,7 +88,7 @@ local function anchor(cf: CFrame, size: Vector3, life: number): Part
 	part.Size = size
 	part.CFrame = cf
 	part.Parent = workspace
-	Debris:AddItem(part, life)
+	Later:AddItem(part, life)
 	return part
 end
 
@@ -121,7 +121,7 @@ function FX.rock(cf: CFrame, size: Vector3, color: Color3, life: number, kind: n
 	rock.Anchored, rock.CanCollide, rock.CanQuery, rock.CanTouch, rock.CastShadow = true, false, false, false, false
 	rock.Material, rock.Color, rock.Size, rock.CFrame = Enum.Material.Slate, color, size, cf
 	rock.Parent = workspace
-	Debris:AddItem(rock, life)
+	Later:AddItem(rock, life)
 	return rock
 end
 
@@ -133,7 +133,7 @@ function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	s.RollOffMaxDistance = 120
 	s.Parent = parent
 	s:Play()
-	Debris:AddItem(s, 4)
+	Later:AddItem(s, 4)
 end
 
 -- Glowing crescent. `cf`: X = start side, Y = forward, Z = sweep axis.
@@ -203,7 +203,7 @@ function FX.trail(limb: BasePart, time: number, color: Color3?)
 	trail.FaceCamera = true
 	trail.Parent = limb
 	task.delay(time * 0.7, function() trail.Enabled = false end)
-	for _, item in { a, b, trail } :: { Instance } do Debris:AddItem(item, time + 0.4) end
+	for _, item in { a, b, trail } :: { Instance } do Later:AddItem(item, time + 0.4) end
 end
 
 function FX.afterimage(character: Model, color: Color3?)
@@ -227,7 +227,7 @@ function FX.afterimage(character: Model, color: Color3?)
 		end
 	end
 	folder.Parent = workspace
-	Debris:AddItem(folder, 0.35)
+	Later:AddItem(folder, 0.35)
 end
 
 function FX.flash(target: Model)
@@ -239,7 +239,7 @@ function FX.flash(target: Model)
 	h.Adornee = target
 	h.Parent = target
 	tween(h, 0.18, { FillTransparency = 1 })
-	Debris:AddItem(h, 0.2)
+	Later:AddItem(h, 0.2)
 end
 
 function FX.damageNumber(position: Vector3, damage: number | string, heavy: boolean, color: Color3?)
@@ -448,7 +448,7 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: stri
 		e.Parent = a
 		task.delay(time, function() e.Enabled = false end)
 	end
-	Debris:AddItem(a, time + 0.35)
+	Later:AddItem(a, time + 0.35)
 end
 
 function FX.goldImpact(position: Vector3, scale: number, mode: string?)
@@ -507,7 +507,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 		p.Size = size
 		p.CFrame = cf
 		p.Parent = workspace
-		Debris:AddItem(p, life)
+		Later:AddItem(p, life)
 		return p
 	end
 
@@ -813,7 +813,7 @@ function FX.screenFlash() -- one soft pulse, no strobing
 	c.TintColor = Color3.fromRGB(205, 225, 255)
 	c.Parent = Lighting
 	tween(c, 0.35, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) })
-	Debris:AddItem(c, 0.4)
+	Later:AddItem(c, 0.4)
 end
 
 return FX

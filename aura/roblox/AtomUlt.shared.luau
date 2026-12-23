@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
@@ -65,7 +65,7 @@ local function newCube(at: Vector3, life: number): Cube
 	frame.Material, frame.Color = Enum.Material.Neon, s.pale
 	frame.CFrame = CFrame.new(at)
 	frame.Parent = workspace
-	Debris:AddItem(frame, life)
+	Later:AddItem(frame, life)
 	local core, halo = sphere(at, 0.1, s.pale, 0, life), sphere(at, 0.1, s.main, 0.55, life)
 	local middle = Instance.new("Attachment")
 	middle.Parent = core
@@ -281,7 +281,7 @@ local function flare(at: Vector3) -- one bright pulse for everybody close by
 	c.Brightness, c.Contrast, c.Saturation, c.TintColor = 0.14, 0.2, 0.3, s.pale:Lerp(s.main, 0.4)
 	c.Parent = Lighting
 	tween(c, 0.6, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = WHITE })
-	Debris:AddItem(c, 0.7)
+	Later:AddItem(c, 0.7)
 end
 
 local function column(at: Vector3, height: number, wide: number, life: number): Part -- soft light that holds up what floats in it
@@ -361,7 +361,7 @@ local function vortex(ground: Vector3, time: number)
 		p.Material, p.Color, p.Transparency = Enum.Material.Neon, look[1] :: Color3, look[2] :: number
 		p.CFrame = CFrame.new(ground)
 		p.Parent = workspace
-		Debris:AddItem(p, time + 0.5)
+		Later:AddItem(p, time + 0.5)
 		table.insert(shells, { part = p, clear = look[2] :: number, speed = look[3] :: number })
 	end
 

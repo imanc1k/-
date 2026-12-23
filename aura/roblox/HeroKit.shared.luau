@@ -2,7 +2,7 @@
 -- Shapes come from src/hero_meshes.py and src/titan_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local Blocks = require(ReplicatedStorage:WaitForChild("UltBlocks")) :: any
@@ -154,7 +154,7 @@ function Kit.mesh(name: string, cf: CFrame, scale: any, life: number, props: { [
 	part.CFrame, part.Size = place(name, cf, scale)
 	for key, value in props or {} do (part :: any)[key] = value end
 	part.Parent = workspace
-	Debris:AddItem(part, life)
+	Later:AddItem(part, life)
 	return part
 end
 function Kit.put(part: BasePart, cf: CFrame, scale: any)
@@ -221,7 +221,7 @@ function Kit.light(at: any, color: Color3, reach: number, bright: number, time: 
 	light.Color, light.Range, light.Brightness = color, reach, bright * 0.4 -- more than about 3 burns the floor white
 	light.Parent = if typeof(at) == "Instance" then at else spot(at, 0.2, time + 0.1)
 	tween(light, time, { Brightness = 0 })
-	Debris:AddItem(light, time + 0.1)
+	Later:AddItem(light, time + 0.1)
 	return light
 end
 -- Rising sparks, drops or bubbles from a whole area until it is over.
@@ -551,7 +551,7 @@ function Kit.aura(build: (Model, BasePart, { [string]: BasePart }, (any) -> any,
 				if e:IsA("ParticleEmitter") or e:IsA("Trail") or e:IsA("Beam") or e:IsA("PointLight") then (e :: any).Enabled = false end
 			end
 			if item:IsA("BasePart") then tween(item, 0.3, { Transparency = 1, Size = item.Size * 0.2 }) end
-			Debris:AddItem(item, 0.9)
+			Later:AddItem(item, 0.9)
 		end
 	end
 	function module.start(character: Model, instant: boolean)

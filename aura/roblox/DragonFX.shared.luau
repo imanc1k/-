@@ -1,7 +1,7 @@
 -- Fire dragons worn on the fists, plus the dragon that leaps out when a hit is thrown. Client-side visuals only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local TweenService = game:GetService("TweenService")
 
 local FIRE, GLOW = "rbxassetid://__DRAGONFIRE__", "rbxassetid://__GLOWWHITE__"
@@ -166,7 +166,7 @@ function Dragon.stop(character: Model)
 	for _, e in state.effects do
 		if e:IsA("ParticleEmitter") then
 			e.Enabled = false
-			Debris:AddItem(e, 1)
+			Later:AddItem(e, 1)
 		else
 			e:Destroy()
 		end
@@ -256,7 +256,7 @@ local function fly(at: (number) -> Vector3, time: number, sizeAt: (number) -> nu
 			flames.Enabled = false
 			sparks.Enabled = false
 			TweenService:Create(light, TweenInfo.new(0.35), { Brightness = 0 }):Play()
-			Debris:AddItem(core, 1.2)
+			Later:AddItem(core, 1.2)
 			return
 		end
 		local position = at(t)
@@ -330,7 +330,7 @@ function Dragon.loom(root: BasePart, time: number, size: number): Part
 	mouth.Size = Vector3.one * 0.4
 	mouth.CFrame = root.CFrame
 	mouth.Parent = workspace
-	Debris:AddItem(mouth, time + 1.6)
+	Later:AddItem(mouth, time + 1.6)
 	local neck = Instance.new("Attachment")
 	neck.Parent = mouth
 	local flames, sparks = fire(neck, 26, 0.8 * size, 0.45, -0.5), embers(neck, 22)

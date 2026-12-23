@@ -1,7 +1,7 @@
 -- Ice mode: a spinning ball of ice needles over each hand, swirling clouds under the player, snow. Client-side visuals only.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local Kit = require(game:GetService("ReplicatedStorage"):WaitForChild("HeroKit")) :: any
 
 local ID = {
@@ -193,7 +193,7 @@ function Ice.stop(character: Model)
 			Drag = 3, Size = NumberSequence.new(1, 0), Brightness = 2,
 		})
 	end
-	Debris:AddItem(state.folder, 3.5)
+	Later:AddItem(state.folder, 3.5)
 end
 
 function Ice.isOn(character: Model?): boolean
@@ -254,7 +254,7 @@ end)
 -- Entrance ---------------------------------------------------------------------
 function Ice.flare(root: BasePart) -- star of light at take-off
 	local part = anchor(CFrame.new(root.Position), Vector3.one * 0.2, workspace)
-	Debris:AddItem(part, 1.5)
+	Later:AddItem(part, 1.5)
 	burst(part, 1, {
 		Texture = ID.Flare, Lifetime = NumberRange.new(0.4), Speed = NumberRange.new(0), Brightness = 2.5, ZOffset = 1,
 		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(0.25, 17), NumberSequenceKeypoint.new(1, 9) }),
@@ -276,10 +276,10 @@ function Ice.land(character: Model) -- frost, shock ring, shards
 	frost.CFrame = CFrame.new(ground + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
 	TweenService:Create(frost, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(26, 0.05, 26) }):Play()
 	task.delay(2.2, function() TweenService:Create(label, TweenInfo.new(1.3), { ImageTransparency = 1 }):Play() end)
-	Debris:AddItem(frost, 3.8)
+	Later:AddItem(frost, 3.8)
 
 	local base = anchor(CFrame.new(ground + Vector3.new(0, 0.4, 0)), Vector3.one * 0.2, workspace)
-	Debris:AddItem(base, 3)
+	Later:AddItem(base, 3)
 	burst(base, 2, {
 		Texture = ID.Ring, LightEmission = 1, Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Lifetime = NumberRange.new(0.35, 0.55),
 		Speed = NumberRange.new(0.05), Size = NumberSequence.new(3, 26), Transparency = NumberSequence.new(0, 1), Brightness = 3,
@@ -302,7 +302,7 @@ function Ice.land(character: Model) -- frost, shock ring, shards
 		lump.Anchored = false
 		lump.AssemblyLinearVelocity = Vector3.new(math.cos(angle) * rng:NextNumber(10, 24), rng:NextNumber(20, 42), math.sin(angle) * rng:NextNumber(10, 24))
 		lump.AssemblyAngularVelocity = Vector3.new(rng:NextNumber(-12, 12), rng:NextNumber(-12, 12), rng:NextNumber(-12, 12))
-		Debris:AddItem(lump, 1.3)
+		Later:AddItem(lump, 1.3)
 	end
 end
 
@@ -332,7 +332,7 @@ function Ice.strike(root: BasePart, index: number)
 			if not floor then return end
 			local size = spike[4]
 			local part = anchor(CFrame.new(floor.Position + Vector3.new(0, size * 0.38, 0)), Vector3.one * 0.2, workspace)
-			Debris:AddItem(part, 1.5)
+			Later:AddItem(part, 1.5)
 			burst(part, 1, {
 				Texture = ID.Shards, LightEmission = 0.3, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 				Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(0.6), Speed = NumberRange.new(0), Size = NumberSequence.new(size),

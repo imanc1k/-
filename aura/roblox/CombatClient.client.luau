@@ -5,7 +5,7 @@ local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
@@ -335,7 +335,7 @@ local function lunge(character: Model, index: number, kind: string) -- short ste
 		force.MaxAxesForce = Vector3.new(60000, 0, 60000)
 		force.VectorVelocity = root.CFrame.LookVector * move.dash
 		force.Parent = root
-		Debris:AddItem(force, 0.12)
+		Later:AddItem(force, 0.12)
 	end)
 end
 
@@ -365,7 +365,7 @@ local function dash(character: Model, kind: string)
 	force.VectorVelocity = way * Moves.dash.speed
 	force.Parent = root
 	dashing = force
-	Debris:AddItem(force, Moves.dash.time)
+	Later:AddItem(force, Moves.dash.time)
 	task.delay(Moves.dash.time, function() -- no sliding afterwards
 		if root.Parent and not root.Anchored then root.AssemblyLinearVelocity = root.AssemblyLinearVelocity * Vector3.new(0.3, 1, 0.3) end
 	end)
