@@ -302,10 +302,11 @@ function Earth.cast.ult(c)
 		Blocks.crater(at, S, R * 0.95, 16, 1.9)
 		Blocks.embers(middle, S, 50, 80, 1.4)
 		for i = 0, 2 do -- the clap runs out between the hands as a wall of air
-			local ring = Kit.mesh("Torus", CFrame.lookAlong(middle, side) * A(math.pi / 2, 0, 0), 6, 0.6, Kit.neon(PALE, 0.2))
 			task.delay(i * 0.06, function()
-				Kit.move(ring, 0.5, CFrame.lookAlong(middle, side) * A(math.pi / 2, 0, 0), Vector3.new(62 - i * 14, 30, 62 - i * 14))
-				Kit.tween(ring, 0.5, { Transparency = 1 })
+				Kit.burst(Kit.spot(CFrame.lookAlong(middle, side), 0.2, 1), 1, {
+					Texture = ID.Ring, Color = GLOW, EmissionDirection = Enum.NormalId.Front, Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Speed = Kit.range(0.05), Lifetime = Kit.range(0.55),
+					Size = Kit.seq(6, 80 - i * 18), Transparency = Kit.seq(0, 0.4, 1), LightEmission = 1, Brightness = 3,
+				})
 			end)
 		end
 		Kit.debris(middle, 16, 2.2, 62, 1.6, ROCK, { spread = 1.4 })
