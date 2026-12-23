@@ -9,10 +9,16 @@ layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) i
 uniform mat4 vp; out vec3 P, N; out vec4 C, M, G; out float T;
 void main(){ P=p; N=n; C=c; M=m; G=g; T=gt; gl_Position=vp*vec4(p,1.); }`
 const SOLID = `#version 300 es
-precision highp float; in vec3 P, N; in vec4 C, M; out vec4 o; uniform vec3 eye; uniform int count; uniform vec4 lp[10], lc[10], sun;
+precision highp float; in vec3 P, N; in vec4 C, M, G; out vec4 o; uniform vec3 eye; uniform int count; uniform vec4 lp[10], lc[10], sun;
 float hash(vec2 q){ return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453); }
+vec3 dice(vec3 p){ return fract(sin(vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))))*43758.5453); }
+vec2 plates(vec3 p){ vec3 i=floor(p),f=fract(p); float a=8.,b=8.,s=0.; for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){ vec3 g=vec3(x,y,z),h=dice(i+g); float d=length(g+h-f); if(d<a){b=a;a=d;s=h.x;}else if(d<b)b=d; } return vec2(b-a,s); } // how far the next crack is, a shade for each plate
 void main(){
-  vec3 c=C.rgb, n=normalize(N);
+  vec3 c=C.rgb, n=normalize(N), heat=vec3(0.);
+  if (M.y>2.5) { // the stones of the engine: dark plates with fire between them, or plain rock
+    vec2 k=plates(G.xyz*.42), q=plates(G.xyz*1.3);
+    if (M.y<3.5) { heat=C.rgb*vec3(1.5,.62,.22)*smoothstep(.13,.02,k.x); c*=.2*(.7+.6*k.y)*(.75+.25*smoothstep(0.,.1,q.x)); } else c*=(.62+.4*k.y)*(.7+.3*smoothstep(0.,.12,q.x));
+  }
   if (M.x>1.5) { // the floor of the training ground: dark tiles, a yellow ring
     vec2 q=P.xz/4., t=floor(q), f=abs(fract(q)-.5); float line=smoothstep(.47,.5,max(f.x,f.y));
     c*=(.72+.5*hash(t))*(1.-.45*line)*(.9+.2*hash(floor(P.xz*6.)));
@@ -23,6 +29,8 @@ void main(){
     for (int i=0;i<count;i++){ vec3 d=lp[i].xyz-P; float k=max(1.-length(d)/lp[i].w,0.); l+=lc[i].rgb*pow(k,1.6)*(.8+.2*max(dot(n,normalize(d)),0.)); } // measured on pictures from Studio
     c*=M.x>1.5?l:min(l,vec3(1.5)); // bodies take much less of a near lamp than the floor
   } else c*=1.9; // neon shines more than white does: measured on pictures from Studio
+  c+=heat;
+  if (M.w>0.) c=mix(c,vec3(mod(M.z,32.),mod(floor(M.z/32.+.01),32.),floor(M.z/1024.+.01))/31.,M.w);
   float fog=M.x>1.5&&sun.a>.9?smoothstep(90.,260.,length(P-eye)):0.; // no dark distance under the red sky
   o=vec4(mix(c,vec3(.012,.012,.035),fog),1.);
 }`
@@ -111,11 +119,11 @@ function draw(index) {
   const z0 = -(far + near) / (far - near), z1 = -2 * far * near / (far - near), vp = new Float32Array([right[0]*A, up[0]*t, back[0]*z0, -back[0], right[1]*A, up[1]*t, back[1]*z0, -back[1], right[2]*A, up[2]*t, back[2]*z0, -back[2], e[0]*A, e[1]*t, e[2]*z0 + z1, -e[2]])
   const solid = [], items = [] // items: distance, vertices
   const body = (out, p, layer, emission) => {
-    const [kind, sx, sy, sz, x, y, z, a, b, c, d, e1, f1, g, h, i, r, gr, bl, alpha, mat, plain] = p, m = meshes[kind] || meshes.block, col = [lin(r), lin(gr), lin(bl)], boost = mat == 1 ? 1.5 : 1
+    const [kind, sx, sy, sz, x, y, z, a, b, c, d, e1, f1, g, h, i, r, gr, bl, alpha, mat, plain, fr, fg, fb, fa] = p, m = meshes[kind] || meshes.block, col = [lin(r), lin(gr), lin(bl)], boost = mat == 1 ? 1.5 : 1
     for (let k = 0; k < m.p.length; k += 3) {
       const u = m.p[k] * sx, v = m.p[k + 1] * sy, w = m.p[k + 2] * sz, nx = m.n[k] / sx, ny = m.n[k + 1] / sy, nz = m.n[k + 2] / sz
       const own = m.c && !plain ? [lin(m.c[k]), lin(m.c[k + 1]), lin(m.c[k + 2])] : col // a picture hides the colour of the part
-      out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, own[0] * boost, own[1] * boost, own[2] * boost, alpha, layer === undefined ? (mat == 1 ? 1 : 0) : 0, 0, layer ?? 0, emission || 0, 0, 0, 0, 0, 0)
+      out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, own[0] * boost, own[1] * boost, own[2] * boost, alpha, ...(layer === undefined ? [mat == 1 ? 1 : 0, mat == 3 || mat == 4 ? mat : 0, fa ? Math.round(lin(fr) * 31) + Math.round(lin(fg) * 31) * 32 + Math.round(lin(fb) * 31) * 1024 : 0, fa || 0, u, v, w, 0, 0] : [0, 0, layer, emission || 0, 0, 0, 0, 0, 0]))
     }
   }
   const s = FLOOR / 2; for (const [x, z] of [[-s,-s],[-s,s],[s,s],[-s,-s],[s,s],[s,-s]]) solid.push(x, 0, z, 0, 1, 0, .04, .043, .066, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0)

@@ -188,7 +188,8 @@ function Water.cast.skill(c)
 	Kit.floor(at, ID.Swirl, 4, R * 2.5, 0.4, life, MAIN, { bright = 1.7, spin = -1.1, close = 0.3 })
 	Kit.floor(at, ID.Swirl, 3, R * 1.6, 0.4, life, PALE, { bright = 1.4, spin = -1.9, close = 0.3, high = 0.22, clear = 0.2 })
 	local ropes = {}
-	for i = 1, 4 do ropes[i] = Kit.rope(7, at, { texture = ID.Stream, width = function(k) return 3 - 2.2 * k end, color = if i % 2 == 0 then WET else SEA, life = life + 0.1, repeats = 1, speed = 3, glow = 0.35, clear = 0.1, bright = 1.6 }) end
+	for i = 1, 6 do ropes[i] = Kit.rope(7, at, { texture = ID.Stream, width = function(k) return (0.3 + 3.7 * smooth(0, 0.3, k)) * (1 - 0.68 * k) end, color = if i % 2 == 0 then WET else SEA, life = life + 0.1, repeats = 1, speed = 3, glow = 0.35, clear = 0.1, bright = 1.7 }) end
+	Kit.light(at + up(6), MAIN, 40, 4, life)
 	local foam = Kit.spot(at + up(0.8), Vector3.new(R * 1.6, 0.6, R * 1.6), life + 1)
 	Kit.emitter(foam, Kit.with(Kit.BOOK, { Texture = ID.Splash, Color = FOAM, LightEmission = 0.25, Rate = 18, Lifetime = range(0.4, 0.6), Speed = range(0), Orientation = WORLD, Size = seq(3, 5), Brightness = 1.4 }))
 	Kit.emitter(foam, { Texture = ID.Glow, Color = WET, Rate = 60, Lifetime = range(0.4, 0.9), Speed = range(6, 16), EmissionDirection = Enum.NormalId.Top, Acceleration = up(-36), Size = seq(0.6, 0), Brightness = 2, LightEmission = 0.5 })
@@ -199,8 +200,9 @@ function Water.cast.skill(c)
 			local points = {}
 			for j = 0, 7 do
 				local k = j / 7
-				local a = i / 4 * TAU + k * 3.6 + s * 6.5
-				points[j + 1] = at + around(a, R * (1 - 0.9 * k) * on, 0.9 + 1.3 * math.sin(k * 6 + s * 8) * (1 - k) + 2.6 * k * k)
+				local a = i / 6 * TAU + k * 3.6 + s * 6.5
+				local wall = 5.2 * (1 - k) ^ 1.6 * (0.8 + 0.2 * math.sin(s * 5 + i * 2)) -- the water stands up at the edge: a bowl with a hole in its middle
+				points[j + 1] = at + around(a, R * (1 - 0.9 * k) * on, 0.7 + wall * on + 0.7 * math.sin(k * 6 + s * 8) * (1 - k))
 			end
 			rope.set(points, on)
 		end
@@ -269,27 +271,59 @@ function Water.cast.five(c)
 	local p, target = c.p, Kit.rootOf(c.data.target)
 	local place = if target then target.Position else c.at + up(4)
 	local from = c.from * Vector3.new(0, 1, -2)
+	local life = p.time + 0.14
 	local ball = Kit.mesh("ShieldBall", C(from), 1, p.time + 0.4, { Material = Enum.Material.ForceField, Color = MAIN, Transparency = 0, TextureID = "" })
+	Kit.light(ball, MAIN, 26, 3, 1e6)
+	local hoops = {}
+	for i = 1, 3 do hoops[i] = Kit.hoop(life + 0.05, if i == 2 then PALE else MAIN, 2.6) end
+	local band = Kit.rope(10, from, { texture = ID.Stream, width = function(k) return 0.5 + 1.9 * math.sin(math.pi * k) end, color = WET, life = life + 0.05, repeats = 1, speed = 2.6, glow = 0.4, clear = 0.05, bright = 1.9 }) -- water that keeps running round it
+	local sip = Kit.rope(8, from, { texture = ID.Stream, width = function(k) return 0.3 + 0.8 * math.sin(math.pi * k) end, color = colors(rgb(190, 255, 235), MAIN), life = life + 0.05, repeats = 1, speed = 3.5, glow = 0.6, clear = 0.15, bright = 1.8 }) -- the hero drinks from it
+	local floor = Kit.ground(place + up(1), Kit.people())
+	Kit.floor(floor, ID.Swirl, 3, 17, 0.3, life, MAIN, { bright = 1.7, spin = -1.3, close = 0.25 })
+	Kit.floor(floor, ID.Puddle, 3, 20, 0.3, life + 0.4, DEEP, { bright = 1.2, close = 0.5, clear = 0.2 })
 	local gui = Instance.new("BillboardGui") -- the shine of soap on it
 	gui.Size, gui.LightInfluence, gui.Brightness, gui.Adornee, gui.Parent = UDim2.fromScale(1, 1), 0, 1.5, ball, ball
 	local image = Instance.new("ImageLabel")
 	image.BackgroundTransparency, image.Size, image.Image, image.Parent = 1, UDim2.fromScale(1, 1), ID.Bubble, gui
 	Kit.emitter(ball, { Texture = ID.Bubble, Rate = 14, Lifetime = range(0.6, 1.2), Speed = range(1, 4), SpreadAngle = Vector2.new(180, 180), Size = seq(0.3, 0.9), Transparency = seq(0, 1), LightEmission = 0.3, Brightness = 1.4 })
-	Kit.during(p.time + 0.14, function(t)
-		local s = t * (p.time + 0.14)
+	task.delay(0.14, function()
+		crown(floor, 15, 0.7)
+		splash(floor, 12, 26)
+	end)
+	Kit.during(life, function(t)
+		local s = t * life
 		local fly = smooth(0, 0.14, s)
 		local goal = if target and target.Parent then target.Position else place + up(math.min(s, 1) * 4)
-		local size = 8.6 * smooth(0.05, 0.3, s)
+		local size = 11.5 * smooth(0.05, 0.3, s)
 		local soft = 0.07 * math.sin(s * 11) * (1 + 2 * smooth(p.time - 0.5, p.time, s))
 		ball.CFrame, ball.Size = C(from:Lerp(goal, fly)), Vector3.new(size * (1 + soft), size * (1 - soft), size * (1 + soft))
 		gui.Size = UDim2.fromScale(size * (1 + soft) * 1.04, size * (1 - soft) * 1.04)
+		local middle = ball.Position
+		for i, hoop in hoops do hoop(C(middle) * A(0.55 * math.sin(s * 1.9 + i * 2.1), s * (1.6 + i * 0.5), 0.9 * (i - 2) + 0.3 * math.sin(s * 2.3 + i)), size * (1.16 + 0.06 * i), 0.25) end
+		local turns, flow = {}, {}
+		for j = 0, 10 do -- up from the pool and round the ball
+			local k = j / 10
+			local high = -0.62 + 1.1 * k
+			turns[j + 1] = middle + around(s * 7 + k * 10, size * 0.56 * math.sqrt(math.max(1 - (high * 1.5) ^ 2, 0.12)), size * high)
+		end
+		band.set(turns, smooth(0.1, 0.4, s))
+		if c.root.Parent then
+			local mouth = c.root.CFrame * Vector3.new(0, 1.1, -1.1)
+			for j = 0, 8 do
+				local k = j / 8
+				flow[j + 1] = middle:Lerp(mouth, k) + (up(2.4 * math.sin(k * 5 - s * 6)) + c.root.CFrame.RightVector * 1.6 * math.cos(k * 6 - s * 7)) * math.sin(math.pi * k)
+			end
+			sip.set(flow, smooth(0.3, 0.7, s) * (1 - smooth(p.time - 0.25, p.time, s)))
+		end
 	end, function()
 		local at = ball.Position
 		ball:Destroy()
-		Kit.flip(at, ID.Splash, 11, 0.5, WET, { Orientation = WORLD, LightEmission = 0.25 }, 2)
+		Kit.flip(at, ID.Splash, 16, 0.55, WET, { Orientation = WORLD, LightEmission = 0.25 }, 2)
+		Kit.ring(at, 4, 24, 0.35, PALE, MAIN)
 		Kit.sparks(at, 40, 40, 0.8, 0.8, WET, { Acceleration = up(-46) })
-		Kit.star(at, 8, 0.2, WET)
-		splash(Kit.ground(at), 9)
+		Kit.star(at, 12, 0.2, WET)
+		column(floor, 20, 5, 0.7)
+		splash(floor, 14, 30)
 		Kit.shake(at, 1.3, 0.3)
 		Kit.sound(at, "HitSound", 0.8, 1.1)
 	end)

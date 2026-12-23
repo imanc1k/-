@@ -41,7 +41,7 @@ end
 function More.dragon.cast.four(c)
 	local p, from, time = c.p, c.from.Position, c.p.time
 	local far = Kit.rush(c, p.length, time, 0.8)
-	local shell, heart = Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(FLAME, 0.45)), Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(GOLD, 0.35))
+	local shell, heart = Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(FLAME, 0.62)), Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(GOLD, 0.6))
 	local head = Kit.spot(from, 1.6, time + 1.4)
 	local tongues = Kit.emitter(head, Kit.with(LICK, { Rate = 110, Lifetime = range(0.3, 0.55), Speed = range(1, 5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 6, 0), Size = seq(6.5, 5, 1) }))
 	local specks = Kit.emitter(head, { Texture = ID.Glow, Color = EMBER, Rate = 90, Lifetime = range(0.4, 0.9), Speed = range(3, 12), SpreadAngle = Vector2.new(180, 180), Size = seq(0.7, 0), Brightness = 4, LightEmission = 1 })

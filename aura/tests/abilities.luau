@@ -345,6 +345,13 @@ if not process.args[2] then
 	local near, far, gone = draws(60), draws(220), draws(500)
 	check("others: seen from near and from far", near > 10 and far > 5 and far <= near, `{near} and {far} parts`)
 	check("others: nothing is drawn too far away", gone <= 0, `{gone} parts`)
+	local function clear(): number return other:FindFirstChild("Head").LocalTransparencyModifier end
+	other:PivotTo(CF.new(root.CFrame.Position:Lerp(Sim.look().Position, 0.4)))
+	Sim.advance(0.3)
+	check("others: whoever stands before the camera is a ghost", clear() > 0.5, clear())
+	other:PivotTo(CF.new(8, 3, 34))
+	Sim.advance(0.3)
+	check("others: and is himself again beside the hero", clear() == 0, clear())
 	check("others: no errors", #Sim.errors == 0)
 	for _, e in Sim.errors do print("ERROR", e) end
 	other:Destroy()

@@ -738,6 +738,38 @@ end
 for name in table.clone(settings) do player:GetAttributeChangedSignal("Set_" .. name):Connect(restore) end
 restore()
 
+-- After a dash through a crowd somebody may stand right between the camera and the own hero: whoever does is a ghost for as long as he stands there.
+local GHOST = 0.7
+local ghosts: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function haunt(body: Model, on: boolean)
+	ghosts[body] = if on then true else nil
+	for _, d in body:GetDescendants() do
+		if not (d:IsA("BasePart") or d:IsA("Decal")) then continue end
+		local now = (d :: any).LocalTransparencyModifier
+		if math.abs(now - (if on then 0 else GHOST)) < 0.01 then (d :: any).LocalTransparencyModifier = if on then GHOST else 0 end -- who is hidden for another reason stays hidden
+	end
+end
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local own, camera = player.Character, workspace.CurrentCamera
+		if not camera then continue end
+		local root = own and own:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local eye = camera.CFrame.Position
+		local way = if root and camera.CameraType ~= Enum.CameraType.Scriptable then root.Position - eye else Vector3.zero
+		for _, body in workspace:GetChildren() do
+			if body == own or not body:IsA("Model") or not body:FindFirstChildOfClass("Humanoid") then continue end
+			local middle = body:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local hides = false
+			if middle and way.Magnitude > 4 then
+				local far = (middle.Position - eye):Dot(way.Unit)
+				hides = far > -1 and far < way.Magnitude - 2.5 and (eye + way.Unit * far - middle.Position).Magnitude < 3.4
+			end
+			if hides ~= (ghosts[body] == true) then haunt(body, hides) end
+		end
+	end
+end)
+
 -- The first thing to do in the game: pick a hero. It waits until the own base is there.
 task.spawn(function()
 	while not player:GetAttribute("Base") do task.wait(0.3) end

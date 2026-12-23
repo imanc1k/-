@@ -25,7 +25,7 @@ local FACE = { -- where a picture on a side of a part goes: its middle, right an
 	[Enum.NormalId.Top] = CF.Angles(-math.pi / 2, 0, 0), [Enum.NormalId.Bottom] = CF.Angles(math.pi / 2, 0, 0) * CF.Angles(0, 0, math.pi),
 }
 local SHAPE = { [Enum.PartType.Block] = "block", [Enum.PartType.Ball] = "ball", [Enum.PartType.Cylinder] = "cylinder" }
-local MATERIAL = { [Enum.Material.Neon] = 1, [Enum.Material.ForceField] = 2 }
+local MATERIAL = { [Enum.Material.Neon] = 1, [Enum.Material.ForceField] = 2, [Enum.Material.CrackedLava] = 3, [Enum.Material.Rock] = 4 }
 local ORIENT = { [Enum.ParticleOrientation.FacingCamera] = 0, [Enum.ParticleOrientation.FacingCameraWorldUp] = 1, [Enum.ParticleOrientation.VelocityParallel] = 2, [Enum.ParticleOrientation.VelocityPerpendicular] = 3 }
 
 local function side(part: any, face: any): (CFrame, number, number)
@@ -93,7 +93,10 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 				local x0, y0, x1, y1 = math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4])
 				if x1 > x0 and y1 > y0 then
 					local many = if o.ScaleType == Enum.ScaleType.Tile then 1 / o.TileSize.X.Scale else 1
-					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, (x0 - x) / sx * many, (y0 - y) / sy, (x1 - x) / sx * many, (y1 - y) / sy }, o:FindFirstChildOfClass("UIGradient"), o:FindFirstChildOfClass("UICorner") ~= nil)
+					local part = { (x0 - x) / sx * many, (y0 - y) / sy, (x1 - x) / sx * many, (y1 - y) / sy }
+					local rect, from = o.ImageRectSize, o.ImageRectOffset
+					if rect.X > 0 then part = { (from.X + part[1] * rect.X) / 512, (from.Y + part[2] * rect.Y) / 512, (from.X + part[3] * rect.X) / 512, (from.Y + part[4] * rect.Y) / 512 } end -- one step of a film: these pictures have 512 pixels
+					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, table.unpack(part) }, o:FindFirstChildOfClass("UIGradient"), o:FindFirstChildOfClass("UICorner") ~= nil)
 				end
 			end
 			local inner = if o.ClipsDescendants then { math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4]) } else clip
@@ -108,12 +111,13 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 				if clear > 0.99 or o.Name == "Baseplate" then continue end
 				local glow = parent:FindFirstChildOfClass("Highlight") or edges[parent]
 				local fill = if glow and glow.Enabled then 1 - glow.FillTransparency else 0
-				local color = if fill > 0 then o.Color:Lerp(glow.FillColor, fill) else o.Color
+				local color = if fill > 0.5 then o.Color:Lerp(glow.FillColor, fill) else o.Color
 				local p = { if class == "MeshPart" then (if parent.ClassName == "Model" and parent:FindFirstChildOfClass("Humanoid") then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
 				add(p, o.Size.X, o.Size.Y, o.Size.Z)
 				frameOf(p, o.CFrame)
 				add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 else MATERIAL[o.Material] or 0)
-				if class == "MeshPart" and o.TextureID == "" then add(p, 1) end -- its own colour instead of the picture
+				add(p, if class == "MeshPart" and o.TextureID == "" then 1 else 0) -- its own colour instead of the picture
+				if fill > 0 and fill <= 0.5 then add(p, glow.FillColor.R, glow.FillColor.G, glow.FillColor.B, fill) end -- lies over it whatever the light is
 				table.insert(f.p, p)
 				if o.Name ~= "Head" then continue end
 				for x = -1, 1, 2 do -- eyes, to see where somebody looks

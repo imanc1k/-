@@ -179,9 +179,32 @@ local USES: { [string]: { string } } = {
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
+-- The same for the pictures of particles: one that nobody has looked at for a while is taken off the graphics card again and comes back seconds late. So those of every hero in
+-- the place keep flying along the lower edge of what the camera sees, too small and too faint for an eye.
+local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true } -- pictures of 4 x 4 steps
+local PICTURES: { [string]: { string } } = {
+	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Swirl", "Ring", "Smoke" }, wind = { "Wisp", "Twister", "Smoke", "Dust" }, water = { "Splash", "Bubble", "Dust", "Star" },
+	poison = { "Wasp", "Smoke", "Splash", "Bubble", "Wisp", "Dust" }, earth = { "Smoke", "Ring", "Dust" }, bolt = { "Arc", "Ring", "Smoke" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
+}
 local specks: { [string]: BasePart } = {}
+local gallery: Part? = nil
+local shown: { [string]: boolean } = {}
+local function show(texture: string, layout: Enum.ParticleFlipbookLayout?)
+	if shown[texture] then return end
+	shown[texture] = true
+	emitter(gallery :: Part, { Texture = texture, FlipbookLayout = layout or Enum.ParticleFlipbookLayout.None, Rate = 1, Lifetime = range(4), Speed = range(0), Size = seq(0.12), Transparency = seq(0.98), LockedToPart = true })
+end
 function Kit.warm(kind: string)
 	local first = next(specks) == nil
+	if not gallery then
+		local part = Instance.new("Part")
+		part.Name, part.Transparency, part.Size, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = "PictureSpecks", 1, Vector3.new(6, 0.1, 0.1), true, false, false, false, false
+		part.Parent = workspace
+		gallery = part
+	end
+	for _, name in PICTURES[kind] or {} do show(ID[name], if FILMS[name] then BOOK.FlipbookLayout elseif name == "Wasp" then Enum.ParticleFlipbookLayout.Grid2x2 else nil) end
+	local style = Blocks.STYLES[kind]
+	if style and style.boom then show(style.boom, BOOK.FlipbookLayout) end -- the explosion of the ultimate
 	for _, name in USES[kind] or {} do
 		if specks[name] then continue end
 		local part = shapes:FindFirstChild(name):Clone() :: MeshPart
@@ -192,8 +215,9 @@ function Kit.warm(kind: string)
 	if not first then return end
 	task.spawn(function()
 		while true do
-			local at = workspace.CurrentCamera.CFrame * C(0, 0, -6)
-			for _, part in specks do part.CFrame = at end
+			local eye = workspace.CurrentCamera.CFrame
+			for _, part in specks do part.CFrame = eye * C(0, 0, -6) end
+			if gallery then gallery.CFrame = eye * C(0, -3.4, -6) end
 			task.wait(0.4)
 		end
 	end)
@@ -209,6 +233,19 @@ function Kit.move(part: BasePart, time: number, cf: CFrame, scale: any, style: E
 end
 function Kit.hide(part: BasePart) part.CFrame = C(0, -500, 0) end
 function Kit.neon(color: Color3, clear: number?): { [string]: any } return { Material = Enum.Material.Neon, Color = color, Transparency = clear or 0 } end -- only for shapes without a picture: Crown, Crescent, Drop, Torus
+-- Dark stone gets lost in the night: a warm edge and a little fill bring its shape out. Gives back a function that takes the parts one after another; weak devices go without.
+function Kit.rim(life: number, fill: Color3, edge: Color3, clear: number?): (BasePart) -> BasePart
+	if FX.quality < 0.6 then return function(part) return part end end
+	local group, rim = Instance.new("Model"), Instance.new("Highlight")
+	group.Name = "Rim"
+	rim.DepthMode, rim.FillColor, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, fill, clear or 0.8, edge, 0.2
+	rim.Parent, group.Parent = group, workspace
+	Later:AddItem(group, life)
+	return function(part)
+		if group.Parent then part.Parent = group end
+		return part
+	end
+end
 -- A frame at `at` whose top points along `top` and that looks as much along `look` as it can.
 function Kit.upright(at: Vector3, top: Vector3, look: Vector3): CFrame
 	top = if top.Magnitude > 0.001 then top.Unit else UP

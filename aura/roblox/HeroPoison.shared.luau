@@ -73,7 +73,7 @@ end
 -- A snake that darts out and is gone. `from` looks where it bites.
 local function dart(from: CFrame, size: number, length: number, out: number, stay: number, bow: Vector3?, dive: boolean?)
 	local life = out + stay + 0.35
-	local snake = Kit.serpent(from.Position, { head = "Snake", size = size, count = 9, width = function(k) return size * (0.16 + 0.26 * math.min(k * 2, 1)) end, color = SKIN, life = life + 0.1, repeats = 0.8, lit = 0.35 })
+	local snake = Kit.serpent(from.Position, { head = "Snake", size = size, count = 9, width = function(k) return size * (0.16 + 0.26 * math.min(k * 2, 1)) end, color = SKIN, life = life + 0.1, repeats = 0.8, lit = 0.35, round = size > 8, spikes = if size > 8 then { from = 2, color = rgb(140, 40, 200), high = 0.9, long = 0.9 } else nil })
 	local bend = bow or Vector3.zero
 	Kit.during(life, function(t)
 		local s = t * life
@@ -156,6 +156,8 @@ function Poison.cast.rain(c)
 	local life = p.time + 0.5
 	Kit.floor(at, ID.Puddle, 3, R * 2.2, 0.4, life, DEEP, { bright = 1.3, close = 0.5 })
 	Kit.crack(at, R * 1.7, life, MAIN)
+	Kit.light(at + up(7), MAIN, 34, 5, life)
+	Kit.field(at + up(0.5), Vector3.new(R * 1.5, 0.3, R * 1.5), 16, p.time, { Color = colors(rgb(236, 170, 255), rgb(170, 50, 255)), Size = seq(0.55, 0), Speed = range(3, 9) })
 	local goals = {}
 	for _, target in c.data.list or {} do
 		local root = Kit.rootOf(target)
@@ -166,8 +168,10 @@ function Poison.cast.rain(c)
 		local root = goals[i]
 		local a = i / count * TAU + 0.4
 		local finish = if root then root.Position - up(2.6) else at
-		local twist, tall = rng:NextNumber(0.3, 0.8) * (if i % 2 == 0 then 1 else -1), rng:NextNumber(7, 10)
-		local rope = Kit.rope(6, at, { texture = ID.Vine, width = function(k) return 2.6 - 1.1 * k end, life = life + 0.1, repeats = 1.4, lit = 0.5, bright = 1.2 })
+		local twist, tall = rng:NextNumber(0.3, 0.8) * (if i % 2 == 0 then 1 else -1), rng:NextNumber(10, 14)
+		local rope = Kit.rope(6, at, { texture = ID.Vine, width = function(k) return 3.9 - 2.3 * k end, life = life + 0.1, repeats = 1.2, lit = 0.1, glow = 0.1, bright = 2.1 })
+		local vein = Kit.rope(6, at, { texture = ID.Stream, width = function(k) return 0.85 - 0.45 * k end, color = VENOM, life = life + 0.1, repeats = 1, speed = -2.5, glow = 0.9, clear = 0.15, bright = 2.4, z = 0.6 }) -- venom runs up inside
+		local bud = Kit.mesh("Drop", C(0, -500, 0), 0.1, life + 0.1, Kit.neon(rgb(196, 58, 255))) -- and gathers in the tip
 		local bend = around(a + 1.57, rng:NextNumber(2, 5) * (if i % 2 == 0 then 1 else -1))
 		Kit.during(life, function(t)
 			local s = t * life
@@ -182,7 +186,11 @@ function Poison.cast.rain(c)
 					points[j + 1] = at + around(a + twist * k + 0.1 * k * math.sin(s * 3 + i), R * (0.2 + 0.66 * k ^ 1.5), 0.2 + high * math.sin(k * 2.3))
 				end
 			end
-			rope.set(points, 1 - smooth(life - 0.3, life, s))
+			local whole = 1 - smooth(life - 0.3, life, s)
+			rope.set(points, whole)
+			vein.set(points, whole)
+			local tip, way = points[7], points[7] - points[6]
+			Kit.put(bud, Kit.upright(tip, way, c.look), Vector3.new(1.5, 2.6, 1.5) * (0.85 + 0.2 * math.sin(s * 8 + i)) * smooth(0.2, 0.5, s) * whole + Vector3.one * 0.05)
 		end, function() end)
 		if root then
 			local coil = Kit.mesh("VineCoil", C(0, -500, 0), 0.1, life + 0.1)
@@ -260,17 +268,21 @@ function Poison.cast.five(c)
 	local p = c.p
 	local life = p.time + 0.5
 	local start = c.from.Position + up(2.4)
-	local hive = Kit.spot(start, 7, life + 1)
-	local wasps = { Texture = ID.Wasp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(30), FlipbookStartRandom = true, LightEmission = 0.15, LightInfluence = 0, SpreadAngle = Vector2.new(180, 180), Rotation = range(-40, 40), ZOffset = 1 }
-	local swarm = Kit.emitter(hive, Kit.with(wasps, { Rate = 120, Lifetime = range(0.3, 0.5), Speed = range(4, 14), Size = seq(3.4), Transparency = seq(0.2, 0, 0, 0.5), Brightness = 1.6 }))
-	local large = Kit.emitter(hive, Kit.with(wasps, { Rate = 22, Lifetime = range(0.35, 0.6), Speed = range(6, 16), Size = seq(4.4), Transparency = seq(0.3, 0, 0, 0.6), Brightness = 2, ZOffset = 2 }))
+	local hive = Kit.spot(start, 9, life + 1)
+	local wasps = { Texture = ID.Wasp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(30), FlipbookStartRandom = true, LightEmission = 0, LightInfluence = 0, SpreadAngle = Vector2.new(180, 180), Rotation = range(-60, 60), ZOffset = 1 }
+	local swarm = Kit.emitter(hive, Kit.with(wasps, { Rate = 80, Lifetime = range(0.3, 0.5), Speed = range(4, 14), Size = seq(2.2), Transparency = seq(0.2, 0, 0, 0.5), Brightness = 1.1 }))
+	local large = Kit.emitter(hive, Kit.with(wasps, { Rate = 16, Lifetime = range(0.35, 0.6), Speed = range(6, 16), Size = seq(3), Transparency = seq(0.3, 0, 0, 0.6), Brightness = 1.2, ZOffset = 2 }))
 	local haze = Kit.emitter(hive, { Texture = ID.Dust, Color = TOXIC, LightEmission = 0.45, LightInfluence = 0, Rate = 26, Lifetime = range(0.5, 0.9), Speed = range(1, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(4, 7), Transparency = seq(0.55, 0.7, 1), ZOffset = -1 })
 	local specks = Kit.emitter(hive, { Texture = ID.Glow, Color = ACID, LightEmission = 1, Rate = 60, Lifetime = range(0.3, 0.6), Speed = range(6, 18), SpreadAngle = Vector2.new(180, 180), Size = seq(0.5, 0), Brightness = 4 })
 	Kit.light(hive, MAIN, 26, 4, life)
-	local leaders = {}
-	for i = 1, 8 do
-		leaders[i] = Kit.spot(start, 0.2, life + 0.6)
-		Kit.streak(leaders[i], 0.75, 0.42, PALE, MAIN)
+	local leaders = {} -- the largest of them can be seen one by one: they look where they fly and leave a trail
+	for i = 1, if FX.quality < 0.6 then 5 else 9 do
+		local spot = Kit.spot(start, 0.2, life + 0.6)
+		Kit.streak(spot, 0.75, 0.42, PALE, MAIN)
+		local board, images = Kit.picture(ID.Wasp, 1.3, life + 0.2)
+		for _, image in images do image.ImageRectSize = Vector2.new(256, 256) end
+		board.Size = Vector3.new(4.2, 4.2, 0.05)
+		leaders[i] = { spot = spot, board = board, images = images }
 	end
 	c.swarm = { at = start, goal = start, speed = p.speed }
 	local side = c.from.RightVector
@@ -281,7 +293,16 @@ function Poison.cast.five(c)
 		local out = 1 - smooth(0.35, 0.95, s) -- first round the hero, where he sees them
 		local at = w.at + Vector3.new(math.sin(s * 5), 0.6 * math.sin(s * 7), math.cos(s * 4)) * 0.7 + up(1.6) + (side * 6 * math.cos(s * 9) + c.look * (2.6 + 2.6 * math.sin(s * 9))) * out
 		hive.CFrame = C(at)
-		for i, l in leaders do l.CFrame = C(at + Vector3.new(math.sin(s * (7 + i * 0.8) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.75, math.cos(s * (6 + i * 0.8) + i)) * 4.8) end
+		local eye = workspace.CurrentCamera.CFrame.Position
+		for i, l in leaders do
+			local was = l.spot.Position
+			local now = at + Vector3.new(math.sin(s * (7 + i * 0.8) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.75, math.cos(s * (6 + i * 0.8) + i)) * 5.4
+			l.spot.CFrame = C(now)
+			l.way = ((l.way or c.look):Lerp(now - was, 0.35))
+			local view = eye - now
+			if view.Magnitude > 1 and l.way.Magnitude > 0.01 and math.abs(l.way.Unit:Dot(view.Unit)) < 0.98 then l.board.CFrame = CFrame.lookAt(now + view.Unit * 0.5, eye, l.way) end
+			for _, image in l.images do image.ImageRectOffset = Vector2.new(256 * (math.floor(s * 28 + i) % 2), 0) end
+		end
 	end, function()
 		swarm.Enabled, large.Enabled, haze.Enabled, specks.Enabled = false, false, false, false
 		Kit.sparks(hive.Position, 22, 34, 0.8, 0.6, ACID)

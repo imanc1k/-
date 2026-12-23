@@ -38,7 +38,7 @@ local function effects(): number -- what can be seen in the world besides the bo
 			if d.ImageTransparency < 0.99 and not (card and card.Size.X.Scale < 0.01) then n += 1 end
 		elseif d.ClassName == "Highlight" then
 			if d.FillTransparency < 0.99 or d.OutlineTransparency < 0.99 then n += 1 end
-		elseif d.ClassName == "ParticleEmitter" then
+		elseif d.ClassName == "ParticleEmitter" and d.Parent.Name ~= "PictureSpecks" then -- those keep the pictures of the worn heroes ready
 			n += #d._list
 		end
 	end
