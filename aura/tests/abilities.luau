@@ -370,7 +370,42 @@ if process.args[1] == "demon" and not process.args[2] then
 	check("in the abyss oneself: everything is back", camera.CameraType == R.Enum.CameraType.Custom and player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
 	check("in the abyss oneself: no errors", #Sim.errors == 0)
 	for _, e in Sim.errors do print("ERROR", e) end
+
+	-- and this time it kills: the dead body falls below the floor, where everything is black, so the film goes on until there is a new body at the base
+	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
+	Sim.advance(p.time + 0.2) -- the blow is known here a moment later
+	humanoid.Health = 0
+	hero:PivotTo(CF.new(at - V3.new(0, 9, 0)))
+	outside, low = true, math.huge
+	Sim.advance(5, function()
+		if camera.CameraType ~= R.Enum.CameraType.Scriptable then outside = false end
+		low = math.min(low, camera.CFrame.Position.Y)
+	end)
+	check("killed in the abyss: the film goes on until the new body is there", outside and low > 1, low)
+	hero:Destroy()
+	hero = spawnBody()
+	root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
+	hero:PivotTo(CF.new(140, 3, 90))
+	Sim.advance(1.5)
+	check("killed in the abyss: the camera is with the new body", camera.CameraType == R.Enum.CameraType.Custom and (camera.CFrame.Position - root.CFrame.Position).Magnitude < 45 and camera.CameraSubject == humanoid,
+		string.format("%.1f studs away", (camera.CFrame.Position - root.CFrame.Position).Magnitude))
+	check("killed in the abyss: the buttons are back", player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
+	-- a dead one who gets no new body is not kept in the film for ever, and neither is he when the demon has left the game
+	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
+	Sim.advance(p.time + 0.2)
+	humanoid.Health = 0
 	other:Destroy()
+	Sim.advance(4)
+	check("killed in the abyss: also when the demon has left", camera.CameraType == R.Enum.CameraType.Scriptable)
+	Sim.advance(8)
+	check("killed in the abyss: the film ends some time", camera.CameraType == R.Enum.CameraType.Custom)
+	hero:Destroy()
+	hero = spawnBody()
+	root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
+	hero:PivotTo(CF.new(0, 3, 6))
+	Sim.advance(2)
+	check("killed in the abyss: no errors", #Sim.errors == 0)
+	for _, e in Sim.errors do print("ERROR", e) end
 end
 
 -- Somebody else, near, far and too far away to be seen.

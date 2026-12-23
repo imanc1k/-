@@ -714,6 +714,7 @@ end
 
 -- The ultimate as a short film for the one who casts it: things as high as a tower do not fit into the view of a player. `keys`: { seconds, degrees round the place
 -- (0: from behind the hero), distance, height of the camera, height it looks at, field of view }; the camera glides from one to the next and flies back at the end.
+local SETTLED, PATIENCE = 0.5, 9 -- the server carries a new body to its base a moment after it has appeared
 function Kit.film(c: any, keys: { { number } }): (boolean, number?)
 	if not c.own or Scene.running() then return false end
 	local params = RaycastParams.new()
@@ -727,9 +728,21 @@ function Kit.film(c: any, keys: { { number } }): (boolean, number?)
 		room[i] = if wall then wall.Distance else 50
 	end
 	side = if room[1] == room[2] then (if rng:NextNumber() < 0.5 then 1 else -1) elseif room[2] > room[1] then 1 else -1
-	local wide = Scene.fit(1.2)
+	local wide, last = Scene.fit(1.2), keys[#keys][1]
+	local me = Players.LocalPlayer
+	local body, born = me.Character, nil :: number?
+	local function mourns(age: number): boolean -- `stay`: whoever has died in what is filmed goes on watching the place until the new body stands on its base
+		if not c.stay or age > last + PATIENCE then return false end
+		local new = me.Character
+		if new == body then
+			local humanoid = body and body:FindFirstChildOfClass("Humanoid")
+			return not humanoid or humanoid.Health <= 0
+		end
+		if not born and new and new:FindFirstChild("HumanoidRootPart") then born = age end
+		return not born or age - born < SETTLED
+	end
 	local function shot(age: number): (CFrame?, number?, number?)
-		if age > keys[#keys][1] or not c.character.Parent then return nil, nil, nil end
+		if age > last and not mourns(age) or not (c.stay or c.character.Parent) then return nil, nil, nil end
 		local a, b = keys[1], keys[2]
 		for i = 2, #keys do
 			a, b = keys[i - 1], keys[i]
@@ -739,7 +752,7 @@ function Kit.film(c: any, keys: { { number } }): (boolean, number?)
 		local k = (t + smooth(0, 1, t)) / 2
 		local function mix(i: number): number return a[i] + (b[i] - a[i]) * k end
 		local look = c.at + up(mix(5))
-		local off = way(mix(2)) * mix(3) * wide + up(mix(4) - mix(5))
+		local off = way(mix(2) + math.max(age - last, 0) * 5) * mix(3) * wide + up(mix(4) - mix(5)) -- slowly on when it lasts longer
 		local wall = workspace:Raycast(look, off, params) -- not through a building
 		if wall then off = off.Unit * math.max(wall.Distance - 1.5, 6) end
 		return CFrame.lookAt(look + off, look), mix(6), off.Magnitude

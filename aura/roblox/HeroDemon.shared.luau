@@ -369,8 +369,8 @@ function Demon.cast.ult(c)
 	Blocks.dusk(at, S, p.time + 0.6)
 	local prey, taken = victims(c), false
 	for _, v in prey do taken = taken or v.target == Players.LocalPlayer.Character end -- whoever is dragged down sees it from outside as well: under the floor there is nothing but darkness
-	local _, turn = Kit.film(if taken then Kit.with(c, { own = true }) else c, {
-		{ 0, 22, 32, 10, 5, 72 }, { 0.6, 48, 31, 4, 10, 72 }, { p.drag, 64, 25, 3.5, 10, 66 }, { p.under, 78, 29, 10, 5, 68 }, { p.time - 0.2, 92, 31, 5, 11, 70 }, { p.time + (if taken then 0.1 else 0.5), 108, 42, 11, 9, 72 },
+	local _, turn = Kit.film(if taken then Kit.with(c, { own = true, stay = true }) else c, {
+		{ 0, 22, 32, 10, 5, 72 }, { 0.6, 48, 31, 4, 10, 72 }, { p.drag, 64, 25, 3.5, 10, 66 }, { p.under, 78, 29, 10, 5, 68 }, { p.time - 0.2, 92, 31, 5, 11, 70 }, { p.time + (if taken then 0.35 else 0.5), 108, 42, 11, 9, 72 },
 	})
 	local side = turn or 1
 	local toEye = A(0, math.rad(57 * side), 0) * -c.look -- where the camera of the film stands meanwhile
