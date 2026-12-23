@@ -77,7 +77,7 @@ if film then
 	root.Anchored = true
 	Sim.floor = Stage.TOP.Position.Y -- the auras look for the floor
 	require("./film")(Sim, { "film", process.args[2], "entry", "entry", process.args[4] or "10", "own" }, function() end, function()
-		for _, x in { { 11.5, "ice" }, { 14, "bolt" }, { 16.5, "demon" } } do Sim.task.delay(x[1], look, x[2]) end
+		for _, x in { { 11.2, "ice" }, { 13.4, "bolt" }, { 15.6, "demon" } } do Sim.task.delay(x[1], look, x[2]) end
 	end, hero, 0)
 	errors()
 	return
