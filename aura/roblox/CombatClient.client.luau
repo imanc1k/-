@@ -13,6 +13,7 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Wyrm = require(ReplicatedStorage:WaitForChild("WyrmFX")) :: any
+local Dive = require(ReplicatedStorage:WaitForChild("DiveFX")) :: any
 local Doubles = require(ReplicatedStorage:WaitForChild("CloneFX")) :: any
 local FireRay = require(ReplicatedStorage:WaitForChild("FireRay")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
@@ -131,8 +132,13 @@ CollectionService:GetInstanceAddedSignal("FireClone"):Connect(function(double) d
 CollectionService:GetInstanceRemovedSignal("FireClone"):Connect(function(double) dolls[double] = nil end)
 
 -- People a power has taken hold of: anchored by the server, how they fly along their way is drawn here.
-type Held = { root: BasePart, rig: Rig?, from: CFrame, path: any, pose: string, number: number, time: number, length: number }
+type Held = { root: BasePart, rig: Rig?, from: CFrame, path: any, pose: string, number: number, time: number, length: number, seized: boolean? }
 local held: { [Model]: Held } = {}
+function Heroes.pull(owner: Model)
+	for _, h in held do
+		if (h.path.mouth == owner or h.path.crown == owner) and h.root.Parent then h.root.CFrame = Heroes.along(h.path, h.from, h.time) end
+	end
+end
 
 local RIDE = Heroes.index("five")
 local leans: { [Player]: { number } } = setmetatable({}, { __mode = "k" }) :: any
@@ -195,10 +201,12 @@ RunService.PreSimulation:Connect(function(dt)
 	end
 	for target, h in held do
 		h.time += dt
-		if not target.Parent or not h.root.Parent or h.time >= h.length then
+		local now = target:GetAttribute("Held") == true
+		if not target.Parent or not h.root.Parent or h.time >= h.length or h.seized and not now then -- the server may let go earlier
 			held[target] = nil
 			continue
 		end
+		h.seized = h.seized or now
 		h.root.CFrame = Heroes.along(h.path, h.from, h.time)
 		h.rig = h.rig or getRig(target)
 		if h.rig then applyPose(h.rig, Moves.held(h.pose, h.time, h.number), smooth(0, 0.15, h.time)) end
@@ -294,7 +302,7 @@ local function swing(character: Model, index: number, kind: string)
 		if dragon then Circle.birth(root, kind, move.impact) else Circle.wave(root, kind, move.impact) end
 	elseif index == Moves.SKILL then
 		Circle.skill(root, kind, move.impact)
-	elseif index == Moves.ULT then
+	elseif index == Moves.ULT and not dragon then -- under the dragon the floor breaks, without a circle
 		Circle.cast(root, kind, move.impact)
 	end
 	if index == Moves.ULT and kind == "atom" then
@@ -547,7 +555,10 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 	elseif kind == "cage" then -- a: caster, b: everyone the glass cube has seized
 		if a then Ult.cage(a, b) end
 	elseif kind == "power" then -- a: caster, b: character kind, c: "skill" or "ult", d: place
-		if c == "ult" then
+		if c == "ult" and b == "dragon" then -- shakes the screen and leads the camera by itself
+			Dive.play(a, d)
+			return
+		elseif c == "ult" then
 			Ult.play(a, b, d.Position)
 		elseif b == "dragon" then -- shakes the screen by itself
 			FireRay.play(d.Position, Moves.powers[b][c])
@@ -578,6 +589,7 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 		for _, h in b do
 			local root = h.target and h.target:FindFirstChild("HumanoidRootPart") :: BasePart?
 			if root then held[h.target] = { root = root, rig = getRig(h.target), from = h.from, path = h.path, pose = h.pose, number = h.number or 1, time = 0, length = c } end
+			if h.target == player.Character and h.path.mouth then Dive.watch(h.path.mouth) end
 		end
 	elseif kind == "heal" then
 		if a then HeroFX.heal(a, b) end

@@ -819,6 +819,10 @@ function Sim.import(item: any, parent: any): any -- from a real file into the pr
 		local ok, v = pcall(function() return item[k] end)
 		if ok and v ~= nil and typeof(v) ~= "Instance" and k ~= "Parent" and k ~= "UniqueId" and k ~= "HistoryId" then o._p[k] = v end
 	end
+	if item.ClassName == "MeshPart" and (o._p.TextureID or "") == "" then -- newer files keep the picture under another name
+		local ok, uri = pcall(function() return item.TextureContent.Uri end)
+		if ok and uri then o._p.TextureID = uri end
+	end
 	o._p.Name = item.Name
 	for _, kid in item:GetChildren() do Sim.import(kid, o) end
 	o.Parent = parent
