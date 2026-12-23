@@ -247,6 +247,48 @@ local function story()
 	Sim.errors = {}
 end
 
+-- A finger holds the button of the ultimate and shows the place by dragging; dragged back to the start nothing happens.
+local function finger(kind: string)
+	local input_ = Sim.game:GetService("UserInputService")
+	local button = player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui"):FindFirstChild("Ult")
+	local function drag(x: number, y: number, back: boolean?): (any, any)
+		reset(kind, "ult")
+		Sim.advance(0.2)
+		local from, sent = root.CFrame.Position, #Sim.sent + 1
+		local touch = Sim.new("InputObject")
+		touch.UserInputType, touch.Position = R.Enum.UserInputType.Touch, V3.new(600, 300, 0)
+		button.InputBegan:Fire(touch)
+		for _, step in if back then { 1, 0.02 } else { 0.4, 1 } do
+			Sim.advance(0.1)
+			touch.Position = V3.new(600 + x * step, 300 + y * step, 0)
+			input_.InputChanged:Fire(touch)
+		end
+		Sim.advance(0.1)
+		local mark = Sim.module("client", "UltAim").state()
+		input_.InputEnded:Fire(touch)
+		Sim.advance(2.5) -- until the hero lets go
+		for i = sent, #Sim.sent do
+			local s = Sim.sent[i]
+			if s[3] == "power" or s[3] == "cast" then
+				local at = if s[3] == "power" then s[7].Position else s[7].at
+				Sim.advance(lengthOf(kind, "ult"))
+				return (at - from) * V3.new(1, 0, 1), mark
+			end
+		end
+		return nil, mark
+	end
+	local reach = Moves.ult.range
+	local right, up, half = drag(140, 0), drag(0, -140), drag(0, -55)
+	check("finger: to the right", right and right.X > reach * 0.9 and math.abs(right.Z) < reach * 0.2, right)
+	check("finger: ahead", up and up.Z < -reach * 0.9 and math.abs(up.X) < reach * 0.2, up)
+	check("finger: a shorter way", half and half.Z < -reach * 0.3 and half.Z > -reach * 0.7, half)
+	local none, mark = drag(140, 0, true)
+	check("finger: back to the start calls it off", none == nil and mark == "cancel" and player:GetAttribute("Ult") >= Moves.ult.need, mark)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("finger: no errors", #Sim.errors == 0)
+	Sim.errors = {}
+end
+
 for _, kind in if process.args[1] then { process.args[1] } else { "normal", table.unpack(Heroes.order) } do
 	reset(kind)
 	root.CFrame = CF.new(0, 3, 40)
@@ -282,6 +324,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		Sim.errors = {}
 	end
 	if kind == "atom" and not process.args[2] then story() end
+	if (kind == "dragon" or kind == "demon") and (not process.args[2] or process.args[2] == "ult") then finger(kind) end
 end
 
 -- Somebody else, near, far and too far away to be seen.

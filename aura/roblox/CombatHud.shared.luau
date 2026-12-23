@@ -99,11 +99,11 @@ function Hud.build(api: any): any
 	local tip = text(gui, "", 16, WHITE, { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, 40), Position = UDim2.new(0.5, 0, 1, -108), Font = BLACK, TextWrapped = true, TextTransparency = 1 })
 	local tipEdge = make("UIStroke", tip, { Color = INK, Thickness = 2, Transparency = 1 })
 	local tipMark = 0
-	function hud.say(words: string, color: Color3?)
+	function hud.say(words: string, color: Color3?, time: number?)
 		tipMark += 1
 		local mark = tipMark
 		tip.Text, tip.TextColor3, tip.TextTransparency, tipEdge.Transparency = words, color or WHITE, 0, 0
-		task.delay(1.8, function()
+		task.delay(time or 1.8, function()
 			if mark ~= tipMark then return end
 			tween(tip, 0.3, { TextTransparency = 1 })
 			tween(tipEdge, 0.3, { Transparency = 1 })
@@ -197,7 +197,7 @@ function Hud.build(api: any): any
 		end
 	end
 
-	local tick_ = 0
+	local tick_, charged, taught = 0, true, 0
 	RunService.Heartbeat:Connect(function(dt)
 		tick_ += dt
 		if tick_ < 0.05 then return end
@@ -215,6 +215,11 @@ function Hud.build(api: any): any
 				local full = if shut then 0 else math.clamp((player:GetAttribute("Ult") or 0) / Moves.ult.need, 0, 1)
 				local aiming = api.aiming()
 				left = 1 - full
+				if full >= 1 and not charged and hero and taught < 2 then -- the first times: how it is aimed
+					taught += 1
+					hud.say(if touch then "Ульта готова! Зажми её кнопку и веди пальцем, куда ударить" else `Ульта готова! Зажми {Heroes.KEYS.ult} и наведи мышкой`, hero.pale, 4)
+				end
+				charged = full >= 1
 				if aiming then words = if aiming == "cancel" then "ОТМЕНА" else "ЦЕЛЬСЯ" end
 				if full < 1 and not shut then number = `{math.floor(full * 100)}%` end
 				d.edge.Color = if full >= 1 and hero then hero.main:Lerp(WHITE, 0.35 + 0.35 * math.sin(now * 6)) else Color3.fromRGB(120, 115, 100)
