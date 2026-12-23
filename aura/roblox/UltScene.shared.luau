@@ -7,7 +7,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Scene = { view = 70 } -- the field of view when nothing plays with it (see FX.view)
 
-local IN, OUT = 0.7, 0.8 -- seconds from the view of the player to the first shot and back again
+local IN, OUT = 0.7, 0.9 -- seconds from the view of the player to the first shot and back again
 local SHUT = 0.24 -- to a new body at the base nobody flies back: the bars close like an eye and open there
 local running = false
 function Scene.running(): boolean return running end
@@ -120,6 +120,20 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 	end
 	local start, leaving, blink = os.clock(), nil :: number?, false
 	local last, lastView = from, view
+	local function homeward(k: number): CFrame -- the way back leads round the hero: on a straight line the camera would fly through him
+		local goal = own()
+		local now = player.Character
+		local body = now and now:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not body then return last:Lerp(goal, k) end
+		local middle = body.Position
+		local a, b = last.Position - middle, goal.Position - middle
+		local far, near = Vector2.new(a.X, a.Z).Magnitude, Vector2.new(b.X, b.Z).Magnitude
+		if far < 1 or near < 1 then return last:Lerp(goal, k) end
+		local angle = math.atan2(a.X, a.Z)
+		angle += ((math.atan2(b.X, b.Z) - angle + math.pi) % (2 * math.pi) - math.pi) * k
+		local wide = far + (near - far) * k
+		return CFrame.new(middle + Vector3.new(math.sin(angle) * wide, a.Y + (b.Y - a.Y) * k, math.cos(angle) * wide)) * last:Lerp(goal, k).Rotation
+	end
 	local function finish()
 		RunService:UnbindFromRenderStep("UltScene")
 		if not workspace:GetAttribute("Cutscene") then
@@ -169,7 +183,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 		elseif leaving then
 			local k = soft((age - leaving) / OUT)
 			if age - leaving >= OUT then finish() return end
-			camera.CFrame, camera.FieldOfView = last:Lerp(own(), k), lastView + (Scene.view - lastView) * k
+			camera.CFrame, camera.FieldOfView = homeward(k), lastView + (Scene.view - lastView) * k
 		else
 			camera.CFrame, camera.FieldOfView = last, lastView
 		end

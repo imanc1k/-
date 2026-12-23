@@ -389,6 +389,8 @@ function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, 
 	local body = Kit.rope(COUNT, path(0), { texture = Kit.ID.Scales, width = thick, repeats = 0.8, color = Kit.colors(SCALE_RED, SCALE_GOLD, SCALE_RED), life = life, glow = 0.05, lit = 0, bright = 1.35 })
 	local blaze = Kit.rope(COUNT, path(0), { texture = Kit.ID.Stream, width = function(k) return thick(k) * 1.9 end, repeats = 1.6, speed = -2.4, color = Kit.colors(Color3.fromRGB(230, 50, 6)), life = life, glow = 1, lit = 0, bright = 1.2, clear = 0.35, z = -2.5 })
 	local face = newFace(path(0), SIZE, life)
+	local joints = Kit.joints(body, life, Kit.ID.Scales, SCALE_RED, 1.35)
+	local spikes = Kit.spikes(body, path(0), life, { from = 5, color = Color3.fromRGB(52, 12, 10), high = 0.95, long = 0.9 })
 	local mouth = Kit.spot(path(0), 0.4, life + 1)
 	local flames = {}
 	for i, a in body.holder:GetChildren() do -- it burns along the back
@@ -416,6 +418,9 @@ function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, 
 			for _, e in flames do e.Enabled = false end
 			for _, e in jet do e.Enabled = false end
 			for _, rope in { body, blaze } do rope.fade(0.3) end
+			local gone = table.create(COUNT + 1, Vector3.new(0, -500, 0))
+			joints(gone, 0)
+			spikes(gone, 0)
 			lamp.Enabled = false
 			face.hide()
 			return
@@ -452,6 +457,8 @@ function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, 
 		local line = table.create(COUNT + 1)
 		for i = 0, COUNT do line[i + 1] = points[COUNT + 1 - i] end -- from the tail to the neck
 		body.set(line, 1)
+		joints(line, 1)
+		spikes(line, 1)
 		blaze.set(line, 0.9 + 0.12 * math.sin(s * 23))
 		for i, ring in rings do -- collars of flames
 			local k = 1 - (i - 0.4) / #rings * 0.86

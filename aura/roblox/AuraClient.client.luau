@@ -116,7 +116,7 @@ local function startAura(character: Model, tag: string)
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = character
 	rim.Parent = folder
-	TweenService:Create(rim, TweenInfo.new(0.4), { FillTransparency = 0.66, OutlineTransparency = 0.15 }):Play()
+	TweenService:Create(rim, TweenInfo.new(0.4), { FillTransparency = 0.77, OutlineTransparency = 0.15 }):Play()
 
 	local base = ghost(Vector3.new(4, 0.2, 4), folder)
 	local function emitter(props: { [string]: any }): ParticleEmitter

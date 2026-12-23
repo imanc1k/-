@@ -174,9 +174,9 @@ end
 -- The first wave must not be over before its shape has come: a hardly visible speck of every shape that somebody's hero uses hangs in front of the camera, so it is ready
 -- on the graphics card (see BeamPictures in CombatFX).
 local USES: { [string]: { string } } = {
-	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA" }, ice = { "FrostBall", "IceSpireA", "IceSpireB" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
-	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
-	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing" }, demon = { "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
+	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn" }, ice = { "FrostBall", "IceSpireA", "IceSpireB" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
+	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw", "Thorn" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
+	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
 local specks: { [string]: BasePart } = {}
@@ -423,7 +423,7 @@ function Kit.rope(count: number, at: Vector3, o: { [string]: any })
 		b.Parent = holder
 		beams[i] = b
 	end
-	local rope = { holder = holder, beams = beams, count = count }
+	local rope = { holder = holder, beams = beams, count = count, wide = wide }
 	function rope.set(points: { Vector3 }, grow: number?) -- points[1] .. points[count + 1]
 		if not holder.Parent then return end
 		for i = 0, count do
@@ -454,11 +454,56 @@ function Kit.curve(a: Vector3, b: Vector3, bend: Vector3, count: number): { Vect
 	return out
 end
 
--- A creature made of a rope and a head with a moving jaw. o: head ("Snake" or "Levi"), size (of the head), count, width, texture, color, life, props
+-- Spikes along the back of a rope, so that a body is more than a hose. o: shape, color, high and long (of the width of the body), from and step (joints)
+function Kit.spikes(rope: any, at: Vector3, life: number, o: { [string]: any }): ({ Vector3 }, number) -> ()
+	local list: { [number]: MeshPart } = {}
+	for i = o.from or 2, rope.count - 1, o.step or 1 do
+		list[i] = Kit.mesh(o.shape or "Thorn", C(at), 0.05, life, with({ TextureID = "", Color = o.color }, o.props or {}))
+	end
+	return function(points, grow)
+		for i, part in list do
+			local p, way = points[i + 1], points[math.min(i + 2, #points)] - points[i]
+			if way.Magnitude < 0.05 or grow < 0.06 then Kit.hide(part) continue end
+			local wide = rope.wide(i / rope.count) * grow
+			local frame = CFrame.lookAlong(p, way, if math.abs(way.Unit.Y) > 0.95 then Vector3.xAxis else UP)
+			local tall = (o.high or 0.6) * (0.75 + 0.25 * math.sin(i * 2.1))
+			Kit.put(part, frame * C(0, wide * 0.34, 0) * A(o.lean or 0.75, 0, 0), Vector3.new(wide * 0.16, wide * tall, wide * (o.long or 0.5)))
+		end
+	end
+end
+
+-- Where a ribbon turns to the camera its pieces gape: a round picture of the same skin at every joint closes the gaps, as a pencil with a round tip would.
+function Kit.joints(rope: any, life: number, texture: string, color: Color3, bright: number): ({ Vector3 }, number) -> ()
+	local plates = {}
+	for i = 1, rope.count - 1 do
+		local part, images = Power.picture(texture, bright, life)
+		for _, image in images do
+			image.ImageColor3 = color
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius, corner.Parent = UDim.new(0.5, 0), image
+		end
+		plates[i] = part
+	end
+	return function(points, grow)
+		local eye = workspace.CurrentCamera.CFrame.Position
+		for i, part in plates do
+			local p, way = points[i + 1], points[i + 2] - points[i]
+			local size = rope.wide(i / rope.count) * grow * 0.97
+			local look = eye - p
+			if size < 0.1 or look.Magnitude < 1 then Kit.hide(part) continue end
+			local along = if way.Magnitude < 0.05 or math.abs(way.Unit:Dot(look.Unit)) > 0.98 then UP else way
+			part.Size, part.CFrame = Vector3.new(size, size, 0.05), CFrame.lookAt(p - look.Unit * 0.12, eye, along)
+		end
+	end
+end
+
+-- A creature made of a rope and a head with a moving jaw. o: head ("Snake" or "Levi"), size (of the head), count, width, texture, color, life, props, spikes, round (closed joints for a body that winds a lot)
 function Kit.serpent(at: Vector3, o: { [string]: any })
 	local rope = Kit.rope(o.count or 10, at, with({ texture = ID.Scales, width = o.size * 0.42 }, o))
 	local top = Kit.mesh(o.head .. "Top", C(at), o.size, o.life, o.props)
 	local jaw = Kit.mesh(o.head .. "Jaw", C(at), o.size, o.life, o.props)
+	local back = if o.spikes then Kit.spikes(rope, at, o.life, o.spikes) else nil
+	local joints = if o.round then Kit.joints(rope, o.life, ID.Scales, o.color.Keypoints[1].Value, 1.3) else nil
 	local s = { rope = rope, top = top, jaw = jaw, size = o.size }
 	function s.set(points: { Vector3 }, open: number, grow: number?, look: Vector3?) -- the last point is the neck, `open` in degrees
 		local g = grow or 1
@@ -467,6 +512,8 @@ function Kit.serpent(at: Vector3, o: { [string]: any })
 		way = if way.Magnitude > 0.001 then way.Unit else UP
 		local head = CFrame.lookAlong(neck + way * o.size * 0.3 * g, way, if math.abs(way.Y) > 0.98 then Vector3.xAxis else UP)
 		rope.set(points, g)
+		if back then back(points, g) end
+		if joints then joints(points, g) end
 		Kit.put(top, head * A(math.rad(open * 0.55), 0, 0), o.size * g)
 		Kit.put(jaw, head * A(math.rad(-open * 0.45), 0, 0), o.size * g)
 		s.mouth = head
@@ -696,8 +743,8 @@ function Kit.aura(kind: string, build: (Model, BasePart, { [string]: BasePart },
 		rim.DepthMode, rim.FillColor, rim.OutlineColor, rim.FillTransparency, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, hero.main, hero.pale, 1, 1
 		rim.Adornee, rim.Parent = character, workspace
 		local pale = hero.main.R * 0.3 + hero.main.G * 0.6 + hero.main.B * 0.1 -- light colours need less of both
-		tween(rim, 0.6, { FillTransparency = 0.58 + 0.12 * pale, OutlineTransparency = 0.25 })
-		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.2), 14, 0.7 - 0.45 * pale, lamp
+		tween(rim, 0.6, { FillTransparency = 0.77 + 0.07 * pale, OutlineTransparency = 0.25 }) -- more colour, and the clothes turn into one flat patch
+		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.2), 14, 1.05 - 0.6 * pale, lamp
 		table.insert(a.items, rim)
 		table.insert(a.items, lamp)
 		local step = build(character, root, Kit.limbs(character), function(item) table.insert(a.items, item) return item end, instant)

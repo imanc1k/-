@@ -8,6 +8,9 @@ local rgb = Color3.fromRGB
 local WHITE, PALE, MAIN, DEEP = Color3.new(1, 1, 1), rgb(255, 226, 160), rgb(255, 160, 60), rgb(170, 84, 24)
 local ROCK, SAND = rgb(128, 102, 78), colors(rgb(196, 168, 128), rgb(120, 96, 72))
 local GLOW = colors(PALE, MAIN, DEEP)
+-- At night the pictures of the shapes look like clay. The stone of the engine does not, and in the cracked one fire glows.
+local STONE = { Material = Enum.Material.Rock, TextureID = "", Color = rgb(150, 122, 94) }
+local LAVA = { Material = Enum.Material.CrackedLava, TextureID = "", Color = rgb(200, 134, 90) }
 
 local Earth = { cast = {}, cue = {} }
 
@@ -27,9 +30,10 @@ Earth.aura = Kit.aura("earth", function(character, root, limbs, keep)
 	for i = 1, 6 do
 		local size = rng:NextNumber(0.55, 1.05)
 		local stone = keep(FX.rock(root.CFrame, Vector3.new(size, size * 0.8, size * 0.9), ROCK:Lerp(Color3.new(0, 0, 0), rng:NextNumber(0, 0.2)), 1e6, 2 + i % 2))
+		if i % 2 == 0 then stone.Material, stone.Color = LAVA.Material, LAVA.Color end
 		stones[i] = { part = stone, size = stone.Size, turn = i / 6 * TAU, spin = rng:NextNumber(0.6, 1.6), high = rng:NextNumber(-1.2, 1.6) }
 	end
-	local fists = { keep(Kit.mesh("StoneFist", root.CFrame, 0.1, 1e6)), keep(Kit.mesh("StoneFist", root.CFrame, 0.1, 1e6)) }
+	local fists = { keep(Kit.mesh("StoneFist", root.CFrame, 0.1, 1e6, LAVA)), keep(Kit.mesh("StoneFist", root.CFrame, 0.1, 1e6, LAVA)) }
 	local cracks = keep((Kit.floor(root.Position, ID.Crack, 1, 8, 0.6, 1e6, MAIN, { bright = 1.4, clear = 0.35 })))
 	local ground = Kit.carrier(keep, Vector3.new(4, 0.2, 4))
 	Kit.emitter(ground, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = SAND, LightEmission = 0, LightInfluence = 0.5, Rate = 5, Lifetime = range(0.7, 1.2), Speed = range(0.5, 1.6), EmissionDirection = Enum.NormalId.Top, Rotation = range(0, 360), Size = seq(1.2, 2.2), Transparency = seq(0.6, 0.75, 1) }))
@@ -55,7 +59,7 @@ function Earth.entrance(_, root: BasePart)
 	local floor = Kit.ground(root.Position)
 	for i = 1, 8 do
 		local a = i / 8 * TAU
-		task.delay(0.1 + (i % 3) * 0.05, Kit.grow, "StonePillar", CFrame.lookAlong(floor + around(a, 6), around(a, 1)) * A(-0.3, 0, 0), rng:NextNumber(4, 6.5), 0.16, 0.7)
+		task.delay(0.1 + (i % 3) * 0.05, Kit.grow, "StonePillar", CFrame.lookAlong(floor + around(a, 6), around(a, 1)) * A(-0.3, 0, 0), rng:NextNumber(4, 6.5), 0.16, 0.7, if i % 2 == 0 then LAVA else STONE)
 	end
 	task.delay(0.14, function()
 		slam(floor, 13)
@@ -77,7 +81,7 @@ function Earth.strike(root: BasePart, index: number)
 		for side = if index == 4 then -1 else 0, if index == 4 then 1 else 0 do
 			task.delay(i * 0.04, function()
 				local floor = Kit.ground(cf * Vector3.new(side * (1.4 + i * 1.5) + (if index % 2 == 0 then 0.6 else -0.6), 0, -3 - i * 3), skip)
-				Kit.grow("StonePillar", CFrame.lookAlong(floor, look) * A(-0.35, rng:NextNumber(-0.5, 0.5), 0), (if index == 4 then 3.4 else 2.6) + i * 0.9, 0.09, 0.4)
+				Kit.grow("StonePillar", CFrame.lookAlong(floor, look) * A(-0.35, rng:NextNumber(-0.5, 0.5), 0), (if index == 4 then 3.4 else 2.6) + i * 0.9, 0.09, 0.4, if side == 0 then LAVA else STONE)
 				Kit.debris(floor, 2, 0.6, 20, 0.7, ROCK)
 			end)
 		end
@@ -95,8 +99,8 @@ end
 function Earth.cast.wave(c)
 	Kit.path(c.from, c.p.length, 9, c.p.time, function(i, floor, cf)
 		local side = (if i % 2 == 0 then 1 else -1) * (0.8 + i * 0.22)
-		Kit.grow("StonePillar", cf * C(side, 0, 0) * A(-0.22, rng:NextNumber(-0.6, 0.6), -side * 0.03), Vector3.new(9, 8 + i * 0.75, 9), 0.1, 1.5 - i * 0.06)
-		Kit.grow("StonePillar", cf * C(-side * 2.2, 0, 1.4) * A(-0.15, rng:NextNumber(-1, 1), side * 0.12), 4 + i * 0.25, 0.12, 1.4 - i * 0.06)
+		Kit.grow("StonePillar", cf * C(side, 0, 0) * A(-0.22, rng:NextNumber(-0.6, 0.6), -side * 0.03), Vector3.new(9, 8 + i * 0.75, 9), 0.1, 1.5 - i * 0.06, LAVA)
+		Kit.grow("StonePillar", cf * C(-side * 2.2, 0, 1.4) * A(-0.15, rng:NextNumber(-1, 1), side * 0.12), 4 + i * 0.25, 0.12, 1.4 - i * 0.06, STONE)
 		Kit.crack(floor, 12, 2, MAIN)
 		Kit.debris(floor, 3, 1, 34, 1, ROCK)
 		dust(floor, 3, 3.6, 12, 0.9)
@@ -114,7 +118,7 @@ function Earth.cast.rain(c)
 		local start = Kit.ground(c.from.Position + side * (i - (#spots + 1) / 2) * 9 + c.look * 6) -- before the hero, never between them and the camera
 		local wait, fly = 0.35 + (i - 1) * p.gap, p.time
 		local size = 5.4 + i * 0.3
-		local rock = Kit.mesh("Boulder", C(start - up(6)), size, wait + fly + 0.1)
+		local rock = Kit.mesh("Boulder", C(start - up(6)), size, wait + fly + 0.1, LAVA)
 		Kit.crack(start, 9, 2, MAIN)
 		Kit.debris(start, 5, 0.9, 30, 0.9, ROCK)
 		dust(start, 4, 3.4, 11, 0.9)
@@ -161,7 +165,8 @@ function Earth.cast.skill(c)
 				local a, far = rng:NextNumber(0, TAU), R * rng:NextNumber(0.2, 0.95)
 				local spot = CFrame.lookAlong(at + around(a, far), around(a, 1))
 				local size = Vector3.new(rng:NextNumber(3, 5), rng:NextNumber(3.6, 6), rng:NextNumber(2, 3))
-				local slab = FX.rock(spot * C(0, -size.Y, 0), size, ROCK, 1.3, 1)
+				local slab = FX.rock(spot * C(0, -size.Y, 0), size, LAVA.Color, 1.3, 1)
+				slab.Material = LAVA.Material
 				Kit.tween(slab, 0.13, { CFrame = spot * A(-rng:NextNumber(0.2, 0.7), 0, rng:NextNumber(-0.3, 0.3)) * C(0, size.Y * 0.2, 0) }, BACK)
 				task.delay(0.75, Kit.tween, slab, 0.4, { CFrame = spot * C(0, -size.Y, 0) })
 				Kit.debris(spot.Position, 2, 0.8, 30, 0.8, ROCK)
@@ -177,7 +182,7 @@ function Earth.cast.skill(c)
 		Blocks.crater(at, Blocks.STYLES.earth, R * 0.85, 16, 1.2)
 		for i = 1, 7 do
 			local a = i / 7 * TAU
-			Kit.grow("StonePillar", CFrame.lookAlong(at + around(a, R * 0.42), around(a, 1)) * A(-0.3, 0, 0), rng:NextNumber(8, 12), 0.12, 0.6)
+			Kit.grow("StonePillar", CFrame.lookAlong(at + around(a, R * 0.42), around(a, 1)) * A(-0.3, 0, 0), rng:NextNumber(8, 12), 0.12, 0.6, if i % 2 == 0 then STONE else LAVA)
 		end
 		slam(at, 20)
 		Kit.star(at + up(2), 18, 0.22, GLOW)
@@ -201,7 +206,9 @@ function Earth.cast.four(c)
 	local plates = {}
 	for i, info in PLATES do
 		local start = floor + around(i / #PLATES * TAU, 6)
-		plates[i] = { part = FX.rock(C(start), info[3] :: Vector3, ROCK:Lerp(MAIN, 0.12), p.time + 0.6, 2 + i % 2), from = C(start) * A(i, i * 2, 0), limb = limbs[info[1] :: string], offset = info[2] }
+		local plate = FX.rock(C(start), info[3] :: Vector3, LAVA.Color, p.time + 0.6, 2 + i % 2)
+		plate.Material = LAVA.Material
+		plates[i] = { part = plate, from = C(start) * A(i, i * 2, 0), limb = limbs[info[1] :: string], offset = info[2] }
 	end
 	local shine = Kit.carrier(function(x) return x end, Vector3.new(2, 4, 1.4))
 	Kit.emitter(shine, { Texture = ID.Glow, Color = GLOW, Rate = 14, Lifetime = range(0.4, 0.8), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Size = seq(0.5, 0), Brightness = 3, LightEmission = 1 })
@@ -241,7 +248,7 @@ function Earth.cast.five(c)
 	local at = c.at
 	local foot = CFrame.lookAlong(at, -c.look)
 	Kit.crack(at, 20, 2, MAIN)
-	local fist = Kit.mesh("StoneFist", foot * C(0, -8, 0), 13, 1.7)
+	local fist = Kit.mesh("StoneFist", foot * C(0, -8, 0), 13, 1.7, LAVA)
 	Kit.move(fist, c.p.time, foot * C(0, 8.4, 0) * A(0.12, 0, 0), 13, BACK)
 	task.delay(0.75, Kit.move, fist, 0.6, foot * C(0, -10, 0), 13)
 	task.delay(c.p.time * 0.7, function()
@@ -261,12 +268,12 @@ function Earth.cast.ult(c)
 	local side = c.look:Cross(Kit.UP).Unit
 	local SIZE, life = 25, p.time + 1.9
 	Blocks.dusk(at, S, p.time + 0.8)
-	Kit.film(c, { { 0, 28, 40, 7, 9, 74 }, { 1.4, 42, 35, 5, 9, 72 }, { 2.7, 58, 40, 9, 8, 72 } })
+	Kit.film(c, { { 0, 15, 45, 8, 9, 74 }, { 1.4, 20, 46, 6, 11, 72 }, { 2.7, 34, 45, 10, 8, 72 } })
 	Kit.crack(at, R * 3.2, life, MAIN)
 	local palms = {}
 	for i = 1, 2 do
 		local s = i * 2 - 3
-		palms[i] = { part = Kit.mesh(if s > 0 then "StonePalm" else "StonePalmL", C(at - up(60)), SIZE, life), s = s }
+		palms[i] = { part = Kit.mesh(if s > 0 then "StonePalm" else "StonePalmL", C(at - up(60)), SIZE, life, LAVA), s = s }
 		local foot = at + side * s * (R + 6)
 		Kit.crack(foot, 26, life, MAIN)
 		Kit.debris(foot, 9, 1.7, 46, 1.3, ROCK, { spread = 0.8 })
@@ -298,7 +305,9 @@ function Earth.cast.ult(c)
 		Kit.star(middle, 40, 0.28, GLOW)
 		Kit.glow(middle, 16, 34, 0.4, GLOW)
 		Blocks.pillar(at, S, 70, 11, 0.7)
-		Blocks.booms(at + up(3), S, 8, 11, 38, 0.25, 0.9)
+		-- no fire: the sand between the hands glows for a moment, then a cloud of it rolls out
+		Kit.mist(middle, 18, 11, 60, 0.7, GLOW, { box = Vector3.new(3, 14, 8), LightEmission = 0.9, Brightness = 2.4, Transparency = seq(0.15, 0.45, 1), ZOffset = 1 })
+		Kit.mist(middle, 30, 14, 46, 1.7, SAND, { box = Vector3.new(4, 16, 10), LightEmission = 0.12, LightInfluence = 0.3, Transparency = seq(0.3, 0.55, 1) })
 		Blocks.crater(at, S, R * 0.95, 16, 1.9)
 		Blocks.embers(middle, S, 50, 80, 1.4)
 		for i = 0, 2 do -- the clap runs out between the hands as a wall of air
@@ -310,6 +319,7 @@ function Earth.cast.ult(c)
 			end)
 		end
 		Kit.debris(middle, 16, 2.2, 62, 1.6, ROCK, { spread = 1.4 })
+		Kit.debris(middle, 8, 3.4, 46, 1.6, LAVA.Color, { spread = 1.2, props = { Material = LAVA.Material, Color = LAVA.Color } })
 		dust(at, 22, 11, 46, 1.6)
 		slam(at, 24)
 		Blocks.lamp(middle, PALE, 9, 0.8)

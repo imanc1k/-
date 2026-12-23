@@ -114,6 +114,15 @@ local function bar(color: Color3, life: number): Part
 	return p
 end
 
+-- A ray that ends in a point. Straight neon bars look like white planks.
+local function needle(color: Color3, life: number): BasePart return Kit.mesh("Drop", FAR, 0.1, life, Kit.neon(color, 0.1)) end
+local function ray(p: BasePart, cf: CFrame, a: Vector3, b: Vector3, width: number, clear: number) -- from a (thick) to b (thin), both on the circle
+	local way = b - a
+	p.Transparency = if way.Magnitude < 0.05 then 1 else clear
+	if p.Transparency >= 1 then return end
+	Kit.put(p, cf * CFrame.lookAt(a, b) * CFrame.Angles(-math.pi / 2, 0, 0), Vector3.new(width, way.Magnitude, width))
+end
+
 -- One function per hero. It makes the parts and returns what is called every frame with the place of the circle, its width,
 -- the seconds since the start, the seconds the opening takes and how far it is closed again (0..1).
 type Draw = (CFrame, number, number, number, number) -> ()
@@ -247,7 +256,7 @@ function OPENINGS.demon(s, size, life)
 	local rich = size >= RICH
 	local big, small = plate(s, life, false), if rich then plate(s, life, false) else nil
 	local cuts = {}
-	for i = 1, 5 do table.insert(cuts, bar(if i % 2 == 0 then s.pale else s.main, life)) end
+	for i = 1, 5 do table.insert(cuts, needle(if i % 2 == 0 then s.main:Lerp(s.pale, 0.3) else s.main:Lerp(s.deep, 0.3), life)) end
 	local fumes = emitter(big.part, Kit.with(Kit.BOOK, {
 		Enabled = rich, Texture = Kit.ID.Smoke, Color = ColorSequence.new(s.deep, Color3.fromRGB(18, 2, 10)), LightEmission = 0.1, Rate = 11, Lifetime = NumberRange.new(0.7, 1.2), Speed = NumberRange.new(0.5, 2.5), SpreadAngle = Vector2.new(180, 180),
 		Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(size * 0.05, size * 0.12), Transparency = Kit.seq(0.35, 0.6, 1),
@@ -258,7 +267,7 @@ function OPENINGS.demon(s, size, life)
 		for i, p in cuts do -- one stroke after the other: from every tip to the next but one
 			local k = glide((age - (i - 1) * opening * 0.13) / (opening * 0.22))
 			local a, b = rim((i - 1) * 2 * TAU / 5, scale * 0.46), rim(i * 2 * TAU / 5, scale * 0.46)
-			line(p, turned, a, a:Lerp(b, k), math.max(size * 0.016, 0.12) * (1 - 0.6 * math.min(after * 3, 1)), if k <= 0 then 1 else math.clamp(after * 1.6, 0.02, 1))
+			ray(p, turned, a, a:Lerp(b, k), math.max(size * 0.022, 0.18) * (1 - 0.6 * math.min(after * 3, 1)), if k <= 0 then 1 else math.clamp(after * 1.6, 0.02, 1))
 		end
 		local k = rise((age - opening * 0.6) / (opening * 0.5))
 		local beat = 1 + 0.06 * math.exp(-((age * 1.7) % 1) * 7) * k
@@ -380,7 +389,7 @@ function OPENINGS.light(s, size, life)
 	local rich = size >= RICH
 	local big, halo = plate(s, life, false), plate(s, life, false)
 	local rays = {}
-	for i = 1, 12 do table.insert(rays, bar(if i % 2 == 0 then Color3.new(1, 1, 1) else s.pale, life)) end
+	for i = 1, 12 do table.insert(rays, needle(if i % 2 == 0 then s.main:Lerp(s.pale, 0.35) else s.main:Lerp(s.deep, 0.35), life)) end
 	local plumes = emitter(big.part, {
 		Enabled = rich, Texture = Kit.ID.Feather, Color = ColorSequence.new(Color3.new(1, 1, 1), s.pale), LightEmission = 0.5, Rate = 7, Lifetime = NumberRange.new(1, 1.7), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180),
 		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.6, 0.4), Transparency = NumberSequence.new(0, 1),
@@ -396,7 +405,7 @@ function OPENINGS.light(s, size, life)
 			local long = if i % 2 == 0 then 0.82 else 0.62
 			local a, b = scale * (0.02 + 0.45 * home), scale * (long * out + (0.52 - long) * home)
 			local turned = cf * CFrame.Angles(0, -age * 0.5, 0)
-			line(p, turned, rim(i / 12 * TAU, a), rim(i / 12 * TAU, math.max(b, a + 0.05)), math.max(size * 0.013, 0.1), 0.05 + 0.95 * closing)
+			ray(p, turned, rim(i / 12 * TAU, a), rim(i / 12 * TAU, math.max(b, a + 0.06)), math.max(size * 0.02, 0.16) * (1 - 0.4 * home), 0.05 + 0.95 * closing)
 		end
 		if closing > 0 then plumes.Enabled = false end
 	end

@@ -61,9 +61,9 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 			add(g, e.Brightness, e.Contrast, e.Saturation, e.TintColor.R, e.TintColor.G, e.TintColor.B)
 			table.insert(f.g, g)
 		end
-		local function picture(cf: CFrame, w: number, h: number, texture: string, color: Color3, alpha: number, lit: number, bright: number, rect: { number }?, grad: any?)
+		local function picture(cf: CFrame, w: number, h: number, texture: string, color: Color3, alpha: number, lit: number, bright: number, rect: { number }?, grad: any?, round: boolean?)
 			if alpha < 0.004 then return end
-			local q = { asset(texture) }
+			local q = { asset(texture) .. (if round then "@" else "") }
 			frameOf(q, cf)
 			add(q, w, h, color.R, color.G, color.B, alpha, lit, bright)
 			local x = rect or { 0, 0, 1, 1, 0, 0, 1, 1 } -- place on the side, then the piece of the picture
@@ -93,7 +93,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 				local x0, y0, x1, y1 = math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4])
 				if x1 > x0 and y1 > y0 then
 					local many = if o.ScaleType == Enum.ScaleType.Tile then 1 / o.TileSize.X.Scale else 1
-					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, (x0 - x) / sx * many, (y0 - y) / sy, (x1 - x) / sx * many, (y1 - y) / sy }, o:FindFirstChildOfClass("UIGradient"))
+					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, (x0 - x) / sx * many, (y0 - y) / sy, (x1 - x) / sx * many, (y1 - y) / sy }, o:FindFirstChildOfClass("UIGradient"), o:FindFirstChildOfClass("UICorner") ~= nil)
 				end
 			end
 			local inner = if o.ClipsDescendants then { math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4]) } else clip

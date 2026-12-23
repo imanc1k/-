@@ -316,7 +316,7 @@ function Water.cast.ult(c)
 	Kit.sound(at, "Whoosh", 1, 0.3)
 
 	local SIZE, COUNT = 12.5, 20
-	local beast = Kit.serpent(at, { head = "Levi", size = SIZE, count = COUNT, width = function(k) return SIZE * (0.1 + 0.36 * math.min(k * 2.4, 1)) end, color = colors(rgb(120, 225, 255)), life = life, repeats = 0.7, glow = 0.1, lit = 0.2 })
+	local beast = Kit.serpent(at, { head = "Levi", size = SIZE, count = COUNT, width = function(k) return SIZE * (0.1 + 0.36 * math.min(k * 2.4, 1)) end, color = colors(rgb(120, 225, 255)), life = life, repeats = 0.7, glow = 0.1, lit = 0.2, round = true, spikes = { from = 5, color = rgb(10, 70, 200), high = 1.15, long = 1.1, lean = 0.8, props = { Material = Enum.Material.Neon } } })
 	Kit.light(beast.top, PALE, 30, 3.4, 1e6)
 	for i, a in beast.rope.holder:GetChildren() do -- water runs off his whole body
 		if not a:IsA("Attachment") or i % 3 ~= 0 then continue end

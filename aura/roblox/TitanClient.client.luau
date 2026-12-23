@@ -525,7 +525,7 @@ local function meteor(place: Vector3, wind: number) -- falls out of the burning 
 	task.delay(math.max(wind - fall, 0), function()
 		local from = place + (Data.SKY + V(rng:NextNumber(-0.25, 0.25), 0.55, 0)).Unit * 150
 		local size = rng:NextNumber(5.5, 8)
-		local rock = Kit.mesh("Boulder", C(from), size, fall + 0.2, { Color = rgb(74, 44, 50) })
+		local rock = Kit.mesh("Boulder", C(from), size, fall + 0.2, { Material = Enum.Material.CrackedLava, TextureID = "", Color = rgb(235, 92, 104) })
 		local seen = (place - eye()).Magnitude < 130
 		local flame = Kit.spot(from, size * 0.4, fall + 1.2)
 		local e = Kit.emitter(flame, Kit.with(Kit.BOOK, { Texture = BOOM, Color = BURN, LightEmission = 0.3, Brightness = 1.6, Rate = (if seen then 34 else 14) * math.min(FX.quality, 1.2), Lifetime = range(0.35, 0.6), Speed = range(0, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(size * 1.7, size * 0.8), Transparency = seq(0.1, 1) }))

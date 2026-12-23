@@ -8,6 +8,7 @@ local rgb = Color3.fromRGB
 local WHITE, PALE, MAIN, DEEP = Color3.new(1, 1, 1), rgb(220, 255, 140), rgb(130, 230, 30), rgb(110, 30, 160)
 local ACID, FUME, VENOM = colors(PALE, MAIN), colors(rgb(150, 210, 70), rgb(70, 40, 110)), colors(MAIN, DEEP)
 local SKIN = colors(rgb(120, 205, 60))
+local TOXIC = colors(rgb(150, 235, 50), rgb(60, 130, 24)) -- a fume that glows
 local WORLD = Enum.ParticleOrientation.FacingCameraWorldUp
 
 local Poison = { cast = {}, cue = {} }
@@ -109,22 +110,31 @@ function Poison.strike(root: BasePart, index: number)
 	Kit.sparks(at, if index == 4 then 18 else 7, 26, 0.6, 0.45, ACID, { Acceleration = up(-30) })
 end
 
--- Spits a bomb of acid that leaves a puddle.
+-- Spits a bomb of acid that leaves a puddle: a lump of wobbling drops, not a ball.
+local LUMPS = { { 0, 0, 0, 1 }, { 0.42, 0.3, 0.2, 0.66 }, { -0.4, 0.34, -0.2, 0.58 }, { 0.12, -0.44, 0.32, 0.62 }, { -0.3, -0.26, -0.4, 0.54 }, { 0.28, 0.06, -0.5, 0.48 }, { -0.16, 0.12, 0.52, 0.5 } } -- where they sit, how large they are
 function Poison.cast.wave(c)
 	local p, at = c.p, c.at
 	local from = c.from * Vector3.new(0.8, 1.2, -1.6)
-	local ball = Kit.sphere(from, 2.1, MAIN, 0.05, p.time + 0.1)
-	local skin = Kit.sphere(from, 3, PALE, 0.6, p.time + 0.1)
+	local lumps = {}
+	for i = 1, #LUMPS do lumps[i] = Kit.sphere(from, 1, if i == 1 then rgb(48, 120, 4) elseif i % 2 == 0 then rgb(96, 190, 18) else rgb(66, 150, 8), 0, p.time + 0.1) end
+	local ball = lumps[1]
+	local skin = Kit.sphere(from, 3, PALE, 0, p.time + 0.1)
+	skin.Material = Enum.Material.ForceField -- only its edge shines
+	Kit.streak(ball, 1.5, 0.3, MAIN, DEEP)
+	Kit.light(ball, MAIN, 18, 3, p.time + 0.1)
 	Kit.emitter(ball, { Texture = ID.Glow, Color = ACID, Rate = 60, Lifetime = range(0.3, 0.6), Speed = range(0, 3), SpreadAngle = Vector2.new(180, 180), Acceleration = up(-20), Size = seq(0.9, 0), Brightness = 2.5, LightEmission = 0.7 })
-	Kit.emitter(ball, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.15, Rate = 26, Lifetime = range(0.4, 0.7), Speed = range(0, 1), Rotation = range(0, 360), Size = seq(2, 3.4), Transparency = seq(0.4, 0.7, 1) }))
+	Kit.emitter(ball, { Texture = ID.Dust, Color = TOXIC, LightEmission = 0.4, LightInfluence = 0, Rate = 30, Lifetime = range(0.4, 0.7), Speed = range(0, 1), Rotation = range(0, 360), Size = seq(2.4, 4), Transparency = seq(0.5, 0.75, 1) })
 	local far = (at - from).Magnitude
 	Kit.during(p.time, function(t)
-		local cf = C(from:Lerp(at + up(0.6), t) + up(4 * t * (1 - t) * (4 + far * 0.16)))
-		local w = 0.16 * math.sin(t * 40)
-		ball.CFrame, ball.Size = cf, Vector3.new(2.3 + w, 2.3 - w, 2.3 + w)
-		skin.CFrame, skin.Size = cf, Vector3.new(3.2 - w, 3.2 + w, 3.2 - w)
+		local cf = C(from:Lerp(at + up(0.6), t) + up(4 * t * (1 - t) * (4 + far * 0.16))) * A(t * 9, t * 5, 0)
+		local swell = 0.5 + 0.5 * smooth(0, 0.25, t)
+		for i, l in LUMPS do
+			local w = l[4] * (1 + 0.14 * math.sin(t * 34 + i * 2)) * 2.7 * swell
+			lumps[i].CFrame, lumps[i].Size = cf * C(l[1] * 2.7 * swell, l[2] * 2.7 * swell, l[3] * 2.7 * swell), Vector3.one * w
+		end
+		skin.CFrame, skin.Size = cf, Vector3.one * 4.9 * swell
 	end, function()
-		ball:Destroy()
+		for _, l in lumps do l:Destroy() end
 		skin:Destroy()
 		splat(at, 16)
 		for i = 1, 5 do splat(at + around(i / 5 * TAU, p.radius * 0.6), 7) end
@@ -210,12 +220,14 @@ function Poison.cast.skill(c)
 	Kit.floor(at, ID.Puddle, 4, R * 2.1, 0.6, p.time + 0.6, MAIN, { bright = 0.9, clear = 0.25, close = 0.6 })
 	Kit.floor(at, "rbxassetid://__SEALPOISON__", 3, R * 1.9, 0.6, p.time + 0.5, WHITE, { bright = 1.2, spin = 0.07, close = 0.5, high = 0.2, clear = 0.2 })
 	local low = Kit.spot(at + up(2.2), Vector3.new(R * 1.55, 2.6, R * 1.55), p.time + 3)
-	local clouds = Kit.emitter(low, Kit.with(Kit.BOOK, { Texture = ID.Smoke, FlipbookMode = Enum.ParticleFlipbookMode.PingPong, Color = FUME, LightEmission = 0.12, LightInfluence = 0.2, Rate = 30, Lifetime = range(1.6, 2.4), Speed = range(0.6, 2.4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), RotSpeed = range(-24, 24), Size = seq(4, 8.5, 9.5), Transparency = seq(1, 0.5, 0.5, 1) }))
+	local clouds = Kit.emitter(low, Kit.with(Kit.BOOK, { Texture = ID.Smoke, FlipbookMode = Enum.ParticleFlipbookMode.PingPong, Color = FUME, LightEmission = 0.12, LightInfluence = 0.2, Rate = 16, Lifetime = range(1.6, 2.4), Speed = range(0.6, 2.4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), RotSpeed = range(-24, 24), Size = seq(4, 8.5, 9.5), Transparency = seq(1, 0.5, 0.5, 1) }))
+	local glowing = Kit.emitter(low, { Texture = ID.Dust, Color = TOXIC, LightEmission = 0.45, LightInfluence = 0, Rate = 26, Lifetime = range(1.4, 2.2), Speed = range(0.6, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), RotSpeed = range(-30, 30), Size = seq(5, 9, 11), Transparency = seq(1, 0.55, 0.6, 1), Brightness = 1.3, ZOffset = 0.5 })
+	glowing:Emit(math.floor(16 * FX.quality))
 	clouds:Emit(math.floor(14 * FX.quality))
 	local wisps = Kit.emitter(low, Kit.with(Kit.BOOK, { Texture = ID.Wisp, Color = ACID, LightEmission = 0.9, Rate = 10, Lifetime = range(0.8, 1.2), Speed = range(1, 3), EmissionDirection = Enum.NormalId.Top, Size = seq(3, 5), Transparency = seq(0.3, 1), Brightness = 2, ZOffset = 1 }))
 	bubbles(at, R, 28, p.time)
 	Kit.light(at + up(4), MAIN, 40, 3, p.time + 0.5)
-	task.delay(p.time, function() clouds.Enabled, wisps.Enabled = false, false end)
+	task.delay(p.time, function() clouds.Enabled, glowing.Enabled, wisps.Enabled = false, false, false end)
 	Kit.ring(at + up(0.5), 3, R * 2.4, 0.5, PALE, MAIN)
 	Kit.sound(at, "Whoosh", 1, 0.35)
 end
@@ -243,37 +255,44 @@ function Poison.cast.four(c)
 	Kit.sound(c.root, "Whoosh", 1, 0.55)
 end
 
--- Wasps.
+-- Wasps: they pour out from behind the hero's back, whirl round him once and hunt whoever is next.
 function Poison.cast.five(c)
 	local p = c.p
 	local life = p.time + 0.5
 	local start = c.from.Position + up(2.4)
-	local hive = Kit.spot(start, 6, life + 1)
-	local swarm = Kit.emitter(hive, {
-		Texture = ID.Wasp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(30), FlipbookStartRandom = true, LightEmission = 0.15, LightInfluence = 0, Brightness = 1.5,
-		Rate = 115, Lifetime = range(0.3, 0.5), Speed = range(4, 13), SpreadAngle = Vector2.new(180, 180), Rotation = range(-40, 40), Size = seq(3.1), Transparency = seq(0.2, 0, 0, 0.5), ZOffset = 1,
-	})
-	local haze = Kit.emitter(hive, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.1, Rate = 14, Lifetime = range(0.5, 0.8), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(3, 5), Transparency = seq(0.7, 0.8, 1), ZOffset = -1 }))
+	local hive = Kit.spot(start, 7, life + 1)
+	local wasps = { Texture = ID.Wasp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(30), FlipbookStartRandom = true, LightEmission = 0.15, LightInfluence = 0, SpreadAngle = Vector2.new(180, 180), Rotation = range(-40, 40), ZOffset = 1 }
+	local swarm = Kit.emitter(hive, Kit.with(wasps, { Rate = 120, Lifetime = range(0.3, 0.5), Speed = range(4, 14), Size = seq(3.4), Transparency = seq(0.2, 0, 0, 0.5), Brightness = 1.6 }))
+	local large = Kit.emitter(hive, Kit.with(wasps, { Rate = 22, Lifetime = range(0.35, 0.6), Speed = range(6, 16), Size = seq(4.4), Transparency = seq(0.3, 0, 0, 0.6), Brightness = 2, ZOffset = 2 }))
+	local haze = Kit.emitter(hive, { Texture = ID.Dust, Color = TOXIC, LightEmission = 0.45, LightInfluence = 0, Rate = 26, Lifetime = range(0.5, 0.9), Speed = range(1, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(4, 7), Transparency = seq(0.55, 0.7, 1), ZOffset = -1 })
+	local specks = Kit.emitter(hive, { Texture = ID.Glow, Color = ACID, LightEmission = 1, Rate = 60, Lifetime = range(0.3, 0.6), Speed = range(6, 18), SpreadAngle = Vector2.new(180, 180), Size = seq(0.5, 0), Brightness = 4 })
+	Kit.light(hive, MAIN, 26, 4, life)
 	local leaders = {}
-	for i = 1, 6 do
+	for i = 1, 8 do
 		leaders[i] = Kit.spot(start, 0.2, life + 0.6)
-		Kit.streak(leaders[i], 0.5, 0.34, PALE, MAIN)
+		Kit.streak(leaders[i], 0.75, 0.42, PALE, MAIN)
 	end
 	c.swarm = { at = start, goal = start, speed = p.speed }
+	local side = c.from.RightVector
 	Kit.during(life, function(t, dt)
 		local s, w = t * life, c.swarm
 		local way = w.goal - w.at
 		if way.Magnitude > 0.05 then w.at += way.Unit * math.min(way.Magnitude, w.speed * 1.2 * dt) end
-		local at = w.at + Vector3.new(math.sin(s * 5), 0.6 * math.sin(s * 7), math.cos(s * 4)) * 0.7
+		local out = 1 - smooth(0.35, 0.95, s) -- first round the hero, where he sees them
+		local at = w.at + Vector3.new(math.sin(s * 5), 0.6 * math.sin(s * 7), math.cos(s * 4)) * 0.7 + up(1.6) + (side * 6 * math.cos(s * 9) + c.look * (2.6 + 2.6 * math.sin(s * 9))) * out
 		hive.CFrame = C(at)
-		for i, l in leaders do l.CFrame = C(at + Vector3.new(math.sin(s * (7 + i) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.7, math.cos(s * (6 + i * 0.8) + i)) * 3.8) end
-	end, function() swarm.Enabled, haze.Enabled = false, false end)
+		for i, l in leaders do l.CFrame = C(at + Vector3.new(math.sin(s * (7 + i * 0.8) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.75, math.cos(s * (6 + i * 0.8) + i)) * 4.8) end
+	end, function()
+		swarm.Enabled, large.Enabled, haze.Enabled, specks.Enabled = false, false, false, false
+		Kit.sparks(hive.Position, 22, 34, 0.8, 0.6, ACID)
+	end)
 	for i = 0, math.floor(p.time / 0.4) do task.delay(i * 0.4, function() if hive.Parent then Kit.sound(hive, "Whoosh", 0.35, 2.6 + (i % 2) * 0.3) end end) end
 end
 function Poison.cue.five(c, place: Vector3)
 	if not c.swarm then return end
 	c.swarm.goal = place
-	Kit.sparks(place, 4, 18, 0.5, 0.35, ACID)
+	Kit.sparks(place, 7, 24, 0.7, 0.4, ACID)
+	Kit.star(place, 4.5, 0.14, ACID)
 end
 
 -- The hydra: three heads rise out of a swamp.
@@ -298,7 +317,7 @@ function Poison.cast.ult(c)
 		local h = { bite = -9, spot = at, a = a }
 		c.heads[i] = h
 		local foot = at + around(a, R * 0.22) - up(4)
-		local snake = Kit.serpent(at, { head = "Snake", size = SIZE, count = 9, width = function(k) return SIZE * (0.5 - 0.16 * k) end, color = SKIN, life = life + 0.1, repeats = 0.8, lit = 0.35 })
+		local snake = Kit.serpent(at, { head = "Snake", size = SIZE, count = 9, width = function(k) return SIZE * (0.5 - 0.16 * k) end, color = SKIN, life = life + 0.1, repeats = 0.8, lit = 0.35, spikes = { from = 1, color = rgb(140, 40, 200), high = 1.2, long = 1.1 } })
 		local look, now = around(a, 1), 0
 		task.delay(0.1 + i * 0.14, splat, foot + up(4), 15)
 		Kit.during(life, function(t, dt)
