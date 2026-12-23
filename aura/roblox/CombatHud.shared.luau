@@ -361,6 +361,10 @@ function Hud.build(api: any): any
 		menu.Enabled = on
 	end
 	hud.open = open
+	function hud.look(kind: string) -- the menu shows this hero
+		looking = kind
+		if menu.Enabled then refresh() end
+	end
 	go.Activated:Connect(function()
 		local coins, hero = player:GetAttribute("Coins") or 0, Heroes.list[looking]
 		if looking == player:GetAttribute("Hero") then

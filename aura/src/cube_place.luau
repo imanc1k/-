@@ -1,11 +1,12 @@
 -- Takes the shapes out of what Studio's 3D importer left in Workspace and moves them to ReplicatedStorage: those of the atom ultimate (cube_set.py) one by one,
 -- those of the ten heroes and of the lord of the eclipse (hero_meshes.py, titan_meshes.py) into the folder Shapes. Cards only carry pictures: they go.
 -- Prints the ids of the uploaded pictures for the placeholders of the injector.
--- Usage: lune run cube_place.luau IN.rbxl OUT.rbxl [test | play | show [HERO,HERO [side]] | titan]
+-- Usage: lune run cube_place.luau IN.rbxl OUT.rbxl [test | play | show [HERO,HERO [side]] | titan | base]
 -- All of these are copies for trying things out in Studio, never publish one: every hero and ability is there at once, plenty of coins. The first player starts in front of
 -- the dummies, a second one to the right of them, after a respawn everybody stays at the own base.
 -- `test`: no boss comes. `play`: the eclipse comes after a minute and a half, the dragon of the cave later.
 -- `show`: no boss, and the hero does all his powers by himself, one hero after the other, for a recording. The Output gets a line for each: unix time, hero, power.
+-- `base`: a look through the hero menu and the buttons of every hero, then the whole base is built piece by piece and a camera flies round it.
 -- `titan`: the eclipse comes at once, the lord of the eclipse shows every blow, gets furious and is beaten; a camera watches.
 local fs, process, roblox = require("@lune/fs"), require("@lune/process"), require("@lune/roblox")
 local game = roblox.deserializePlace(fs.readFile(process.args[1]))
@@ -56,7 +57,7 @@ local function patch(item: any, from: string, to: string, times: number?)
 end
 local mode = process.args[3]
 if mode then
-	local FIRST = { test = { 99999, 99999 }, show = { 99999, 99999 }, play = { 90, 240 }, titan = { 16, 99999 } } -- the eclipse, the dragon
+	local FIRST = { test = { 99999, 99999 }, show = { 99999, 99999 }, base = { 99999, 99999 }, play = { 90, 240 }, titan = { 16, 99999 } } -- the eclipse, the dragon
 	patch(storage:FindFirstChild("TitanData"), "Data%.STAY = %d+", "Data.STAY = " .. FIRST[mode][1])
 	patch(storage:FindFirstChild("BossData"), "Data%.STAY = %d+", "Data.STAY = " .. FIRST[mode][2])
 	patch(scripts:FindFirstChild("TycoonServer"), "coins = 0, bank = 0", "coins = 90000000, bank = 0")
@@ -234,6 +235,60 @@ task.spawn(function() -- the show of the test copy
 	print(`SHOW {DateTime.now().UnixTimestampMillis} done done`)
 end)
 ]==], "@(%u+)@", { HEROES = process.args[4] or "", SIDE = tostring(process.args[5] == "side") })
+end
+if mode == "base" then
+	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 2)
+	clientScript("CombatClient").Source ..= [==[
+
+task.spawn(function() -- the show of the test copy
+	local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+	local label = Instance.new("TextLabel")
+	label.Size, label.Position, label.BackgroundTransparency = UDim2.fromOffset(300, 20), UDim2.new(0.5, -150, 0, 2), 0.4
+	label.BackgroundColor3, label.TextColor3, label.TextSize, label.Font = Color3.new(), Color3.new(1, 1, 1), 14, Enum.Font.Code
+	local gui = Instance.new("ScreenGui")
+	gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder, gui.Parent = false, true, 500, player:WaitForChild("PlayerGui")
+	label.Parent = gui
+	local function say(words: string)
+		label.Text = words
+		print(`SHOW {DateTime.now().UnixTimestampMillis} {words}`)
+	end
+	while not player:GetAttribute("Base") or not player:GetAttribute("Own_demon") do task.wait(0.5) end
+	say("start wait")
+	task.wait(8)
+	hud.open(true)
+	for _, kind in Heroes.order do
+		hud.look(kind)
+		say("menu " .. kind)
+		task.wait(2.4)
+	end
+	hud.open(false)
+	for _, kind in Heroes.order do
+		if modeOf(player.Character) ~= kind then remote:FireServer(kind) end
+		say("buttons " .. kind)
+		task.wait(2.8)
+	end
+	local origin = Data.origin(player:GetAttribute("Base"))
+	local camera = workspace.CurrentCamera
+	local from = os.clock()
+	local flying = false
+	RunService:BindToRenderStep("ShowCamera", Enum.RenderPriority.Camera.Value, function()
+		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 60
+		local t = if flying then (os.clock() - from) / 14 * 2 * math.pi else 0
+		camera.CFrame = CFrame.lookAt(origin * Vector3.new(math.sin(t) * 66, if flying then 34 else 44, -math.cos(t) * 66), origin * Vector3.new(0, 2, 0))
+	end)
+	for _, item in Data.ITEMS do
+		local character = player.Character
+		if character then character:PivotTo(origin * CFrame.new(item.pad[1], 3.5, item.pad[2])) end
+		say("build " .. item.id)
+		task.wait(2.2)
+	end
+	from, flying = os.clock(), true
+	say("flight round")
+	task.wait(14)
+	say("done done")
+	label.Text = "SHOW DONE"
+end)
+]==]
 end
 fs.writeFile(process.args[2], roblox.serializePlace(game))
 print("done")
