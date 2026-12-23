@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local function module(name: string): any return require(ReplicatedStorage:WaitForChild(name)) :: any end
 local Moves, Heroes, Kit, Blocks, Scene = module("CombatMoves"), module("HeroData"), module("HeroKit"), module("UltBlocks"), module("UltScene")
-local Wyrm, Dragon = module("WyrmFX"), module("DragonFX")
+local Wyrm, Dragon, Later = module("WyrmFX"), module("DragonFX"), module("Later")
 local FX, up, around, seq, range, colors, smooth = Kit.FX, Kit.up, Kit.around, Kit.seq, Kit.range, Kit.colors, Kit.smooth
 local V, C, A, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local PALE, GOLD, MAIN, DEEP = rgb(255, 236, 170), rgb(255, 178, 60), rgb(255, 104, 22), rgb(206, 34, 6)
@@ -20,7 +20,7 @@ local SAMPLES = 260
 local LAST = P.time + 2.3 -- the end of the film
 local Dive = {}
 
-type Flight = { born: number, ground: Vector3, look: Vector3, side: Vector3, place: (number) -> Vector3, watched: boolean }
+type Flight = { born: number, ground: Vector3, look: Vector3, side: Vector3, place: (number) -> Vector3, front: Vector3, home: Vector3, watched: boolean }
 local flights: { [Model]: Flight } = {}
 
 -- Where his head is `s` seconds after the cast.
@@ -114,8 +114,8 @@ function Dive.watch(owner: Model)
 		return if wall then wall.Distance else 80
 	end
 	local side = if room(f.side) >= room(-f.side) then f.side else -f.side
-	local function low(far: number, back: number, high: number): Vector3 -- a camera near the floor, not behind a building
-		local off = (side * far - look * back) * wide + up(high - 8)
+	local function low(way_: Vector3, high: number): Vector3 -- a camera near the floor, not behind a building
+		local off = way_ * wide + up(high - 8)
 		local wall = workspace:Raycast(ground + up(8), off, params)
 		return ground + up(8) + (if wall then off.Unit * math.max(wall.Distance - 1.5, 8) else off)
 	end
@@ -128,19 +128,20 @@ function Dive.watch(owner: Model)
 		local eye, at, view
 		if s < P.apex + 0.24 then
 			local a = smooth(P.burst - 0.2, P.burst + 0.5, s) -- he breaks out
-			eye, at, view = low(34 + 24 * a, 22, 10 - 3 * a), ground + up(3 + math.max(tall, 0) * 0.75 * a), 68 + 10 * a
+			eye, at, view = low(side * (34 + 24 * a) - look * 22, 10 - 3 * a), ground + up(3 + math.max(tall, 0) * 0.75 * a), 68 + 10 * a
 			local b = smooth(P.burst + 0.55, P.burst + 1.5, s) -- up beside him, the arena gets small
 			local mid = ground + up(tall)
 			eye, at = eye:Lerp(mid + side * 56 * wide - look * 16 + up(20), b), at:Lerp(mid - up(5), b)
 			view -= 14 * b
 			local c = smooth(P.apex - 0.75, P.apex - 0.1, s) -- close to the hero on his head
-			eye = eye:Lerp(head + side * 46 * wide - look * 8 + up(27), c)
-			view -= 14 * c
+			eye = eye:Lerp(head + side * 42 * wide - look * 8 + up(27), c)
+			view -= 18 * c
 			at = at:Lerp(head + up(2), c)
 		else -- from below: he comes down
 			local after = math.max(s - P.time, 0)
-			eye, view = low(66 + after * 5, 26, 9 + 20 * smooth(0.3, 1.6, after)), 28 + 50 * smooth(P.apex + 0.3, P.time - 0.05, s)
+			eye, view = low(f.front * (70 + after * 5), 9 + 20 * smooth(0.3, 1.6, after)), 28 + 50 * smooth(P.apex + 0.3, P.time - 0.05, s)
 			at = ground + up(9 + math.max(tall, 0) * 0.86)
+			at = at:Lerp(ground:Lerp(f.home, 0.5) + up(8), smooth(P.off, P.land, after))
 		end
 		return CFrame.lookAt(eye, at), view, (eye - at).Magnitude
 	end)
@@ -154,10 +155,11 @@ function Dive.play(character: Model?, origin: CFrame)
 	local look = origin.LookVector * Kit.FLAT
 	look = if look.Magnitude > 0.01 then look.Unit else -Vector3.zAxis
 	local place = way(ground, look)
-	local f: Flight = { born = os.clock(), ground = ground, look = look, side = V(-look.Z, 0, look.X), place = place, watched = false }
+	local f: Flight = { born = os.clock(), ground = ground, look = look, side = V(-look.Z, 0, look.X), place = place, front = -look, home = ground - look * 20, watched = false }
 	flights[character] = f
 
-	-- his way as points at known distances, and what is up for him there: carried along, so that he never flips over, and slowly turned to the sky
+	-- his way as points at known distances, and what is up for him there: carried along, so that he never flips over, and slowly turned to the sky,
+	-- in the dive to the side where the hero has come from: from there the camera sees him ride down and leap out again
 	local START = P.burst - 0.15
 	local points, far, ups = table.create(SAMPLES + 2), table.create(SAMPLES + 2), table.create(SAMPLES + 2)
 	for i = 0, SAMPLES do
@@ -165,11 +167,13 @@ function Dive.play(character: Model?, origin: CFrame)
 		far[i + 1] = if i == 0 then 0 else far[i] + (points[i + 1] - points[i]).Magnitude
 	end
 	points[SAMPLES + 2], far[SAMPLES + 2] = points[SAMPLES + 1] - up(400), far[SAMPLES + 1] + 400
-	local top = -look
+	local top, goal = -look, (f.side * 0.6 - look * 0.8)
+	local over = (P.apex - START) / (P.time - START) * SAMPLES
 	for i = 1, SAMPLES + 2 do
 		local step = (points[math.min(i + 1, SAMPLES + 2)] - points[math.min(i, SAMPLES + 1)]).Unit
 		top = (top - step * top:Dot(step)).Unit
-		top = (top + (Vector3.yAxis - step * step.Y) * 0.06).Unit
+		local to = if i > over then goal else Vector3.yAxis
+		top = (top + (to - step * to:Dot(step)) * (if i > over then 0.14 else 0.06)).Unit
 		ups[i] = top
 	end
 	local function find(d: number): (number, number)
@@ -190,6 +194,8 @@ function Dive.play(character: Model?, origin: CFrame)
 		local i, k = find(math.max(d, 0))
 		return CFrame.lookAlong(p, if step.Magnitude > 0.05 then step.Unit else Vector3.yAxis, ups[i]:Lerp(ups[i + 1], k)) * A(0, 0, roll)
 	end
+	local face = ups[SAMPLES] * Kit.FLAT -- where the top of his head looks while he dives: from there the hero on it can be seen
+	if face.Magnitude > 0.1 then f.front = face.Unit end
 	local total = far[SAMPLES + 1]
 	local function flown(t: number): number
 		if t >= P.time then return total + (t - P.time) * 520 end
@@ -199,8 +205,35 @@ function Dive.play(character: Model?, origin: CFrame)
 	end
 
 	local here = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	Blocks.dusk(ground, s, P.time + 1)
-	crackOpen(Kit.ground(if here then here.Position else ground - look * 20, Kit.people()), ground, s)
+	local bright = Instance.new("ColorCorrectionEffect") -- the night is dark enough: here everything gets lighter and warmer
+	bright.Name = "DiveLight"
+	bright.TintColor = Color3.new(1, 1, 1)
+	bright.Parent = game:GetService("Lighting")
+	Later:AddItem(bright, P.time + 3)
+	if FX.unseen(ground) then bright.Enabled = false end
+	Kit.tween(bright, 0.4, { Brightness = 0.015, Contrast = 0.1, Saturation = 0.1, TintColor = rgb(255, 232, 212) })
+	task.delay(P.time + 1.2, Kit.tween, bright, 1.2, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) })
+	local edge = Instance.new("Highlight") -- the hero is small beside the dragon and must be found at once
+	edge.Adornee, edge.DepthMode, edge.FillColor, edge.FillTransparency, edge.OutlineColor, edge.OutlineTransparency = character, Enum.HighlightDepthMode.Occluded, PALE, 0.82, rgb(255, 250, 225), 0
+	Later:AddItem(edge, P.time + P.land + 0.2)
+	task.delay(P.burst, function() edge.Parent = workspace end)
+	f.home = Kit.ground(if here then here.Position else f.home, Kit.people())
+	crackOpen(f.home, ground, s)
+	if here then
+		task.delay(P.time + P.off, function() -- the hero leaps out of the fire
+			local list = { Dragon.fire(here, 16 * FX.quality, 1.3, 0.3, -1.5), Dragon.embers(here, 40 * FX.quality) }
+			Kit.sound(here, "Whoosh", 1, 0.7)
+			task.wait(P.land - P.off)
+			for _, e in list do
+				e.Enabled = false
+				task.delay(1, e.Destroy, e)
+			end
+			if not here.Parent then return end
+			Kit.ring(f.home + up(0.3), 2, 18, 0.4, GOLD, DEEP)
+			Kit.crack(f.home, 9, 1.2, MAIN)
+			Kit.shake(f.home, 0.8, 0.2)
+		end)
+	end
 	if character == Players.LocalPlayer.Character then Dive.watch(character) end
 	task.delay(P.burst, burstOut, ground, s)
 	task.delay(P.time, strike, ground, s)
@@ -217,6 +250,9 @@ function Dive.play(character: Model?, origin: CFrame)
 	task.delay(START, function()
 		local life = P.time - START + 0.75
 		local wyrm = Wyrm.beast(ground - up(BELOW), life, SIZE, if strong then 16 else 10, at, frame, true)
+		local sun, near = Kit.spot(ground, 0.4, life + 1), Kit.spot(ground, 0.4, life + 1) -- light on him from above and from the side of the camera, and a small one at the hero
+		Kit.light(sun, rgb(255, 196, 140), 60, 5, 1000)
+		Kit.light(near, rgb(255, 226, 180), 16, 1.6, 1000)
 		Kit.during(life - 0.05, function()
 			local now = os.clock() - f.born
 			local d = flown(now)
@@ -225,7 +261,9 @@ function Dive.play(character: Model?, origin: CFrame)
 			wyrm.draw(now, d, { total = total + BELOW, gape = math.max(1 - smooth(P.burst + 0.1, P.burst + 0.4, now), roar) * 0.9, breathes = now > P.apex - 0.4, out = smooth(P.time, P.time + 0.4, now), full = true })
 			local seat = frame(d, 0)
 			Heroes.mouths[character] = seat * C(0, -0.13 * SIZE, -0.34 * SIZE) * A(0, 0, math.rad(90) + 0.15 * math.sin(now * 13))
-			if now < P.time - P.off then Heroes.crowns[character] = seat * C(0, 0.24 * SIZE + 4.2, 0.16 * SIZE) end
+			if now < P.time then Heroes.crowns[character] = seat * C(0, 0.24 * SIZE + 6, 0.1 * SIZE) end
+			sun.CFrame = C(seat.Position + (workspace.CurrentCamera.CFrame.Position - seat.Position).Unit * 26 + up(16))
+			near.CFrame = seat * C(0, 0.24 * SIZE + 12, 0)
 			Heroes.pull(character) -- he is so fast that everybody he carries has to move in the same frame
 		end, function() wyrm.stop() end)
 	end)

@@ -126,7 +126,7 @@ local function beast(start: Vector3, life: number, SIZE: number, COUNT: number, 
 	local STEP = (if strong then 0.62 else 0.9) * SIZE
 	local G = SIZE / 7 -- how much bigger he is than the one of the wave: his fire grows with him
 	local BODY = (COUNT + 2) * STEP
-	local rim = if dark then Kit.rim(life, rgb(22, 5, 6), rgb(255, 170, 60), 0.5) else Kit.rim(life, rgb(255, 92, 18), rgb(255, 190, 84), 0.84)
+	local rim = if dark then Kit.rim(life, rgb(22, 5, 6), rgb(255, 170, 60), 0.68) else Kit.rim(life, rgb(255, 92, 18), rgb(255, 190, 84), 0.84)
 	local function piece(name: string, props: any?): MeshPart
 		local part = Kit.mesh(name, C(0, -500, 0), 0.1, life, props)
 		return if dark and props == CORE then part else rim(part)

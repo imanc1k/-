@@ -120,6 +120,7 @@ if film then
 		Sim.advance(3)
 	end, function(name: string)
 		press(name)
+		if process.env.CROWD then for _, m in dummies do m:FindFirstChild("HumanoidRootPart").Anchored = false end end -- so that somebody can be seized
 		if process.env.FLY then -- "x,y,x,y...": pixels the mouse goes every half second, for the dragon somebody steers
 			local list = string.split(process.env.FLY, ",")
 			Sim.task.spawn(function()
@@ -418,7 +419,7 @@ local function dive()
 	check("dive: carried far up into the sky", high > 180 and rode > 180, `{high} {rode}`)
 	check("dive: the hero stays with him", together < 25, together)
 	check("dive: nobody dies on the way", alive)
-	Sim.advance(1.2)
+	Sim.advance(p.land + 0.6)
 	check("dive: nobody survives it", victim.Health <= 0, victim.Health)
 	local touched = false
 	for i = sent, #Sim.sent do if Sim.sent[i][3] == "hit" and Sim.sent[i][4].target == late then touched = true end end

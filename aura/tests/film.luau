@@ -114,7 +114,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 			if o:IsA("BasePart") then
 				local clear = 1 - (1 - o.Transparency) * (1 - o.LocalTransparencyModifier)
 				if clear > 0.99 or o.Name == "Baseplate" then continue end
-				local glow = parent:FindFirstChildOfClass("Highlight") or edges[parent]
+				local glow = (if parent ~= Sim.workspace then parent:FindFirstChildOfClass("Highlight") else nil) or edges[parent]
 				local fill = if glow and glow.Enabled then 1 - glow.FillTransparency else 0
 				local color = if fill > 0.5 then o.Color:Lerp(glow.FillColor, fill) else o.Color
 				local p = { if class == "MeshPart" then (if parent.ClassName == "Model" and parent:FindFirstChildOfClass("Humanoid") then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
