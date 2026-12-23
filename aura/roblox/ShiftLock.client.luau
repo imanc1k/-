@@ -63,7 +63,7 @@ layout()
 
 local held = false -- is the mouse kept in the middle by us
 local function free(): boolean -- the mouse is needed for something else, or a film has the screen
-	return not on or player:GetAttribute("Menu") ~= nil or player:GetAttribute("Watching") == true or Scene.running() or UserInputService:GetFocusedTextBox() ~= nil or GuiService.MenuIsOpen
+	return not on or player:GetAttribute("Flying") == true or player:GetAttribute("Menu") ~= nil or player:GetAttribute("Watching") == true or Scene.running() or UserInputService:GetFocusedTextBox() ~= nil or GuiService.MenuIsOpen
 end
 local function mouse()
 	if not UserInputService.MouseEnabled then return end
@@ -73,6 +73,7 @@ local function mouse()
 		UserInputService.MouseIconEnabled = false
 	elseif held then
 		held = false
+		if player:GetAttribute("Flying") then return end -- his dragon has it
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 		UserInputService.MouseIconEnabled = true
 	end

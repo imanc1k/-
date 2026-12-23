@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Clones = require(ReplicatedStorage:WaitForChild("HeroClones")) :: any
+local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
 local Powers = {}
 local FLAT, UP = Vector3.new(1, 0, 1), Vector3.yAxis
@@ -12,8 +13,8 @@ type Cast = { player: Player?, character: Model, humanoid: Humanoid, root: BaseP
 type Found = { target: Model, humanoid: Humanoid, root: BasePart, far: number }
 
 -- api: remote, applyHit, eachTarget, thaw, stun, shield, drop (ends a shield), slow, bind (feet), armor, heal, floorAt
--- Gives back two functions: play a power, and send the fire doubles of somebody off (false if there are none).
-function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean)
+-- Gives back: play a power, send the fire doubles of somebody off (false if there are none), and his dragon: steer and burst.
+function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any)
 	local remote = api.remote
 
 	local function send(c: Cast, data: { [string]: any }?)
@@ -126,23 +127,11 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean)
 	local POWERS: { [string]: { [string]: (Cast, any) -> () } } = {}
 
 	local tools = table.clone(api)
-	tools.send, tools.cue, tools.area = send, cue, area
-	local doubles = Clones.bind(tools)
+	tools.send, tools.cue, tools.area, tools.hit, tools.hold, tools.letGo = send, cue, area, hit, hold, letGo
+	local doubles, ride = Clones.bind(tools), Ride.bind(tools)
 	POWERS.dragon = {
 		four = doubles.cast,
-		five = function(c, p)
-			send(c)
-			for i = 1, p.ticks do
-				task.wait(p.time / p.ticks)
-				if not alive(c) then return end
-				local from, look = c.root.Position, lookNow(c)
-				for _, t in near(c, from, p.length) do
-					local way = (t.root.Position - from) * FLAT
-					local wide = math.deg(math.atan2((t.target:GetAttribute("Radius") or 0) + 2.5, math.max(way.Magnitude, 1)))
-					if way.Magnitude < 0.5 or math.deg(math.acos(math.clamp(way.Unit:Dot(look), -1, 1))) < p.angle + wide then hit(c, t, if i == p.ticks then c.last else c.hit, look) end
-				end
-			end
-		end,
+		five = ride.cast,
 	}
 	POWERS.ice = {
 		four = function(c, p)
@@ -681,7 +670,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean)
 		c.hit = Heroes.index(c.slot)
 		c.last = c.hit + 1
 		POWERS[c.kind][c.slot](c, c.p)
-	end, doubles.burst
+	end, doubles.burst, ride
 end
 
 return Powers

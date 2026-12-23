@@ -31,7 +31,7 @@ local statuses: { [Humanoid]: Status } = {}
 
 local function setSpeed(humanoid: Humanoid)
 	local s = statuses[humanoid]
-	local pace = if s and (s.frozen or s.bound) then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed elseif s and s.slow then s.slow else humanoid:GetAttribute("Speed") or 16
+	local pace = if s and (s.frozen or s.bound) or humanoid:GetAttribute("Riding") then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed elseif s and s.slow then s.slow else humanoid:GetAttribute("Speed") or 16
 	humanoid:SetAttribute("Pace", pace) -- players read this one: they gain speed and run by themselves (Movement)
 	humanoid.WalkSpeed = pace
 end
@@ -677,9 +677,9 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles = Powers.bind({
+local playPower, burstDoubles, ride = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
-	strike = strike, modeOf = modeOf,
+	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
 	adopt = function(model: Model, owner: Model) masters[model] = owner end,
 	forget = function(model: Model) masters[model] = nil end,
@@ -712,7 +712,7 @@ local function releaseNew(slot: string): (Player, Model, string, any) -> ()
 	end
 end
 
-remote.OnServerEvent:Connect(function(player, action: any, aim: any)
+remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 	if action == "seen" then -- the film is over for him, or he has skipped it
 		player:SetAttribute("Watching", nil)
 		return
@@ -723,6 +723,14 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 	end
 	if player:GetAttribute("Watching") then return end
 	local character = player.Character
+	if action == "fly" then -- where his dragon is and where he looks
+		if character then ride.steer(character, aim, more) end
+		return
+	end
+	if character and character:GetAttribute("Riding") then -- his hands are busy with the dragon; the same button lets him blow up
+		if action == "five" then ride.burst(character) end
+		return
+	end
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 

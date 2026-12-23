@@ -264,8 +264,9 @@ function Hud.build(api: any): any
 			else
 				local seconds = (api.ready[slot] or 0) - now
 				local out = slot == "four" and kind == "dragon" and player.Character and player.Character:GetAttribute("Clones") ~= nil -- the doubles are out: the button sends them off
+					or slot == "five" and kind == "dragon" and player.Character and player.Character:GetAttribute("Riding") ~= nil -- the same with the dragon he steers
 				if out then words = "ВЗРЫВ" end
-				if slot == "four" then
+				if slot == "four" or slot == "five" then
 					d.edge.Color = if not hero then WHITE elseif out then hero.main:Lerp(WHITE, 0.35 + 0.35 * math.sin(now * 9)) else hero.main
 					d.edge.Thickness = if out then 4 + 1.2 * math.sin(now * 9) else 2.5
 				end
