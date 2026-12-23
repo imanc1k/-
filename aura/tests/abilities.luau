@@ -98,7 +98,7 @@ local function hurtSince(from: number): (number, number)
 	local hits, total = 0, 0
 	for i = from, #Sim.sent do
 		local s = Sim.sent[i]
-		if s[3] == "hit" and s[4].attacker == hero then hits, total = hits + 1, total + s[4].damage end
+		if s[3] == "hit" and (s[4].attacker == hero or s[4].kind == "clone") then hits, total = hits + 1, total + s[4].damage end
 	end
 	return hits, total
 end
@@ -113,7 +113,10 @@ if film then
 			end
 		end
 		Sim.advance(3)
-	end, press, hero, lengthOf(wanted :: string, process.args[4]))
+	end, function(name: string)
+		press(name)
+		if process.env.AGAIN then Sim.task.delay(tonumber(process.env.AGAIN), press, name) end -- presses a second time after so many seconds
+	end, hero, lengthOf(wanted :: string, process.args[4]))
 	for _, e in Sim.errors do print("ERROR", e) end
 	return
 end
@@ -290,6 +293,68 @@ local function finger(kind: string)
 	Sim.errors = {}
 end
 
+-- The fire doubles: half of the health, they fight by themselves, spare their owner and each other, blow up at the second press and go out with him.
+local function doubles()
+	local p = Heroes.list.dragon.powers.four
+	local tags = Sim.game:GetService("CollectionService")
+	local function call(at: number)
+		reset("dragon")
+		root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, at), V3.zero, 80
+		Sim.advance(p.cd + 1)
+		humanoid.Health = 80
+		press("four")
+		Sim.advance(p.impact + p.birth + 0.3)
+		return tags:GetTagged("FireClone")
+	end
+	local function blows(from: number): (number, number, boolean)
+		local n, loud, own = 0, 0, false
+		for i = from, #Sim.sent do
+			local s = Sim.sent[i]
+			if s[3] == "hit" then
+				if s[4].kind == "clone" then n += 1 end
+				if s[4].kind == "dragon" and s[4].index == Heroes.index("four") + 1 then loud += 1 end
+				if s[4].target == hero or tags:HasTag(s[4].target, "FireClone") and (s[4].attacker == hero or tags:HasTag(s[4].attacker, "FireClone")) then own = true end
+			end
+		end
+		return n, loud, own
+	end
+	local sent = #Sim.sent
+	local list = call(6)
+	check("doubles: two with half of the health", #list == 2 and list[1]:FindFirstChildOfClass("Humanoid").MaxHealth == 40, `{#list}`)
+	check("doubles: no hero's mark on them", list[1] and not tags:HasTag(list[1], "DragonArms"))
+	check("doubles: the button knows", hero:GetAttribute("Clones") == 2)
+	Sim.advance(4)
+	press("wave") -- goes right through them
+	Sim.advance(3)
+	local n, _, own = blows(sent)
+	check("doubles: they hit by themselves", n >= 6, n)
+	check("doubles: spare their owner and each other", not own)
+	Sim.advance(4)
+	check("doubles: gone after their time", #tags:GetTagged("FireClone") == 0 and hero:GetAttribute("Clones") == nil)
+	call(6)
+	sent = #Sim.sent
+	press("four")
+	Sim.advance(p.fly + 0.4)
+	local _, loud = blows(sent)
+	check("doubles: the second press blows both up", loud >= 2 and #tags:GetTagged("FireClone") == 0, loud)
+	Sim.advance(1)
+	press("four")
+	Sim.advance(2)
+	check("doubles: then the power has to rest", #tags:GetTagged("FireClone") == 0)
+	list = call(40)
+	list[1]:FindFirstChildOfClass("Humanoid"):TakeDamage(500)
+	Sim.advance(0.5)
+	check("doubles: one is beaten, one is left", hero:GetAttribute("Clones") == 1 and #tags:GetTagged("FireClone") == 1)
+	tags:RemoveTag(hero, "DragonArms")
+	Sim.advance(1)
+	check("doubles: they go with the hero", #tags:GetTagged("FireClone") == 0)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("doubles: no errors", #Sim.errors == 0)
+	Sim.errors = {}
+	reset("dragon")
+	Sim.advance(p.cd)
+end
+
 for _, kind in if process.args[1] then { process.args[1] } else { "normal", table.unpack(Heroes.order) } do
 	reset(kind)
 	root.CFrame = CF.new(0, 3, 40)
@@ -325,6 +390,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		Sim.errors = {}
 	end
 	if kind == "atom" and not process.args[2] then story() end
+	if kind == "dragon" and not process.args[2] then doubles() end
 	if (kind == "dragon" or kind == "demon") and (not process.args[2] or process.args[2] == "ult") then finger(kind) end
 end
 

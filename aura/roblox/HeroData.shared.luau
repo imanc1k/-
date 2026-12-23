@@ -27,7 +27,9 @@ Heroes.list = {
 			wave = old("ВОЛНА", "Огненный дракон бежит вперёд"),
 			rain = old("МЕТЕОРЫ", "Метеориты сыплются из круга в небе"),
 			skill = old("ЛУЧ", "Столб огня бьёт с неба и взрывается"),
-			four = P("КОМЕТА", "Летишь вперёд в пламени", 7, { "dash", 0.5, 0.1, 0.4 }, { 14, 40, 34, true }, { 3, 4, 0 }, { length = 34, width = 9, time = 0.34, trail = 2.4, softLast = true }),
+			-- share: part of the hero's health, time: how long they live, birth: until they step out, sight and leap: how far they look for an enemy, fly and radius: of the blast
+			four = P("КЛОНЫ", "Два клона бьются. Ещё нажатие: взрыв", 18, { "split", 1.15, 0.6, 0.95 }, { 2, 6, 0 }, { 14, 55, 46, true },
+				{ share = 0.5, time = 8, birth = 0.55, apart = 6, speed = 21, sight = 70, leap = 46, fly = 0.5, radius = 10 }),
 			five = P("ДЫХАНИЕ", "Дракон из-за плеча жжёт всё перед тобой", 13, { "point", 2.4, 0.4, 2.1 }, { 4, 6, 3 }, { 12, 60, 34, true }, { length = 32, angle = 26, time = 1.8, ticks = 7, soft = true }),
 			ult = old("ДРАКОН", "Великий дракон выходит из-под земли"),
 		},

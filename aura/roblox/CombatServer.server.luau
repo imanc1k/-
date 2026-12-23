@@ -94,7 +94,7 @@ local function statusOf(target: Model, humanoid: Humanoid): Status
 	statuses[humanoid] = new
 	humanoid.Died:Once(function()
 		local winner = new.by
-		if winner and os.clock() - new.byAt < CREDIT and not target:GetAttribute("Boss") then -- the tycoon pays for it
+		if winner and os.clock() - new.byAt < CREDIT and not target:GetAttribute("Boss") and not CollectionService:HasTag(target, "FireClone") then -- the tycoon pays for it, but not for doubles
 			local count = if Players:GetPlayerFromCharacter(target) then "Kills" else "Trained"
 			winner:SetAttribute(count, (winner:GetAttribute(count) or 0) + 1)
 		end
@@ -242,6 +242,9 @@ local function fillUlt(attacker: Model, damage: number) -- landing hits charges 
 	if old < Moves.ult.need then player:SetAttribute("Ult", math.min(old + math.min(damage, 20) * Moves.ult.gain, Moves.ult.need)) end
 end
 
+local masters: { [Model]: Model } = {} -- whose fire double somebody is
+local function creditOf(attacker: Model): Player? return Players:GetPlayerFromCharacter(masters[attacker] or attacker) end
+
 local leap: (Model, Model, BasePart) -> () -- the blows of the lightning hero jump to somebody else
 local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
 	if (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
@@ -250,7 +253,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
 
 	local s = statusOf(target, humanoid)
-	s.by, s.byAt = Players:GetPlayerFromCharacter(attacker), os.clock()
+	s.by, s.byAt = creditOf(attacker), os.clock()
 	local damage = hit.damage
 	local broken = s.frozen ~= nil
 	if broken then -- any hit breaks the ice
@@ -332,6 +335,7 @@ local function eachTarget(box: CFrame, size: Vector3, seen: { [Model]: boolean }
 		local target = part:FindFirstAncestorOfClass("Model")
 		local humanoid = target and target:FindFirstChildOfClass("Humanoid")
 		local targetRoot = target and target:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if target and masters[target] and seen[masters[target]] then continue end -- whoever is spared, his doubles are spared too
 		if not target or seen[target] or not humanoid or not targetRoot or humanoid.Health <= 0 then continue end
 		seen[target] = true
 		found(target, humanoid, targetRoot)
@@ -673,8 +677,19 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower = Powers.bind({
+local playPower, burstDoubles = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
+	strike = strike, modeOf = modeOf,
+	ownerOf = function(model: Model): Model? return masters[model] end,
+	adopt = function(model: Model, owner: Model) masters[model] = owner end,
+	forget = function(model: Model) masters[model] = nil end,
+	solid = function(): RaycastParams -- the walls, not the people
+		local params = RaycastParams.new()
+		local people: { Instance } = {}
+		for _, item in workspace:GetChildren() do if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(people, item) end end
+		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, people
+		return params
+	end,
 	drop = function(humanoid: Humanoid) shields[humanoid] = nil end,
 	armor = function(humanoid: Humanoid, factor: number, time: number) armors[humanoid] = { factor = factor, till = os.clock() + time } end,
 	free = function(target: Model, humanoid: Humanoid, root: BasePart): boolean -- may a power take hold of them?
@@ -745,9 +760,16 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 
 	if type(action) == "string" and table.find(Heroes.SLOTS, action) then
 		if not player:GetAttribute("Has_" .. action) then return end -- bought in the tycoon
-		if now < (state.ready[action] or 0) and not rush then return end
 		local kind = modeOf(character)
 		if not Heroes.has(kind, action) then return end
+		if action == "four" and kind == "dragon" and burstDoubles(character) then
+			state.busyUntil = now + Moves.get("clone", 3).lock * TOLERANCE
+			for _, other in Players:GetPlayers() do
+				if other ~= player then remote:FireClient(other, "swing", character, 3, "clone") end
+			end
+			return
+		end
+		if now < (state.ready[action] or 0) and not rush then return end
 		local number, cooldown = Heroes.move(kind, action)
 		local move = Moves.get(kind, number)
 		if action == "ult" then

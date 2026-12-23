@@ -337,6 +337,7 @@ function M:Clone()
 	for _, c in map do for k, v in c._p do if map[v] then c._p[k] = map[v] end end end
 	return top
 end
+function M:GetAttributes() return table.clone(self._attr) end
 function M:GetAttribute(name) return self._attr[name] end
 function M:GetAttributes() return table.clone(self._attr) end
 function M:HasAppearanceLoaded() return true end
@@ -494,6 +495,7 @@ own.CollectionService = {
 		if tagSignals.removed[tag] and isIn(o, game_) then tagSignals.removed[tag]:Fire(o) end
 	end,
 	HasTag = function(_, o, tag) return tagged[tag] ~= nil and tagged[tag][o] == true end,
+	GetTags = function(_, o) local list = {} for tag, all in tagged do if all[o] then table.insert(list, tag) end end return list end,
 	GetTagged = function(_, tag) local list = {} for o in tagged[tag] or {} do if isIn(o, game_) then table.insert(list, o) end end return list end,
 	GetInstanceAddedSignal = function(_, tag) tagSignals.added[tag] = tagSignals.added[tag] or signal() return tagSignals.added[tag] end,
 	GetInstanceRemovedSignal = function(_, tag) tagSignals.removed[tag] = tagSignals.removed[tag] or signal() return tagSignals.removed[tag] end,

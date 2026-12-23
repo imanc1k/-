@@ -606,6 +606,32 @@ local kneelKeys: { Key } = { -- one hand into the floor
 		RH = { 22, 0, 8 }, RK = -110, LH = { 104, 0, -8 }, LK = -96,
 	}) },
 }
+local splitKeys: { Key } = { -- he shrinks into himself and trembles, then tears his arms apart: the doubles step out of him
+	{ t = 0.14, ease = "out", pose = J({
+		Root = { -10, 0, 0 }, P = { 0, -0.5, 0 }, W = { -16, 0, 0 }, N = { 16, 0, 0 }, RS = { 62, 46, 0 }, RE = 100, LS = { 62, -46, 0 }, LE = 100,
+		RH = { 42, 0, 14 }, RK = -66, LH = { 42, 0, -14 }, LK = -66,
+	}) },
+	{ t = 0.26, ease = "linear", pose = J({
+		Root = { -13, 5, 0 }, P = { 0, -0.68, 0 }, W = { -21, 5, 0 }, N = { 20, -5, 0 }, RS = { 58, 52, 0 }, RE = 108, LS = { 66, -52, 0 }, LE = 104,
+		RH = { 48, 0, 15 }, RK = -76, LH = { 48, 0, -15 }, LK = -76,
+	}) },
+	{ t = 0.38, ease = "linear", pose = J({
+		Root = { -14, -5, 0 }, P = { 0, -0.76, 0 }, W = { -24, -5, 0 }, N = { 22, 5, 0 }, RS = { 66, 54, 0 }, RE = 110, LS = { 58, -54, 0 }, LE = 112,
+		RH = { 51, 0, 15 }, RK = -82, LH = { 51, 0, -15 }, LK = -82,
+	}) },
+	{ t = 0.47, ease = "linear", pose = J({
+		Root = { -17, 3, 0 }, P = { 0, -0.84, 0 }, W = { -27, 3, 0 }, N = { 24, -3, 0 }, RS = { 64, 58, 0 }, RE = 116, LS = { 64, -58, 0 }, LE = 116,
+		RH = { 54, 0, 16 }, RK = -88, LH = { 54, 0, -16 }, LK = -88,
+	}) },
+	{ t = 0.56, ease = "back", pose = J({
+		Root = { 9, 0, 0 }, P = { 0, 0.05, 0 }, W = { 15, 0, 0 }, N = { 14, 0, 0 }, RS = { 26, 0, 96 }, RE = 14, LS = { 26, 0, -96 }, LE = 14,
+		RH = { 4, 0, 18 }, RK = -16, LH = { 4, 0, -18 }, LK = -16,
+	}) },
+	{ t = 0.84, ease = "linear", pose = J({
+		Root = { 8, 0, 0 }, P = { 0, 0, 0 }, W = { 12, 0, 0 }, N = { 12, 0, 0 }, RS = { 24, 0, 86 }, RE = 20, LS = { 24, 0, -86 }, LE = 20,
+		RH = { 6, 0, 17 }, RK = -20, LH = { 6, 0, -17 }, LK = -20,
+	}) },
+}
 local commandKeys: { Key } = { -- calls something up out of the floor: both arms rise slowly
 	{ t = 0.2, ease = "out", pose = J({
 		Root = { -8, 0, 0 }, P = { 0, -0.55, 0.1 }, W = { -16, 0, 0 }, N = { 14, 0, 0 }, RS = { 24, 0, 18 }, RE = 20, LS = { 24, 0, -18 }, LE = 20,
@@ -687,7 +713,7 @@ local blinkKeys: { Key } = { -- gone for a moment, comes out of it with a blow
 Moves.poses = {
 	cross = cross, uppercut = uppercut, kick = spinKick, palm = palmBlast, sky = skyCall, ward = wardKeys, slam = iceSlam, sweep = iceSweep, crescent = iceCrescent, axe = iceAxe,
 	rise = fireRise, hammer = atomHammer, critical = atomCritical, nuke = nukeKeys, throw = throwKeys, pull = pullKeys, stomp = stompKeys, clap = clapKeys, kneel = kneelKeys,
-	command = commandKeys, point = pointKeys, spin = spinKeys, leap = leapKeys, blink = blinkKeys, dash = dashKeys,
+	command = commandKeys, point = pointKeys, spin = spinKeys, leap = leapKeys, blink = blinkKeys, dash = dashKeys, split = splitKeys,
 } :: { [string]: { Key } }
 
 -- The four blows of the newer heroes.
@@ -758,6 +784,13 @@ Moves.kits.boss = {
 	{ duration = 1, impact = 0, lock = 0, damage = 20, push = 30, lift = 28, dash = 0, limb = "R", keys = cross },
 	{ duration = 1, impact = 0, lock = 0, damage = 38, heavy = true, push = 70, lift = 44, dash = 0, limb = "R", keys = cross },
 	{ duration = 1, impact = 0, lock = 0, damage = 22, push = 18, lift = 58, dash = 0, limb = "R", keys = cross },
+} :: { Move }
+
+-- The fire doubles: two simple blows, much weaker than those of the hero. The third one is his: he sends them off.
+Moves.kits.clone = {
+	{ duration = 0.5, impact = 0.17, lock = 0.62, damage = 2, push = 5, lift = 0, dash = 0, limb = "R", keys = cross },
+	{ duration = 0.56, impact = 0.2, lock = 0.85, damage = 3, push = 8, lift = 6, dash = 0, limb = "L", keys = mirror(uppercut) },
+	{ duration = 0.75, impact = 0.2, lock = 0.45, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = clapKeys },
 } :: { Move }
 
 -- Training dummies fight back with the plain combo, but gently.
