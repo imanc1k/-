@@ -56,7 +56,7 @@ local bigEdge = make("UIStroke", big, { Color = INK, Thickness = 4, Transparency
 local skipHint = text(gui, "Нажми, чтобы пропустить", 14, WHITE, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 16), Size = UDim2.fromOffset(260, 20), TextXAlignment = Enum.TextXAlignment.Right, TextTransparency = 0.25, TextStrokeTransparency = 0.6 })
 
 local ui = make("Frame", gui, { Name = "Choice", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false })
-local heading = text(ui, "ВЫБЕРИ ГЕРОЯ", 20, WHITE, { Font = BLACK, TextStrokeTransparency = 0.4 })
+local heading = text(ui, "ВЫБЕРИ СТИХИЮ", 20, WHITE, { Font = BLACK, TextStrokeTransparency = 0.4 })
 local keys = text(ui, "Стрелки или A и D: смотреть.  Enter: играть", 14, Color3.fromRGB(205, 212, 232), { TextStrokeTransparency = 0.6 })
 local card = make("Frame", ui, { Name = "Card", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.08 })
 round(card, 16)
@@ -70,25 +70,7 @@ round(go, 12)
 make("UIStroke", go, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
 local goScale = make("UIScale", go, {})
 press(go, goScale)
-local tiles: { [string]: any } = {}
-local asked: string? = nil -- the power whose words are shown
 local refresh: () -> ()
-for _, slot in Heroes.SLOTS do
-	local tile = make("TextButton", card, { Name = slot, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.72, Text = "", AutoButtonColor = false })
-	round(tile, 10)
-	local plate = make("Frame", tile, { AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = WHITE })
-	round(plate, 10)
-	local paint = make("UIGradient", plate, { Rotation = 90 })
-	local icon = make("Frame", plate, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true })
-	local name = text(tile, "", 11, if slot == "ult" then GOLD else WHITE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 14), Font = BLACK })
-	tiles[slot] = { tile = tile, plate = plate, paint = paint, icon = icon, name = name, edge = stroke(plate, WHITE, 0) }
-	local function ask()
-		asked = slot
-		refresh()
-	end
-	tile.Activated:Connect(ask)
-	tile.MouseEnter:Connect(ask)
-end
 local looking, busy, open = 1, false, false
 local look: (number) -> ()
 local chips = {}
@@ -116,7 +98,7 @@ for _, way in { -1, 1 } do
 end
 
 local free = 0.6 -- the part of the screen left of the card, there the hero stands
-local roof, ground = 60, 80 -- points: from the upper edge to below the heading, from the lower edge to above the buttons
+local roof, ground = 60, 80 -- points: from the upper edge of the gui to below the heading, from its lower edge to above the buttons
 local function layout()
 	local size = gui.AbsoluteSize
 	if size.X <= 0 or size.Y <= 0 then return end
@@ -129,27 +111,17 @@ local function layout()
 	end
 	local below = w + 20
 	local wide = if upright then size.X - 20 else math.floor(math.clamp(size.X * 0.4, 296, 460))
-	local top = if upright then math.floor(size.Y * 0.52) elseif small then 8 else math.floor(math.clamp(size.Y * 0.13, 20, 130))
-	local high = math.min(size.Y - below - top, if upright then 340 else 520)
+	local k = if small then 1 else 1.25
+	local high = math.floor(130 * k)
+	local top = size.Y - below - high
 	card.Position, card.Size = UDim2.new(1, -10, 0, top), UDim2.fromOffset(wide, high)
 	free = if upright then 1 else 1 - (wide + 10) / size.X
-	roof = workspace.CurrentCamera.ViewportSize.Y - size.Y + (if small then 42 elseif UserInputService.KeyboardEnabled then 136 else 114)
+	roof = if small then 42 elseif UserInputService.KeyboardEnabled then 136 else 114
 	ground = if upright then size.Y - top + 8 else below
-	local k = if high > 400 then 1.25 else 1
 	title.TextSize, title.Position, title.Size = 24 * k, UDim2.fromOffset(14, 6), UDim2.new(0.55, -14, 0, 28 * k)
 	purse.TextSize, purse.Position, purse.Size = 13 * k, UDim2.new(0.5, 0, 0, 6), UDim2.new(0.5, -14, 0, 28 * k)
-	about.TextSize, about.Position, about.Size = math.floor(12.5 * k), UDim2.fromOffset(14, 6 + 29 * k), UDim2.new(1, -28, 0, 34 * k)
+	about.TextSize, about.Position, about.Size = math.floor(12.5 * k), UDim2.fromOffset(14, 6 + 29 * k), UDim2.new(1, -28, 0, 38 * k)
 	go.TextSize, go.Position, go.Size = if wide < 330 then 16 else 18 * k, UDim2.new(0.5, 0, 1, -9), UDim2.new(1, -20, 0, 44 * k)
-	local from = 6 + 66 * k
-	local tall = math.floor((high - from - 44 * k - 9 - 14) / 2)
-	local broad = math.floor((wide - 20 - 12) / 3)
-	for i, slot in Heroes.SLOTS do
-		local t = tiles[slot]
-		local plate = math.max(math.min(tall - 19 * k, broad - 8), 20)
-		t.tile.Position, t.tile.Size = UDim2.fromOffset(10 + (i - 1) % 3 * (broad + 6), from + (i - 1) // 3 * (tall + 6)), UDim2.fromOffset(broad, tall)
-		t.plate.Position, t.plate.Size = UDim2.new(0.5, 0, 0, math.max((tall - 16 * k - plate) / 2, 2)), UDim2.fromOffset(plate, plate)
-		t.name.TextSize, t.name.Size = math.floor(11 * k), UDim2.new(1, 0, 0, 14 * k)
-	end
 	local middle = size.X * free / 2
 	local head = if small then 18 else 34
 	heading.TextSize, heading.AnchorPoint, heading.TextXAlignment = head, Vector2.new(if small then 1 else 0.5, 0), if small then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center
@@ -169,13 +141,7 @@ function refresh()
 	title.Text, title.TextColor3 = hero.name, hero.main:Lerp(WHITE, 0.25)
 	purse.Text = if coins then `{Data.text(coins)} монет` else ""
 	cardEdge.Color = hero.main
-	about.Text = if asked then `{hero.powers[asked].name}: {hero.powers[asked].about}` else (if hero.trait then `{hero.trait}. ` else "") .. hero.about
-	for slot, t in tiles do
-		Icons.icon(t.icon, kind, slot)
-		t.paint.Color = ColorSequence.new(hero.deep, hero.dark)
-		t.name.Text = hero.powers[slot].name
-		t.edge.Color, t.edge.Thickness = hero.main:Lerp(WHITE, 0.4), if asked == slot then 2.5 else 0
-	end
+	about.Text = (if hero.trait then `{hero.trait}. ` else "") .. hero.about
 	for i, c in chips do
 		c.edge.Color, c.edge.Thickness = if i == looking then WHITE else Heroes.list[Heroes.order[i]].main, if i == looking then 3 else 1.5
 		c.veil.BackgroundTransparency = if owned(Heroes.order[i]) then 1 else 0.5
@@ -228,10 +194,14 @@ local function close(i: number): CFrame -- one hero, in the middle of what the c
 	local size, spot = camera.ViewportSize, Stage.spot(i)
 	local t = math.tan(math.rad(NEAR) / 2)
 	local tall = stage.top(i) + 0.5 -- from the floor to the hair, floating and all
-	local over_, under = roof / math.max(size.Y, 1), 1 - ground / math.max(size.Y, 1) -- between these heights of the screen he has to stand
-	local far = math.max((if math.min(size.X, size.Y) <= 500 then 14.5 else 12.5) * Scene.fit(1.1), tall / (2 * t * math.max(under - over_, 0.2)) + 0.8) -- hair and hands are a little nearer than he
+	local toes = tall * 0.07 -- a foot put forward looks lower than the floor under him
+	-- Between these heights of the screen he has to stand. Asked every time: at the start the camera says for a moment that its picture is 1x1.
+	local above = math.max(size.Y - gui.AbsoluteSize.Y, 0) -- the edge the device keeps for itself
+	local over_ = math.clamp((above + roof) / math.max(size.Y, 1), 0, 0.4)
+	local under = math.clamp(1 - ground / math.max(size.Y, 1), over_ + 0.2, 1)
+	local far = math.max((if math.min(size.X, size.Y) <= 500 then 14.5 else 12.5) * Scene.fit(1.1), (tall + toes) / (2 * t * (under - over_)) + 0.8) -- hair and hands are a little nearer than he
 	local aside = (1 - free) * far * t * size.X / math.max(size.Y, 1)
-	local high = tall / 2 - (1 - over_ - under) * t * far -- of the eye: his middle comes to the middle of that room
+	local high = math.max((tall - toes) / 2 - (1 - over_ - under) * t * far, 0.4) -- of the eye: his middle comes to the middle of that room, but never under the floor
 	local sway = math.sin(os.clock() * 0.5) * 0.25
 	return spot * CFrame.new(-aside + sway, high, -far) * CFrame.Angles(0, math.pi, 0)
 end
@@ -261,7 +231,7 @@ end
 function look(i: number)
 	if busy or finished then return end
 	if i ~= looking then FX.sound(gui, "Whoosh", 0.25, 1.9) end
-	looking, asked, resting = i, nil, 0
+	looking, resting = i, 0
 	stage.choose(i)
 	local c = chips[i]
 	c.scale.Scale = 1.15

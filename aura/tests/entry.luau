@@ -66,7 +66,10 @@ local root, human = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChild
 local home, camera = player:FindFirstChild("PlayerGui"), workspace.CurrentCamera
 Layout.install(Sim, Layout.SCREENS[if framing then process.args[2] else process.args[3] or "pro"])
 Sim.look = function() return CF.new(root.CFrame.Position + V3.new(0, 14, 0)) * CF.Angles(-0.5, 0, 0) * CF.new(0, 0, 25) end
+local picture = workspace.CurrentCamera.ViewportSize
+workspace.CurrentCamera.ViewportSize = R.Vector2.new(1, 1) -- as in Studio: for a moment the camera has no real size yet
 Sim.start("client", "EntryClient.client.luau")
+Sim.task.delay(0.5, function() workspace.CurrentCamera.ViewportSize = picture end)
 for _, name in { "CombatClient", "AuraClient", "TycoonClient" } do Sim.start("client", name .. ".client.luau") end
 local input = Sim.game:GetService("UserInputService")
 local function key(code: any)
@@ -147,9 +150,10 @@ if framing then
 	for i, kind in Heroes.order do
 		look(kind)
 		Sim.advance(1.2)
-		local high, low, wide = 1, 0, true
-		for _ = 1, 40 do -- also while he puts on his stance and sways
+		local high, low, wide, rest, under = 1, 0, true, 1, false
+		for n = 1, 40 do -- also while he puts on his stance and sways
 			Sim.advance(0.1)
+			if camera.CFrame.Position.Y < 1500.3 then under = true end
 			local body, t = workspace:FindFirstChild("Entry_" .. kind), math.tan(math.rad(camera.FieldOfView) / 2)
 			local function seen(p: any): (number, number)
 				local q = camera.CFrame:PointToObjectSpace(p)
@@ -159,11 +163,15 @@ if framing then
 				for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
 					local h, v = seen((part.CFrame * CF.new(part.Size * V3.new(x, y, z) / 2)).Position)
 					high, low = math.min(high, v), math.max(low, v)
+					if n > 25 then rest = math.min(rest, v) end
 					if h < 0 or h > 1 then wide = false end
 				end end end
 			end
 		end
-		check(`{kind} is in the picture`, high > 0.03 and low < 0.95 and wide, string.format("%.2f to %.2f", high, low))
+		local above, chip = size.Y - gui().AbsoluteSize.Y, find("Choice"):FindFirstChild(kind)
+		local heading, buttons = (above + (if math.min(size.X, size.Y) <= 500 then 38 else 112)) / size.Y, 1 - (chip.Size.Y.Offset + 8) / size.Y
+		check(`{kind} is in the picture`, high > 0.03 and wide and not under, string.format("%.2f to %.2f", high, low))
+		check(`{kind} stands between heading and buttons`, rest > heading and low < buttons, string.format("%.2f > %.2f, %.2f < %.2f", rest, heading, low, buttons))
 	end
 	errors()
 	print(if fails == 0 then "ALL PASSED" else fails .. " FAILED")
