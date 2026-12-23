@@ -348,6 +348,31 @@ local function cursor()
 end
 if (process.args[1] or "ice") == "ice" and not process.args[2] then cursor() end
 
+-- The abyss takes the own hero: another player opened it. He watches from outside and is himself again afterwards.
+if process.args[1] == "demon" and not process.args[2] then
+	reset("normal")
+	Sim.advance(6)
+	local other, p, at = Sim.body("Other", {}), Heroes.list.demon.powers.ult, root.CFrame.Position * V3.new(1, 0, 1)
+	other.Parent = Sim.workspace
+	other:PivotTo(CF.new(at + V3.new(0, 3, 22)))
+	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
+	Sim.advance(p.grab)
+	root.Anchored = true
+	storage:FindFirstChild("Combat"):FireAllClients("hold", other, { { target = hero, from = root.CFrame, path = { { 0.4, CF.new(at + V3.new(0, 9, 0)), "out" }, { p.under - p.grab, CF.new(at - V3.new(0, 7, 0)), "in" }, { p.time - p.grab, CF.new(at - V3.new(0, 9, 0)) } }, pose = "sink", number = 1 } }, p.time - p.grab)
+	local camera, outside, low = Sim.workspace.CurrentCamera, true, math.huge
+	Sim.advance(p.time - p.grab, function()
+		if camera.CameraType ~= R.Enum.CameraType.Scriptable then outside = false end
+		low = math.min(low, camera.CFrame.Position.Y)
+	end)
+	root.CFrame, root.Anchored = CF.new(at + V3.new(0, 3, 0)), false
+	Sim.advance(3)
+	check("in the abyss oneself: seen from outside, never from under the floor", outside and low > 1, low)
+	check("in the abyss oneself: everything is back", camera.CameraType == R.Enum.CameraType.Custom and player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
+	check("in the abyss oneself: no errors", #Sim.errors == 0)
+	for _, e in Sim.errors do print("ERROR", e) end
+	other:Destroy()
+end
+
 -- Somebody else, near, far and too far away to be seen.
 if not process.args[2] then
 	reset("normal")

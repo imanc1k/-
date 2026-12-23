@@ -1,5 +1,6 @@
 -- The demon: horns, smoke, two shadow arms on the back; claws, blood spikes, hell chains, an eye, and arms that drag people under the floor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
 local Later = require(ReplicatedStorage:WaitForChild("Later")) :: any
 local Blocks, FX, ID = Kit.Blocks, Kit.FX, Kit.ID
@@ -366,7 +367,11 @@ function Demon.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.demon
 	local life = p.time + 1.4
 	Blocks.dusk(at, S, p.time + 0.6)
-	local _, turn = Kit.film(c, { { 0, 22, 32, 10, 5, 72 }, { 0.6, 48, 31, 4, 10, 72 }, { p.drag, 64, 25, 3.5, 10, 66 }, { p.under, 78, 29, 10, 5, 68 }, { p.time - 0.2, 92, 31, 5, 11, 70 }, { p.time + 0.5, 108, 42, 11, 9, 72 } })
+	local prey, taken = victims(c), false
+	for _, v in prey do taken = taken or v.target == Players.LocalPlayer.Character end -- whoever is dragged down sees it from outside as well: under the floor there is nothing but darkness
+	local _, turn = Kit.film(if taken then Kit.with(c, { own = true }) else c, {
+		{ 0, 22, 32, 10, 5, 72 }, { 0.6, 48, 31, 4, 10, 72 }, { p.drag, 64, 25, 3.5, 10, 66 }, { p.under, 78, 29, 10, 5, 68 }, { p.time - 0.2, 92, 31, 5, 11, 70 }, { p.time + (if taken then 0.1 else 0.5), 108, 42, 11, 9, 72 },
+	})
 	local side = turn or 1
 	local toEye = A(0, math.rad(57 * side), 0) * -c.look -- where the camera of the film stands meanwhile
 	local reach = A(0, math.rad(147 * side), 0) * -c.look -- all arms go this way: across the picture, away from the hero
@@ -388,7 +393,6 @@ function Demon.cast.ult(c)
 	Kit.sound(at, "Thunder", 1, 0.5)
 
 	-- Who gets how many arms. The rest is a wood of arms in rows: short and low in front, long and high behind.
-	local prey = victims(c)
 	local rim = Kit.rim(life, rgb(255, 84, 136), rgb(255, 170, 205), 0.66)
 	local jobs = {}
 	local each = if #prey > 3 then 2 elseif #prey > 1 then 3 else 5

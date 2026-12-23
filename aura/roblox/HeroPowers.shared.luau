@@ -240,7 +240,9 @@ function Powers.bind(api: any): (Cast) -> ()
 		ult = function(c, p)
 			local list = near(c, c.at, p.radius, p.most, true)
 			if list[1] then -- the floor opens right under whoever was meant
-				c.at = api.floorAt(list[1].root.Position)
+				local root = list[1].root
+				local floor = api.floorAt(root.Position)
+				c.at = if floor.Y < root.Position.Y then floor else root.Position - UP * 2.9 -- not on the roof above them
 				list = near(c, c.at, p.radius, p.most, true)
 			end
 			local targets = {}
