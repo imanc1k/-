@@ -1,8 +1,9 @@
--- Two more powers for each of the first three heroes: comet and fire breath, ice balls and ice ridge, decay ray and leap through space.
+-- Two more powers for each of the first three heroes: fire doubles and fire breath, ice balls and ice ridge, decay ray and leap through space.
 -- Client-side visuals only, called by HeroFX like the newer heroes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
+local Clones = require(ReplicatedStorage:WaitForChild("CloneFX")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local FX, ID = Kit.FX, Kit.ID
@@ -37,58 +38,8 @@ local function boom(at: Vector3, size: number)
 	Kit.light(at + up(3), rgb(255, 170, 80), 20 + size * 1.4, 4.5, 0.4)
 end
 
--- The hero is the head of a comet; what it flew over burns for a while.
-function More.dragon.cast.four(c)
-	local p, from, time = c.p, c.from.Position, c.p.time
-	local far = Kit.rush(c, p.length, time, 0.8)
-	local shell, heart = Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(FLAME, 0.68)), Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(rgb(255, 176, 70), 0.74))
-	local head = Kit.spot(from, 1.6, time + 1.4)
-	local tongues = Kit.emitter(head, Kit.with(LICK, { Rate = 46, Brightness = 1.7, Transparency = seq(0.2, 0.35, 1), Lifetime = range(0.3, 0.5), Speed = range(1, 5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 6, 0), Size = seq(4.4, 3.6, 0.8) }))
-	local specks = Kit.emitter(head, { Texture = ID.Glow, Color = EMBER, Rate = 90, Lifetime = range(0.4, 0.9), Speed = range(3, 12), SpreadAngle = Vector2.new(180, 180), Size = seq(0.7, 0), Brightness = 4, LightEmission = 1 })
-	local tails = {}
-	for i = 1, 5 do
-		tails[i] = Kit.spot(from, 0.2, time + 0.8)
-		Kit.streak(tails[i], if i == 1 then 2.4 else 0.8, 0.42, GOLD, RED)
-	end
-	Kit.light(head, FLAME, 30, 3.5, time + 0.35)
-	Kit.during(time, function(t)
-		local s = t * time
-		local body = if c.root.Parent then c.root.Position else from
-		local open = smooth(0, 0.07, s) * (1 - smooth(time * 0.86, time, s))
-		head.CFrame = CFrame.lookAlong(body, c.look)
-		local nose = Kit.upright(body + c.look * 4.2, -c.look, up(1)) * A(0, s * 14, 0) -- the drop is laid down: its tail points back
-		Kit.put(shell, nose, Vector3.new(11, 15, 11) * open + Vector3.one * 0.05)
-		Kit.put(heart, nose * C(0, 0.5, 0), Vector3.new(8, 10, 8) * open + Vector3.one * 0.05)
-		for i, tail in tails do tail.CFrame = head.CFrame * C(if i == 1 then Vector3.zero else around(i / 4 * TAU + s * 20, 2.6)) * A(0, 0, i) end
-	end, function()
-		tongues.Enabled, specks.Enabled = false, false
-		shell:Destroy()
-		heart:Destroy()
-		local at = Kit.ground(from + c.look * (far + 6)) -- in front of him, not on him
-		boom(at, 10)
-		Kit.shake(at, 2.2, 0.4)
-		Kit.sound(at, "HitSound", 1, 0.7)
-	end)
-	for i = 0, 1 do -- two dragons twist round it
-		Dragon.fly(function(t)
-			local angle = t * 8 + i * math.pi
-			return from + c.look * (far + 7) * (1 - (1 - t) ^ 1.6) + up(0.6 + 2.4 * math.sin(angle)) + Vector3.new(-c.look.Z, 0, c.look.X) * 2.6 * math.cos(angle)
-		end, time + 0.12, function() return 1.25 end, 5, 0.7)
-	end
-	Kit.path(c.from, far, 6, time, function(i, floor, cf) -- two rows of flames, the way between them is free: the hero can be seen from behind
-		if i % 2 == 1 then Kit.floor(floor, ID.Crack, 4, 9, 0.15, p.trail, FLAME, { bright = 2.2, high = 0.1 }) end
-		for side = -1, 1, 2 do
-			local at = floor + cf.RightVector * side * 3.6
-			Kit.field(at + up(0.3), Vector3.new(1.6, 0.3, 3), 7, p.trail, Kit.with(LICK, { Lifetime = range(0.4, 0.7), Speed = range(1.5, 4), Acceleration = Vector3.new(0, 7, 0), SpreadAngle = Vector2.new(8, 8), Size = seq(1.8, 3.6, 1.2) }))
-			Kit.field(at + up(0.3), Vector3.new(1.6, 0.3, 3), 5, p.trail, { Color = EMBER, Size = seq(0.5, 0), Speed = range(4, 10) })
-		end
-	end)
-	Kit.ring(from, 2, 15, 0.3, GOLD, RED)
-	Kit.smoke(from - up(1.5), 7, 5, 13, 0.8, SOOT)
-	FX.afterimage(c.character, FLAME)
-	Kit.shake(from, 1.3, 0.3)
-	Kit.sound(c.root, "Whoosh", 1, 0.7)
-end
+More.dragon.cast.four = Clones.cast -- two burning doubles step out of him
+function More.dragon.cue.four(c, what: string, data: any) Clones[what](c, data) end
 
 -- A dragon rises behind the shoulder and breathes; the flames follow the hero's look.
 function More.dragon.cast.five(c)

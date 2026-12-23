@@ -38,8 +38,15 @@ M.WaitForChild = function(self, n) return self:FindFirstChild(n) or error("no ch
 function M:FindFirstChildOfClass(c) for _, k in self._kids do if k.ClassName == c then return k end end return nil end
 function M:FindFirstAncestorOfClass(c) local p = self._parent while p and p.ClassName ~= c do p = p._parent end return p end
 function M:GetAttribute(n) return self._attr[n] end
-function M:SetAttribute(n, v) self._attr[n] = v end
-function M:GetAttributeChangedSignal() return signal() end
+function M:SetAttribute(n, v)
+	if self._attr[n] == v then return end
+	self._attr[n] = v
+	if self._sig[n] then self._sig[n]:Fire() end
+end
+function M:GetAttributeChangedSignal(n)
+	self._sig[n] = self._sig[n] or signal()
+	return self._sig[n]
+end
 function M:Destroy() self.Parent = nil end
 function M:TakeDamage(d) self.Health = math.max(self.Health - d, 0) if self.Health == 0 then self.Died:Fire() end end
 function M:ChangeState() end
@@ -80,7 +87,7 @@ local env
 env = { game = { GetService = function(_, s) return services[s] end }, workspace = workspace_, Instance = { new = makeInstance }, Enum = enum, task = task_, Vector3 = V3, CFrame = CF, Color3 = R.Color3, Random = { new = function() local r = {} function r:NextNumber(a, b) return (a or 0) + math.random() * ((b or 1) - (a or 0)) end function r:NextInteger(a, b) return math.random(a, b) end return r end },
 	os = setmetatable({ clock = function() return now end }, { __index = os }), warn = print, RaycastParams = { new = function() return {} end }, require = function(m) return m.value end, typeof = typeof }
 local function load(file) return luau.load(fs.readFile(DIR .. file), { debugName = file, environment = env, injectGlobals = true }) end
-for _, m in { "Later", "CombatMoves", "HeroData", "HeroPowers", "BossData" } do local o = new("ModuleScript", { Name = m, value = load(m .. ".shared.luau")() }) o.Parent = services.ReplicatedStorage end
+for _, m in { "Later", "CombatMoves", "HeroData", "HeroClones", "HeroPowers", "BossData" } do local o = new("ModuleScript", { Name = m, value = load(m .. ".shared.luau")() }) o.Parent = services.ReplicatedStorage end
 local Data = services.ReplicatedStorage:FindFirstChild("BossData").value
 
 local function join(name, at)

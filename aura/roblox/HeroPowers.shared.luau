@@ -2,6 +2,7 @@
 -- `play` runs at the moment of the release and tells every client "cast" (the effect), later "cue" (something new to draw) and "hold" (who is carried where).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
+local Clones = require(ReplicatedStorage:WaitForChild("HeroClones")) :: any
 
 local Powers = {}
 local FLAT, UP = Vector3.new(1, 0, 1), Vector3.yAxis
@@ -11,7 +12,8 @@ type Cast = { player: Player?, character: Model, humanoid: Humanoid, root: BaseP
 type Found = { target: Model, humanoid: Humanoid, root: BasePart, far: number }
 
 -- api: remote, applyHit, eachTarget, thaw, stun, shield, drop (ends a shield), slow, bind (feet), armor, heal, floorAt
-function Powers.bind(api: any): (Cast) -> ()
+-- Gives back two functions: play a power, and send the fire doubles of somebody off (false if there are none).
+function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean)
 	local remote = api.remote
 
 	local function send(c: Cast, data: { [string]: any }?)
@@ -123,16 +125,11 @@ function Powers.bind(api: any): (Cast) -> ()
 
 	local POWERS: { [string]: { [string]: (Cast, any) -> () } } = {}
 
+	local tools = table.clone(api)
+	tools.send, tools.cue, tools.area = send, cue, area
+	local doubles = Clones.bind(tools)
 	POWERS.dragon = {
-		four = function(c, p) -- a comet with a burning trail
-			send(c)
-			local from = c.origin.Position
-			run(c, c.origin, p.length, p.width, p.time, c.hit)
-			for _ = 1, 4 do
-				task.wait(p.trail / 4)
-				line(c, from, c.look, p.length, p.width * 0.8, c.last, Vector3.zero)
-			end
-		end,
+		four = doubles.cast,
 		five = function(c, p)
 			send(c)
 			for i = 1, p.ticks do
@@ -684,7 +681,7 @@ function Powers.bind(api: any): (Cast) -> ()
 		c.hit = Heroes.index(c.slot)
 		c.last = c.hit + 1
 		POWERS[c.kind][c.slot](c, c.p)
-	end
+	end, doubles.burst
 end
 
 return Powers

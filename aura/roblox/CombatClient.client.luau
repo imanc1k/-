@@ -13,6 +13,7 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Wyrm = require(ReplicatedStorage:WaitForChild("WyrmFX")) :: any
+local Doubles = require(ReplicatedStorage:WaitForChild("CloneFX")) :: any
 local FireRay = require(ReplicatedStorage:WaitForChild("FireRay")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
@@ -126,6 +127,8 @@ end
 CollectionService:GetInstanceAddedSignal("Dummy"):Connect(function(dummy) dolls[dummy] = { time = 0, walk = 0, step = 0 } end)
 CollectionService:GetInstanceRemovedSignal("Dummy"):Connect(function(dummy) dolls[dummy] = nil end)
 for _, dummy in CollectionService:GetTagged("Dummy") do dolls[dummy] = { time = 0, walk = 0, step = 0 } end
+CollectionService:GetInstanceAddedSignal("FireClone"):Connect(function(double) dolls[double] = { time = 0, walk = 0, step = 0 } end) -- the fire doubles walk the same way
+CollectionService:GetInstanceRemovedSignal("FireClone"):Connect(function(double) dolls[double] = nil end)
 
 -- People a power has taken hold of: anchored by the server, how they fly along their way is drawn here.
 type Held = { root: BasePart, rig: Rig?, from: CFrame, path: any, pose: string, number: number, time: number, length: number }
@@ -270,6 +273,14 @@ local function swing(character: Model, index: number, kind: string)
 	end
 	playing[character] = { kind = kind, index = index, time = 0, freeze = 0, previous = previous, rig = rig }
 
+	if kind == "clone" then -- a blow of a fire double, or his owner sends them off
+		if index == 3 then
+			Circle.power(root, "dragon", { range = 0, impact = move.impact, radius = 5 })
+		else
+			task.delay(move.impact - 0.06, function() if root.Parent then Doubles.swing(root, index) end end)
+		end
+		return
+	end
 	local names = LIMBS[move.limb]
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 	local dragon = kind == "dragon"
@@ -293,6 +304,10 @@ local function swing(character: Model, index: number, kind: string)
 			if character == player.Character then FX.widen(10, move.impact + 0.6) end
 		else
 			Circle.power(root, kind, Heroes.list[kind].powers[slot])
+		end
+		if kind == "dragon" and slot == "four" then
+			Doubles.charge(character, root, move.impact, Heroes.list.dragon.powers.four.apart)
+			return
 		end
 		FX.waveCharge(root, move.impact, Vector3.new(0.9, 0.4, -1.4), kind)
 		return
@@ -466,6 +481,8 @@ local function onHit(hit: Hit)
 	local wave = hit.index > Moves.COMBO
 	if kind == "boss" then -- the first four blows are the dragon's
 		FX.goldImpact(hit.position, if heavy then 1.1 else 0.6, if hit.index > 4 then "titan" else "boss")
+	elseif kind == "clone" then
+		FX.goldImpact(hit.position, 0.3, "dragon")
 	elseif hit.index == Moves.RAIN then
 		-- the ray itself is the effect
 	elseif move.soft then -- one of many small ones
@@ -684,7 +701,14 @@ local function cast(slot: string, aim: Vector3?)
 		hud.say(hud.shortOf(slot), Color3.fromRGB(255, 215, 120))
 		return
 	end
-	if now < busyUntil or now < (ready[slot] or 0) then return end
+	if now < busyUntil then return end
+	if slot == "four" and kind == "dragon" and character:GetAttribute("Clones") then -- the second press sends the doubles off
+		busyUntil = now + Moves.get("clone", 3).lock
+		swing(character, 3, "clone")
+		remote:FireServer(slot)
+		return
+	end
+	if now < (ready[slot] or 0) then return end
 	if slot == "ult" and (player:GetAttribute("Ult") or 0) < Moves.ult.need then return end
 	local number, rest = Heroes.move(kind, slot)
 	if player:GetAttribute("Rush") then rest = 0 end

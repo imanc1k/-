@@ -263,7 +263,13 @@ function Hud.build(api: any): any
 				d.edge.Thickness = if full >= 1 then 4 + 1.2 * math.sin(now * 6) else 2.5
 			else
 				local seconds = (api.ready[slot] or 0) - now
-				if seconds > 0 then
+				local out = slot == "four" and kind == "dragon" and player.Character and player.Character:GetAttribute("Clones") ~= nil -- the doubles are out: the button sends them off
+				if out then words = "ВЗРЫВ" end
+				if slot == "four" then
+					d.edge.Color = if not hero then WHITE elseif out then hero.main:Lerp(WHITE, 0.35 + 0.35 * math.sin(now * 9)) else hero.main
+					d.edge.Thickness = if out then 4 + 1.2 * math.sin(now * 9) else 2.5
+				end
+				if seconds > 0 and not out then
 					left = math.clamp(seconds / math.max(api.total[slot] or 1, 0.1), 0, 1)
 					if seconds > 0.95 or left < 0.9 then number = if seconds >= 1 then tostring(math.ceil(seconds)) else string.format("%.1f", seconds) end
 				end
