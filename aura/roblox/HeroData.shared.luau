@@ -41,12 +41,19 @@ Heroes.list = {
 		tag = "IceMode", name = "ЛЁД", price = 0, about = "Замедляет и замораживает. В руках два ледяных шара.",
 		pale = rgb(225, 248, 255), main = rgb(110, 205, 255), deep = rgb(30, 100, 235), dark = rgb(6, 22, 70),
 		powers = {
-			wave = old("ВОЛНА", "Ледяная волна вперёд"),
-			rain = old("КОПЬЯ", "Ледяные копья падают с неба"),
-			skill = old("КУПОЛ", "Ледяной купол бережёт, потом взрывается"),
-			four = P("СФЕРЫ", "Бросаешь оба ледяных шара, они взрываются шипами", 8, { "throw", 0.7, 0.28, 0.6 }, { 15, 24, 20 }, { 15, 40, 34, true }, { range = 48, radius = 10, time = 0.42, gap = 0.2 }),
-			five = P("ХРЕБЕТ", "Из земли вырастает огромный ледяной хребет", 12, { "slam", 1.1, 0.52, 1 }, { 28, 40, 60, true }, { 28, 40, 60, true }, { length = 56, width = 13, time = 0.55, stay = 3.2 }),
-			ult = old("ЛЕДНИК", "Поле замерзает, сверху падает ледяная глыба"),
+			-- time: how long he can ride, turn: radians a second, crest: how high he stands, radius: of the breaker at the end, guard: part of the damage he takes on it
+			wave = P("СЁРФ", "Едешь на ледяной волне, веди её. Кого задел, тот замёрз", 11, { "surf", 0.95, 0.34, 0.5 }, { 14, 20, 20, true }, { 12, 50, 40, true },
+				{ time = 2.8, speed = 46, turn = 2.6, reach = 60, width = 15, crest = 4.4, radius = 12, guard = 0.6 }),
+			-- count: spears, stay: how long they wait, fly: seconds to the enemy, sight: how far away he may be, big: radius of the last one
+			rain = P("КОПЬЯ", "Шесть копий за спиной. Каждое нажатие бросает одно", 15, { "command", 0.8, 0.3, 0.45 }, { 8, 8, 0 }, { 22, 50, 40, true }, { count = 6, stay = 14, fly = 0.26, sight = 64, big = 9 }),
+			-- count: mirrors, ring: how far they stand, rise: until the first blow, dash and pause: from one to the next
+			skill = P("ЗЕРКАЛА", "Прячешься в зеркалах вокруг врага и бьёшь из каждого", 15, { "blink", 0.6, 0.18, 0.5 }, { 7, 0, 0 }, { 20, 50, 40, true }, { range = 44, radius = 9.5, count = 5, ring = 11, rise = 0.6, dash = 0.24, pause = 0.13 }),
+			-- small and big: radius of the ball at the start and at the end, most: how many stick to it
+			four = P("КОМ", "Шары сливаются в огромный ком, враги прилипают к нему", 12, { "heave", 0.95, 0.52, 0.8 }, { 8, 0, 0 }, { 26, 70, 50, true }, { length = 66, time = 1.75, small = 1.7, big = 6.6, most = 6, radius = 14 }),
+			-- first, second, third: when the blows land, reach: of the sword, length and width: of the ice that breaks out after the third
+			five = P("МЕЧ", "Два взмаха ледяным мечом, третий удар вздымает лёд", 14, { "great", 2.4, 0.5, 1.95 }, { 13, 24, 8 }, { 26, 50, 60, true }, { length = 44, width = 14, first = 0.17, second = 0.6, third = 1.2, reach = 17, time = 0.4, stay = 1.5 }),
+			-- the times of the walk are in Moves.SNAP. frost: until the ice has reached everybody, lane: so wide a way stays free for him, beyond: so far behind the middle he stops
+			ult = P("ЩЕЛЧОК", "Все замирают статуями. Щелчок, и они разбиты", 1, { "kneel", 0.9, 0.36, 5.3 }, { 6, 0, 0 }, { 88, 60, 60 }, { range = 44, radius = 22, most = 10, frost = 0.4, time = 0.4 + Moves.SNAP.snap, lane = 3.6, beyond = 17, after = Moves.SNAP.rest - Moves.SNAP.snap }),
 		},
 	},
 	atom = {
@@ -186,6 +193,7 @@ function Heroes.move(kind: string, slot: string): (number, number) -- number of 
 end
 -- Where somebody held by a power is, `t` seconds after it took hold. Either { orbit = centre, ... } or a list of { seconds, CFrame, ease }.
 Heroes.mouths = {} :: { [Model]: CFrame } -- on the screen: where the jaws of somebody's dragon are now (RideFX, DiveFX)
+Heroes.radii = {} :: { [Model]: number } -- on the screen: how big the ball of the ice hero is now (FrostFX), its middle is in `mouths`
 Heroes.crowns = {} :: { [Model]: CFrame } -- the same: the place on his head where his owner stands
 Heroes.pull = function(_owner: Model) end -- puts everybody that dragon carries where he belongs, at once (CombatClient)
 function Heroes.along(path: any, from: CFrame, t: number): CFrame
@@ -203,6 +211,13 @@ function Heroes.along(path: any, from: CFrame, t: number): CFrame
 		local k = math.min((t - path.off) / (path.time - path.off), 1)
 		local flat = top:Lerp(from, k)
 		return flat + Vector3.new(0, 26 * math.sin(k * math.pi), 0)
+	end
+	if path.ball then -- sticks to the ball that rolls, `spot`: where on it
+		local ball, radius = Heroes.mouths[path.ball], Heroes.radii[path.ball]
+		if not ball or not radius then return from end
+		local out = (ball.Rotation * path.spot) :: Vector3
+		local side = (ball.Rotation * path.along) :: Vector3
+		return CFrame.fromMatrix(ball.Position + out * (radius + 0.6), side, out, side:Cross(out))
 	end
 	if path.orbit then
 		local k = math.clamp(t / path.time, 0, 1)
@@ -224,8 +239,20 @@ function Heroes.along(path: any, from: CFrame, t: number): CFrame
 	end
 	return last
 end
+function Heroes.roll(k: number): number return k * k * 0.45 + k * 0.55 end -- how much of its way the ball of the ice hero has made after a part `k` of its time
 function Heroes.has(kind: string, slot: string): boolean -- the plain fighter only has the two oldest powers
 	return Heroes.list[kind] ~= nil or slot == "wave" or slot == "rain"
+end
+-- What a second press of the button does right now, as the word for the button; nil if there is nothing going on.
+function Heroes.again(character: Model?, kind: string, slot: string): string?
+	if not character then return nil end
+	if kind == "dragon" then
+		if slot == "four" and character:GetAttribute("Clones") or slot == "five" and character:GetAttribute("Riding") then return "ВЗРЫВ" end
+	elseif kind == "ice" then
+		if slot == "wave" and character:GetAttribute("Surfing") then return "УДАР" end
+		if slot == "rain" and character:GetAttribute("Spears") then return `КОПЬЁ {character:GetAttribute("Spears")}` end
+	end
+	return nil
 end
 function Heroes.modeOf(character: Model?): string
 	if character then

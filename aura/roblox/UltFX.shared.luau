@@ -1,21 +1,15 @@
--- The ultimates of ice and atom (the one of fire is in DiveFX). Client-side visuals only; the damage follows the same times from Moves.powers.
+-- The ultimate of atom (the one of fire is in DiveFX, the one of ice in SnapFX). Client-side visuals only; the damage follows the same times from Moves.powers.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
-local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
-local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
-local Circle = require(ReplicatedStorage:WaitForChild("MagicCircle")) :: any
 local Blocks = require(ReplicatedStorage:WaitForChild("UltBlocks")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomUlt")) :: any
-local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
 local tween, during, emitter, shockRing = Power.tween, Power.during, Power.emitter, Power.shockRing
 local STYLES, up, around, flat, pillar, booms = Blocks.STYLES, Blocks.up, Blocks.around, Blocks.flat, Blocks.pillar, Blocks.booms
 local crater, embers, mist, lamp, dusk = Blocks.crater, Blocks.embers, Blocks.mist, Blocks.lamp, Blocks.dusk
 
-local FLAKE, GLOW = "rbxassetid://__ICEFLAKE__", "rbxassetid://__GLOWWHITE__"
-local rng = Random.new()
 local Ult = {}
 
 task.spawn(function() -- the big pictures must be there before the first ultimate
@@ -82,110 +76,10 @@ function Ult.title(kind: string)
 	Later:AddItem(gui, 1.45)
 end
 
--- Ice: the field freezes, crystals grow around it, then a lance as tall as a tower falls from the sky. ----------------------
-local function iceAge(ground: Vector3)
-	local data, s = Moves.powers.ice.ult, STYLES.ice
-	local time, R = data.time, data.radius
-	dusk(ground, s, time + 0.9)
-	Circle.ult(ground, "ice", R * 2.1, time + 0.2)
-	flat(ground + up(0.1), s.ground, 8, R * 2.35, 0.4, time + 3.6, 1.15)
-	booms(ground + up(1.5), s, 9, 9, 34, 0.08, 0.9)
-	lamp(ground + up(8), s.main, 6, time)
-	local start = FX.anchor(CFrame.new(ground), Vector3.one * 0.2, 4)
-	FX.sound(start, "Thunder", 0.9, 1.5)
-	FX.sound(start, "Whoosh", 1, 0.5)
-	for i = 0, 1 do task.delay(i * 0.1, shockRing, ground + up(0.5 + i), 4, R * 2.4 - i * 9, 0.6, s.pale, s.deep) end
-
-	local spikes: { { folder: Folder, at: Vector3 } } = {}
-	local function grow(foot: Vector3, lean: Vector3, length: number, turn: number)
-		local tip = (Vector3.yAxis + lean).Unit
-		local folder, place = Rain.spear(foot - tip * length * 0.3, -tip, length, turn)
-		place(foot + tip * length * 0.86, 0.13)
-		table.insert(spikes, { folder = folder, at = foot + tip * length * 0.5 })
-	end
-	for ring = 1, 3 do -- crystals break out in waves, taller towards the edge
-		local count = 4 + ring * 2
-		task.delay(0.08 + ring * 0.1, function()
-			for i = 1, count do
-				local angle = (i + ring * 0.5 + rng:NextNumber(-0.2, 0.2)) / count * 2 * math.pi
-				grow(ground + around(angle, ring * R * 0.28, 0), around(angle, 0.32, 0), 5.5 + ring * 2.6 + rng:NextNumber(0, 2), angle)
-			end
-			FX.sound(start, "HitSound", 0.5, 1.6 + ring * 0.2)
-		end)
-	end
-	local flakes = {} -- blizzard: snow carried round the field
-	for i = 1, 6 do
-		local p = FX.anchor(CFrame.new(ground), Vector3.new(4, 9, 4), time + 2.4)
-		table.insert(flakes, { part = p, angle = i / 6 * 2 * math.pi, snow = emitter(p, {
-			Texture = FLAKE, LightEmission = 0.5, Brightness = 1.7, Rate = 15, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 5), SpreadAngle = Vector2.new(180, 180),
-			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-160, 160), Size = NumberSequence.new(1.5, 0.3), Transparency = NumberSequence.new(0, 1),
-		}) })
-	end
-	during(time, function(t)
-		for i, f in flakes do
-			local a = f.angle + t * time * 5
-			f.part.CFrame = CFrame.new(ground + around(a, R * (0.45 + 0.4 * (i % 2)), 5 + 4 * math.sin(a * 2)))
-		end
-	end, function()
-		for _, f in flakes do f.snow.Enabled = false end
-	end)
-
-	local LENGTH, SKY, HANG, WAIT = 50, 90, 17, 0.35 -- the lance comes down from the sky, hangs over the field for a moment and falls
-	task.delay(WAIT, function()
-		local fall = time - WAIT
-		pillar(ground, s, 95, 2.4, fall + 0.1)
-		Rain.closing(ground + up(0.3), 3.4, fall, s.pale)
-		Circle.open(CFrame.new(ground + up(HANG + 27)), "ice", 46, fall + 0.4) -- the lance comes through a second circle in the sky
-		local folder, place = Rain.spear(ground + up(SKY), Vector3.yAxis, LENGTH, 0.4)
-		during(fall, function(t)
-			local height: number
-			if t < 0.35 then
-				height = HANG + (SKY - HANG) * (1 - t / 0.35) ^ 2
-			else
-				local k = math.max((t - 0.72) / 0.28, 0)
-				height = HANG * (1 - k ^ 2) + (if k == 0 then 0.25 * math.sin(os.clock() * 45) else 0)
-			end
-			place(ground + up(height), 0)
-		end, function()
-			place(ground + up(-3), 0)
-			task.delay(0.05, Rain.shatter, folder, ground + up(10), 3)
-		end)
-	end)
-	task.delay(time, function() -- everything breaks at once
-		for _, k in spikes do Rain.shatter(k.folder, k.at, 1.3) end
-		pillar(ground, s, 110, 20, 0.7)
-		crater(ground, s, R * 0.45, 14, 3)
-		booms(ground + up(3), s, 11, 13, 36, 0.12, 1.2)
-		booms(ground + up(7), s, 5, 18, 24, 1.1, 1.5)
-		for i = 0, 2 do task.delay(i * 0.09, shockRing, ground + up(0.6 + i * 6), 6, R * 3 - i * 15, 0.75, s.pale, s.deep) end
-		for i = 1, 12 do -- splinters fly in all directions
-			local out = around((i + rng:NextNumber(-0.2, 0.2)) / 12 * 2 * math.pi, 1, 0.16 + 0.3 * (i % 2)).Unit
-			local folder, place = Rain.spear(ground + up(4) + out * 5, -out, rng:NextNumber(5, 8), i)
-			place(ground + up(4) + out * (R + 8), 0.42)
-			task.delay(0.44, Rain.shatter, folder, ground + up(4) + out * (R + 6), 0.9)
-		end
-		local dust = FX.anchor(CFrame.new(ground + up(18)), Vector3.new(R * 1.7, 14, R * 1.7), 5)
-		FX.burst(dust, 60, { -- diamond dust settles for a long time
-			Texture = GLOW, Color = ColorSequence.new(s.pale, s.main), LightEmission = 0.8, Lifetime = NumberRange.new(1.8, 3.6), Speed = NumberRange.new(2, 5), EmissionDirection = Enum.NormalId.Bottom,
-			SpreadAngle = Vector2.new(30, 30), Size = NumberSequence.new(0.7, 0.1), Transparency = NumberSequence.new(0, 0.6), Brightness = 3,
-		})
-		FX.burst(dust, 26, {
-			Texture = FLAKE, LightEmission = 0.5, Lifetime = NumberRange.new(1.6, 3), Speed = NumberRange.new(4, 9), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(35, 35),
-			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(1.7, 0.4), Transparency = NumberSequence.new(0, 1), Brightness = 1.8,
-		})
-		local base = Rain.land(ground, 2.4, s.ground, { s.pale, s.main, s.deep }, 12)
-		FX.sound(base, "Thunder", 1, 1.1)
-		FX.sound(base, "HitSound", 1, 0.9)
-		lamp(ground + up(10), s.main, 11, 1)
-	end)
-end
-
 Ult.charge, Ult.cage, Ult.captives, Ult.hold = Atom.charge, Atom.cage, Atom.captives, Atom.hold -- the glass cube
 
 function Ult.play(character: Model?, kind: string, ground: Vector3)
-	if kind == "ice" then
-		iceAge(ground)
-	elseif kind == "atom" then
+	if kind == "atom" then
 		Atom.play(character, ground)
 	end
 end

@@ -14,7 +14,7 @@ local STYLES: { [string]: Style } = {
 		pale = Color3.fromRGB(255, 215, 120), main = Color3.fromRGB(255, 120, 25), deep = Color3.fromRGB(200, 35, 5), tint = Color3.fromRGB(255, 214, 190), rock = Color3.fromRGB(86, 64, 58), cloud = Color3.new(1, 1, 1), shine = 1.3,
 	},
 	ice = {
-		name = "ЛЕДНИКОВЫЙ ПЕРИОД", boom = "rbxassetid://__BOOMICE__", ground = "rbxassetid://__GROUNDICE__",
+		name = "ЩЕЛЧОК", boom = "rbxassetid://__BOOMICE__", ground = "rbxassetid://__GROUNDICE__",
 		pale = Color3.fromRGB(205, 242, 255), main = Color3.fromRGB(95, 190, 255), deep = Color3.fromRGB(35, 110, 235), tint = Color3.fromRGB(190, 222, 255), rock = Color3.fromRGB(95, 165, 215), cloud = Color3.fromRGB(165, 205, 245), shine = 0.9,
 	},
 	atom = {

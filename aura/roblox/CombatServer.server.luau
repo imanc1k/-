@@ -579,20 +579,6 @@ local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } =
 			area(character, center, p.blast, Moves.SKILL_END, "dragon", outward(center))
 		end,
 	},
-	ice = {
-		skill = function(character, root, _, p)
-			local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
-			shield(humanoid, p.time)
-			task.wait(p.time)
-			if humanoid.Health <= 0 or not root.Parent then return end
-			area(character, root.Position, p.radius, Moves.SKILL_END, "ice", outward(root.Position))
-		end,
-		ult = function(character, _, origin, p)
-			area(character, origin.Position, p.radius, Moves.ULT, "ice", outward(origin.Position))
-			task.wait(p.time)
-			area(character, origin.Position, p.radius * 1.1, Moves.ULT_END, "ice", outward(origin.Position))
-		end,
-	},
 	atom = {
 		skill = function(character, _, origin, p)
 			local center = origin * Vector3.new(0, 0, -p.ahead)
@@ -670,7 +656,7 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles, ride, dive = Powers.bind({
+local playPower, burstDoubles, ride, dive, frost = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
 	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
@@ -729,6 +715,10 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 		if action == "five" then ride.burst(character) end
 		return
 	end
+	if character and character:GetAttribute("Surfing") then -- on the wave he can only let it break
+		if action == "wave" then frost.jump(character) end
+		return
+	end
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 
@@ -772,6 +762,13 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 			state.busyUntil = now + Moves.get("clone", 3).lock * TOLERANCE
 			for _, other in Players:GetPlayers() do
 				if other ~= player then remote:FireClient(other, "swing", character, 3, "clone") end
+			end
+			return
+		end
+		if action == "rain" and kind == "ice" and frost.throw(character, aim) then
+			state.busyUntil = now + Moves.get("spear", 1).lock * TOLERANCE
+			for _, other in Players:GetPlayers() do
+				if other ~= player then remote:FireClient(other, "swing", character, 1, "spear") end
 			end
 			return
 		end

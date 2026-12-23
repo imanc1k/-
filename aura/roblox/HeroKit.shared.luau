@@ -1,5 +1,5 @@
 -- What the effects of the newer heroes are built of: shapes, ropes, serpents, lightning, smoke, floor pictures, auras. Client-side visuals only.
--- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
+-- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -119,8 +119,20 @@ local OFFSET: { [string]: Vector3 } = {
 	FrostBall = Vector3.new(-0.073, 0.013, 0.009),
 	HolySword = Vector3.new(0, 0.493, 0),
 	Horns = Vector3.new(0.002, 0.341, 0.001),
+	IceBall = Vector3.new(0.023, -0.050, -0.042),
+	IceBlade = Vector3.new(0, 0.400, 0.002),
+	IceBladeCore = Vector3.new(0, 0.495, 0),
+	IceBurst = Vector3.new(-0.020, 0.375, 0.002),
+	IceCrown = Vector3.new(-0.008, 0.483, -0.043),
+	IceGauntlet = Vector3.new(0.113, 0.157, 0),
+	IceMirror = Vector3.new(0, 0.549, -0.038),
+	IceMirrorGlass = Vector3.new(0, 0.500, 0),
+	IcePauldron = Vector3.new(0.384, 0.286, 0.003),
+	IceSpear = Vector3.new(0, 0, 0),
 	IceSpireA = Vector3.new(0.014, 0.490, 0.021),
 	IceSpireB = Vector3.new(-0.019, 0.490, -0.005),
+	IceTomb = Vector3.new(0.014, 0.467, -0.033),
+	IceWave = Vector3.new(-0.001, 0.530, 0.310),
 	LeviJaw = Vector3.new(0.001, -0.016, 0.175),
 	LeviTop = Vector3.new(0, 0.093, 0.064),
 	LightSpear = Vector3.new(-0.001, 0.000, 0),
@@ -162,15 +174,18 @@ local OFFSET: { [string]: Vector3 } = {
 	WyrmJawCore = Vector3.new(0, 0.004, 0.300),
 	WyrmTail = Vector3.new(-0.013, 0.043, -0.206),
 }
+-- The shape of that name, or a plain spire while the meshes of a newer hero are not in the place yet: a missing picture must not break the game.
+function Kit.shape(name: string): MeshPart return (shapes:FindFirstChild(name) or shapes:FindFirstChild("IceSpireB")) :: MeshPart end
 local TURN = A(0, math.pi, 0) -- the importer turns everything half round
 -- Where the part has to be so that the shape stands at `cf`: its top is up, it looks along -Z. `scale`: a number or one for each axis.
 local function place(name: string, cf: CFrame, scale: any): (CFrame, Vector3)
 	local s = if typeof(scale) == "Vector3" then scale else Vector3.one * scale
-	return cf * TURN * C(OFFSET[name] * s), (shapes:FindFirstChild(name) :: BasePart).Size * s
+	local shape = Kit.shape(name)
+	return cf * TURN * C(OFFSET[shape.Name] * s), shape.Size * s
 end
 Kit.place = place
 function Kit.mesh(name: string, cf: CFrame, scale: any, life: number, props: { [string]: any }?): MeshPart
-	local part = shapes:FindFirstChild(name):Clone() :: MeshPart
+	local part = Kit.shape(name):Clone()
 	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
 	part.Material, part.Color = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
 	part.CFrame, part.Size = place(name, cf, scale)
@@ -182,7 +197,7 @@ end
 -- The first wave must not be over before its shape has come: a hardly visible speck of every shape that somebody's hero uses hangs in front of the camera, so it is ready
 -- on the graphics card (see BeamPictures in CombatFX).
 local USES: { [string]: { string } } = {
-	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
+	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB", "IcePauldron", "IceGauntlet", "IceCrown", "IceWave", "IceSpear", "IceMirror", "IceMirrorGlass", "IceBall", "IceBlade", "IceBladeCore", "IceTomb", "IceBurst" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
 	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw", "Thorn" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
@@ -215,7 +230,7 @@ function Kit.warm(kind: string)
 	if style and style.boom then show(style.boom, BOOK.FlipbookLayout) end -- the explosion of the ultimate
 	for _, name in USES[kind] or {} do
 		if specks[name] then continue end
-		local part = shapes:FindFirstChild(name):Clone() :: MeshPart
+		local part = Kit.shape(name):Clone()
 		part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = "ShapeSpeck", true, false, false, false, false
 		part.Size, part.Transparency, part.Parent = part.Size * 0.03, 0.96, workspace
 		specks[name] = part
@@ -267,7 +282,7 @@ function Kit.yaw(look: Vector3): number return math.atan2(-look.X, -look.Z) end
 function Kit.yawed(look: Vector3): CFrame return A(0, Kit.yaw(look), 0) end
 -- A shape that shoots out of the floor, stays and sinks again. `foot`: where it stands, its top is where it grows to.
 function Kit.grow(name: string, foot: CFrame, scale: any, time: number, stay: number, props: { [string]: any }?): MeshPart
-	local tall = (shapes:FindFirstChild(name) :: BasePart).Size.Y * (if typeof(scale) == "Vector3" then scale.Y else scale)
+	local tall = (Kit.shape(name) :: BasePart).Size.Y * (if typeof(scale) == "Vector3" then scale.Y else scale)
 	local part = Kit.mesh(name, foot * C(0, -tall * 1.05, 0), scale, time + stay + 0.6, props)
 	Kit.move(part, time, foot, scale, Enum.EasingStyle.Back)
 	task.delay(time + stay, function() if part.Parent then Kit.move(part, 0.5, foot * C(0, -tall * 1.15, 0), scale, Enum.EasingStyle.Quad) end end)

@@ -4,7 +4,6 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
-local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 
 local ID = {
@@ -14,7 +13,6 @@ local ID = {
 	Frost = "rbxassetid://__ICEFROST__",
 	Dust = "rbxassetid://__DUST__",
 }
-local PALE, CYAN, DEEP = Color3.fromRGB(205, 242, 255), Color3.fromRGB(110, 200, 255), Color3.fromRGB(45, 130, 245)
 local LILAC, PINK, VIOLET = Color3.fromRGB(240, 215, 255), Color3.fromRGB(225, 85, 255), Color3.fromRGB(110, 35, 245)
 local FEET = Vector3.new(0, 2.9, 0)
 local rng = Random.new()
@@ -155,60 +153,6 @@ function Power.land(root: BasePart, speed: number) -- a hard landing
 	puff(root.Position - FEET, 7, math.clamp(speed * 0.16, 8, 16), 3)
 end
 
--- Fire ---------------------------------------------------------------------------------
--- Ice ----------------------------------------------------------------------------------
-local function dome(root: BasePart)
-	local data = Moves.powers.ice.skill
-	local shell = sphere(root.Position, 2, CYAN, 0.45, data.time + 1)
-	shell.Material = Enum.Material.ForceField
-	local inner = sphere(root.Position, 2, DEEP, 0.86, data.time + 1)
-	local crystals = {}
-	for i = 1, 9 do
-		local angle = i / 9 * 2 * math.pi
-		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
-		local folder, place = Rain.spear(root.Position - Vector3.new(0, 9, 0), -(Vector3.yAxis + out * 0.35).Unit, if i % 2 == 0 then 4.2 else 5.6, angle)
-		table.insert(crystals, { folder = folder, place = place, out = out, length = if i % 2 == 0 then 4.2 else 5.6 })
-	end
-	local snow = emitter(shell, {
-		Texture = ID.Flake, LightEmission = 0.6, Brightness = 2, Rate = 16, Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(1, 3), SpreadAngle = Vector2.new(180, 180),
-		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.9, 0.2), Transparency = NumberSequence.new(0, 1),
-	})
-	FX.sound(shell, "Thunder", 0.7, 1.7)
-	shockRing(root.Position - FEET + Vector3.new(0, 0.3, 0), 3, 26, 0.5, PALE, DEEP)
-	during(data.time, function(t)
-		local age = t * data.time
-		local grow = 1 - (1 - math.min(age / 0.25, 1)) ^ 3
-		local pulse = if t > 0.8 then 0.5 * math.sin(age * 40) else 0.15 * math.sin(age * 5) -- trembles before it bursts
-		local at = root.Position
-		shell.CFrame, inner.CFrame = CFrame.new(at) * CFrame.Angles(0, age, 0), CFrame.new(at)
-		shell.Size, inner.Size = Vector3.one * (13 * grow + pulse), Vector3.one * (12.6 * grow + pulse)
-		for _, c in crystals do
-			local up = (Vector3.yAxis + c.out * 0.35).Unit
-			c.place(at - FEET + c.out * 5.6 + up * (c.length * (1.05 * grow - 0.2)), 0)
-		end
-	end, function()
-		snow.Enabled = false
-		local at = root.Position
-		shell:Destroy()
-		tween(inner, 0.3, { Size = Vector3.one * data.radius * 2.2, Transparency = 1 })
-		for i, c in crystals do -- the crystals shoot outwards
-			c.folder:Destroy()
-			local axis = -(c.out + Vector3.new(0, 0.12, 0)).Unit
-			local folder, place = Rain.spear(at + c.out * 4, -c.out, 5, i)
-			place(at + c.out * (data.radius + 2), 0.22)
-			task.delay(0.24, Rain.shatter, folder, at - axis * data.radius, 1)
-		end
-		local base = Rain.land(at - FEET, 2, ID.Frost, { PALE, CYAN, DEEP }, 12)
-		FX.sound(base, "HitSound", 1, 1.5)
-		FX.sound(base, "Thunder", 0.8, 1.5)
-		FX.burst(base, 24, {
-			Texture = ID.Flake, LightEmission = 0.6, Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(14, 34), SpreadAngle = Vector2.new(75, 75), Drag = 2.5,
-			Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-150, 150), Size = NumberSequence.new(1.6, 0.2), Brightness = 2,
-		})
-		shockRing(at, 4, 34, 0.5, PALE, DEEP)
-	end)
-end
-
 -- Atom ---------------------------------------------------------------------------------
 local function blackHole(origin: CFrame)
 	local data = Moves.powers.atom.skill
@@ -271,8 +215,6 @@ function Power.play(character: Model?, kind: string, origin: CFrame)
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if kind == "atom" then
 		blackHole(origin)
-	elseif kind == "ice" and root then
-		dome(root)
 	end
 end
 

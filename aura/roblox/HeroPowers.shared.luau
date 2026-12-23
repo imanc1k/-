@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local Clones = require(ReplicatedStorage:WaitForChild("HeroClones")) :: any
+local Frost = require(ReplicatedStorage:WaitForChild("HeroFrost")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
 local Powers = {}
@@ -14,8 +15,8 @@ type Cast = { player: Player?, character: Model, humanoid: Humanoid, root: BaseP
 type Found = { target: Model, humanoid: Humanoid, root: BasePart, far: number }
 
 -- api: remote, applyHit, eachTarget, thaw, stun, shield, drop (ends a shield), kill, slow, bind (feet), armor, heal, floorAt
--- Gives back: play a power, send the fire doubles of somebody off (false if there are none), his dragon: steer and burst, and the ultimate of fire.
-function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> ())
+-- Gives back: play a power, send the fire doubles of somebody off (false if there are none), his dragon: steer and burst, the ultimate of fire, and the ice hero: jump off the wave and throw a spear.
+function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> (), any)
 	local remote = api.remote
 
 	local function send(c: Cast, data: { [string]: any }?)
@@ -128,24 +129,13 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 	local POWERS: { [string]: { [string]: (Cast, any) -> () } } = {}
 
 	local tools = table.clone(api)
-	tools.send, tools.cue, tools.area, tools.hit, tools.hold, tools.letGo = send, cue, area, hit, hold, letGo
-	local doubles, ride = Clones.bind(tools), Ride.bind(tools)
+	tools.send, tools.cue, tools.area, tools.near, tools.hit, tools.hold, tools.letGo = send, cue, area, near, hit, hold, letGo
+	local doubles, ride, frost = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools)
 	POWERS.dragon = {
 		four = doubles.cast,
 		five = ride.cast,
 	}
-	POWERS.ice = {
-		four = function(c, p)
-			send(c)
-			for i = 1, 2 do
-				task.delay(p.time + (i - 1) * p.gap, area, c, c.at, p.radius, if i == 1 then c.hit else c.last)
-			end
-		end,
-		five = function(c, p)
-			send(c)
-			run(c, c.origin, p.length, p.width, p.time, c.hit)
-		end,
-	}
+	POWERS.ice = frost.cast
 	POWERS.atom = {
 		four = function(c, p)
 			send(c)
@@ -715,7 +705,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 		c.hit = Heroes.index(c.slot)
 		c.last = c.hit + 1
 		POWERS[c.kind][c.slot](c, c.p)
-	end, doubles.burst, ride, dive
+	end, doubles.burst, ride, dive, frost
 end
 
 return Powers

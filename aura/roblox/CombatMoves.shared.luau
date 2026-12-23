@@ -395,7 +395,6 @@ Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by la
 Moves.powers = {
 	dragon = { skill = { time = 1.4, fall = 0.55, ticks = 4, radius = 9, blast = 15, ahead = 24, reach = 48 }, -- burst: he comes out of the ground, apex and high: when and how high he turns over, time: he hits the ground, off: so long after it the hero leaps out of the fire, land: so long after it he stands
 		ult = { burst = 1, apex = 3.95, high = 215, time = 4.85, radius = 22, most = 6, leap = 0.75, off = 0.3, land = 1.15 } },
-	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.7, radius = 26 } },
 	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 5.2, radius = 28, ticks = 4, catch = 13, most = 6, grip = 0.55, lift = 1.55, seal = 1.75, press = 3.4, point = 4.85, vortex = 6 } },
 } :: { [string]: { [string]: any } }
 
@@ -519,10 +518,6 @@ power("dragon", Moves.SKILL, { duration = 1.3, impact = 0.34, lock = 1.05, damag
 power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 18, heavy = true, push = 60, lift = 62, dash = 0, limb = "R", keys = skyStrike })
 power("dragon", Moves.ULT, { duration = 1.7, impact = 0.55, lock = 1.5, damage = 16, push = 0, lift = 0, dash = 0, limb = "R", keys = skyCall })
 power("dragon", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 44, heavy = true, push = 85, lift = 55, dash = 0, limb = "R", keys = skyCall })
-power("ice", Moves.SKILL, { duration = 0.85, impact = 0.3, lock = 0.55, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = wardKeys })
-power("ice", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 24, heavy = true, push = 60, lift = 34, dash = 0, limb = "R", keys = wardKeys })
-power("ice", Moves.ULT, { duration = 1.2, impact = 0.61, lock = 1.5, damage = 8, heavy = true, push = 30, lift = 20, dash = 0, limb = "R", keys = iceSlam })
-power("ice", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 34, heavy = true, push = 70, lift = 50, dash = 0, limb = "R", keys = iceSlam })
 power("atom", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 2, push = 30, lift = 6, dash = 0, limb = "R", keys = palmBlast })
 power("atom", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 8, heavy = true, push = 55, lift = 45, dash = 0, limb = "R", keys = palmBlast })
 power("atom", Moves.ULT, { duration = 2.1, impact = 1.2, lock = 2.1, damage = 2, push = 24, lift = 5, dash = 0, limb = "R", keys = nukeKeys })
@@ -711,10 +706,87 @@ local blinkKeys: { Key } = { -- gone for a moment, comes out of it with a blow
 		RH = { -28, -8, 8 }, RK = -24, LH = { 58, 0, -4 }, LK = -50,
 	}) },
 }
+-- The ice hero: how he rides his wave, how he leads the great sword.
+local surfKeys: { Key } = { -- sideways like on a board, the view ahead; held as long as the wave rolls (CombatClient)
+	{ t = 0.2, ease = "out", pose = J({
+		Root = { -10, 0, 0 }, P = { 0, -0.9, 0 }, W = { -18, 0, 0 }, N = { 16, 0, 0 }, RS = { -50, 0, 30 }, RE = 20, LS = { -50, 0, -30 }, LE = 20,
+		RH = { 60, 0, 10 }, RK = -96, LH = { 60, 0, -10 }, LK = -96,
+	}) },
+	{ t = 0.45, ease = "back", pose = J({
+		Root = { 0, -62, 0 }, P = { 0, -0.55, 0 }, W = { -14, 8, 10 }, N = { 4, 56, 0 }, RS = { -14, 0, 84 }, RE = 34, LS = { 24, 0, -98 }, LE = 16,
+		RH = { 34, 0, 34 }, RK = -62, LH = { 30, 0, -30 }, LK = -40,
+	}) },
+	{ t = 0.8, ease = "linear", pose = J({
+		Root = { 0, -62, 0 }, P = { 0, -0.6, 0 }, W = { -16, 8, 10 }, N = { 4, 56, 0 }, RS = { -18, 0, 88 }, RE = 30, LS = { 28, 0, -102 }, LE = 12,
+		RH = { 36, 0, 34 }, RK = -64, LH = { 32, 0, -30 }, LK = -42,
+	}) },
+}
+local greatKeys: { Key } = { -- the sword grows over his head, a cut to the left, one with a whole turn, then out of a leap into the floor
+	{ t = 0.1, ease = "out", pose = J({
+		Root = { -6, -20, 0 }, P = { 0, -0.5, 0 }, W = { -8, -14, 0 }, N = { 12, 24, 0 }, RS = { 30, 0, 20 }, RE = 40, LS = { 40, 34, 0 }, LE = 70,
+		RH = { 36, 0, 14 }, RK = -56, LH = { 40, 0, -14 }, LK = -56,
+	}) },
+	{ t = 0.2, ease = "back", pose = J({
+		Root = { 6, -36, 0 }, P = { 0, 0, 0 }, W = { 8, -26, 0 }, N = { 4, 46, 0 }, RS = { 150, 0, 38 }, RE = 12, LS = { 118, 40, 0 }, LE = 40,
+		RH = { -8, 0, 16 }, RK = -20, LH = { 26, 0, -12 }, LK = -28,
+	}) },
+	{ t = 0.24, ease = "linear", pose = J({
+		Root = { -4, -58, 0 }, P = { 0, -0.4, 0.2 }, W = { -4, -40, 0 }, N = { 4, 70, 0 }, RS = { 92, 0, 78 }, RE = 6, LS = { 80, 60, 0 }, LE = 40,
+		RH = { -14, 0, 18 }, RK = -36, LH = { 46, 0, -10 }, LK = -46,
+	}) },
+	{ t = 0.31, ease = "out", pose = J({
+		Root = { -12, 56, 0 }, P = { 0, -0.6, -0.7 }, W = { -10, 42, 0 }, N = { 8, -60, 0 }, RS = { 84, -50, 0 }, RE = 4, LS = { 40, 0, -60 }, LE = 60,
+		RH = { -30, 0, 16 }, RK = -26, LH = { 60, 0, -10 }, LK = -58,
+	}) },
+	{ t = 0.38, ease = "linear", pose = J({
+		Root = { -10, 64, 0 }, P = { 0, -0.65, -0.6 }, W = { -10, 48, 0 }, N = { 8, -66, 0 }, RS = { 82, -58, 0 }, RE = 10, LS = { 36, 0, -64 }, LE = 60,
+		RH = { -28, 0, 16 }, RK = -30, LH = { 58, 0, -10 }, LK = -58,
+	}) },
+	{ t = 0.49, ease = "out", pose = J({
+		Root = { -8, -330, 0 }, P = { 0, -0.5, -0.3 }, W = { -6, -20, 0 }, N = { 4, 10, 0 }, RS = { 88, 0, 88 }, RE = 2, LS = { 60, 0, -84 }, LE = 20,
+		RH = { 30, 0, 26 }, RK = -50, LH = { 26, 0, -26 }, LK = -46,
+	}) },
+	{ t = 0.54, ease = "out", pose = J({
+		Root = { -10, -360, 0 }, P = { 0, -0.9, 0 }, W = { -14, 0, 0 }, N = { 14, 0, 0 }, RS = { 60, 0, 40 }, RE = 20, LS = { 60, 0, -30 }, LE = 40,
+		RH = { 58, 0, 10 }, RK = -90, LH = { 56, 0, -10 }, LK = -90,
+	}) },
+	{ t = 0.63, ease = "out", pose = J({
+		Root = { 16, -360, 0 }, P = { 0, 5.4, 0 }, W = { 18, 0, 0 }, N = { -6, 0, 0 }, RS = { 192, -14, 0 }, RE = 12, LS = { 188, 16, 0 }, LE = 16,
+		RH = { 20, 0, 8 }, RK = -96, LH = { -16, 0, -8 }, LK = -70,
+	}) },
+	{ t = 0.71, ease = "linear", pose = J({
+		Root = { -24, -360, 0 }, P = { 0, -1.1, -0.5 }, W = { -28, 0, 0 }, N = { 40, 0, 0 }, RS = { 62, -16, 0 }, RE = 4, LS = { 60, 18, 0 }, LE = 6,
+		RH = { 106, 0, 12 }, RK = -112, LH = { 24, 0, -12 }, LK = -100,
+	}) },
+	{ t = 0.9, ease = "linear", pose = J({
+		Root = { -22, -360, 0 }, P = { 0, -1.05, -0.5 }, W = { -26, 0, 0 }, N = { 34, 0, 0 }, RS = { 60, -16, 0 }, RE = 6, LS = { 58, 18, 0 }, LE = 8,
+		RH = { 104, 0, 12 }, RK = -110, LH = { 24, 0, -12 }, LK = -98,
+	}) },
+}
+local heaveKeys: { Key } = { -- both balls meet over his head, then he pushes the great one away
+	{ t = 0.3, ease = "out", pose = J({
+		Root = { 10, 0, 0 }, P = { 0, 0, 0.1 }, W = { 14, 0, 0 }, N = { 14, 0, 0 }, RS = { 168, -10, 0 }, RE = 24, LS = { 168, 10, 0 }, LE = 24,
+		RH = { -8, 0, 14 }, RK = -20, LH = { 18, 0, -14 }, LK = -24,
+	}) },
+	{ t = 0.46, ease = "linear", pose = J({
+		Root = { 14, 0, 0 }, P = { 0, -0.3, 0.3 }, W = { 20, 0, 0 }, N = { 10, 0, 0 }, RS = { 182, -10, 0 }, RE = 44, LS = { 182, 10, 0 }, LE = 44,
+		RH = { 6, 0, 14 }, RK = -50, LH = { 34, 0, -14 }, LK = -50,
+	}) },
+	{ t = 0.58, ease = "back", pose = J({
+		Root = { -18, 0, 0 }, P = { 0, -0.6, -0.8 }, W = { -20, 0, 0 }, N = { 24, 0, 0 }, RS = { 86, -8, 0 }, RE = 4, LS = { 86, 8, 0 }, LE = 4,
+		RH = { -34, 0, 12 }, RK = -20, LH = { 70, 0, -12 }, LK = -62,
+	}) },
+	{ t = 0.86, ease = "linear", pose = J({
+		Root = { -16, 0, 0 }, P = { 0, -0.55, -0.7 }, W = { -18, 0, 0 }, N = { 22, 0, 0 }, RS = { 82, -8, 0 }, RE = 8, LS = { 82, 8, 0 }, LE = 8,
+		RH = { -32, 0, 12 }, RK = -22, LH = { 66, 0, -12 }, LK = -60,
+	}) },
+}
+
 Moves.poses = {
 	cross = cross, uppercut = uppercut, kick = spinKick, palm = palmBlast, sky = skyCall, ward = wardKeys, slam = iceSlam, sweep = iceSweep, crescent = iceCrescent, axe = iceAxe,
 	rise = fireRise, hammer = atomHammer, critical = atomCritical, nuke = nukeKeys, throw = throwKeys, pull = pullKeys, stomp = stompKeys, clap = clapKeys, kneel = kneelKeys,
 	command = commandKeys, point = pointKeys, spin = spinKeys, leap = leapKeys, blink = blinkKeys, dash = dashKeys, split = splitKeys, birth = dragonBirth,
+	surf = surfKeys, great = greatKeys, heave = heaveKeys,
 } :: { [string]: { Key } }
 
 -- The four blows of the newer heroes.
@@ -729,6 +801,7 @@ local function blows(list: { Blow }): { Move } -- { pose, left?, duration, impac
 	end
 	return out
 end
+Moves.kits.spear = blows({ { "throw", false, 0.42, 0.14, 0.24, 0, 0, 0, 0 } }) -- the hero sends off one of the spears behind his back
 Moves.kits.demon = blows({
 	{ "sweep", false, 0.46, 0.17, 0.36, 5, 8, 0, 14, { reach = { 8, 8, 10 } } },
 	{ "sweep", true, 0.46, 0.17, 0.36, 5, 8, 0, 14, { reach = { 8, 8, 10 } } },
@@ -1066,7 +1139,43 @@ local HELD = {
 	curl = J({ Root = { -14, 0, 0 }, W = { -28, 0, 0 }, N = { -30, 0, 0 }, RS = { 62, 32, 0 }, RE = 110, LS = { 62, -32, 0 }, LE = 110, RH = { 106, 0, 4 }, RK = -122, LH = { 100, 0, -4 }, LK = -118 }),
 	float = J({ Root = { 14, 0, 0 }, W = { 6, 0, 0 }, N = { -10, 0, 0 }, RS = { 30, 0, 56 }, RE = 26, LS = { 34, 0, -60 }, LE = 22, RH = { 24, 0, 6 }, RK = -40, LH = { 6, 0, -6 }, LK = -30 }),
 }
+-- Whoever stands in the ice of the finger snap: caught in the middle of a movement, nothing stirs any more.
+local STATUES = {
+	J({ Root = { 12, 10, 0 }, P = { 0, -0.3, 0 }, W = { 14, 10, 0 }, N = { 10, -20, 0 }, RS = { 118, -30, 0 }, RE = 74, LS = { 60, 0, -60 }, LE = 40, RH = { 30, 0, 14 }, RK = -40, LH = { -14, 0, -12 }, LK = -30 }),
+	J({ Root = { -16, -20, 0 }, P = { 0, -0.2, 0 }, W = { -8, -16, 0 }, N = { 6, 40, 0 }, RS = { -54, 0, 20 }, RE = 84, LS = { 66, 0, -10 }, LE = 88, RH = { 66, 0, 4 }, RK = -76, LH = { -34, 0, -4 }, LK = -40 }),
+	J({ Root = { 6, 0, 0 }, P = { 0, -0.5, 0 }, W = { 10, 0, 0 }, N = { 20, 0, 0 }, RS = { 96, 0, 40 }, RE = 96, LS = { 96, 0, -40 }, LE = 96, RH = { 40, 0, 16 }, RK = -66, LH = { 38, 0, -16 }, LK = -62 }),
+}
+local FLIT = J({ Root = { -78, 0, 0 }, P = { 0, 0.4, 0 }, W = { -4, 0, 0 }, N = { 60, 0, 0 }, RS = { 174, 0, 6 }, RE = 4, LS = { -20, 0, -24 }, LE = 10, RH = { -8, 0, 6 }, RK = -10, LH = { 24, 0, -6 }, LK = -60 }) -- out of one mirror into the next, fist first
+-- The hero of the snap. Seconds since he set out: he glides between the statues, walks past them, lifts his hand, snaps.
+Moves.SNAP = { glide = 0.75, walk = 2.95, lift = 3.45, snap = 3.75, rest = 4.75, step = 7.2 }
+local GLIDE = J({ Root = { -20, -18, 0 }, P = { 0, -0.5, 0 }, W = { -14, 0, 0 }, N = { 26, 16, 0 }, RS = { -46, 0, 34 }, RE = 10, LS = { -46, 0, -34 }, LE = 10, RH = { -30, 0, 8 }, RK = -30, LH = { 44, 0, -4 }, LK = -56 })
+local COOL = J({ Root = { 2, 0, 0 }, P = { 0, 0, 0 }, W = { 2, 0, 0 }, N = { -10, 0, 0 }, RS = { 4, 0, 10 }, RE = 14, LS = { 4, 0, -10 }, LE = 14, RH = { 0, 0, 5 }, RK = -4, LH = { 0, 0, -5 }, LK = -4 })
+local LIFT = J({ Root = { 3, -14, 0 }, P = { 0, 0, 0 }, W = { 3, -8, 0 }, N = { -12, 10, 0 }, RS = { 74, 0, 52 }, RE = 108, LS = { 2, 0, -14 }, LE = 18, RH = { -4, 0, 8 }, RK = -6, LH = { 8, 0, -6 }, LK = -8 })
+local SNAPPED = J({ Root = { 2, -20, 0 }, P = { 0, 0, 0 }, W = { 2, -14, 0 }, N = { -16, 16, 0 }, RS = { 84, 0, 66 }, RE = 78, LS = { 2, 0, -16 }, LE = 18, RH = { -4, 0, 8 }, RK = -6, LH = { 8, 0, -6 }, LK = -8 })
+local function mixed(a: Pose, b: Pose, x: number): Pose
+	local t = math.clamp(x, 0, 1)
+	t = t * t * (3 - 2 * t)
+	local out: Pose = {}
+	for joint, v in a do
+		local w = b[joint] or v
+		out[joint] = { v[1] + (w[1] - v[1]) * t, v[2] + (w[2] - v[2]) * t, v[3] + (w[3] - v[3]) * t }
+	end
+	return out
+end
+local function snapwalk(t: number): Pose
+	local s = Moves.SNAP
+	if t >= s.snap then return mixed(mixed(LIFT, SNAPPED, (t - s.snap) / 0.06), COOL, (t - s.snap - 0.55) / 0.4) end
+	if t >= s.walk then return mixed(COOL, LIFT, (t - s.walk) / (s.lift - s.walk)) end
+	local stroll = table.clone(COOL)
+	local swing = math.sin(t * s.step) * (1 - math.clamp((t - s.walk + 0.25) / 0.25, 0, 1))
+	stroll.RH, stroll.LH = { swing * 28, 0, 4 }, { -swing * 28, 0, -4 }
+	stroll.RK, stroll.LK = { -6 - 30 * math.max(-swing, 0), 0, 0 }, { -6 - 30 * math.max(swing, 0), 0, 0 }
+	stroll.RS, stroll.LS = { -swing * 16, 0, 10 }, { swing * 16, 0, -10 }
+	stroll.W, stroll.P = { 0, swing * 7, 0 }, { 0, -0.06 * math.abs(swing), 0 }
+	return mixed(GLIDE, stroll, (t - s.glide + 0.15) / 0.3)
+end
 function Moves.held(kind: string, t: number, number: number): Pose
+	if kind == "statue" then return STATUES[number % 3 + 1] elseif kind == "flit" then return FLIT elseif kind == "snap" then return snapwalk(t) end
 	local pose = table.clone(HELD[kind] or HELD.dangle)
 	local wild = if kind == "float" then 0.4 elseif kind == "curl" or kind == "rider" then 0.15 else 1
 	local a, b = math.sin(t * 9 + number) * wild, math.sin(t * 7.3 + number * 2) * wild
