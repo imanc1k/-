@@ -76,7 +76,7 @@ end
 -- Nobody runs into somebody else: at this speed the hero would climb on him and hop. What leads into a body is taken away, along it he slides on.
 local KEEP, SOFT = 2.8, 9 -- studs between the middles, how softly he is stopped before that
 local bodies: { BasePart }, looked = {}, 0
-function Movement.beside(root: BasePart, way: Vector3): Vector3
+local function near() -- everybody who stands about, looked up four times a second
 	if os.clock() > looked + 0.25 then
 		looked = os.clock()
 		table.clear(bodies)
@@ -86,6 +86,10 @@ function Movement.beside(root: BasePart, way: Vector3): Vector3
 			if middle then table.insert(bodies, middle) end
 		end
 	end
+end
+-- `straight`: a blow stops in front of him instead of sliding past.
+function Movement.beside(root: BasePart, way: Vector3, straight: boolean?): Vector3
+	near()
 	for _, middle in bodies do
 		if not middle.Parent then continue end
 		local to = middle.Position - root.Position
@@ -94,9 +98,21 @@ function Movement.beside(root: BasePart, way: Vector3): Vector3
 		local far = to.Magnitude
 		if far > 14 or far < 0.05 then continue end
 		local into, most = way:Dot(to.Unit), math.max(far - KEEP, 0) * SOFT
-		if into > most then way -= to.Unit * (into - most) end
+		if into > most then way = if straight and into > way.Magnitude * 0.5 then way * (most / into) else way - to.Unit * (into - most) end
 	end
 	return way
+end
+-- Who stands close in front of him: a blow turns to him, so that a target a little to the side is not missed.
+function Movement.front(root: BasePart, range: number): BasePart?
+	near()
+	local best, far = nil :: BasePart?, range
+	for _, middle in bodies do
+		local to = middle.Position - root.Position
+		local flat = to * FLAT
+		if not middle.Parent or math.abs(to.Y) > 4 or flat.Magnitude < 0.05 or flat.Magnitude >= far then continue end
+		if root.CFrame.LookVector:Dot(flat.Unit) > 0.2 then best, far = middle, flat.Magnitude end
+	end
+	return best
 end
 
 function Movement.limits(humanoid: Humanoid): (number, number) -- walking and running speed now
