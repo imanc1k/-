@@ -1,5 +1,5 @@
 -- What the effects of the newer heroes are built of: shapes, ropes, serpents, lightning, smoke, floor pictures, auras. Client-side visuals only.
--- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
+-- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py and src/atom_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -108,6 +108,11 @@ end
 -- Shapes --------------------------------------------------------------------------------------------------
 -- They were modelled round a useful point (the wrist, the shoulder, the foot), a MeshPart only knows the middle of its box: this is the way from one to the other.
 local OFFSET: { [string]: Vector3 } = {
+	AtomCell = Vector3.zero,
+	AtomReactor = Vector3.zero,
+	AtomRing = Vector3.zero,
+	AtomVeins = Vector3.new(0, 0.010, -0.002),
+	AtomCluster = Vector3.new(-0.030, 0, 0.003),
 	AbyssEye = Vector3.new(0, 0.000, 0),
 	Boulder = Vector3.new(0.015, 0.002, 0.014),
 	Crescent = Vector3.new(0, 0.000, 0.042),
@@ -198,6 +203,7 @@ end
 -- on the graphics card (see BeamPictures in CombatFX).
 local USES: { [string]: { string } } = {
 	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB", "IcePauldron", "IceGauntlet", "IceCrown", "IceWave", "IceSpear", "IceMirror", "IceMirrorGlass", "IceBall", "IceBlade", "IceBladeCore", "IceTomb", "IceBurst" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
+	atom = { "AtomReactor", "AtomVeins", "AtomRing", "AtomCluster", "AtomCell" },
 	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw", "Thorn" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },

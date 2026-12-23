@@ -77,11 +77,11 @@ Icons.list = {
 		ult = { P("ice", 1.02, "W"), P("Glow", 1.6, "M", { clear = 0.3 }), S({ { "IceBurst", at(0, -0.36, 0, 12, 20, 0), 0.86 } }, 1.1), P("Star", 0.8, "W", { y = 0.1 }) },
 	},
 	atom = {
-		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Slash", 1.05, "D", { turn = 90, x = 0.02 }), P("Slash", 0.84, "M", { turn = 90, x = -0.02 }), P("Slash", 0.62, "P", { turn = 90, x = -0.06 }), P("Star", 0.9, "W", { x = -0.24 }) },
-		rain = join({ P("Glow", 2, "M", { clear = 0.4 }) }, { P("Flame", 0.62, "M", { x = 0.32, y = 0.3, turn = 45, frame = 6, wide = 0.7 }), P("BoomAtom", 0.4, nil, { x = 0.17, y = 0.14, frame = 8 }), P("Flame", 0.5, "M", { x = -0.08, y = 0.2, turn = 45, frame = 9, wide = 0.7 }), P("BoomAtom", 0.32, nil, { x = -0.2, y = 0.06, frame = 8 }), P("Flame", 0.8, "M", { x = 0.12, y = -0.08, turn = 45, frame = 2, wide = 0.7 }), P("BoomAtom", 0.52, nil, { x = -0.07, y = -0.25, frame = 7 }) }),
-		skill = { P("Glow", 2.2, "M", { clear = 0.3 }), P("Galaxy", 1.06), P("Disc", 0.36, BLACK), P("Ring", 0.42, "P") },
-		four = { P("Glow", 2, "M", { clear = 0.4 }), P("Stream", 1.1, "D", { turn = 45, wide = 0.62 }), P("Stream", 1.1, "M", { turn = 45, wide = 0.4 }), P("Stream", 1.1, "W", { turn = 45, wide = 0.16 }), P("Impact", 0.62, "P", { x = -0.26, y = -0.26 }), P("Ring", 0.42, "M", { x = 0.22, y = 0.22 }) },
-		five = { P("Glow", 2, "M", { clear = 0.45 }), P("Swirl", 0.56, "M", { x = -0.2, y = -0.2 }), P("Ring", 0.5, "M", { x = -0.2, y = -0.2 }), P("Slash", 0.72, "P", { turn = -45, x = -0.03, y = 0.03 }), P("Impact", 0.62, "W", { x = 0.2, y = 0.2 }) },
+		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Stream", 0.62, "M", { x = 0.08, y = 0.14, turn = -55, wide = 0.3 }), P("Stream", 0.62, "M", { x = 0.08, y = -0.14, turn = -125, wide = 0.3 }), P("IconAtom", 0.5, nil, { x = -0.24 }), P("IconAtom", 0.38, nil, { x = 0.29, y = 0.29 }), P("IconAtom", 0.38, nil, { x = 0.29, y = -0.29 }) },
+		rain = { P("Glow", 2, "M", { clear = 0.35 }), P("Impact", 1.1, "D"), P("Ring", 0.98, "P"), P("Ring", 0.76, "M"), P("IconAtom", 0.56), P("Star", 0.6, "W", { x = 0.26, y = 0.26 }) },
+		skill = { P("Glow", 2.2, "M", { clear = 0.3 }), P("Galaxy", 1.06), P("Disc", 0.44, BLACK), P("Ring", 0.52, rgb(255, 214, 150)), P("Ring", 0.6, rgb(255, 140, 70)) },
+		four = { P("Glow", 2, "M", { clear = 0.4 }), P("Stream", 1.1, "M", { turn = 45, wide = 0.5 }), P("Stream", 1.1, "W", { turn = 45, wide = 0.2 }), P("Ring", 0.86, "P", { x = -0.14, y = -0.14 }), P("Ring", 0.68, "M", { x = -0.14, y = -0.14 }), P("Impact", 0.5, "W", { x = 0.3, y = 0.3 }) },
+		five = { P("Glow", 2, "M", { clear = 0.45 }), P("Slash", 0.7, "M", { turn = 18 }), P("Slash", 0.7, "P", { turn = 90 }), P("Slash", 0.7, "M", { turn = 162 }), P("Slash", 0.7, "P", { turn = 234 }), P("Slash", 0.7, "M", { turn = 306 }), P("Star", 0.8, "W") },
 		ult = { P("atom", 1.02, "W"), P("Glow", 1.7, "M", { clear = 0.25 }), P("Cube", 0.6, "W", { turn = 12 }), P("IconAtom", 0.42) },
 	},
 	demon = {

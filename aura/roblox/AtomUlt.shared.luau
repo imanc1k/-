@@ -540,6 +540,18 @@ local function goOff(act: Act, mine: boolean)
 	FX.sound(base, "Thunder", 1, 0.45)
 	FX.sound(base, "Thunder", 0.8, 0.8)
 	FX.sound(base, "HitSound", 1, 0.45)
+	FX.sound(base, "AtomBoom", 1, 0.8)
+	task.delay(0.42, function() -- the fist has opened: a second, wider blast
+		flare(ground)
+		local wall = sphere(ground, 8, s.main, 0.55, 1)
+		wall.Material = Enum.Material.ForceField
+		tween(wall, 0.9, { Size = Vector3.one * R * 3, Transparency = 1 }, Enum.EasingStyle.Quint)
+		shockRing(ground + up(1), 8, R * 2.4, 1, s.pale, s.main)
+		Blocks.booms(ground + up(4), s, 8, 7, 78, 0.05, 1.1)
+		for i = 0, 4 do bolt(center, center + around(i * 1.26, rng:NextNumber(26, 38), rng:NextNumber(4, 30)), 1.4, true) end
+		FX.sound(base, "AtomBoom", 1, 0.55)
+		if near(ground, 150) then FX.shake(3, 0.8) end
+	end)
 	Blocks.lamp(center, s.main, 5, 0.9)
 	if near(ground, 150) then FX.shake(3.4, 1) end
 	if mine and not Scene.running() then FX.punchFov(16, 0.8) end
@@ -569,7 +581,8 @@ local function film(act: Act, body: Model?)
 		local age = ageOf(act)
 		if age < BLAST then
 			local round, press = ease(GRIP, SEAL + 0.45, age), ease(PRESS, POINT, age) -- in front of the glass when they begin to look about
-			return from(60, center + up(-0.2 - 0.2 * press), 46 - 38 * round + 36 * press, (act.size + 7) * (1 - 0.42 * press) * Scene.fit(1.25), 1.8 - 1.7 * round + 1.1 * press)
+			local beside = if act.empty then 0 else ease(PRESS - 1.35, PRESS - 0.25, age) -- then from the side: the hero has come and takes the glass between his hands
+			return from(60, center + act.facing.LookVector * 1.8 * beside + up(-0.2 - 0.2 * press), 46 - 38 * round + 64 * beside - 6 * press, (act.size + 7 + 2 * beside) * (1 - 0.34 * press) * Scene.fit(1.25), 1.8 - 1.7 * round + 1.1 * press)
 		end
 		local since = age - BLAST
 		local humanoid = body and body:FindFirstChildOfClass("Humanoid")
@@ -673,6 +686,7 @@ function Ult.play(character: Model?, ground: Vector3) -- the throw
 			end
 		end },
 		{ PRESS, function()
+			FX.sound(c.core, "AtomCharge", 1, 1)
 			pull.Parent.CFrame = CFrame.new(act.center)
 			pull.Rate = 70
 			Rain.closing(ground + up(0.3), 4, BLAST - PRESS, s.main)

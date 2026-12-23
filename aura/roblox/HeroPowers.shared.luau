@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local Clones = require(ReplicatedStorage:WaitForChild("HeroClones")) :: any
+local Nucleus = require(ReplicatedStorage:WaitForChild("HeroAtom")) :: any
 local Frost = require(ReplicatedStorage:WaitForChild("HeroFrost")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
@@ -16,7 +17,7 @@ type Found = { target: Model, humanoid: Humanoid, root: BasePart, far: number }
 
 -- api: remote, applyHit, eachTarget, thaw, stun, shield, drop (ends a shield), kill, slow, bind (feet), armor, heal, floorAt
 -- Gives back: play a power, send the fire doubles of somebody off (false if there are none), his dragon: steer and burst, the ultimate of fire, and the ice hero: jump off the wave and throw a spear.
-function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> (), any)
+function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> (), any, any)
 	local remote = api.remote
 
 	local function send(c: Cast, data: { [string]: any }?)
@@ -130,28 +131,13 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 
 	local tools = table.clone(api)
 	tools.send, tools.cue, tools.area, tools.near, tools.hit, tools.hold, tools.letGo = send, cue, area, near, hit, hold, letGo
-	local doubles, ride, frost = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools)
+	local doubles, ride, frost, nucleus = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools)
 	POWERS.dragon = {
 		four = doubles.cast,
 		five = ride.cast,
 	}
 	POWERS.ice = frost.cast
-	POWERS.atom = {
-		four = function(c, p)
-			send(c)
-			for i = 1, p.ticks do
-				task.wait(p.time / p.ticks)
-				if not alive(c) then return end
-				line(c, c.root.Position, lookNow(c), p.length, p.width, if i == p.ticks then c.last else c.hit)
-			end
-		end,
-		five = function(c, p)
-			send(c)
-			local from = c.origin.Position
-			task.delay(0.34, area, c, from, p.radius, c.hit)
-			task.delay(0.12, area, c, c.at, p.radius * 0.8, c.last)
-		end,
-	}
+	POWERS.atom = nucleus.cast
 	POWERS.demon = {
 		wave = function(c, p)
 			send(c)
@@ -705,7 +691,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 		c.hit = Heroes.index(c.slot)
 		c.last = c.hit + 1
 		POWERS[c.kind][c.slot](c, c.p)
-	end, doubles.burst, ride, dive, frost
+	end, doubles.burst, ride, dive, frost, nucleus
 end
 
 return Powers

@@ -1,4 +1,4 @@
--- The atom character: a nucleus over the palm, electrons circling the body, and nuclear blasts. Client-side visuals only.
+-- The atom character: his punches, his entrance and plain nuclear blasts; what he wears is in AtomAura, his powers in NucleusFX. Client-side visuals only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -155,75 +155,6 @@ function Atom.blast(ground: Vector3, scale: number)
 	end)
 end
 
--- Rain: atoms drop out of the magic circle; the last one is the bomb.
-function Atom.bomb(ground: Vector3, top: Vector3, scale: number, fall: number)
-	local big = scale > 2
-	Rain.closing(ground, scale, fall, PINK)
-	local shape = newAtom(true, if big then 4 else 2, 0.14 * scale, 0.16)
-	local clump = (if big then 2 else 1.7) * scale
-	if big then -- a needle of light marks the spot
-		local needle = ball(1, PALE, 0.1, workspace)
-		needle.Shape = Enum.PartType.Block
-		local length = (top - ground).Magnitude
-		needle.Size = Vector3.new(0.3, 0.3, length)
-		needle.CFrame = CFrame.lookAt((top + ground) / 2, ground, Vector3.xAxis)
-		tween(needle, fall, { Size = Vector3.new(2.6, 2.6, length), Color = PINK })
-		task.delay(fall, function()
-			tween(needle, 0.3, { Size = Vector3.new(0.05, 0.05, length), Transparency = 1 })
-			task.delay(0.35, function() needle:Destroy() end)
-		end)
-	end
-	local start = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.RenderStepped:Connect(function()
-		local t = (os.clock() - start) / fall
-		if t >= 1 then
-			connection:Disconnect()
-			vanish(shape)
-			Atom.blast(ground, scale)
-			return
-		end
-		shape.place(CFrame.new(top:Lerp(ground, if big then t ^ 2 else t)), clump, clump * 1.35, (os.clock() - start) * 24)
-	end)
-end
-
--- Wave: a growing atom rolls down the path in step with the damage and goes off at the end.
-function Atom.wave(origin: CFrame, wave: { [string]: number })
-	local time = wave.steps * wave.stepTime + 0.05
-	local shape = newAtom(true, 5, 0.45, 0.2)
-	local start = os.clock()
-	local glow = FX.anchor(origin, Vector3.one, time + 1)
-	local light = Instance.new("PointLight")
-	light.Color = PINK
-	light.Range = 45
-	light.Brightness = 1.1
-	light.Parent = glow
-	local connection: RBXScriptConnection
-	connection = RunService.RenderStepped:Connect(function()
-		local t = (os.clock() - start) / time
-		local size = 3.5 + 7 * math.min(t, 1)
-		local position = origin * Vector3.new(0, size * 0.55 - 2, -4 - (wave.length - 4) * math.min(t, 1))
-		if t >= 1 then
-			connection:Disconnect()
-			vanish(shape)
-			tween(light, 0.4, { Brightness = 0 })
-			dome(position, 4, 30, 0.5, PINK, 0.35)
-			dome(position, 3, 18, 0.3, PALE, 0)
-			sparks(glow, 30, 50, 1.4)
-			return
-		end
-		glow.CFrame = CFrame.new(position)
-		shape.place(CFrame.new(position), size, size * 0.95, (os.clock() - start) * 22)
-	end)
-	for i = 1, 7 do -- small blasts bloom behind it
-		task.delay(time * i / 7, function()
-			local at = origin * Vector3.new(0, -1.5, -4 - (wave.length - 4) * i / 7)
-			dome(at, 1, 5 + i * 1.3, 0.4, if i % 2 == 0 then PINK else VIOLET, 0.35)
-			smoke(at, 2, 3 + i * 0.4, 5, 1, PINK)
-		end)
-	end
-end
-
 -- Punches: every hit splits an atom.
 function Atom.strike(root: BasePart, index: number)
 	local frame = root.CFrame
@@ -262,54 +193,6 @@ function Atom.strike(root: BasePart, index: number)
 	end
 end
 
--- Worn: nucleus above the right palm, big electrons around the body. ---------------------------------------
-type Worn = { root: BasePart, hand: BasePart, r6: boolean, small: Shape, orbit: Shape, glow: Part, start: number }
-local worn: { [Model]: Worn } = {}
-
-function Atom.start(character: Model, instant: boolean)
-	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local hand = (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")) :: BasePart?
-	if worn[character] or not root or not hand then return end
-	local glow = ball(0.2, PINK, 1, workspace)
-	local light = Instance.new("PointLight")
-	light.Color = Color3.fromRGB(190, 90, 255)
-	light.Range = 18
-	light.Brightness = 0.6
-	light.Parent = glow
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = ID.Glow
-	e.Color = ColorSequence.new(PINK, VIOLET)
-	e.LightEmission = 0.8
-	e.LightInfluence = 0
-	e.Rate = 22
-	e.Lifetime = NumberRange.new(0.3, 0.6)
-	e.Speed = NumberRange.new(2, 4)
-	e.SpreadAngle = Vector2.new(180, 180)
-	e.Size = NumberSequence.new(0.6, 0)
-	e.Parent = glow
-	worn[character] = {
-		root = root, hand = hand, r6 = hand.Name == "Right Arm", small = newAtom(true, 3, 0.07, 0.22), orbit = newAtom(false, 3, 0.16, 0.55),
-		glow = glow, start = os.clock() - (if instant then 10 else 0),
-	}
-end
-
-function Atom.stop(character: Model)
-	local state = worn[character]
-	if not state then return end
-	worn[character] = nil
-	vanish(state.small)
-	vanish(state.orbit)
-	sparks(state.glow, 12, 14, 0.8)
-	for _, item in state.glow:GetChildren() do
-		if item:IsA("ParticleEmitter") or item:IsA("PointLight") then item.Enabled = false end
-	end
-	task.delay(1, function() state.glow:Destroy() end)
-end
-
-function Atom.isOn(character: Model?): boolean
-	return character ~= nil and worn[character] ~= nil
-end
-
 function Atom.burst(root: BasePart) -- entrance: the chain reaction starts
 	local at = root.Position
 	dome(at, 2, 20, 0.55, VIOLET, 0.5)
@@ -317,24 +200,5 @@ function Atom.burst(root: BasePart) -- entrance: the chain reaction starts
 	local base = Rain.land(at - Vector3.new(0, 2.9, 0), 1.5, ID.Crack, COLORS, 6)
 	sparks(base, 24, 34, 1)
 end
-
-RunService.RenderStepped:Connect(function()
-	local now = os.clock()
-	for character, state in worn do
-		if not character:IsDescendantOf(workspace) then
-			Atom.stop(character)
-			continue
-		end
-		local age = now - state.start
-		local grow = math.clamp(age / 0.5, 0.05, 1)
-		local hand = state.hand.CFrame
-		local palm = hand.Position - hand.UpVector * (if state.r6 then 1 else 0.2) + Vector3.new(0, 1.15, 0)
-		state.glow.CFrame = CFrame.new(palm)
-		state.small.place(CFrame.new(palm), 0.95 * grow, 1.15 * grow, now * 9)
-		-- during the entrance the electrons race in close, then swing out
-		local out = math.clamp((age - 0.45) / 0.35, 0, 1)
-		state.orbit.place(CFrame.new(state.root.Position + Vector3.new(0, 0.2, 0)), 1, 1.6 + 2.2 * out, now * 5.5)
-	end
-end)
 
 return Atom

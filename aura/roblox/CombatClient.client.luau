@@ -18,6 +18,7 @@ local Doubles = require(ReplicatedStorage:WaitForChild("CloneFX")) :: any
 local FireRay = require(ReplicatedStorage:WaitForChild("FireRay")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
+local Reactor = require(ReplicatedStorage:WaitForChild("AtomAura")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("StatusFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local Ult = require(ReplicatedStorage:WaitForChild("UltFX")) :: any
@@ -242,10 +243,10 @@ bindMode("DragonArms", "dragon", Dragon, function(character, root)
 		end
 	end)
 end)
-bindMode("AtomMode", "atom", Atom, function(character, root)
+bindMode("AtomMode", "atom", Reactor, function(character, root)
 	FX.sound(root, "Whoosh", 0.8, 0.4)
 	task.delay(Moves.ATOM_BURST, function()
-		if not Atom.isOn(character) then return end
+		if not Reactor.isOn(character) then return end
 		Atom.burst(root)
 		FX.sound(root, "Thunder", 0.6, 1)
 		if character == player.Character then FX.shake(1.6, 0.4) end
@@ -295,9 +296,9 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		return
 	end
-	local cold = kind == "ice" and Heroes.slot(index) -- the ice hero gathers his powers in a way of his own, without circles
+	local cold = (kind == "ice" or kind == "atom") and Heroes.slot(index) -- these two gather their powers in a way of their own, without circles
 	if cold then
-		HeroFX.modules.ice.charge(character, root, cold, move.impact)
+		HeroFX.modules[kind].charge(character, root, cold, move.impact)
 		if cold == "four" or cold == "five" then return end
 	end
 	local names = LIMBS[move.limb]
@@ -616,8 +617,6 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 		Circle.drop(b, d, c)
 		if d == "dragon" then
 			Wyrm.meteor(a, b, c, fall, final)
-		elseif d == "atom" then
-			Atom.bomb(a, b, c, fall)
 		elseif d == "ice" then
 			Rain.lance(a, b, c, fall)
 		else
@@ -630,7 +629,6 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 	elseif kind == "wave" then
 		local mode = modeOf(b)
 		if mode == "dragon" then Wyrm.wave(a, b, Moves.waveOf(mode)) else FX.wave(a, Moves.wave, if b then { b } else {}, mode) end
-		if mode == "atom" then Atom.wave(a, Moves.wave) end
 		local camera = workspace.CurrentCamera
 		if c == player then
 			FX.punchFov(-14, 0.9)
@@ -753,6 +751,10 @@ local function cast(slot: string, aim: Vector3?)
 		return
 	end
 	if now < (ready[slot] or 0) then return end
+	if Heroes.waits(character, kind, slot) then
+		hud.say("РАСПАД вернётся, когда погибнет тот враг или ты", Color3.fromRGB(225, 160, 255))
+		return
+	end
 	if slot == "ult" and (player:GetAttribute("Ult") or 0) < Moves.ult.need then return end
 	local number, rest = Heroes.move(kind, slot)
 	if player:GetAttribute("Rush") then rest = 0 end
@@ -806,6 +808,10 @@ local function tryDash()
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local now = os.clock()
 	if humanoid.Sit or now < busyUntil or now < dashedAt + Moves.dash.gap then return end
+	if character:GetAttribute("LostRightLeg") or character:GetAttribute("LostLeftLeg") then
+		hud.say("Без ноги рывка нет", Color3.fromRGB(225, 160, 255))
+		return
+	end
 	if not player:GetAttribute("Rush") then
 		if dashes() <= 0 then return end
 		table.insert(spent, now + Moves.dash.cooldown)

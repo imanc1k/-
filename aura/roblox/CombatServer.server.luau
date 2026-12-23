@@ -31,7 +31,8 @@ local statuses: { [Humanoid]: Status } = {}
 
 local function setSpeed(humanoid: Humanoid)
 	local s = statuses[humanoid]
-	local pace = if s and (s.frozen or s.bound) or humanoid:GetAttribute("Riding") then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed elseif s and s.slow then s.slow else humanoid:GetAttribute("Speed") or 16
+	local lost = if humanoid.Parent and (humanoid.Parent:GetAttribute("LostRightLeg") or humanoid.Parent:GetAttribute("LostLeftLeg")) then 0.7 else 1 -- one leg is gone (HeroAtom)
+	local pace = if s and (s.frozen or s.bound) or humanoid:GetAttribute("Riding") then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed elseif s and s.slow then s.slow * lost else (humanoid:GetAttribute("Speed") or 16) * lost
 	humanoid:SetAttribute("Pace", pace) -- players read this one: they gain speed and run by themselves (Movement)
 	humanoid.WalkSpeed = pace
 end
@@ -246,7 +247,7 @@ local masters: { [Model]: Model } = {} -- whose fire double somebody is
 local function creditOf(attacker: Model): Player? return Players:GetPlayerFromCharacter(masters[attacker] or attacker) end
 
 local leap: (Model, Model, BasePart) -> () -- the blows of the lightning hero jump to somebody else
-local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
+local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string, boost: number?)
 	if (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
 	local hit = Moves.get(kind, index)
 	local heavy = hit.heavy == true
@@ -254,7 +255,8 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 
 	local s = statusOf(target, humanoid)
 	s.by, s.byAt = creditOf(attacker), os.clock()
-	local damage = hit.damage
+	local damage = hit.damage * (boost or 1)
+	if attacker:GetAttribute("LostRightArm") or attacker:GetAttribute("LostLeftArm") then damage *= 0.67 end -- with one arm (HeroAtom)
 	local broken = s.frozen ~= nil
 	if broken then -- any hit breaks the ice
 		damage += Moves.cold.shatter
@@ -512,6 +514,7 @@ end
 
 -- The glass cube of the atom ultimate: takes hold of everyone close to `place` and lifts them into it. Nobody can hurt them in there, except the blast.
 type Caged = { target: Model, humanoid: Humanoid, root: BasePart, far: number, from: CFrame, seat: CFrame }
+local crush: any = nil -- the hero takes the cube into his hands himself (HeroAtom)
 local function cage(caster: Model, casterRoot: BasePart, place: Vector3, p: any): { Caged }
 	local found: { Caged } = {}
 	eachTarget(CFrame.new(place + Vector3.new(0, 6, 0)), Vector3.new(p.catch * 2, 20, p.catch * 2), { [caster] = true }, function(target, humanoid, root)
@@ -580,14 +583,6 @@ local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } =
 		end,
 	},
 	atom = {
-		skill = function(character, _, origin, p)
-			local center = origin * Vector3.new(0, 0, -p.ahead)
-			for _ = 1, p.ticks do
-				area(character, center, p.radius, Moves.SKILL, "atom", inward(center, 11))
-				task.wait(p.time / p.ticks)
-			end
-			area(character, center, p.radius * 0.7, Moves.SKILL_END, "atom", outward(center))
-		end,
 		ult = function(character, root, origin, p)
 			local place = origin.Position
 			task.wait(p.grip) -- the cube flies there and opens
@@ -597,6 +592,8 @@ local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } =
 			if #caught == 0 then
 				rest -= p.press - p.seal
 			elseif humanoid then -- the caster watches it, nobody may use that
+				local size, height = Moves.cube(#caught)
+				crush(character, humanoid, root, place + Vector3.new(0, height, 0), caught[1].seat.LookVector, size, p)
 				shield(humanoid, rest + Moves.ULT_WATCH)
 				local state = player and states[player]
 				if state then state.busyUntil = os.clock() + rest + Moves.ULT_WATCH - 0.3 end
@@ -656,7 +653,7 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles, ride, dive, frost = Powers.bind({
+local playPower, burstDoubles, ride, dive, frost, nucleus = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
 	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
@@ -681,6 +678,7 @@ local playPower, burstDoubles, ride, dive, frost = Powers.bind({
 	end,
 })
 POWERS.dragon.ult = dive
+crush = nucleus.crush
 local function releaseNew(slot: string): (Player, Model, string, any) -> ()
 	return function(player, character, kind, aim)
 		local root = readyRoot(character)
@@ -730,7 +728,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 
 	if action == "dash" then -- the player moves itself, the others only see it
 		local way = if typeof(aim) == "Vector3" and aim.X == aim.X and aim.Z == aim.Z and math.abs(aim.X) + math.abs(aim.Z) < 3 then aim * Vector3.new(1, 0, 1) else Vector3.zero
-		if way.Magnitude < 0.1 then return end
+		if way.Magnitude < 0.1 or character:GetAttribute("LostRightLeg") or character:GetAttribute("LostLeftLeg") then return end
 		if not rush then -- as many as the player has, a little less strict than his own clock
 			local first, latest = state.ready.dash or 0, state.ready.dashNext or 0
 			if now < first then return end
@@ -772,7 +770,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 			end
 			return
 		end
-		if now < (state.ready[action] or 0) and not rush then return end
+		if now < (state.ready[action] or 0) and not rush or Heroes.waits(character, kind, action) then return end
 		local number, cooldown = Heroes.move(kind, action)
 		local move = Moves.get(kind, number)
 		if action == "ult" then
