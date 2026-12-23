@@ -98,8 +98,8 @@ if mode == "titan" then
 task.spawn(function() -- the show of the test copy
 	local player, camera = Players.LocalPlayer, workspace.CurrentCamera
 	local label = Instance.new("TextLabel")
-	label.Size, label.Position, label.BackgroundTransparency = UDim2.fromOffset(420, 26), UDim2.new(0.5, -210, 0, 4), 0.4
-	label.BackgroundColor3, label.TextColor3, label.TextSize, label.Font = Color3.new(), Color3.new(1, 1, 1), 18, Enum.Font.Code
+	label.Size, label.Position, label.BackgroundTransparency = UDim2.fromOffset(200, 16), UDim2.new(1, -204, 0, 2), 1 -- small: it is on the videos that people watch
+	label.TextXAlignment, label.TextTransparency, label.TextColor3, label.TextSize, label.Font = Enum.TextXAlignment.Right, 0.35, Color3.new(1, 1, 1), 11, Enum.Font.Code
 	local gui = Instance.new("ScreenGui")
 	gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder, gui.Parent = false, true, 500, player:WaitForChild("PlayerGui")
 	label.Parent = gui
@@ -110,6 +110,10 @@ task.spawn(function() -- the show of the test copy
 		if not root then return end
 		root.AssemblyLinearVelocity = Vector3.zero
 		character:PivotTo(CFrame.lookAt(Vector3.new(0, 4, 27), Vector3.new(0, 4, 0)))
+		if not Ui.running() then -- the usual camera of the player, a little from the side; the game itself moves it back and up (TitanView)
+			camera.CameraType = Enum.CameraType.Custom
+			camera.CFrame = CFrame.new(0, 5.5, 27) * CFrame.Angles(0, math.rad(14), 0) * CFrame.Angles(math.rad(-12), 0, 0) * CFrame.new(0, 0, 12.5) * (added or CFrame.identity)
+		end
 	end
 	remote.OnClientEvent:Connect(function(what, a, b)
 		if what == "mark" then return end
@@ -137,11 +141,6 @@ task.spawn(function() -- the show of the test copy
 			if root and not Ui.running() and (root.Position - Vector3.new(0, 4, 27)).Magnitude > 16 then stand() end
 		end
 	end)
-	RunService:BindToRenderStep("ShowCamera", Enum.RenderPriority.Camera.Value, function()
-		if Ui.running() or not on then return end
-		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 70
-		camera.CFrame = CFrame.lookAt(Vector3.new(11, 8, 50), Vector3.new(0, 16, 0))
-	end)
 end)
 ]==]
 	scripts:FindFirstChild("TestHelper").Source ..= [[
@@ -165,8 +164,8 @@ task.spawn(function() -- the show of the test copy
 	local TIMES = { wave = 4, rain = 5.6, skill = 6.4, four = 5, five = 6.4, ult = 13 }
 	local SPOT = CFrame.new(0, 4, 8)
 	local label = Instance.new("TextLabel")
-	label.Size, label.Position, label.BackgroundTransparency = UDim2.fromOffset(420, 26), UDim2.new(0.5, -210, 0, 4), 0.4
-	label.BackgroundColor3, label.TextColor3, label.TextSize, label.Font = Color3.new(), Color3.new(1, 1, 1), 18, Enum.Font.Code
+	label.Size, label.Position, label.BackgroundTransparency = UDim2.fromOffset(200, 16), UDim2.new(1, -204, 0, 2), 1 -- small: it is on the videos that people watch
+	label.TextXAlignment, label.TextTransparency, label.TextColor3, label.TextSize, label.Font = Enum.TextXAlignment.Right, 0.35, Color3.new(1, 1, 1), 11, Enum.Font.Code
 	local gui = Instance.new("ScreenGui")
 	gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder, gui.Parent = false, true, 500, player:WaitForChild("PlayerGui")
 	label.Parent = gui
