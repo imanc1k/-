@@ -95,8 +95,18 @@ end
 -- How much is drawn: everybody picks it in the settings, "auto" goes down by itself when the pictures come too slowly.
 local LEVELS = { LOW = 0.35, MEDIUM = 0.65, HIGH = 1, ULTRA = 1.45 }
 FX.quality, FX.level, FX.shakes, FX.flashes = 1, "HIGH", true, true
+local full = 1 -- what `FX.quality` is for things close by
 function FX.setQuality(name: string)
-	FX.level, FX.quality = name, LEVELS[name] or 1
+	FX.level, full = name, LEVELS[name] or 1
+	FX.quality = full
+end
+-- What happens far away is drawn with fewer pieces, and not at all once it is too small to be seen.
+local THIN, GONE = 130, 340 -- studs from the camera
+function FX.unseen(place: Vector3): boolean return (workspace.CurrentCamera.CFrame.Position - place).Magnitude > GONE end
+function FX.at(place: Vector3?, draw: (...any) -> (), ...)
+	if place and (workspace.CurrentCamera.CFrame.Position - place).Magnitude > THIN then FX.quality = full * 0.5 end
+	task.spawn(draw, ...)
+	FX.quality = full
 end
 
 local function burst(parent: Instance, count: number, props: { [string]: any })

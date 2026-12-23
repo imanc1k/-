@@ -469,7 +469,11 @@ local function onHit(hit: Hit)
 	end
 end
 
-remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: any, ...)
+local PLACES: { [string]: (any, any) -> Vector3 } = { -- where the picture of an event is; the others belong to somebody and are always shown
+	hit = function(a) return a.position end, power = function(_, d) return d.Position end, cast = function(_, d) return d.at end,
+	sky = function(a) return a.Position end, ray = function(a) return a end, wave = function(a) return a.Position end,
+}
+local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 	if kind == "swing" then
 		if a then swing(a, b, c or "normal") end -- nil if that character is not streamed in
 	elseif kind == "hit" then
@@ -560,6 +564,12 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 		if b then humanoid:ChangeState(Enum.HumanoidStateType.FallingDown) end
 		root.AssemblyLinearVelocity = a
 	end
+end
+remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: any, ...)
+	local where = PLACES[kind]
+	local place = if where then where(a, d) else nil
+	if place and kind ~= "cast" and FX.unseen(place) then return end -- HeroFX decides about a cast by itself
+	FX.at(place, show, kind, a, b, c, d, ...)
 end)
 
 -- What the player does --------------------------------------------------------------

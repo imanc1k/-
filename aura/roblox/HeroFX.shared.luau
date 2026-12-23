@@ -25,6 +25,10 @@ function Fx.cast(character: Model, kind: string, slot: string, data: { [string]:
 	}
 	local mine = casts[character] or {}
 	casts[character], mine[slot] = mine, c
+	if not c.own and Kit.FX.unseen(data.at) and Kit.FX.unseen(data.from.Position) then
+		mine[slot] = nil -- its next steps are left out too
+		return
+	end
 	if p.range > 0 and p.radius then Circle.place(data.at, kind, slot, p) end
 	draw(c)
 end

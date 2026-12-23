@@ -283,5 +283,28 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 	end
 	if kind == "atom" and not process.args[2] then story() end
 end
+
+-- Somebody else, near, far and too far away to be seen.
+if not process.args[2] then
+	reset("normal")
+	root.CFrame = CF.new(0, 3, 40)
+	Sim.advance(3)
+	local other = Sim.body("Other", {})
+	other.Parent = Sim.workspace
+	local function draws(far: number): number
+		local at, before, most = V3.new(0, 0, 40 - far), count(), 0
+		other:PivotTo(CF.new(at + V3.new(0, 3, 0)))
+		storage:FindFirstChild("Combat"):FireAllClients("cast", other, "earth", "ult", { from = CF.new(at + V3.new(0, 3, 0)), at = at + V3.new(0, 0, -15), seed = 7 })
+		Sim.advance(2.5, function() most = math.max(most, count() - before) end)
+		Sim.advance(6)
+		return most
+	end
+	local near, far, gone = draws(60), draws(220), draws(500)
+	check("others: seen from near and from far", near > 10 and far > 5 and far <= near, `{near} and {far} parts`)
+	check("others: nothing is drawn too far away", gone <= 0, `{gone} parts`)
+	check("others: no errors", #Sim.errors == 0)
+	for _, e in Sim.errors do print("ERROR", e) end
+	other:Destroy()
+end
 for text, n in Sim.warnings do print("warning", n, text) end
 print(if fails == 0 then "ALL PASSED" else fails .. " FAILED")
