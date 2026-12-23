@@ -87,6 +87,12 @@ local function near() -- everybody who stands about, looked up four times a seco
 		end
 	end
 end
+-- The same stick as it is held, without the camera: X to the right, Z towards the player. For the dragon somebody steers.
+function Movement.stick(): Vector3
+	local ok, stick = pcall(function() return controls:GetMoveVector() end)
+	return if ok and typeof(stick) == "Vector3" then stick else Vector3.zero
+end
+
 -- `straight`: a blow stops in front of him instead of sliding past.
 function Movement.beside(root: BasePart, way: Vector3, straight: boolean?): Vector3
 	near()

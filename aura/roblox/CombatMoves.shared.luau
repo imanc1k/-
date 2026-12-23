@@ -713,7 +713,7 @@ local blinkKeys: { Key } = { -- gone for a moment, comes out of it with a blow
 Moves.poses = {
 	cross = cross, uppercut = uppercut, kick = spinKick, palm = palmBlast, sky = skyCall, ward = wardKeys, slam = iceSlam, sweep = iceSweep, crescent = iceCrescent, axe = iceAxe,
 	rise = fireRise, hammer = atomHammer, critical = atomCritical, nuke = nukeKeys, throw = throwKeys, pull = pullKeys, stomp = stompKeys, clap = clapKeys, kneel = kneelKeys,
-	command = commandKeys, point = pointKeys, spin = spinKeys, leap = leapKeys, blink = blinkKeys, dash = dashKeys, split = splitKeys,
+	command = commandKeys, point = pointKeys, spin = spinKeys, leap = leapKeys, blink = blinkKeys, dash = dashKeys, split = splitKeys, birth = dragonBirth,
 } :: { [string]: { Key } }
 
 -- The four blows of the newer heroes.

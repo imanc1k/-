@@ -1,9 +1,9 @@
--- Two more powers for each of the first three heroes: fire doubles and fire breath, ice balls and ice ridge, decay ray and leap through space.
+-- Two more powers for each of the first three heroes: fire doubles and the dragon he steers, ice balls and ice ridge, decay ray and leap through space.
 -- Client-side visuals only, called by HeroFX like the newer heroes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
-local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Clones = require(ReplicatedStorage:WaitForChild("CloneFX")) :: any
+local Ride = require(ReplicatedStorage:WaitForChild("RideFX")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local FX, ID = Kit.FX, Kit.ID
@@ -11,89 +11,15 @@ local up, around, smooth, rng, range, seq, colors = Kit.up, Kit.around, Kit.smoo
 local C, A, TAU = CFrame.new, CFrame.Angles, 2 * math.pi
 local rgb = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
-local BOOM, FROST = "rbxassetid://__BOOMFIRE__", "rbxassetid://__ICEFROST__"
+local FROST = "rbxassetid://__ICEFROST__"
 
 local More = { dragon = { cast = {}, cue = {} }, ice = { cast = {}, cue = {} }, atom = { cast = {}, cue = {} } }
 
 -- Fire ------------------------------------------------------------------------------------------------------
-local GOLD, FLAME, RED = rgb(255, 226, 140), rgb(255, 125, 35), rgb(205, 32, 4)
-local HOT, EMBER, SOOT = colors(WHITE, GOLD, FLAME), colors(GOLD, FLAME, RED), colors(rgb(70, 44, 36), rgb(24, 18, 18))
-local LICK = Kit.with(Kit.BOOK, { -- tongues of flame, played from the beginning to the end
-	Texture = ID.Flame, Color = colors(GOLD, FLAME, RED), LightEmission = 0.45, Brightness = 2.4, Rotation = range(-20, 20), Transparency = seq(0.05, 0.15, 1),
-})
-local function burning(at: Vector3, wide: number, time: number, rate: number) -- the floor keeps burning
-	Kit.floor(at, ID.Crack, wide * 0.6, wide * 1.5, 0.15, time + 0.5, rgb(26, 18, 16), { bright = 1, high = 0.08 })
-	Kit.floor(at, ID.Crack, wide * 0.6, wide * 1.45, 0.15, time, FLAME, { bright = 2.6, high = 0.1 })
-	Kit.field(at + up(0.3), Vector3.new(wide * 0.8, 0.3, wide * 0.8), rate, time, Kit.with(LICK, { Lifetime = range(0.45, 0.75), Speed = range(1.5, 4), Acceleration = Vector3.new(0, 7, 0), SpreadAngle = Vector2.new(10, 10), Size = seq(2.2, 4.4, 1.6) }))
-	Kit.field(at + up(0.3), Vector3.new(wide * 0.8, 0.3, wide * 0.8), rate * 0.7, time, { Color = EMBER, Size = seq(0.5, 0), Speed = range(4, 10) })
-end
-local function boom(at: Vector3, size: number)
-	Kit.flip(at + up(size * 0.25), BOOM, size * 1.6, 0.6, colors(WHITE), { LightEmission = 0.3, Brightness = 1.7 })
-	Kit.glow(at + up(1), size * 0.5, size, 0.3, EMBER)
-	Kit.ring(at + up(0.4), 2, size * 2.2, 0.38, GOLD, RED)
-	Kit.sparks(at + up(1), math.floor(size * 2.2), 26 + size * 2, 0.9, 0.7, HOT, { SpreadAngle = Vector2.new(80, 80), EmissionDirection = Enum.NormalId.Top })
-	Kit.smoke(at + up(size * 0.3), math.ceil(size * 0.6), size * 0.7, 12, 1.1, SOOT)
-	Kit.debris(at, math.ceil(size * 0.5), 0.8, 30, 0.9, rgb(70, 50, 44))
-	Kit.crack(at, size * 1.6, 1.4, FLAME)
-	Kit.light(at + up(3), rgb(255, 170, 80), 20 + size * 1.4, 4.5, 0.4)
-end
-
 More.dragon.cast.four = Clones.cast -- two burning doubles step out of him
 function More.dragon.cue.four(c, what: string, data: any) Clones[what](c, data) end
 
--- A dragon rises behind the shoulder and breathes; the flames follow the hero's look.
-function More.dragon.cast.five(c)
-	local p, time = c.p, c.p.time
-	local mouth = Dragon.loom(c.root, time + 0.5, 17)
-	local jet = {}
-	local function stream(props: { [string]: any }) table.insert(jet, Kit.emitter(mouth, Kit.with({ EmissionDirection = Enum.NormalId.Front, Enabled = false, LightInfluence = 0 }, props))) end
-	stream(Kit.with(LICK, { Rate = 74, Lifetime = range(0.5, 0.68), Speed = range(44, 56), SpreadAngle = Vector2.new(9, 9), Drag = 0.6, Acceleration = Vector3.new(0, 4, 0), Size = seq(1.8, 6.5, 11), Rotation = range(0, 360), RotSpeed = range(-60, 60), Color = EMBER }))
-	stream({ Texture = ID.Glow, Color = EMBER, Rate = 40, Lifetime = range(0.25, 0.4), Speed = range(50, 62), SpreadAngle = Vector2.new(4, 4), Size = seq(1.2, 2.6), Transparency = seq(0.3, 0.55, 1), Brightness = 1.8, LightEmission = 1 })
-	stream({ Texture = ID.Glow, Color = EMBER, Rate = 60, Lifetime = range(0.5, 1), Speed = range(34, 66), SpreadAngle = Vector2.new(15, 15), Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = seq(1.6), Size = seq(0.7, 0), Brightness = 4, LightEmission = 1, Acceleration = Vector3.new(0, 9, 0) })
-	stream(Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = SOOT, Rate = 15, Lifetime = range(0.9, 1.3), Speed = range(32, 40), Drag = 1.1, SpreadAngle = Vector2.new(12, 12), Acceleration = Vector3.new(0, 11, 0), Rotation = range(0, 360), Size = seq(2, 9, 13), Transparency = seq(1, 0.72, 0.6, 1) }))
-	local lamp = Instance.new("PointLight")
-	lamp.Color, lamp.Range, lamp.Brightness = FLAME, 0, 0
-	local hot = Kit.spot(c.from, 0.2, time + 0.8)
-	lamp.Parent = hot
-	local mark, growl, now = 0.1, 0, 0
-	task.delay(0.12, function()
-		for _, e in jet do e.Enabled = true end
-		if mouth.Parent then
-			Kit.ring(mouth.Position, 1, 9, 0.25, GOLD, RED)
-			Kit.star(mouth.Position, 7, 0.2, HOT)
-		end
-	end)
-	Kit.during(time, function(_, dt)
-		now += dt
-		if not c.root.Parent then return end
-		local look = (c.root.CFrame.LookVector * Kit.FLAT).Unit
-		hot.CFrame = C(c.root.Position + look * 13 + up(2))
-		lamp.Range, lamp.Brightness = 36, 0.8 + 0.3 * math.sin(now * 40)
-		if now > mark then -- the floor under the flames
-			mark = now + 0.16
-			local wide = rng:NextNumber(-0.5, 0.5) * p.angle / 57
-			local far = rng:NextNumber(9, p.length - 2)
-			local spot = Kit.ground(c.root.Position + (A(0, wide, 0) * look) * far)
-			burning(spot, 4 + far * 0.12, 1.1, 8)
-			Kit.shake(spot, 0.5, 0.2)
-		end
-		if now > growl then
-			growl = now + 0.3
-			Kit.sound(mouth, "Whoosh", 0.8, rng:NextNumber(0.4, 0.55))
-		end
-	end, function()
-		for _, e in jet do e.Enabled = false end
-		lamp.Enabled = false
-		if not c.root.Parent then return end
-		local look = (c.root.CFrame.LookVector * Kit.FLAT).Unit
-		for i = 1, 3 do -- the last breath goes off
-			task.delay((i - 1) * 0.06, function() boom(Kit.ground(c.root.Position + look * (3 + i * 8)), 7 + i * 2) end)
-		end
-		Kit.shake(c.root.Position, 2, 0.4)
-		Kit.sound(c.root, "HitSound", 1, 0.55)
-	end)
-	Kit.sound(c.root, "Whoosh", 1, 0.35)
-end
+More.dragon.cast.five, More.dragon.cue.five = Ride.cast, Ride.cue -- the dragon the player steers
 
 -- Ice ---------------------------------------------------------------------------------------------------------
 local SNOW, CYAN, DEEP = rgb(225, 248, 255), rgb(110, 205, 255), rgb(30, 100, 235)
