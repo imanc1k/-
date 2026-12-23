@@ -31,7 +31,8 @@ local function lookOf(yaw: number, pitch: number): Vector3 return (A(0, yaw, 0) 
 
 -- Steering ---------------------------------------------------------------------------------
 type Helm = { look: Vector3, view: (Vector3, number, boolean) -> (), leave: () -> () }
-local function helm(look: Vector3): Helm
+local function helm(look: Vector3, own: any?): Helm -- `own`: back, high, view and stay (seconds at the place where it ended) of somebody else who flies: the wind hero
+	local o = own or { back = BACK, high = HIGH, view = VIEW, stay = 0.55 }
 	local camera = workspace.CurrentCamera
 	local yaw, pitch = math.atan2(-look.X, -look.Z), 0.12
 	local self = { look = look } :: any
@@ -79,7 +80,7 @@ local function helm(look: Vector3): Helm
 		self.look = lookOf(yaw, pitch)
 		local seat = CFrame.lookAlong(at, self.look)
 		aside += ((if full then 1 else 0) - aside) * (1 - math.exp(-4 * dt))
-		local place = seat * V(3.5 + 11.5 * aside, HIGH - 2 * aside + 8 * (1 - Kit.smooth(0.5, 1.5, age)), BACK - 5 * aside)
+		local place = seat * V(3.5 + 11.5 * aside, o.high - 2 * aside + 8 * (1 - Kit.smooth(0.5, 1.5, age)), o.back - 5 * aside)
 		local params = RaycastParams.new()
 		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, Kit.people()
 		local wall = workspace:Raycast(at + up(2), place - at - up(2), params)
@@ -87,7 +88,7 @@ local function helm(look: Vector3): Helm
 		local goal = CFrame.lookAt(place, at + self.look * (14 - 9 * aside) + up(1.5))
 		local k = Kit.smooth(0, 0.45, age)
 		camera.CFrame = begin:Lerp(goal, k)
-		camera.FieldOfView = wide + (VIEW - wide) * k
+		camera.FieldOfView = wide + (o.view - wide) * k
 	end
 	function self.leave() -- stays a moment at the blast, then back to the hero
 		if over then return end
@@ -99,7 +100,7 @@ local function helm(look: Vector3): Helm
 			UserInputService.MouseIconEnabled = true
 		end
 		local place, from = camera.CFrame, camera.FieldOfView
-		task.delay(0.55, function()
+		task.delay(o.stay, function()
 			if camera.CameraType ~= Enum.CameraType.Scriptable or player:GetAttribute("Watching") or player:GetAttribute("Flying") then return end
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -111,6 +112,8 @@ local function helm(look: Vector3): Helm
 	end
 	return self
 end
+
+Ride.helm = helm
 
 -- Whoever is close and nearly straight ahead: the dragon bends to him a little, a finger is not a mouse.
 local function lure(own: Model, at: Vector3, look: Vector3): Vector3?

@@ -193,6 +193,12 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 			elseif class == "BillboardGui" and o.Enabled then
 				local label = o:FindFirstChildOfClass("TextLabel")
 				local at = if parent:IsA("BasePart") then parent.CFrame.Position else nil
+				local still = o:FindFirstChildOfClass("ImageLabel")
+				if still and at then -- a picture that always looks at the camera
+					local w, h = o.Size.X.Scale * still.Size.X.Scale, o.Size.Y.Scale * still.Size.Y.Scale
+					local eye = Sim.workspace.CurrentCamera.CFrame
+					picture(CF.new(at) * eye.Rotation * CF.Angles(0, 0, -math.rad(still.Rotation)), w, h, still.Image, still.ImageColor3, 1 - still.ImageTransparency, 0, o.Brightness)
+				end
 				if not label or not at then continue end
 				local t = { label.Text }
 				add(t, at.X, at.Y, at.Z, o.Size.Y.Scale * label.Size.Y.Scale, label.TextColor3.R, label.TextColor3.G, label.TextColor3.B, 1 - label.TextTransparency, label.Rotation)

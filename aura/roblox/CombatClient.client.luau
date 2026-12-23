@@ -173,7 +173,7 @@ RunService.PreSimulation:Connect(function(dt)
 	for character, p in playing do
 		if p.freeze > 0 then p.freeze -= dt else p.time += dt end
 		local t = p.time / Moves.get(p.kind, p.index).duration
-		local busy = character:GetAttribute("Riding") and p.index == RIDE or character:GetAttribute("Surfing") and p.kind == "ice" and p.index == Moves.WAVE
+		local busy = character:GetAttribute("Riding") and p.index == RIDE or character:GetAttribute("Surfing") and p.kind == "ice" and p.index == Moves.WAVE or character:GetAttribute("Winging") and p.kind == "wind" and Heroes.slot(p.index) == "four"
 		if t > 0.66 and busy then -- he keeps his arms out while he steers the dragon or stands on the wave
 			t = 0.66
 			p.time = t * Moves.get(p.kind, p.index).duration
@@ -296,7 +296,7 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		return
 	end
-	local cold = (kind == "ice" or kind == "atom") and Heroes.slot(index) -- these two gather their powers in a way of their own, without circles
+	local cold = (kind == "ice" or kind == "atom" or kind == "wind") and Heroes.slot(index) -- these three gather their powers in a way of their own, without circles
 	if cold then
 		HeroFX.modules[kind].charge(character, root, cold, move.impact)
 		if cold == "four" or cold == "five" then return end
@@ -665,7 +665,7 @@ local function body(): (Model?, BasePart?) -- the own hero, if he can do anythin
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or character:GetAttribute("Riding") or character:GetAttribute("Surfing") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
+	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or character:GetAttribute("Riding") or character:GetAttribute("Surfing") or character:GetAttribute("Winging") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
 	return character, root
 end
 
@@ -727,6 +727,10 @@ local function cast(slot: string, aim: Vector3?)
 		remote:FireServer(slot)
 		return
 	end
+	if slot == "four" and player.Character and player.Character:GetAttribute("Winging") then -- he folds his wings and dives
+		remote:FireServer(slot, aim or Aim.quick(player.Character, Heroes.list.wind.powers.four.sight, touch or hud.over()))
+		return
+	end
 	local character, root = body()
 	if not character or not root then return end
 	local now, kind = os.clock(), modeOf(character)
@@ -769,6 +773,10 @@ local function cast(slot: string, aim: Vector3?)
 	if slot == "ult" then Ult.title(kind) end
 	swing(character, number, kind)
 	remote:FireServer(slot, aim)
+	if slot == "four" and kind == "wind" and guided < 2 then
+		guided += 1
+		hud.say(if touch then "Лети: веди пальцем. Ещё нажатие: удар вниз" else `Лети: веди мышью. Ещё раз {Heroes.KEYS.four}: удар вниз`, Color3.fromRGB(190, 240, 225))
+	end
 	if slot == "five" and kind == "dragon" and guided < 2 then -- the first times: how the dragon is led
 		guided += 1
 		hud.say(if touch then "Веди дракона пальцем. Ещё нажатие: взрыв" else `Веди дракона мышью. Ещё раз {Heroes.KEYS.five}: взрыв`, Color3.fromRGB(255, 190, 90))

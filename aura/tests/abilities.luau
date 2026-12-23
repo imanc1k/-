@@ -111,6 +111,9 @@ end
 if film then
 	require("./film")(Sim, process.args, function()
 		reset(wanted)
+		if process.env.MORTAL then -- the training dummy that never dies would spoil the film of an ultimate
+			for _, m in dummies do m:FindFirstChildOfClass("Humanoid"):SetAttribute("Immortal", nil) end
+		end
 		if process.env.CROWD then -- all of them in one place
 			for i, m in dummies do
 				local r = m:FindFirstChild("HumanoidRootPart")
@@ -570,6 +573,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		Sim.advance(0.1) -- the camera comes along
 		local sent, most, dots, swung = #Sim.sent + 1, 0, 0, #Sim.errors
 		press(name)
+		if kind == "wind" and name == "four" then Sim.task.delay(0.45, press, name) end -- the second press: down
 		if kind == "ice" and name == "rain" then for i = 1, 6 do Sim.task.delay(0.8 + i * 0.4, press, name) end end -- each press sends one spear off
 		Sim.advance(lengthOf(kind, name), function()
 			most = math.max(most, count() - before)
@@ -681,6 +685,111 @@ local function ice()
 	Sim.errors = {}
 end
 if (process.args[1] or "ice") == "ice" and not process.args[2] then ice() end
+
+-- The powers of the wind hero: the hawk, the place without air, the blows in the sky, the flight, the finger, the way above the clouds.
+local function wind()
+	local list = Heroes.list.wind.powers
+	local fixed, dummies = {}, {} -- some of the first ones have died, others stand there now
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:FindFirstChild("HumanoidRootPart") then table.insert(dummies, m) end end
+	for _, m in dummies do -- so that they can be seized
+		local body = m:FindFirstChild("HumanoidRootPart")
+		if body then
+			table.insert(fixed, { body = body, cf = body.CFrame, anchored = body.Anchored })
+			body.Anchored = false
+		end
+	end
+	local light = Sim.game:GetService("Lighting")
+	local function call(slot: string, z: number): number
+		reset("wind")
+		Sim.advance(list[slot].cd + 1)
+		reset("wind")
+		root.CFrame, humanoid.Health = CF.new(0, 3, z), 100
+		for _, f in fixed do f.body.CFrame, f.body.AssemblyLinearVelocity = f.cf, V3.zero end
+		for _, m in Sim.workspace:GetChildren() do
+			local h = m ~= hero and m:FindFirstChildOfClass("Humanoid")
+			if h then h.Health = h.MaxHealth end
+		end
+		local from = #Sim.sent + 1
+		press(slot)
+		Sim.advance(Moves.get("wind", Heroes.index(slot)).impact + 0.1)
+		return from
+	end
+	local function held(): { any }
+		local found = {}
+		for _, m in dummies do if m:GetAttribute("Held") then table.insert(found, m) end end
+		return found
+	end
+	local function loose(what: string)
+		check(`{what}: the hero is free again`, not root.Anchored and not hero:GetAttribute("Held") and not hero:GetAttribute("Winging"))
+		check(`{what}: he stands on the floor`, root.Position.Y < 5, root.Position)
+		check(`{what}: nobody is left held`, #held() == 0)
+	end
+	local from = call("wave", 14)
+	Sim.advance(2.4)
+	check("hawk: hits", hurtSince(from) > 0)
+	loose("hawk")
+	from = call("rain", 14)
+	Sim.advance(0.5)
+	local caught = held()
+	check("no air: they hang", #caught > 0)
+	Sim.advance(2.6)
+	check("no air: hits", hurtSince(from) > 1, hurtSince(from))
+	loose("no air")
+	from = call("skill", 14)
+	Sim.advance(0.7)
+	caught = held()
+	check("sky combo: one enemy, high up", #caught == 1 and caught[1]:FindFirstChild("HumanoidRootPart").Position.Y > 12, #caught)
+	check("sky combo: the hero is up there too", root.Position.Y > 9, root.Position)
+	Sim.advance(3.5)
+	check("sky combo: all the blows", hurtSince(from) >= Moves.DANCE.count, hurtSince(from))
+	loose("sky combo")
+	call("four", 30)
+	local start = root.Position
+	Sim.advance(1.2)
+	check("wings: he flies", hero:GetAttribute("Winging") == true and (root.Position - start).Magnitude > 20, root.Position)
+	Sim.advance(6)
+	loose("wings, time is over")
+	from = call("four", 30)
+	Sim.advance(0.5)
+	press("four")
+	Sim.advance(2.5)
+	check("wings: the dive hits", hurtSince(from) > 0)
+	loose("wings, dive")
+	from = call("five", 12)
+	Sim.advance(0.5)
+	caught = held()
+	check("finger: one enemy stands still", #caught == 1, #caught)
+	local body = caught[1] and caught[1]:FindFirstChild("HumanoidRootPart")
+	local before = body and body.Position
+	Sim.advance(1.3)
+	check("finger: he flies far", body ~= nil and (body.Position - before).Magnitude > 30, body and body.Position)
+	Sim.advance(3)
+	check("finger: hits", hurtSince(from) > 0)
+	loose("finger")
+	local bright, ambient = light.Brightness, light.OutdoorAmbient
+	call("ult", 14)
+	Sim.advance(Moves.SKY.calm + 0.2)
+	caught = held()
+	check("sky: enemies above the clouds", #caught > 0 and caught[1]:FindFirstChild("HumanoidRootPart").Position.Y > 140, #caught)
+	check("sky: the hero too", root.Position.Y > 140, root.Position)
+	check("sky: the clouds are there", Sim.workspace:FindFirstChild("WindSea") ~= nil and Sim.workspace:FindFirstChild("WindSky") ~= nil)
+	Sim.advance(Moves.SKY.land - Moves.SKY.calm)
+	for _, m in caught do
+		if m.Name == "Бессмертный" then continue end
+		local h = m:FindFirstChildOfClass("Humanoid")
+		check(`sky: {m.Name} is dead or cannot die`, not h or h.Health <= 0 or h.Health >= h.MaxHealth * 0.5, h and h.Health)
+	end
+	Sim.advance(4)
+	loose("sky")
+	check("sky: nothing of it is left", Sim.workspace:FindFirstChild("WindSea") == nil and Sim.workspace:FindFirstChild("WindSky") == nil)
+	check("sky: the light is as it was", light.Brightness == bright and light.OutdoorAmbient == ambient, light.Brightness)
+	check("sky: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("wind: no script errors", #Sim.errors == 0)
+	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
+	Sim.errors = {}
+end
+if process.args[1] == "wind" and not process.args[2] then wind() end
 
 -- With the mouse: the cursor shows the way, unless it lies on a button (whoever clicks the button does not mean the floor behind it).
 local function cursor()
