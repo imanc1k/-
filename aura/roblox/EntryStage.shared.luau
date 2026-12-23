@@ -26,7 +26,7 @@ end
 local R15 = { Root = "Root", W = "Waist", N = "Neck", RS = "RightShoulder", RE = "RightElbow", LS = "LeftShoulder", LE = "LeftElbow", RH = "RightHip", RK = "RightKnee", LH = "LeftHip", LK = "LeftKnee" }
 local R6 = { Root = "RootJoint", N = "Neck", RS = "Right Shoulder", LS = "Left Shoulder", RH = "Right Hip", LH = "Left Hip" }
 type Actor = {
-	kind: string, tag: string, body: Model, root: BasePart, high: number, joints: { [string]: any }, basis: { [string]: CFrame }, born: number?, dressed: boolean,
+	kind: string, tag: string, body: Model, root: BasePart, high: number, joints: { [string]: any }, basis: { [string]: CFrame }, born: number?, dressed: boolean, crown: { BasePart }, top: number?,
 	gate: BasePart, picture: ImageLabel, lamp: PointLight, flare: number,
 }
 
@@ -53,7 +53,7 @@ local function held(character: Model): { [Instance]: boolean }
 	for _, d in character:GetDescendants() do
 		if d:IsA("Motor6D") or d:IsA("Weld") or d:IsA("WeldConstraint") then
 			link(d.Part0, d.Part1)
-		elseif d:IsA("AnimationConstraint") then
+		elseif d:IsA("AnimationConstraint") or d:IsA("RigidConstraint") then -- hair and clothes hang on a RigidConstraint
 			local a, b = d.Attachment0, d.Attachment1
 			if a and b then link(a.Parent, b.Parent) end
 		end
@@ -179,6 +179,11 @@ function Stage.build(character: Model): any
 			if not joint then continue end
 			a.joints[key], a.basis[key] = joint, if joint:IsA("Motor6D") then joint.C0.Rotation else CFrame.identity
 		end
+		a.crown = { body:FindFirstChild("Head") or root }
+		for _, item in body:GetChildren() do
+			local handle = item:IsA("Accessory") and item:FindFirstChild("Handle")
+			if handle then table.insert(a.crown, handle) end
+		end
 		a.gate = ghost(Vector3.new(7, 7, 0.05), Stage.spot(i) * CFrame.new(0, 4.1, BEHIND))
 		a.picture = screen(a.gate, Enum.NormalId.Front, 1.25)
 		a.picture.Image = Circle.STYLES[kind].picture
@@ -241,12 +246,30 @@ function Stage.build(character: Model): any
 		end
 		return best
 	end
+	local function measure(a: Actor): number -- how high over the floor his head and hair reach just now
+		local best, head = 0, a.crown[1]
+		for k, part in a.crown do
+			local cf, half = part.CFrame, part.Size / 2
+			local y = cf.Position.Y + math.abs(cf.RightVector.Y) * half.X + math.abs(cf.UpVector.Y) * half.Y + math.abs(cf.LookVector.Y) * half.Z
+			if k > 1 then y = math.min(y, head.Position.Y + 3.5) end -- big wings or a flag may leave the picture
+			best = math.max(best, y - Stage.TOP.Position.Y)
+		end
+		return best
+	end
+	function stage.top(i: number): number -- the same without the haste of a jump; `i` may lie between two heroes
+		local low = math.clamp(math.floor(i), 1, COUNT)
+		local a, b = actors[low].top or 6, actors[math.min(low + 1, COUNT)].top or 6
+		return a + (b - a) * math.clamp(i - low, 0, 1)
+	end
 	function stage.step(dt: number)
 		time += dt
 		seal.CFrame *= CFrame.Angles(0, dt * 0.4, 0)
 		for i, a in actors do
 			if not a.born then continue end
 			local age = time - a.born
+			local top = measure(a)
+			local was = a.top or top
+			a.top = was + (top - was) * (1 - math.exp(-dt * (if top > was then 6 else 1.2)))
 			a.flare = math.max(a.flare - dt * 1.1, 0)
 			local open = math.clamp(age / 0.35, 0, 1)
 			a.picture.ImageTransparency = 1 - open * (0.5 + 0.45 * a.flare)
