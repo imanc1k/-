@@ -468,6 +468,30 @@ own.CollectionService = {
 	GetInstanceAddedSignal = function(_, tag) tagSignals.added[tag] = tagSignals.added[tag] or signal() return tagSignals.added[tag] end,
 	GetInstanceRemovedSignal = function(_, tag) tagSignals.removed[tag] = tagSignals.removed[tag] or signal() return tagSignals.removed[tag] end,
 }
+-- The saves of the players. Sim.saves is what the cloud holds; with Sim.offline every call fails.
+Sim.saves, Sim.offline, Sim.closing = {} :: { [string]: any }, false, {} :: { () -> () }
+local function plain(v: any): any -- a copy; only what fits into a save
+	local t = type(v)
+	if t == "nil" or t == "string" or t == "boolean" or (t == "number" and v == v and math.abs(v) < 1e300) then return v end
+	if t ~= "table" or v._type or getmetatable(v) then error("this cannot be saved: " .. typeof_(v), 0) end
+	local out, list = {}, #v > 0
+	for k, x in v do
+		if type(k) ~= (if list then "number" else "string") then error("mixed keys cannot be saved: " .. tostring(k), 0) end
+		out[k] = plain(x)
+	end
+	return out
+end
+own.DataStoreService = { GetDataStore = function(_, _name)
+	return { UpdateAsync = function(_, key, change)
+		task_.wait(0.1)
+		if Sim.offline then error("the cloud does not answer", 0) end
+		local new = change(plain(Sim.saves[key]))
+		if new ~= nil then Sim.saves[key] = plain(new) end
+		return plain(new)
+	end }
+end }
+function M:BindToClose(f) table.insert(Sim.closing, f) end
+game_._p.JobId = "here"
 local players = service("Players")
 function M:GetPlayers() local list = {} for _, p in players._kids do if p._class.name == "Player" then table.insert(list, p) end end return list end
 function M:GetPlayerFromCharacter(c) for _, p in players:GetPlayers() do if p.Character == c then return p end end return nil end
@@ -700,6 +724,12 @@ function Sim.join(name: string, cf: CFrame, colors: any?): (any, any)
 		return model
 	end
 	return player, spawnBody
+end
+function Sim.leave(player: any) -- the player closes the game
+	players.PlayerRemoving:Fire(player)
+	if player.Character then player.Character:Destroy() end
+	player:Destroy()
+	if Sim.player == player then Sim.player, players.LocalPlayer = nil, nil end
 end
 local GRAVITY = 196.2
 local function stepBodies(dt)
