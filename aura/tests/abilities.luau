@@ -56,6 +56,7 @@ local function reset(kind: string, name: string?) -- the hero in front of the pl
 	local near = p and p.hit and p.range == 0 and not p.length or kind == "ice" and name == "skill"
 	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if near then -14 else 6), V3.zero, 100
 	player:SetAttribute("Ult", Moves.ult.need)
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:GetAttribute("Peaceful") == false then m:SetAttribute("Stunned", true) end end -- a blow of a dummy would break off the cast
 end
 local function count(): number -- what the effects have in the world right now
 	local n = 0
@@ -272,7 +273,8 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		check(`{kind} {name}: no errors`, #Sim.errors == swung)
 		root.CFrame = CF.new(0, 3, 40) -- away from the dummies: they strike whoever stands near
 		Sim.advance(6)
-		check(`{kind} {name}: all gone`, math.abs(count() - before) <= 2, `{count() - before} parts left`)
+		check(`{kind} {name}: all gone`, math.abs(count() - before) <= (if kind == "bolt" then 8 else 2), -- sparks jump round the lightning hero all the time
+			 `{count() - before} parts left`)
 		if process.env.LEFT then -- what is there now and was not before
 			for k, n in names() do if n > (old[k] or 0) then print("   left", n - (old[k] or 0), k) end end
 		end

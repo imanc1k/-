@@ -367,6 +367,7 @@ function Kit.rope(count: number, at: Vector3, o: { [string]: any })
 	end
 	local rope = { holder = holder, beams = beams, count = count }
 	function rope.set(points: { Vector3 }, grow: number?) -- points[1] .. points[count + 1]
+		if not holder.Parent then return end
 		for i = 0, count do
 			local p = points[i + 1]
 			local tangent = (points[math.min(i + 2, count + 1)] - points[math.max(i, 1)])
