@@ -8,6 +8,7 @@ while not player:GetAttribute("Admin") do player:GetAttributeChangedSignal("Admi
 
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local Parts = (require(ReplicatedStorage:WaitForChild("CombatHud")) :: any).parts
 local remote = ReplicatedStorage:WaitForChild("Admin") :: RemoteEvent
 local home = player:WaitForChild("PlayerGui")
@@ -181,10 +182,10 @@ Players.PlayerRemoving:Connect(drop)
 for _, who in Players:GetPlayers() do add(who) end
 refresh()
 
-local shown = false
 local function open(on: boolean)
-	if on == shown or menu.Enabled ~= shown or on and player:GetAttribute("Menu") then return end -- a film has put the window aside, or the hero menu is open
-	shown, asked, sure = on, nil, nil
+	if on == menu.Enabled then return end
+	if on and (player:GetAttribute("Menu") or Scene.running() or workspace:GetAttribute("Cutscene")) then return end -- the hero menu is open, or a film is on: it has put the windows aside
+	asked, sure = nil, nil
 	if on then
 		note.Text, note.TextColor3 = "Выбери слева, кому, и нажми кнопку", SOFT
 		refresh()
@@ -197,14 +198,12 @@ local function open(on: boolean)
 	menu.Enabled = on
 end
 player:GetAttributeChangedSignal("Menu"):Connect(function() -- the hero menu has come instead
-	if shown and player:GetAttribute("Menu") ~= menu.Name then
-		shown, menu.Enabled = false, false
-	end
+	if player:GetAttribute("Menu") ~= menu.Name then menu.Enabled = false end
 end)
-crown.button.Activated:Connect(function() open(not shown) end)
+crown.button.Activated:Connect(function() open(not menu.Enabled) end)
 sheet.close.Activated:Connect(function() open(false) end)
 UserInputService.InputBegan:Connect(function(input, processed)
-	if not processed and input.KeyCode == Enum.KeyCode.P then open(not shown) end
+	if not processed and input.KeyCode == Enum.KeyCode.P then open(not menu.Enabled) end
 end)
 remote.OnClientEvent:Connect(function(words: string, good: boolean)
 	note.Text, note.TextColor3 = words, if good then rgb(150, 255, 170) else RED

@@ -265,6 +265,12 @@ Sim.advance(0.4)
 check("after a visit the window is closed", flat(own, other) < 8 and not menu.Enabled and owner:GetAttribute("Menu") == nil)
 errors()
 
+workspace:SetAttribute("Cutscene", true)
+crown.Activated:Fire()
+Sim.advance(0.3)
+check("not during a film", not menu.Enabled and owner:GetAttribute("Menu") == nil)
+workspace:SetAttribute("Cutscene", nil)
+
 -- The friend leaves while he is chosen ------------------------------------------------------------------------------------------
 crown.Activated:Fire()
 Sim.advance(0.3)
