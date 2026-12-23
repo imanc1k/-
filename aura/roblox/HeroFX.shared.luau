@@ -34,6 +34,17 @@ function Fx.cue(character: Model, kind: string, slot: string, ...)
 	if c and draw then draw(c, ...) end
 end
 
+-- Fire and ice have their ultimates in UltFX; the camera is led round them like round the others (see Kit.film).
+local FILMS: { [string]: { { number } } } = {
+	dragon = { { 0, 22, 44, 8, 11, 76 }, { 1.4, 48, 48, 7, 17, 78 }, { 2.6, 70, 54, 5, 24, 82 }, { 3.2, 78, 54, 6, 14, 80 }, { 4.5, 92, 60, 13, 15, 76 } },
+	ice = { { 0, 18, 46, 6, 12, 78 }, { 0.9, 32, 50, 5, 25, 82 }, { 1.7, 42, 50, 5, 12, 80 }, { 3.1, 58, 54, 11, 9, 74 } },
+}
+function Fx.film(character: Model, kind: string, place: CFrame): boolean
+	local look = place.LookVector * Kit.FLAT
+	if not FILMS[kind] then return false end
+	return Kit.film({ own = character == Players.LocalPlayer.Character, character = character, at = place.Position, look = if look.Magnitude > 0.01 then look.Unit else -Vector3.zAxis }, FILMS[kind])
+end
+
 -- Life coming back: a green number and a few lights that rise along the body.
 function Fx.heal(character: Model, amount: number)
 	local root = Kit.rootOf(character)

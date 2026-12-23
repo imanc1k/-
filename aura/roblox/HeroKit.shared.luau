@@ -550,8 +550,8 @@ end
 
 -- The ultimate as a short film for the one who casts it: things as high as a tower do not fit into the view of a player. `keys`: { seconds, degrees round the place
 -- (0: from behind the hero), distance, height of the camera, height it looks at, field of view }; the camera glides from one to the next and flies back at the end.
-function Kit.film(c: any, keys: { { number } })
-	if not c.own or Scene.running() then return end
+function Kit.film(c: any, keys: { { number } }): boolean
+	if not c.own or Scene.running() then return false end
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = Kit.people()
 	local side = 1
@@ -580,6 +580,7 @@ function Kit.film(c: any, keys: { { number } })
 		if wall then off = off.Unit * math.max(wall.Distance - 1.5, 6) end
 		return CFrame.lookAt(look + off, look), mix(6)
 	end)
+	return true
 end
 
 -- Auras: `build` makes everything that belongs to the hero, `keep` marks it for removal, the returned function runs every frame. A coloured edge and a soft lamp

@@ -180,12 +180,12 @@ local function iceAge(ground: Vector3)
 		for _, f in flakes do f.snow.Enabled = false end
 	end)
 
-	local LENGTH, SKY, HANG, WAIT = 40, 80, 27, 0.35 -- the lance comes down from the sky, hangs over the field for a moment and falls
+	local LENGTH, SKY, HANG, WAIT = 50, 90, 17, 0.35 -- the lance comes down from the sky, hangs over the field for a moment and falls
 	task.delay(WAIT, function()
 		local fall = time - WAIT
-		pillar(ground, s, 95, 5, fall + 0.1)
+		pillar(ground, s, 95, 2.4, fall + 0.1)
 		Rain.closing(ground + up(0.3), 3.4, fall, s.pale)
-		Circle.open(CFrame.new(ground + up(HANG + 10)), "ice", 40, fall + 0.4) -- the lance comes through a second circle in the sky
+		Circle.open(CFrame.new(ground + up(HANG + 27)), "ice", 46, fall + 0.4) -- the lance comes through a second circle in the sky
 		local folder, place = Rain.spear(ground + up(SKY), Vector3.yAxis, LENGTH, 0.4)
 		during(fall, function(t)
 			local height: number

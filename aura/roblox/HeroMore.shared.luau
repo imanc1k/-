@@ -89,8 +89,8 @@ function More.dragon.cast.five(c)
 	local mouth = Dragon.loom(c.root, time + 0.5, 1.5)
 	local jet = {}
 	local function stream(props: { [string]: any }) table.insert(jet, Kit.emitter(mouth, Kit.with({ EmissionDirection = Enum.NormalId.Front, Enabled = false, LightInfluence = 0 }, props))) end
-	stream(Kit.with(LICK, { Rate = 74, Lifetime = range(0.5, 0.68), Speed = range(44, 56), SpreadAngle = Vector2.new(9, 9), Drag = 0.6, Acceleration = Vector3.new(0, 4, 0), Size = seq(1.8, 6.5, 11), Rotation = range(0, 360), RotSpeed = range(-60, 60), Color = colors(WHITE, GOLD, FLAME, RED) }))
-	stream({ Texture = ID.Glow, Color = colors(WHITE, GOLD, FLAME), Rate = 46, Lifetime = range(0.3, 0.45), Speed = range(50, 62), SpreadAngle = Vector2.new(4, 4), Size = seq(1.3, 3.4), Transparency = seq(0.15, 0.4, 1), Brightness = 3, LightEmission = 1 })
+	stream(Kit.with(LICK, { Rate = 74, Lifetime = range(0.5, 0.68), Speed = range(44, 56), SpreadAngle = Vector2.new(9, 9), Drag = 0.6, Acceleration = Vector3.new(0, 4, 0), Size = seq(1.8, 6.5, 11), Rotation = range(0, 360), RotSpeed = range(-60, 60), Color = EMBER }))
+	stream({ Texture = ID.Glow, Color = EMBER, Rate = 40, Lifetime = range(0.25, 0.4), Speed = range(50, 62), SpreadAngle = Vector2.new(4, 4), Size = seq(1.2, 2.6), Transparency = seq(0.3, 0.55, 1), Brightness = 1.8, LightEmission = 1 })
 	stream({ Texture = ID.Glow, Color = EMBER, Rate = 60, Lifetime = range(0.5, 1), Speed = range(34, 66), SpreadAngle = Vector2.new(15, 15), Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = seq(1.6), Size = seq(0.7, 0), Brightness = 4, LightEmission = 1, Acceleration = Vector3.new(0, 9, 0) })
 	stream(Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = SOOT, Rate = 15, Lifetime = range(0.9, 1.3), Speed = range(32, 40), Drag = 1.1, SpreadAngle = Vector2.new(12, 12), Acceleration = Vector3.new(0, 11, 0), Rotation = range(0, 360), Size = seq(2, 9, 13), Transparency = seq(1, 0.72, 0.6, 1) }))
 	local lamp = Instance.new("PointLight")
@@ -110,7 +110,7 @@ function More.dragon.cast.five(c)
 		if not c.root.Parent then return end
 		local look = (c.root.CFrame.LookVector * Kit.FLAT).Unit
 		hot.CFrame = C(c.root.Position + look * 13 + up(2))
-		lamp.Range, lamp.Brightness = 40, 1.8 + 0.6 * math.sin(now * 40)
+		lamp.Range, lamp.Brightness = 36, 0.8 + 0.3 * math.sin(now * 40)
 		if now > mark then -- the floor under the flames
 			mark = now + 0.16
 			local wide = rng:NextNumber(-0.5, 0.5) * p.angle / 57

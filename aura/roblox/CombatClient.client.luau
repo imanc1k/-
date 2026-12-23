@@ -488,8 +488,10 @@ remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: a
 			task.delay(p.time, FX.shake, if c == "ult" then 3.4 else 1.8, if c == "ult" then 0.9 else 0.45)
 		end
 		if c == "ult" and a and a == player.Character then
-			FX.widen(14, p.time)
-			task.delay(p.time, FX.punchFov, 16, 0.8)
+			if not HeroFX.film(a, b, d) then
+				FX.widen(14, p.time)
+				task.delay(p.time, FX.punchFov, 16, 0.8)
+			end
 			task.delay(p.time, FX.screenFlash)
 		end
 	elseif kind == "cast" then -- the powers of HeroData. a: caster, b: hero, c: which button, d: what the server knows about it
