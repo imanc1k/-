@@ -13,6 +13,7 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Wyrm = require(ReplicatedStorage:WaitForChild("WyrmFX")) :: any
+local FireRay = require(ReplicatedStorage:WaitForChild("FireRay")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("StatusFX")) :: any
@@ -468,7 +469,7 @@ local function onHit(hit: Hit)
 	elseif mine or victim then
 		FX.shake(if heavy then 2.6 else 0.7, if heavy then 0.55 else 0.18)
 		FX.punchFov(if heavy then 16 else 4, if heavy then 0.6 else 0.22)
-		if heavy and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL)) then FX.screenFlash() end -- these keep their colours
+		if heavy and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL or hit.index == Moves.SKILL_END)) then FX.screenFlash() end -- these keep their colours
 	elseif heavy and camera and (camera.CFrame.Position - hit.position).Magnitude < 70 then
 		FX.shake(1, 0.4)
 	end
@@ -488,7 +489,15 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 	elseif kind == "cage" then -- a: caster, b: everyone the glass cube has seized
 		if a then Ult.cage(a, b) end
 	elseif kind == "power" then -- a: caster, b: character kind, c: "skill" or "ult", d: place
-		if c == "ult" then Ult.play(a, b, d.Position) else Power.play(a, b, d) end
+		if c == "ult" then
+			Ult.play(a, b, d.Position)
+		elseif b == "dragon" then -- shakes the screen by itself
+			FireRay.play(d.Position, Moves.powers[b][c])
+			Circle.place(d.Position, b, c, Moves.powers[b][c])
+			return
+		else
+			Power.play(a, b, d)
+		end
 		if c == "ult" and b == "atom" then return end -- shakes the screen by itself: when it goes off depends on who is in it
 		local p = Moves.powers[b][c]
 		local near = (workspace.CurrentCamera.CFrame.Position - d.Position).Magnitude < 150

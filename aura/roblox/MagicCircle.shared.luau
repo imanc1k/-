@@ -562,7 +562,7 @@ function Circle.birth(root: BasePart, kind: string, impact: number)
 end
 
 -- Skill: a circle on the floor where the skill comes from. The one of the ice dome walks with its owner.
-local SEAL = { dragon = { ahead = 6, size = 15, stay = 1 }, ice = { ahead = 0, size = 20, stay = 3 }, atom = { ahead = 17, size = 30, stay = 2.2 } }
+local SEAL = { dragon = { ahead = 0, size = 13, stay = 0.4 }, ice = { ahead = 0, size = 20, stay = 3 }, atom = { ahead = 17, size = 30, stay = 2.2 } }
 function Circle.skill(root: BasePart, kind: string, impact: number)
 	local seal = SEAL[kind]
 	if not seal then return end
@@ -630,7 +630,7 @@ function Circle.power(root: BasePart, kind: string, p: any)
 	end
 	chime(root.Position, kind, 0.7)
 end
-local HIGH = { bolt = { rain = 32 }, light = { rain = 30, ult = 58 } } -- these come out of the sky
+local HIGH = { dragon = { skill = 37 }, bolt = { rain = 32 }, light = { rain = 30, ult = 58 } } -- these come out of the sky
 function Circle.place(at: Vector3, kind: string, slot: string, p: any)
 	local size = math.clamp((p.radius or 9) * 2.1, 14, 46)
 	local life = math.clamp((p.time or 0.6) * 0.8, 0.9, 3) + 0.5

@@ -130,6 +130,33 @@ local dragonBirth: { Key } = { -- the forearms cross high before the face, so th
 	} },
 }
 
+local skyStrike: { Key } = { -- one hand calls to the sky, then the whole body pulls the fire down with it
+	{ t = 0.14, ease = "out", pose = {
+		Root = { -10, -18, 0 }, P = { 0, -0.45, 0 }, W = { -10, -16, 0 }, N = { 8, 26, 0 },
+		RS = { 25, 0, 24 }, RE = { 95, 0, 0 }, LS = { 24, 0, -25 }, LE = { 60, 0, 0 },
+		RH = { 34, 0, 12 }, RK = { -56, 0, 0 }, LH = { 38, 0, -12 }, LK = { -56, 0, 0 },
+	} },
+	{ t = 0.34, ease = "back", pose = {
+		Root = { 7, 16, 0 }, P = { 0, 0.08, 0 }, W = { 12, 14, 0 }, N = { 20, -12, 0 },
+		RS = { 174, 0, 4 }, RE = { 0, 0, 0 }, LS = { -28, 0, -40 }, LE = { 35, 0, 0 },
+		RH = { -8, 0, 12 }, RK = { -6, 0, 0 }, LH = { 8, 0, -14 }, LK = { -12, 0, 0 },
+	} },
+	{ t = 0.72, ease = "linear", pose = {
+		Root = { 10, 20, 0 }, P = { 0, 0.1, 0 }, W = { 15, 17, 0 }, N = { 20, -15, 0 },
+		RS = { 180, 0, 6 }, RE = { 14, 0, 0 }, LS = { -32, 0, -42 }, LE = { 40, 0, 0 },
+		RH = { -8, 0, 12 }, RK = { -6, 0, 0 }, LH = { 8, 0, -14 }, LK = { -12, 0, 0 },
+	} },
+	{ t = 0.87, ease = "out", pose = {
+		Root = { -20, -22, 0 }, P = { 0, -0.75, 0 }, W = { -26, -20, 0 }, N = { 24, 28, 0 },
+		RS = { 48, 0, -8 }, RE = { 4, 0, 0 }, LS = { -48, 0, -34 }, LE = { 30, 0, 0 },
+		RH = { 62, 0, 12 }, RK = { -84, 0, 0 }, LH = { 14, 0, -14 }, LK = { -62, 0, 0 },
+	} },
+	{ t = 1.1, ease = "linear", pose = {
+		Root = { -18, -20, 0 }, P = { 0, -0.7, 0 }, W = { -24, -18, 0 }, N = { 22, 26, 0 },
+		RS = { 46, 0, -6 }, RE = { 6, 0, 0 }, LS = { -46, 0, -34 }, LE = { 32, 0, 0 },
+		RH = { 60, 0, 12 }, RK = { -82, 0, 0 }, LH = { 14, 0, -14 }, LK = { -60, 0, 0 },
+	} },
+}
 local skyCall: { Key } = { -- crouch, then throw one hand at the sky
 	{ t = 0.2, ease = "out", pose = {
 		Root = { -16, -20, 0 }, P = { 0, -0.7, 0 }, W = { -14, -18, 0 }, N = { 12, 30, 0 },
@@ -364,7 +391,7 @@ Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by la
 -- has closed round them at `seal`, from `press` on the cube spins and shrinks together with them until it is only a `point`, it goes off at `time`.
 -- A vortex turns there for `vortex` seconds more. The time from `seal` to `press` is left out if nobody was caught.
 Moves.powers = {
-	dragon = { skill = { time = 2.4, ticks = 8, radius = 7, ahead = 6, length = 34 }, ult = { time = 3.2, ticks = 8, radius = 22 } },
+	dragon = { skill = { time = 1.4, fall = 0.55, ticks = 4, radius = 9, blast = 15, ahead = 24, reach = 48 }, ult = { time = 3.2, ticks = 8, radius = 22 } },
 	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.7, radius = 26 } },
 	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 5.2, radius = 28, ticks = 4, catch = 13, most = 6, grip = 0.55, lift = 1.55, seal = 1.75, press = 3.4, point = 4.85, vortex = 6 } },
 } :: { [string]: { [string]: any } }
@@ -461,8 +488,8 @@ local captiveKeys: { Key } = { -- `t` in seconds after the throw
 local captiveMirrored = mirror(captiveKeys)
 Moves.list[Moves.DASH] = { duration = 0.34, impact = 0, lock = 0, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = dashKeys }
 local function power(kind: string, index: number, move: Move) Moves.kits[kind][index] = move end
-power("dragon", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 3, push = 16, lift = 24, dash = 0, limb = "R", keys = palmBlast })
-power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 10, heavy = true, push = 45, lift = 62, dash = 0, limb = "R", keys = palmBlast })
+power("dragon", Moves.SKILL, { duration = 1.3, impact = 0.34, lock = 1.05, damage = 4, push = 3, lift = 8, dash = 0, limb = "R", keys = skyStrike })
+power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 18, heavy = true, push = 60, lift = 62, dash = 0, limb = "R", keys = skyStrike })
 power("dragon", Moves.ULT, { duration = 1.7, impact = 0.55, lock = 1.5, damage = 4, push = 3, lift = 8, dash = 0, limb = "R", keys = skyCall })
 power("dragon", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 30, heavy = true, push = 85, lift = 55, dash = 0, limb = "R", keys = skyCall })
 power("ice", Moves.SKILL, { duration = 0.85, impact = 0.3, lock = 0.55, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = wardKeys })
