@@ -215,7 +215,7 @@ local function startAura(character: Model, tag: string)
 		local visible = grow * (if fading then math.clamp(1 - (now - fading) / 0.35, 0, 1) else 1)
 		local floor = root.Position + Vector3.new(0, feet, 0)
 		base.CFrame = CFrame.new(floor + Vector3.new(0, 0.2, 0))
-		light.Brightness = visible * (2.4 + 0.5 * math.sin(now * 11) * math.sin(now * 7) + 2 * math.exp(-age / 0.2))
+		light.Brightness = visible * (1.25 + 0.25 * math.sin(now * 11) * math.sin(now * 7) + 1.2 * math.exp(-age / 0.2))
 		local holder = light.Parent :: Part
 		holder.CFrame = CFrame.new(floor + Vector3.new(0, 7.5, 0))
 

@@ -150,7 +150,7 @@ function Ice.start(character: Model, instant: boolean)
 		local light = Instance.new("PointLight")
 		light.Color = CYAN
 		light.Range = 13
-		light.Brightness = 2
+		light.Brightness = 1
 		light.Parent = core
 		table.insert(lights, light)
 		local effects = {

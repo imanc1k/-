@@ -110,7 +110,7 @@ function More.dragon.cast.five(c)
 		if not c.root.Parent then return end
 		local look = (c.root.CFrame.LookVector * Kit.FLAT).Unit
 		hot.CFrame = C(c.root.Position + look * 13 + up(2))
-		lamp.Range, lamp.Brightness = 40, 3.5 + 1.2 * math.sin(now * 40)
+		lamp.Range, lamp.Brightness = 40, 1.8 + 0.6 * math.sin(now * 40)
 		if now > mark then -- the floor under the flames
 			mark = now + 0.16
 			local wide = rng:NextNumber(-0.5, 0.5) * p.angle / 57
@@ -190,7 +190,7 @@ function More.ice.cast.four(c)
 			local fumes = Kit.emitter(tail, Kit.with(Kit.BOOK, { Texture = ID.Flame, Color = GLASS, LightEmission = 0.7, Brightness = 2.4, Rate = 60, Lifetime = range(0.25, 0.45), Speed = range(0.5, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(4.4, 2.6, 0.5), Transparency = seq(0.3, 0.5, 1) }))
 			local snow = Kit.emitter(tail, { Texture = ID.Flake, Color = colors(WHITE), Rate = 40, Lifetime = range(0.5, 0.9), Speed = range(2, 6), SpreadAngle = Vector2.new(180, 180), RotSpeed = range(-150, 150), Size = seq(1.2, 0.3), Brightness = 2.4, LightEmission = 0.7 })
 			local lamp = Instance.new("PointLight")
-			lamp.Color, lamp.Range, lamp.Brightness, lamp.Parent = CYAN, 20, 4, tail
+			lamp.Color, lamp.Range, lamp.Brightness, lamp.Parent = CYAN, 20, 1.6, tail
 			local high = 2.5 + (goal - start).Magnitude * 0.14
 			Kit.during(p.time, function(t)
 				local at = start:Lerp(goal, t) + up(4 * high * t * (1 - t))

@@ -659,12 +659,19 @@ Moves.kits.poison = blows({
 	{ "axe", false, 0.8, 0.36, 1.05, 12, 50, 36, 18, { reach = { 9, 9, 13 }, limb = "F" } },
 })
 
--- What the cave boss does to a player: a bolt, the head slam, the breath, the ring on the floor.
+-- What the bosses do to a player. The dragon of the cave: a bolt, the head slam, the breath, the ring on the floor.
 Moves.kits.boss = {
 	{ duration = 1, impact = 0, lock = 0, damage = 14, push = 16, lift = 14, dash = 0, limb = "R", keys = cross },
 	{ duration = 1, impact = 0, lock = 0, damage = 26, heavy = true, push = 70, lift = 40, dash = 0, limb = "R", keys = cross },
 	{ duration = 1, impact = 0, lock = 0, damage = 12, push = 12, lift = 6, dash = 0, limb = "R", keys = cross },
 	{ duration = 1, impact = 0, lock = 0, damage = 16, push = 26, lift = 26, dash = 0, limb = "R", keys = cross },
+	-- and the lord of the eclipse: the fists, the ring, the ray, a meteor, the black hole, the thorns
+	{ duration = 1, impact = 0, lock = 0, damage = 32, heavy = true, push = 85, lift = 48, dash = 0, limb = "R", keys = cross },
+	{ duration = 1, impact = 0, lock = 0, damage = 18, push = 28, lift = 40, dash = 0, limb = "R", keys = cross },
+	{ duration = 1, impact = 0, lock = 0, damage = 17, push = 12, lift = 10, dash = 0, limb = "R", keys = cross },
+	{ duration = 1, impact = 0, lock = 0, damage = 20, push = 30, lift = 28, dash = 0, limb = "R", keys = cross },
+	{ duration = 1, impact = 0, lock = 0, damage = 38, heavy = true, push = 95, lift = 62, dash = 0, limb = "R", keys = cross },
+	{ duration = 1, impact = 0, lock = 0, damage = 22, push = 18, lift = 58, dash = 0, limb = "R", keys = cross },
 } :: { Move }
 
 -- Training dummies fight back with the plain combo, but gently.

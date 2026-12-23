@@ -304,7 +304,7 @@ function FX.impact(position: Vector3, direction: Vector3, index: number, aura: b
 	local light = Instance.new("PointLight")
 	light.Color = BLUE
 	light.Range = math.min(12 * scale, 40)
-	light.Brightness = 8 * scale
+	light.Brightness = math.min(2.4 * scale, 4)
 	light.Parent = part
 	tween(light, 0.3, { Brightness = 0 })
 	FX.sound(part, "HitSound", if heavy then 1 else 0.7, if heavy then 0.7 else 0.95 + index * 0.08)
@@ -397,7 +397,7 @@ function FX.finisher(position: Vector3, aura: boolean, ignore: { Instance })
 	local light = Instance.new("PointLight")
 	light.Color = BLUE
 	light.Range = 45
-	light.Brightness = 25
+	light.Brightness = 5
 	light.Parent = base
 	tween(light, 0.6, { Brightness = 0 })
 	FX.sound(base, "Thunder", 1, 1)
@@ -411,6 +411,8 @@ local PALETTE: { [string]: { Color3 } } = { -- light, deep
 	ice = { Color3.fromRGB(150, 232, 255), Color3.fromRGB(40, 120, 255) },
 	dragon = { Color3.fromRGB(255, 135, 20), Color3.fromRGB(205, 32, 4) },
 	atom = { Color3.fromRGB(225, 85, 255), Color3.fromRGB(95, 25, 235) },
+	boss = { Color3.fromRGB(178, 160, 255), Color3.fromRGB(70, 60, 240) }, -- the dragon of the cave
+	titan = { Color3.fromRGB(255, 110, 90), Color3.fromRGB(205, 8, 42) }, -- the lord of the eclipse
 }
 local function palette(mode: string?): (Color3, Color3)
 	local colors = PALETTE[mode or "normal"]
@@ -429,7 +431,7 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: stri
 	light.Range = 16
 	light.Brightness = 0
 	light.Parent = a
-	tween(light, time, { Brightness = 9 })
+	tween(light, time, { Brightness = 2.6 })
 	for _, props in {
 		{ Texture = ID.GlowWhite, Rate = 40, Lifetime = NumberRange.new(0.15), Speed = NumberRange.new(0), Size = NumberSequence.new(1.6, 3.2), LockedToPart = true, ZOffset = 1 },
 		{ Texture = ID.RingWhite, Rate = 14, Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = NumberSequence.new(3.6, 0.3), LockedToPart = true, ZOffset = 1 },
@@ -481,8 +483,8 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 	local head = anchor(origin, Vector3.one * 0.2, 3)
 	local light = Instance.new("PointLight")
 	light.Color = if ice then Color3.fromRGB(90, 185, 255) elseif fire then Color3.fromRGB(255, 95, 20) elseif atom then Color3.fromRGB(190, 80, 255) else Color3.fromRGB(255, 170, 40)
-	light.Range = 50
-	light.Brightness = 14
+	light.Range = 40
+	light.Brightness = 3.2
 	light.Parent = head
 	burst(head, 2, {
 		Texture = ID.ImpactWhite, Color = ColorSequence.new(far, near), Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0),
@@ -752,7 +754,7 @@ function FX.ray(ground: Vector3, top: Vector3, scale: number, fall: number) -- `
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 205, 90)
 		light.Range = math.min(16 * scale, 34)
-		light.Brightness = math.min(5 * scale, 6)
+		light.Brightness = math.min(1.8 * scale, 2.6)
 		light.Parent = a
 		tween(light, 0.35, { Brightness = 0 })
 		FX.sound(a, "HitSound", 0.3 * scale, rng:NextNumber(1.1, 1.4) / math.max(scale, 1))

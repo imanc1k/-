@@ -426,7 +426,9 @@ local function onHit(hit: Hit)
 	local victim = hit.target ~= nil and hit.target == player.Character
 
 	local wave = hit.index > Moves.COMBO
-	if hit.index == Moves.RAIN then
+	if kind == "boss" then -- the first four blows are the dragon's
+		FX.goldImpact(hit.position, if heavy then 1.1 else 0.6, if hit.index > 4 then "titan" else "boss")
+	elseif hit.index == Moves.RAIN then
 		-- the ray itself is the effect
 	elseif move.soft then -- one of many small ones
 		FX.goldImpact(hit.position, 0.32, kind)

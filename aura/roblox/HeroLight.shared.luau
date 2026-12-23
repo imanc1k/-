@@ -36,7 +36,7 @@ Light.aura = Kit.aura(function(character, root, limbs, keep)
 	Kit.emitter(dust, Kit.with(FEATHERS, { Rate = 1.6, Speed = range(0.3, 1.2), SpreadAngle = Vector2.new(180, 180), Acceleration = up(-2.4), Size = seq(0.7) }))
 	Kit.emitter(dust, { Texture = ID.Star, Color = GOLD, Rate = 9, Lifetime = range(0.5, 1.1), Speed = range(0.5, 2.5), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(40, 40), Size = seq(0, 0.75, 0), Brightness = 3, LightEmission = 1 })
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness, light.Parent = MAIN, 13, 1.6, dust
+	light.Color, light.Range, light.Brightness, light.Parent = MAIN, 13, 1, dust
 	return function(_, t)
 		local grow = smooth(0, 0.7, t)
 		local body, head = root.CFrame, limbs.head.CFrame

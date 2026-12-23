@@ -54,7 +54,7 @@ Bolt.aura = Kit.aura(function(character, root, limbs, keep)
 			drum.CFrame = hub * C(math.cos(a) * 2.22 * grow, 0, math.sin(a) * 2.22 * grow)
 		end
 		chest.CFrame = body
-		light.Brightness = 1.4 + 1.2 * math.abs(math.noise(t * 9, 3))
+		light.Brightness = 0.8 + 0.7 * math.abs(math.noise(t * 9, 3))
 		if t > nextArc then -- a spark jumps from limb to limb
 			nextArc = t + rng:NextNumber(0.07, 0.24) / math.min(FX.quality, 1.2)
 			local i = rng:NextInteger(1, #parts)
@@ -171,7 +171,7 @@ function Bolt.cast.skill(c)
 	Kit.emitter(core, Kit.with(Kit.BOOK, { Texture = ID.Arc, Color = COLD, Rate = 34, Lifetime = range(0.12, 0.24), Speed = range(0), Rotation = range(0, 360), Size = seq(4, 6.4), Brightness = 5, LightEmission = 1, LockedToPart = true, ZOffset = 1 }))
 	Kit.emitter(core, { Texture = ID.Glow, Color = COLD, Rate = 24, Lifetime = range(0.3, 0.6), Speed = range(1, 4), SpreadAngle = Vector2.new(180, 180), Size = seq(3.4, 0), Transparency = seq(0.5, 1), Brightness = 2, LightEmission = 1 })
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness, light.Parent = PALE, 26, 5, core
+	light.Color, light.Range, light.Brightness, light.Parent = PALE, 26, 2, core
 	local mark, burn, turn = 0, 0, 0
 	Kit.during(p.time, function(t, dt)
 		turn += dt

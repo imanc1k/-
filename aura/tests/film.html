@@ -3,13 +3,13 @@
 // Draws the frames of film.luau about the way Roblox does: linear light, sorted transparent triangles, bloom, colour correction.
 const lin = x => x <= 0 ? 0 : Math.pow(x, 2.2)
 let gl, W, H, S, meshes, layers = {}, prog = {}, buf = {}, fbo = {}, film
-const FLOOR = 600, LAMP = 14
+const FLOOR = 1024, LAMP = 14
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec4 c; layout(location=3) in vec4 m; layout(location=4) in vec4 g; layout(location=5) in float gt;
 uniform mat4 vp; out vec3 P, N; out vec4 C, M, G; out float T;
 void main(){ P=p; N=n; C=c; M=m; G=g; T=gt; gl_Position=vp*vec4(p,1.); }`
 const SOLID = `#version 300 es
-precision highp float; in vec3 P, N; in vec4 C, M; out vec4 o; uniform vec3 eye; uniform int count; uniform vec4 lp[10], lc[10];
+precision highp float; in vec3 P, N; in vec4 C, M; out vec4 o; uniform vec3 eye; uniform int count; uniform vec4 lp[10], lc[10], sun;
 float hash(vec2 q){ return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453); }
 void main(){
   vec3 c=C.rgb, n=normalize(N);
@@ -19,11 +19,11 @@ void main(){
     float r=length(P.xz-vec2(0.,-16.)); c=mix(c,vec3(.9,.45,.02),smoothstep(.8,.6,abs(r-46.)));
   }
   if (M.x<.5 || M.x>1.5) {
-    vec3 l=vec3(.115,.128,.2)+vec3(.62,.6,.62)*max(dot(n,normalize(vec3(.45,.8,.4))),0.);
+    vec3 l=vec3(.115,.128,.2)*sun.rgb+vec3(.62,.6,.62)*sun.a*max(dot(n,normalize(vec3(.45,.8,.4))),0.);
     for (int i=0;i<count;i++){ vec3 d=lp[i].xyz-P; float k=max(1.-length(d)/lp[i].w,0.); l+=lc[i].rgb*pow(k,1.6)*(.8+.2*max(dot(n,normalize(d)),0.)); } // measured on pictures from Studio
     c*=M.x>1.5?l:min(l,vec3(1.5)); // bodies take much less of a near lamp than the floor
   }
-  float fog=M.x>1.5?smoothstep(90.,260.,length(P-eye)):0.;
+  float fog=M.x>1.5&&sun.a>.9?smoothstep(90.,260.,length(P-eye)):0.; // no dark distance under the red sky
   o=vec4(mix(c,vec3(.012,.012,.035),fog),1.);
 }`
 const CLEAR = `#version 300 es
@@ -111,10 +111,10 @@ function draw(index) {
   const z0 = -(far + near) / (far - near), z1 = -2 * far * near / (far - near), vp = new Float32Array([right[0]*A, up[0]*t, back[0]*z0, -back[0], right[1]*A, up[1]*t, back[1]*z0, -back[1], right[2]*A, up[2]*t, back[2]*z0, -back[2], e[0]*A, e[1]*t, e[2]*z0 + z1, -e[2]])
   const solid = [], items = [] // items: distance, vertices
   const body = (out, p, layer, emission) => {
-    const [kind, sx, sy, sz, x, y, z, a, b, c, d, e1, f1, g, h, i, r, gr, bl, alpha, mat] = p, m = meshes[kind] || meshes.block, col = [lin(r), lin(gr), lin(bl)], boost = mat == 1 ? 1.5 : 1
+    const [kind, sx, sy, sz, x, y, z, a, b, c, d, e1, f1, g, h, i, r, gr, bl, alpha, mat, plain] = p, m = meshes[kind] || meshes.block, col = [lin(r), lin(gr), lin(bl)], boost = mat == 1 ? 1.5 : 1
     for (let k = 0; k < m.p.length; k += 3) {
       const u = m.p[k] * sx, v = m.p[k + 1] * sy, w = m.p[k + 2] * sz, nx = m.n[k] / sx, ny = m.n[k + 1] / sy, nz = m.n[k + 2] / sz
-      const own = m.c ? [lin(m.c[k]), lin(m.c[k + 1]), lin(m.c[k + 2])] : col // a picture hides the colour of the part
+      const own = m.c && !plain ? [lin(m.c[k]), lin(m.c[k + 1]), lin(m.c[k + 2])] : col // a picture hides the colour of the part
       out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, own[0] * boost, own[1] * boost, own[2] * boost, alpha, layer === undefined ? (mat == 1 ? 1 : 0) : 0, 0, layer ?? 0, emission || 0, 0, 0, 0, 0, 0)
     }
   }
@@ -168,7 +168,7 @@ function draw(index) {
   let p = prog.solid; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'), false, vp); gl.uniform3fv(p.u('eye'), eye)
   const lights = f.l.sort((a, b) => b[6] * Math.min(b[7], 8) - a[6] * Math.min(a[7], 8)).slice(0, 10), lp = new Float32Array(40), lc = new Float32Array(40)
   lights.forEach((l, i) => { lp.set([l[0], l[1], l[2], l[6]], i * 4); const k = l[7] * LAMP; lc.set([lin(l[3]) * k, lin(l[4]) * k, lin(l[5]) * k, 0], i * 4) })
-  gl.uniform1i(p.u('count'), lights.length); gl.uniform4fv(p.u('lp'), lp); gl.uniform4fv(p.u('lc'), lc)
+  const sun = f.a || [1, 1, 1, 1]; gl.uniform4f(p.u('sun'), lin(sun[0]), lin(sun[1]), lin(sun[2]), sun[3]); gl.uniform1i(p.u('count'), lights.length); gl.uniform4fv(p.u('lp'), lp); gl.uniform4fv(p.u('lc'), lc)
   gl.bindVertexArray(buf.solid.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.solid.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(solid), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, solid.length / STRIDE)
   p = prog.clear; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'), false, vp); gl.uniform3fv(p.u('eye'), eye); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, buf.tex); gl.uniform1i(p.u('tex'), 0)
   gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)

@@ -265,7 +265,10 @@ task.spawn(function()
 	while #Players:GetPlayers() == 0 do task.wait(1) end
 	task.wait(Data.FIRST)
 	while true do
+		while workspace:GetAttribute("Event") do task.wait(2) end -- the eclipse first: one thing at a time
+		workspace:SetAttribute("Event", "dragon")
 		visit()
+		workspace:SetAttribute("Event", nil)
 		task.wait(Data.AGAIN)
 	end
 end)

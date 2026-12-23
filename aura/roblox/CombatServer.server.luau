@@ -790,6 +790,15 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 	local index, nextHit = 0, 0
 	while dummy.Parent and root.Parent and humanoid.Health > 0 do
 		task.wait(0.1)
+		if workspace:GetAttribute("Event") == "eclipse" and not dummy:GetAttribute("Caged") then -- the giant needs the arena
+			dummy.Parent = ServerStorage
+			while workspace:GetAttribute("Event") == "eclipse" do task.wait(0.5) end
+			humanoid.Health = humanoid.MaxHealth
+			root.AssemblyLinearVelocity = Vector3.zero
+			dummy:PivotTo(CFrame.new(home) * CFrame.Angles(0, math.pi, 0))
+			dummy.Parent = workspace
+			root:SetNetworkOwner(nil)
+		end
 		if root.Position.Y < home.Y - 25 then -- fell off the map
 			root.AssemblyLinearVelocity = Vector3.zero
 			dummy:PivotTo(CFrame.new(home))

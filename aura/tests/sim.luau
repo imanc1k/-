@@ -474,6 +474,7 @@ function M:GetMouseLocation() return V2.new(640, 360) end
 function M:GetLastInputType() return Enum.UserInputType.MouseMovement end
 function M:SetCore() end
 function M:SetCoreGuiEnabled() end
+function M:GetCoreGuiEnabled() return true end
 
 -- Tweens
 local E = Enum.EasingStyle

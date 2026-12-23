@@ -156,7 +156,7 @@ local function tornado(origin: CFrame)
 		table.insert(lines, { part = p, trail = streak(p, 0.5, 0.4, EMBER, DARK), phase = i * math.pi / 2, h = i / 4.5 })
 	end
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = FLAME, 26, 3
+	light.Color, light.Range, light.Brightness = FLAME, 26, 1.8
 	light.Parent = layers[3].part
 	FX.sound(layers[1].part, "Whoosh", 1, 0.4)
 	local mark = 0
@@ -262,7 +262,7 @@ local function blackHole(origin: CFrame)
 		table.insert(dust, { part = p, trail = streak(p, 0.4, 0.35, LILAC, VIOLET), phase = i / 9, tilt = CFrame.Angles(rng:NextNumber(-0.35, 0.35), 0, rng:NextNumber(-0.35, 0.35)), last = 1 })
 	end
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = PINK, 26, 2.5
+	light.Color, light.Range, light.Brightness = PINK, 26, 1.6
 	light.Parent = flat
 	FX.sound(flat, "Whoosh", 1, 0.35)
 	during(data.time, function(t)

@@ -218,7 +218,7 @@ function Kit.star(at: any, size: number, life: number, color: ColorSequence, tex
 end
 function Kit.light(at: any, color: Color3, reach: number, bright: number, time: number): PointLight
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = color, reach, bright
+	light.Color, light.Range, light.Brightness = color, reach, bright * 0.4 -- more than about 3 burns the floor white
 	light.Parent = if typeof(at) == "Instance" then at else spot(at, 0.2, time + 0.1)
 	tween(light, time, { Brightness = 0 })
 	Debris:AddItem(light, time + 0.1)

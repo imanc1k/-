@@ -53,7 +53,9 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 		local f = { c = {}, g = {}, p = {}, q = {}, s = {}, b = {}, l = {}, t = {} }
 		frameOf(f.c, camera.CFrame)
 		add(f.c, camera.FieldOfView)
-		for _, e in Sim.game:GetService("Lighting"):GetChildren() do
+		local lamp = Sim.game:GetService("Lighting")
+		f.a = { r3(lamp.OutdoorAmbient.R / 0.46), r3(lamp.OutdoorAmbient.G / 0.49), r3(lamp.OutdoorAmbient.B / 0.6), r3(lamp.Brightness / 2.98) } -- against the usual light of the place
+		for _, e in lamp:GetChildren() do
 			if e.ClassName ~= "ColorCorrectionEffect" then continue end
 			local g = {}
 			add(g, e.Brightness, e.Contrast, e.Saturation, e.TintColor.R, e.TintColor.G, e.TintColor.B)
@@ -79,10 +81,19 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 			local sx, sy = o.Size.X.Scale * box[3] + o.Size.X.Offset, o.Size.Y.Scale * box[4] + o.Size.Y.Offset
 			x -= o.AnchorPoint.X * sx
 			y -= o.AnchorPoint.Y * sy
+			if o.ClassName == "Frame" and o.BackgroundTransparency < 0.996 then -- a plain area; one whose colour changes from top to bottom comes in strips
+				local grad = o:FindFirstChildOfClass("UIGradient")
+				local n = if grad then 12 else 1
+				for i = 1, n do
+					local color = if grad then along(grad.Color, (i - 0.5) / n) else o.BackgroundColor3
+					picture(cf, w, h, "", color, 1 - o.BackgroundTransparency, 0, bright, { x / canvas.X, (y + sy * (i - 1) / n) / canvas.Y, (x + sx) / canvas.X, (y + sy * i / n) / canvas.Y, 0, 0, 1, 1 })
+				end
+			end
 			if o.ClassName == "ImageLabel" and o.ImageTransparency < 0.996 then
 				local x0, y0, x1, y1 = math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4])
 				if x1 > x0 and y1 > y0 then
-					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, (x0 - x) / sx, (y0 - y) / sy, (x1 - x) / sx, (y1 - y) / sy }, o:FindFirstChildOfClass("UIGradient"))
+					local many = if o.ScaleType == Enum.ScaleType.Tile then 1 / o.TileSize.X.Scale else 1
+					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, (x0 - x) / sx * many, (y0 - y) / sy, (x1 - x) / sx * many, (y1 - y) / sy }, o:FindFirstChildOfClass("UIGradient"))
 				end
 			end
 			local inner = if o.ClipsDescendants then { math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4]) } else clip
@@ -100,6 +111,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 				add(p, o.Size.X, o.Size.Y, o.Size.Z)
 				frameOf(p, o.CFrame)
 				add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 else MATERIAL[o.Material] or 0)
+				if class == "MeshPart" and o.TextureID == "" then add(p, 1) end -- its own colour instead of the picture
 				table.insert(f.p, p)
 				if o.Name ~= "Head" then continue end
 				for x = -1, 1, 2 do -- eyes, to see where somebody looks
