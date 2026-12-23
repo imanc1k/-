@@ -484,8 +484,9 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 				for i = 1, steps do
 					task.delay(i * 4.4 / a.speed, function()
 						local p = from + way * (Data.BODY * 0.6 + i * 4.4)
+						local fit = math.clamp((p - eye()).Magnitude / 46, 0.15, 1) ^ 1.2 * (1 - 0.6 * Kit.covers(p + up(3), 9)) -- not a wall in front of the camera or of the hero
 						for n = -1, 1 do
-							local big = (if n == 0 then 12 else 7) * rng:NextNumber(0.85, 1.2) * (1 - 0.25 * i / steps) * math.clamp((p - eye()).Magnitude / 28, 0.25, 1) -- not a wall in front of the camera
+							local big = (if n == 0 then 12 else 7) * rng:NextNumber(0.85, 1.2) * (1 - 0.25 * i / steps) * fit
 							Kit.grow("Thorn", CFrame.lookAlong(p + side * n * 2.6, way) * A(-0.42 + rng:NextNumber(-0.15, 0.15), 0, -0.35 * n), big, 0.13, 0.75 + 0.02 * i)
 						end
 						if i % 2 == 0 then
@@ -574,16 +575,15 @@ local function defeat(t: Titan, start: number) -- the eclipse swallows him
 		local middle = at()
 		asleep()
 		Sky.close()
-		Kit.star(middle, 120, 0.5, colors(WHITE, PALE, MAIN))
-		blast(middle - up(8), 46, true)
-		blast(t.place, 30, true)
+		Kit.star(middle, if FX.flashes then 74 else 34, 0.45, colors(PALE, MAIN)) -- it may dazzle, but the arena stays visible
+		blast(middle - up(8), 38, true)
+		blast(t.place, 26, true)
 		for i = 0, 2 do task.delay(i * 0.12, function() Kit.ring(t.place + up(1), 10, 130 - i * 24, 0.9, WHITE, MAIN) end) end
 		Kit.debris(middle, 26, 4.5, 74, 2.4, ROCK, { spread = 1.4 })
 		Kit.crack(t.place, 60, 5, MAIN)
-		Kit.light(middle, PALE, 60, 10, 0.9)
+		Kit.light(middle, PALE, 60, 4, 0.9)
 		noise(middle, "Thunder", 1, 0.36)
 		boom(t.place, 4, 1.2)
-		if FX.flashes and near(300) then FX.screenFlash() end
 	end)
 end
 local function sink(t: Titan, start: number)
@@ -648,7 +648,7 @@ end)
 if workspace:GetAttribute("Eclipse") then Sky.open(false) end -- joined in the middle of it
 
 -- He does not fit on the screen: while he is near, the camera of the player stands further back, looks up a little and sees more.
-local STAND, TILT, WIDER = 25, math.rad(11), 8 -- studs from the hero, angle, degrees of view
+local STAND, TILT, WIDER = 28, math.rad(14), 10 -- studs from the hero, angle, degrees of view
 local lift, seen = 0, false -- how much of it, is he near
 local added, taken = nil :: CFrame?, nil :: CFrame? -- what lies on top of Roblox's own view, what was taken off in this frame
 local free, looked = RaycastParams.new(), 0

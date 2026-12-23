@@ -170,16 +170,16 @@ local function stay(time: number)
 	end
 end
 workspace:SetAttribute("Want", "stomp")
-camera.CFrame = CF.new(focus()) * CF.Angles(math.rad(-13 + 11), 0, 0) * CF.new(0, 0, 25) -- with what he adds
+camera.CFrame = CF.new(focus()) * CF.Angles(math.rad(-13 + 14), 0, 0) * CF.new(0, 0, 28) -- with what he adds
 Sim.look = function() return CF.new(focus()) * camera.CFrame.Rotation * CF.new(0, 0, 12.5) end
 Sim.module("client", "CombatFX").shakes = false
 stay(4)
-check("the camera stands back and looks up", math.abs(pitch() + 2) < 1 and math.abs(far() - 25) < 0.6 and math.abs(camera.FieldOfView - 78) < 1, string.format("%.1f degrees, %.1f studs, view %.0f", pitch(), far(), camera.FieldOfView))
+check("the camera stands back and looks up", math.abs(pitch() - 1) < 1 and math.abs(far() - 28) < 0.6 and math.abs(camera.FieldOfView - 80) < 1, string.format("%.1f degrees, %.1f studs, view %.0f", pitch(), far(), camera.FieldOfView))
 Scene.play(function(age) if age > 1.5 then return nil end return CF.new(0, 30, 60), 50 end)
 stay(1)
 check("a film takes the camera", camera.CameraType == R.Enum.CameraType.Scriptable and far() > 30)
 stay(4)
-check("after the film the view is the same", camera.CameraType == R.Enum.CameraType.Custom and math.abs(pitch() + 2) < 1 and math.abs(far() - 25) < 0.6, string.format("%.1f degrees, %.1f studs, view %.0f", pitch(), far(), camera.FieldOfView))
+check("after the film the view is the same", camera.CameraType == R.Enum.CameraType.Custom and math.abs(pitch() - 1) < 1 and math.abs(far() - 28) < 0.6, string.format("%.1f degrees, %.1f studs, view %.0f", pitch(), far(), camera.FieldOfView))
 errors()
 
 -- The rage --------------------------------------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 -- What the powers leave on a victim: flames, frost, a block of ice, atom charges, poison. Client-side visuals only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
@@ -95,6 +96,14 @@ RunService.RenderStepped:Connect(function()
 			continue
 		end
 		w.holder.CFrame = w.root.CFrame
+		local near = (w.root.Position - workspace.CurrentCamera.CFrame.Position).Magnitude < if target == Players.LocalPlayer.Character then 9 else 17 -- somebody burning who is thrown at the camera must not fill the whole screen with fire
+		for _, list in { w.burn, w.cold, w.venom } :: { { Instance } } do
+			for _, item in list do
+				if not item:IsA("ParticleEmitter") or item.Enabled ~= near then continue end
+				item.Enabled = not near
+				if near then item:Clear() end
+			end
+		end
 		for i, ball in w.charges do -- the charges circle the chest
 			local angle = now * 5 + i / #w.charges * 2 * math.pi
 			ball.CFrame = CFrame.new(w.root.Position + Vector3.new(math.cos(angle) * 2.3, 0.9 + 0.5 * math.sin(angle * 2 + i), math.sin(angle) * 2.3))

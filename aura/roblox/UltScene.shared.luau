@@ -85,7 +85,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 	local home = player:WaitForChild("PlayerGui")
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "UltScene"
-	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 6
+	gui.ScreenInsets, gui.ResetOnSpawn, gui.DisplayOrder = Enum.ScreenInsets.None, false, 6 -- the bars reach the edges of a phone with a notch
 	gui.Parent = home
 	local bars = {}
 	for i = 0, 1 do

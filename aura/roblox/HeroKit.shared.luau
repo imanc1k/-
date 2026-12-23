@@ -174,7 +174,7 @@ end
 -- The first wave must not be over before its shape has come: a hardly visible speck of every shape that somebody's hero uses hangs in front of the camera, so it is ready
 -- on the graphics card (see BeamPictures in CombatFX).
 local USES: { [string]: { string } } = {
-	dragon = { "Drop", "Torus" }, ice = { "FrostBall", "IceSpireA", "IceSpireB" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
+	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA" }, ice = { "FrostBall", "IceSpireA", "IceSpireB" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
 	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing" }, demon = { "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
@@ -632,7 +632,7 @@ function Kit.film(c: any, keys: { { number } }): boolean
 	end
 	side = if room[1] == room[2] then (if rng:NextNumber() < 0.5 then 1 else -1) elseif room[2] > room[1] then 1 else -1
 	local wide = Scene.fit(1.2)
-	Scene.play(function(age): (CFrame?, number?)
+	local function shot(age: number): (CFrame?, number?)
 		if age > keys[#keys][1] or not c.character.Parent then return nil, nil end
 		local a, b = keys[1], keys[2]
 		for i = 2, #keys do
@@ -647,8 +647,19 @@ function Kit.film(c: any, keys: { { number } }): boolean
 		local wall = workspace:Raycast(look, off, params) -- not through a building
 		if wall then off = off.Unit * math.max(wall.Distance - 1.5, 6) end
 		return CFrame.lookAt(look + off, look), mix(6)
-	end)
+	end
+	Kit.shot = { at = c.at, view = shot, born = os.clock() }
+	Scene.play(shot)
 	return true
+end
+-- Where the camera will be `later` seconds from now if a film about this place is running, otherwise where it is.
+function Kit.eye(at: Vector3, later: number): Vector3
+	local now = Kit.shot
+	if now and Scene.running() and (now.at - at).Magnitude < 2 then
+		local cf = now.view(os.clock() - now.born + later)
+		if cf then return cf.Position end
+	end
+	return workspace.CurrentCamera.CFrame.Position
 end
 
 -- Auras: `build` makes everything that belongs to the hero, `keep` marks it for removal, the returned function runs every frame. A coloured edge and a soft lamp

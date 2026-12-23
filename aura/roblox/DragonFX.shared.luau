@@ -3,11 +3,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local TweenService = game:GetService("TweenService")
+local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
 
 local FIRE, GLOW = "rbxassetid://__DRAGONFIRE__", "rbxassetid://__GLOWWHITE__"
 local HEAT = { -- colour bands from the coolest flame tips to the white-hot snout
 	[0] = Color3.fromRGB(120, 8, 2), Color3.fromRGB(190, 26, 3), Color3.fromRGB(222, 62, 4), Color3.fromRGB(240, 104, 8),
 	Color3.fromRGB(252, 158, 28), Color3.fromRGB(255, 212, 105), Color3.fromRGB(255, 246, 214),
+}
+local DEEP = { -- the great dragon is so big that the light colours would melt into one white patch
+	[0] = Color3.fromRGB(58, 4, 3), Color3.fromRGB(104, 10, 3), Color3.fromRGB(146, 24, 3), Color3.fromRGB(182, 48, 4),
+	Color3.fromRGB(212, 84, 8), Color3.fromRGB(235, 128, 28), Color3.fromRGB(248, 176, 80),
 }
 local TOOTH = Color3.fromRGB(255, 250, 235)
 local HINGE = Vector3.new(0, -0.02, -0.45)
@@ -20,13 +25,13 @@ local template = ReplicatedStorage:WaitForChild("DragonHead")
 type Piece = { part: BasePart, offset: CFrame, size: Vector3, jaw: boolean }
 type Shape = { pieces: { Piece }, folder: Folder, scale: number }
 
-local function newShape(wantSleeve: boolean): Shape -- a head, or one ring of flame tongues
+local function newShape(wantSleeve: boolean, paint: { [number]: Color3 }?): Shape -- a head, or one ring of flame tongues. The great dragon has a head of its own, only the flames behind it are taken.
 	local folder = Instance.new("Folder")
 	folder.Name = "Dragon"
 	local pieces: { Piece } = {}
 	for _, source in template:GetChildren() do
 		local group, band = string.match(source.Name, "^(%a+)_?(%d*)$")
-		if not source:IsA("BasePart") or (group == "Sleeve") ~= wantSleeve then continue end
+		if not source:IsA("BasePart") or (group == "Sleeve") ~= wantSleeve or (paint == DEEP and not wantSleeve and (tonumber(band) or 9) > 3) then continue end
 		local part = source:Clone()
 		part.Anchored = true
 		part.CanCollide = false
@@ -34,7 +39,7 @@ local function newShape(wantSleeve: boolean): Shape -- a head, or one ring of fl
 		part.CanTouch = false
 		part.CastShadow = false
 		part.Material = Enum.Material.Neon
-		part.Color = HEAT[tonumber(band) or -1] or TOOTH
+		part.Color = (paint or HEAT)[tonumber(band) or -1] or TOOTH
 		part.Parent = folder
 		table.insert(pieces, { part = part, offset = source.CFrame, size = source.Size, jaw = group == "Lower" or group == "TeethLower" })
 	end
@@ -56,16 +61,21 @@ local function pose(shape: Shape, cf: CFrame, scale: number, open: number)
 end
 
 -- Flying dragons are reused: cloning a whole body on every punch would stutter on phones.
-local spare: { [boolean]: { Shape } } = { [true] = {}, [false] = {} }
-local function take(sleeve: boolean): Shape
-	local shape = table.remove(spare[sleeve])
-	if not shape then return newShape(sleeve) end
+local spare: { [string]: { Shape } } = {}
+local function shelf(sleeve: boolean, paint: any): { Shape }
+	local name = (if sleeve then "ring" else "head") .. (if paint == DEEP then "Deep" else "")
+	spare[name] = spare[name] or {}
+	return spare[name]
+end
+local function take(sleeve: boolean, paint: { [number]: Color3 }?): Shape
+	local shape = table.remove(shelf(sleeve, paint))
+	if not shape then return newShape(sleeve, paint) end
 	shape.folder.Parent = workspace
 	return shape
 end
-local function give(shape: Shape, sleeve: boolean)
+local function give(shape: Shape, sleeve: boolean, paint: { [number]: Color3 }?)
 	shape.folder.Parent = nil
-	table.insert(spare[sleeve], shape)
+	table.insert(shelf(sleeve, paint), shape)
 end
 
 local function fire(parent: Instance, rate: number, size: number, life: number, offset: number): ParticleEmitter
@@ -317,6 +327,118 @@ function Dragon.dive(ground: Vector3, top: Vector3, time: number)
 		local angle, radius = phase - t * 6.5, 10 * math.sin(math.min(t, 1) * math.pi)
 		return top:Lerp(ground, t ^ 1.7) + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 	end, time, function(t) return 3.2 + 0.8 * t end, 12, 0.8)
+end
+
+-- The great dragon of the ultimate. `path` tells where its head is, `s` seconds after the cast; the long scaly body follows on the same way.
+-- From `breath[1]` to `breath[2]` it turns its head to `middle` and breathes fire on it. It is gone `time` seconds after the cast.
+local BODY, SCALE_RED, SCALE_GOLD = 92, Color3.fromRGB(214, 46, 14), Color3.fromRGB(255, 150, 48) -- studs from the neck to the tip of the tail
+function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, breath: { number })
+	local C, up, seq, range = CFrame.new, Kit.up, Kit.seq, Kit.range
+	local SIZE, COUNT = 5.2, 24
+	local life = time + 0.5
+	local head = take(false, DEEP)
+	local rings: { Shape } = {}
+	for i = 1, if Kit.FX.quality >= 0.6 then 6 else 4 do rings[i] = take(true, DEEP) end
+	local function thick(k: number): number return SIZE * (0.08 + 0.9 * math.min(k * 2.4, 1) - 0.14 * math.clamp(k * 6 - 5, 0, 1)) end -- k: 0 the tip of the tail, 1 the neck
+	local body = Kit.rope(COUNT, path(0), { texture = Kit.ID.Scales, width = thick, repeats = 0.8, color = Kit.colors(SCALE_RED, SCALE_GOLD, SCALE_RED), life = life, glow = 0.05, lit = 0, bright = 1.35 })
+	local blaze = Kit.rope(COUNT, path(0), { texture = Kit.ID.Stream, width = function(k) return thick(k) * 1.9 end, repeats = 1.6, speed = -2.4, color = Kit.colors(Color3.fromRGB(230, 50, 6)), life = life, glow = 1, lit = 0, bright = 1.2, clear = 0.35, z = -2.5 })
+	local whiskers = {}
+	for i = 1, 2 do whiskers[i] = Kit.rope(5, path(0), { texture = Kit.ID.Stream, width = function(k) return SIZE * (0.05 + 0.09 * k) end, color = Kit.colors(SCALE_GOLD), life = life, glow = 0.8, lit = 0, bright = 2.4 }) end
+	local BIG = SIZE * 2.9
+	local function piece(name: string, color: Color3): MeshPart return Kit.mesh(name, C(path(0)), 1, life, { TextureID = "", Color = color }) end
+	local skull, chin = piece("LeviTop", Color3.fromRGB(232, 74, 20)), piece("LeviJaw", Color3.fromRGB(150, 26, 10))
+	local fangs, eyes = {}, {}
+	for i, f in { { 0.058, 0.05, -0.46, 0.2 }, { 0.1, 0.03, -0.3, 0.09 }, { 0.08, -0.02, -0.36, 0.13 }, { 0.1, -0.02, -0.25, 0.08 } } do -- to the side, up, forward, how long; the first two hang from the upper jaw
+		for side = -1, 1, 2 do
+			table.insert(fangs, { part = piece("IceSpireA", TOOTH), below = i > 2, at = C(f[1] * side, f[2], f[3]) * CFrame.Angles(if i > 2 then 0 else math.pi - 0.2, 0, 0), size = Vector3.new(f[4] * 0.62, f[4], f[4] * 0.62) * BIG })
+		end
+	end
+	for i = 1, 2 do eyes[i] = Kit.sphere(path(0), 0.066 * BIG, Color3.fromRGB(255, 226, 120), 0, life) end
+	local mouth = Kit.spot(path(0), 0.4, life + 1)
+	local flames = {}
+	for i, a in body.holder:GetChildren() do -- it burns along the back
+		if a:IsA("Attachment") and i % 3 == 0 then
+			local e = fire(a, 5 * Kit.FX.quality, 0.42 * SIZE, 0.45, -3)
+			e.Brightness = 1.2
+			table.insert(flames, e)
+			table.insert(flames, embers(a, 9 * Kit.FX.quality))
+		end
+	end
+	local jet = {}
+	local function stream(props: { [string]: any }) table.insert(jet, Kit.emitter(mouth, Kit.with({ EmissionDirection = Enum.NormalId.Front, Enabled = false, LightInfluence = 0 }, props))) end
+	stream(Kit.with(Kit.BOOK, { Texture = FIRE, Color = ColorSequence.new(Color3.fromRGB(255, 190, 90), Color3.fromRGB(255, 80, 20)), Rate = 60, Lifetime = range(0.34, 0.44), Speed = range(66, 78), SpreadAngle = Vector2.new(7, 7), Size = seq(2, 7, 12), Rotation = range(0, 360), Transparency = seq(0.1, 0.2, 1), Brightness = 1.7, LightEmission = 0.4 }))
+	stream({ Texture = GLOW, Color = Kit.colors(Color3.fromRGB(255, 225, 140), Color3.fromRGB(255, 90, 15)), Rate = 70, Lifetime = range(0.35, 0.5), Speed = range(60, 90), SpreadAngle = Vector2.new(10, 10), Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = seq(1.6), Size = seq(1.1, 0), Brightness = 3.4, LightEmission = 1 })
+	local lamp = Instance.new("PointLight")
+	lamp.Color, lamp.Range, lamp.Brightness, lamp.Parent = Color3.fromRGB(255, 120, 35), 42, 1.4, mouth
+	local start, side = os.clock(), 0
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		local s = os.clock() - start
+		if s >= time then
+			connection:Disconnect()
+			give(head, false, DEEP)
+			for _, ring in rings do give(ring, true, DEEP) end
+			for _, e in flames do e.Enabled = false end
+			for _, e in jet do e.Enabled = false end
+			for _, rope in { body, blaze, whiskers[1], whiskers[2] } do rope.fade(0.3) end
+			lamp.Enabled = false
+			for _, p in { skull, chin, eyes[1], eyes[2] } do p.Transparency = 1 end
+			for _, f in fangs do f.part.Transparency = 1 end
+			return
+		end
+		local at = path(s)
+		local way = path(s + 0.03) - at
+		way = if way.Magnitude > 1e-3 then way.Unit else up(1)
+		local blow = Kit.smooth(breath[1] - 0.3, breath[1], s) * (1 - Kit.smooth(breath[2], breath[2] + 0.25, s))
+		local look = way:Lerp((middle - at).Unit, 0.72 * blow).Unit
+		local cf = CFrame.lookAlong(at, look, if math.abs(look.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, 0, side * 0.25)
+		local open = 16 + 6 * math.sin(s * 9) + 30 * blow + 26 * Kit.smooth(time - 0.75, time - 0.5, s) + 24 * (1 - Kit.smooth(0.35, 0.7, s))
+		pose(head, cf * C(0, 0.1 * SIZE, 0.75 * SIZE), SIZE * 0.86, 10)
+		local upper, lower = cf * C(0, 0, -0.35 * SIZE) * CFrame.Angles(math.rad(open * 0.55), 0, 0), cf * C(0, 0, -0.35 * SIZE) * CFrame.Angles(math.rad(-open * 0.45), 0, 0)
+		Kit.put(skull, upper, BIG)
+		Kit.put(chin, lower, BIG)
+		for _, f in fangs do Kit.put(f.part, (if f.below then lower else upper) * (f.at.Rotation + f.at.Position * BIG), f.size) end
+		for i, eye in eyes do eye.CFrame = upper * C((i * 2 - 3) * 0.128 * BIG, 0.142 * BIG, -0.2 * BIG) end
+		mouth.CFrame = cf * C(0, -0.12 * SIZE, -0.8 * SIZE)
+		for _, e in jet do e.Enabled = blow > 0.7 end
+
+		-- the body: points at equal distances on the way that the head has come
+		local neck = at - look * 0.85 * SIZE
+		local points, step = { neck }, BODY / COUNT
+		local walked, last, back = 0, neck, s - 1.5 * SIZE / 50
+		while #points <= COUNT do
+			back -= 0.02
+			local p = path(back)
+			local far = (p - last).Magnitude
+			while walked + far >= step and #points <= COUNT do
+				last = last:Lerp(p, (step - walked) / far)
+				far = (p - last).Magnitude
+				walked = 0
+				table.insert(points, last)
+			end
+			walked += far
+			last = p
+		end
+		local line = table.create(COUNT + 1)
+		for i = 0, COUNT do line[i + 1] = points[COUNT + 1 - i] end -- from the tail to the neck
+		body.set(line, 1)
+		blaze.set(line, 0.9 + 0.12 * math.sin(s * 23))
+		for i, ring in rings do -- collars of flames
+			local k = 1 - (i - 0.4) / #rings * 0.86
+			local n = math.clamp(math.floor(k * COUNT) + 1, 1, COUNT)
+			local p = line[n]:Lerp(line[n + 1], k * COUNT + 1 - n)
+			pose(ring, CFrame.lookAlong(p, (line[n + 1] - line[n]).Unit, if math.abs((line[n + 1] - line[n]).Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, 0, i * 1.1 + s), thick(k) * 0.8, 0)
+		end
+		for i, whisker in whiskers do
+			local sign = if i == 1 then 1 else -1
+			local list = {}
+			for n = 0, 5 do -- they start at the nose and trail behind
+				local k = 1 - n / 5
+				list[n + 1] = cf * Vector3.new(sign * (0.35 + 1.15 * k) * SIZE, (-0.1 + 0.55 * k + 0.22 * k * math.sin(s * 8 - k * 5 + i)) * SIZE, (-0.95 + 3.2 * k) * SIZE)
+			end
+			whisker.set(list, 1)
+		end
+	end)
 end
 
 -- A dragon looms over the shoulder, turns with its owner and opens its jaws. Gives back its mouth: a part that looks where the flames go.

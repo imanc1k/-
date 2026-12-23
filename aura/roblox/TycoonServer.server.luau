@@ -368,7 +368,7 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	pad.Name = "Collect"
 	pad.CastShadow = false
 	board(pad, "ЗАБРАТЬ", "0", 9, 4.6, true)
-	local sign = block(m, o, V(1, 1, 1), C(0, 18, -H), DARK)
+	local sign = block(m, o, V(1, 1, 1), C(0, 30, -H), DARK) -- so high that it never stands in front of the base itself
 	sign.Name = "Sign"
 	sign.Transparency, sign.CanCollide = 1, false
 	board(sign, "БАЗА", player.DisplayName, 9.5, 3, false)

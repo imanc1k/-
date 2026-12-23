@@ -373,6 +373,7 @@ function M:GetFullName() return if self._parent then self._parent:GetFullName() 
 function M:Play() self._p.IsPlaying = nil end
 function M:Stop() end
 function M:Emit(count) Sim.emit(self, count or 16) end
+function M:Clear() if self._list then table.clear(self._list) end end
 function M:TakeDamage(d) self.Health -= d end
 function M:MoveTo(goal) self._goal = goal end
 function M:ChangeState() end
@@ -446,7 +447,7 @@ end }
 local steps = {}
 local function look() -- what the PlayerModule does
 	if not Sim.look then return end
-	camera.CFrame = Sim.look()
+	if camera.CameraType ~= Enum.CameraType.Scriptable then camera.CFrame = Sim.look() end -- during a film it keeps its hands off
 	local character = Sim.player and Sim.player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if root then camera.Focus = CF.new(root.CFrame.Position + V3.new(0, 1.5, 0)) end

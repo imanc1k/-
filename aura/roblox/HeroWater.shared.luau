@@ -305,7 +305,7 @@ function Water.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.water
 	local life = p.time + 1.1
 	Blocks.dusk(at, S, p.time)
-	Kit.film(c, { { 0, 20, 44, 7, 9, 76 }, { 2, 58, 46, 7, 12, 76 }, { 4.2, 112, 50, 9, 11, 76 }, { 5, 126, 54, 11, 12, 76 } })
+	Kit.film(c, { { 0, 20, 36, 5, 11, 72 }, { 1.2, 44, 34, 4, 15, 72 }, { 2.4, 70, 36, 5, 14, 72 }, { 4.2, 112, 40, 8, 13, 72 }, { 5, 126, 50, 11, 14, 76 } })
 	Kit.floor(at, ID.Swirl, 4, R * 2.7, 0.6, life, MAIN, { bright = 1.8, spin = -0.9, close = 0.6 })
 	Kit.floor(at, ID.Swirl, 4, R * 1.8, 0.6, life, PALE, { bright = 1.5, spin = -1.5, close = 0.6, high = 0.24, clear = 0.15 })
 	Kit.floor(at, ID.Puddle, 6, R * 2.9, 0.7, life + 0.6, DEEP, { bright = 1.4, high = 0.08 })
@@ -315,24 +315,36 @@ function Water.cast.ult(c)
 	Kit.shake(at, 1.8, 0.7)
 	Kit.sound(at, "Whoosh", 1, 0.3)
 
-	local SIZE, COUNT = 9.5, 16
+	local SIZE, COUNT = 12.5, 20
 	local beast = Kit.serpent(at, { head = "Levi", size = SIZE, count = COUNT, width = function(k) return SIZE * (0.1 + 0.36 * math.min(k * 2.4, 1)) end, color = colors(rgb(120, 225, 255)), life = life, repeats = 0.7, glow = 0.1, lit = 0.2 })
 	Kit.light(beast.top, PALE, 30, 3.4, 1e6)
+	for i, a in beast.rope.holder:GetChildren() do -- water runs off his whole body
+		if not a:IsA("Attachment") or i % 3 ~= 0 then continue end
+		Kit.emitter(a, { Texture = ID.Glow, Color = WET, Rate = 16 * FX.quality, Lifetime = range(0.5, 0.9), Speed = range(0, 5), SpreadAngle = Vector2.new(180, 180), Acceleration = up(-34), Size = seq(0.75, 0), Brightness = 2, LightEmission = 0.5 })
+		Kit.emitter(a, { Texture = ID.Dust, Color = colors(PALE), Rate = 4 * FX.quality, Lifetime = range(0.6, 0.9), Speed = range(0, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(4, 9), Transparency = seq(0.6, 0.82, 1), LightEmission = 0.4, LightInfluence = 0 })
+	end
 	local rest = p.time - 0.7
 	local way = { orbit = at, time = rest, angle = c.data.seed % 6, turns = 2.75, low = 1, high = 19, wide = R * 0.8, near = 8, fall = rest * 0.74, wind = 1.15 }
 	local start = C(at - up(10))
+	local behind: number? = nil -- the side of the ring that lies behind the middle for the viewer
 	local function headAt(s: number): Vector3 -- where the head is `s` seconds after the cast
 		if s < 0.7 then return at + up(-10 + 26 * smooth(0.3, 0.7, s)) end
 		local k = s - 0.7
 		if k > rest then return at - up((k - rest) * 90) end
 		local spot = Heroes.along(way, start, k).Position
+		if not behind then
+			local eye = Kit.eye(at, 1.5) - at
+			behind = math.atan2(-eye.Z, -eye.X)
+		end
+		local turn = math.atan2(spot.Z - at.Z, spot.X - at.X)
+		spot += up((3 + 5.5 * math.cos(turn - behind :: number)) * smooth(0, 0.6, k) * (1 - smooth(rest * 0.74, rest, k))) -- the ring leans to the viewer: its near side does not hide the head
 		return (at + up(16)):Lerp(spot, smooth(0, 0.5, k))
 	end
 	local roar, dive = false, false
 	Kit.during(life, function(t)
 		local s = t * life
 		local points = {}
-		for i = 0, COUNT do points[i + 1] = headAt(s - (COUNT - i) * 0.085) end
+		for i = 0, COUNT do points[i + 1] = headAt(s - (COUNT - i) * 0.08) end
 		local open = 14 + 22 * smooth(0.55, 0.8, s) * (1 - smooth(1.4, 1.8, s)) + 26 * smooth(p.time - 1, p.time - 0.6, s) + 5 * math.sin(s * 6)
 		beast.set(points, open, 1)
 		if not roar and s > 0.62 then

@@ -86,7 +86,7 @@ Icons.list = {
 	},
 	demon = {
 		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Claw", 1.06, "D", { x = 0.03, y = -0.03 }), P("Claw", 1, "M"), P("Claw", 1, "W", { clear = 0.8, x = -0.012, y = 0.012 }) },
-		rain = { P("Pool", 1, "W", { y = -0.3, wide = 1 }), S({ { "Thorn", at(-0.24, -0.36, -0.1, 0, 20, 14), 0.6, rgb(200, 20, 60) }, { "Thorn", at(0.24, -0.36, -0.1, 0, 200, -14), 0.56, rgb(200, 20, 60) }, { "Thorn", at(0, -0.4, 0.1, 0, 90, 0), 0.86, rgb(235, 36, 80) } }, 1.1) },
+		rain = { P("Pool", 0.46, "W", { y = -0.24, wide = 1.75 }), S({ { "Thorn", at(-0.24, -0.36, -0.1, 0, 20, 14), 0.6, rgb(200, 20, 60) }, { "Thorn", at(0.24, -0.36, -0.1, 0, 200, -14), 0.56, rgb(200, 20, 60) }, { "Thorn", at(0, -0.4, 0.1, 0, 90, 0), 0.86, rgb(235, 36, 80) } }, 1.1) },
 		skill = join({ P("Glow", 2, "M", { clear = 0.4 }) }, chain(45), chain(-45), { P("Star", 0.9, "P") }),
 		four = { P("Smoke", 1.15, rgb(140, 20, 70), { frame = 2, y = 0.02 }), P("Smoke", 0.96, BLACK, { frame = 2, y = 0.02 }), P("Kite", 0.3, rgb(255, 40, 70), { x = -0.14, y = 0.06, turn = 112, wide = 0.9 }), P("Kite", 0.3, rgb(255, 40, 70), { x = 0.14, y = 0.06, turn = -112, wide = 0.9 }), P("Slash", 0.42, "M", { y = -0.02, turn = 180 }) },
 		five = { P("Hole", 1.1, "W"), S({ { "AbyssEye", at(0, 0, 0, 8, 172), 0.5 } }, 1.25), P("Star", 0.4, "W", { x = -0.08, y = 0.1 }) },
@@ -248,7 +248,7 @@ local function solid(item: { any }, colors: { [string]: Color3 }): BasePart
 	shapes = shapes or ReplicatedStorage:WaitForChild("Shapes")
 	Kit = Kit or require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
 	local part = ((shapes :: Instance):FindFirstChild(name) :: MeshPart):Clone()
-	part.Anchored, part.Material, part.Color = true, Enum.Material.SmoothPlastic, paint(color, colors)
+	part.Anchored, part.Material, part.Color = true, Enum.Material.SmoothPlastic, paint(color or "M", colors) -- a shape with a picture shows this colour until its picture has come
 	if color then part.TextureID = "" end
 	part.CFrame, part.Size = Kit.place(name, where, scale * BIG)
 	return part
