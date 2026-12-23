@@ -34,23 +34,23 @@ local function boom(at: Vector3, size: number)
 	Kit.smoke(at + up(size * 0.3), math.ceil(size * 0.6), size * 0.7, 12, 1.1, SOOT)
 	Kit.debris(at, math.ceil(size * 0.5), 0.8, 30, 0.9, rgb(70, 50, 44))
 	Kit.crack(at, size * 1.6, 1.4, FLAME)
-	Kit.light(at + up(3), GOLD, 20 + size * 1.4, 7, 0.4)
+	Kit.light(at + up(3), rgb(255, 170, 80), 20 + size * 1.4, 4.5, 0.4)
 end
 
 -- The hero is the head of a comet; what it flew over burns for a while.
 function More.dragon.cast.four(c)
 	local p, from, time = c.p, c.from.Position, c.p.time
 	local far = Kit.rush(c, p.length, time, 0.8)
-	local shell, heart = Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(FLAME, 0.62)), Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(GOLD, 0.6))
+	local shell, heart = Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(FLAME, 0.68)), Kit.mesh("Drop", c.from, 0.1, time + 0.3, Kit.neon(rgb(255, 176, 70), 0.74))
 	local head = Kit.spot(from, 1.6, time + 1.4)
-	local tongues = Kit.emitter(head, Kit.with(LICK, { Rate = 110, Lifetime = range(0.3, 0.55), Speed = range(1, 5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 6, 0), Size = seq(6.5, 5, 1) }))
+	local tongues = Kit.emitter(head, Kit.with(LICK, { Rate = 46, Brightness = 1.7, Transparency = seq(0.2, 0.35, 1), Lifetime = range(0.3, 0.5), Speed = range(1, 5), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 6, 0), Size = seq(4.4, 3.6, 0.8) }))
 	local specks = Kit.emitter(head, { Texture = ID.Glow, Color = EMBER, Rate = 90, Lifetime = range(0.4, 0.9), Speed = range(3, 12), SpreadAngle = Vector2.new(180, 180), Size = seq(0.7, 0), Brightness = 4, LightEmission = 1 })
 	local tails = {}
 	for i = 1, 5 do
 		tails[i] = Kit.spot(from, 0.2, time + 0.8)
 		Kit.streak(tails[i], if i == 1 then 2.4 else 0.8, 0.42, GOLD, RED)
 	end
-	Kit.light(head, FLAME, 34, 7, time + 0.35)
+	Kit.light(head, FLAME, 30, 3.5, time + 0.35)
 	Kit.during(time, function(t)
 		local s = t * time
 		local body = if c.root.Parent then c.root.Position else from

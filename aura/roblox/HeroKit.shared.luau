@@ -714,7 +714,7 @@ end
 
 -- The ultimate as a short film for the one who casts it: things as high as a tower do not fit into the view of a player. `keys`: { seconds, degrees round the place
 -- (0: from behind the hero), distance, height of the camera, height it looks at, field of view }; the camera glides from one to the next and flies back at the end.
-function Kit.film(c: any, keys: { { number } }): boolean
+function Kit.film(c: any, keys: { { number } }): (boolean, number?)
 	if not c.own or Scene.running() then return false end
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = Kit.people()
@@ -746,7 +746,7 @@ function Kit.film(c: any, keys: { { number } }): boolean
 	end
 	Kit.shot = { at = c.at, view = shot, born = os.clock() }
 	Scene.play(shot)
-	return true
+	return true, side
 end
 -- Where the camera will be `later` seconds from now if a film about this place is running, otherwise where it is.
 function Kit.eye(at: Vector3, later: number): Vector3

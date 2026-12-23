@@ -1,6 +1,7 @@
 -- The demon: horns, smoke, two shadow arms on the back; claws, blood spikes, hell chains, an eye, and arms that drag people under the floor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
+local Later = require(ReplicatedStorage:WaitForChild("Later")) :: any
 local Blocks, FX, ID = Kit.Blocks, Kit.FX, Kit.ID
 local up, around, smooth, rng, range, seq, colors = Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
 local C, A, TAU, BACK = CFrame.new, CFrame.Angles, 2 * math.pi, Enum.EasingStyle.Back
@@ -11,27 +12,46 @@ local FEET = up(2.9)
 
 local Demon = { cast = {}, cue = {} }
 
--- An arm of darkness: a rope with a hand that is open or closed. o: width, scale, life
+-- An arm of darkness: one beam that bends by itself, so there are no joints to be seen, light that streams along it, and a hand that is open or closed.
+-- o: width (at the wrist), scale (of the hand), life, rim (a Kit.rim that lights the hands)
+local FLESH, STREAM = colors(rgb(226, 70, 104), rgb(232, 112, 206), rgb(170, 116, 255)), colors(rgb(255, 30, 70), rgb(255, 60, 170), rgb(170, 70, 255))
+local function facing(at: Vector3, way: Vector3): CFrame -- a beam leaves an attachment along its X axis
+	local side = way:Cross(if math.abs(way.Y) < 0.95 then Kit.UP else Vector3.xAxis).Unit
+	return CFrame.fromMatrix(at, way, side:Cross(way), side)
+end
 local function newArm(at: Vector3, o: { [string]: any })
-	local arm = {
-		rope = Kit.rope(5, at, { texture = ID.Arm, width = function(k) return o.width * (1.3 - 0.62 * k) end, life = o.life, lit = 0.15, bright = 1.35, repeats = o.repeats }),
-		open = Kit.mesh("DemonHand", C(0, -500, 0), o.scale, o.life), fist = Kit.mesh("DemonGrip", C(0, -500, 0), o.scale, o.life),
-	}
+	local holder = Kit.spot(at, 0.2, o.life)
+	local from, to = Instance.new("Attachment"), Instance.new("Attachment")
+	from.Parent, to.Parent = holder, holder
+	local ribbons: { [Beam]: number } = {}
+	local function ribbon(texture: string, wide: number, props: { [string]: any })
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1, b.Texture, b.TextureMode, b.TextureLength = from, to, texture, Enum.TextureMode.Stretch, 1
+		b.FaceCamera, b.Segments = true, if FX.quality < 0.6 then 14 else 26
+		for key, value in props do (b :: any)[key] = value end
+		b.Parent = holder
+		ribbons[b] = wide
+	end
+	ribbon(ID.Arm, 1, { Color = FLESH, LightEmission = 0, LightInfluence = 0.15, Brightness = 1.3, Transparency = NumberSequence.new(0) })
+	if FX.quality >= 0.6 then ribbon(ID.Stream, 2.8, { Color = STREAM, LightEmission = 1, LightInfluence = 0, Brightness = 1, Transparency = seq(0.72, 0.84, 0.92), TextureSpeed = 0.9, ZOffset = -0.5 }) end
+	local rim = o.rim or function(part) return part end
+	local arm = { holder = holder, open = rim(Kit.mesh("DemonHand", C(0, -500, 0), o.scale, o.life)), fist = rim(Kit.mesh("DemonGrip", C(0, -500, 0), o.scale, o.life)) }
 	-- out of `base` along `out`, to `tip`, arriving along `way`; the palm looks along `look`
 	function arm.set(base: Vector3, out: Vector3, tip: Vector3, way: Vector3, look: Vector3, closed: boolean, grow: number?)
 		local g = grow or 1
 		local far = (tip - base).Magnitude
-		local b, c = base + out * far * 0.55, tip - way * far * 0.4
-		local points = {}
-		for i = 0, 5 do
-			local k = i / 5
-			local j = 1 - k
-			points[i + 1] = base * (j * j * j) + b * (3 * j * j * k) + c * (3 * j * k * k) + tip * (k * k * k)
+		from.WorldCFrame, to.WorldCFrame = facing(base, out), facing(tip, way)
+		for b, wide in ribbons do
+			b.CurveSize0, b.CurveSize1 = far * 0.55, far * 0.4
+			b.Width0, b.Width1 = o.width * 1.9 * wide * g, o.width * wide * g
 		end
-		arm.rope.set(points, g)
-		local cf = Kit.upright(tip, way, look)
-		Kit.put(if closed then arm.fist else arm.open, cf, o.scale * g)
+		Kit.put(if closed then arm.fist else arm.open, Kit.upright(tip, way, look), o.scale * g)
 		Kit.hide(if closed then arm.open else arm.fist)
+	end
+	function arm.gone()
+		for b in ribbons do b.Enabled = false end
+		Kit.hide(arm.open)
+		Kit.hide(arm.fist)
 	end
 	return arm
 end
@@ -62,8 +82,8 @@ Demon.aura = Kit.aura("demon", function(character, root, limbs, keep)
 	local pool = keep((Kit.floor(root.Position, ID.Pool, 1, 6.5, 0.6, 1e6, WHITE, { bright = 1.1, clear = 0.25 })))
 	local arms = {}
 	for i = 1, 2 do
-		local arm = newArm(root.Position, { width = 0.62, scale = 1.7, life = 1e6 })
-		keep(arm.rope.holder) keep(arm.open) keep(arm.fist)
+		local arm = newArm(root.Position, { width = 0.36, scale = 1.7, life = 1e6 })
+		keep(arm.holder) keep(arm.open) keep(arm.fist)
 		arms[i] = arm
 	end
 	return function(_, t)
@@ -332,106 +352,177 @@ function Demon.cue.five(c, targets: { Model }, final: boolean)
 	end
 end
 
--- The gate of the abyss: the floor opens, all arms come out at once, take hold of everybody and drag them down.
+-- The gate of the abyss: the floor opens under the prey and all arms burst out at once on one side of the pool. They sweep across the sky towards it like grass in the wind,
+-- take hold of it, lift it up, pull twice and drag it down. The pool closes, one huge hand crushes what it has got, and the abyss spits everybody out.
+local function victims(c): { any } -- who is held: the root and the limbs an arm can close round
+	local out = {}
+	for _, target in c.data.list or {} do
+		local root = Kit.rootOf(target)
+		if root then table.insert(out, { target = target, root = root, limbs = Kit.limbs(target) }) end
+	end
+	return out
+end
 function Demon.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.demon
 	local life = p.time + 1.4
 	Blocks.dusk(at, S, p.time + 0.6)
-	Kit.film(c, { { 0, 22, 32, 10, 5, 72 }, { 1.7, 46, 29, 6, 6, 70 }, { 3, 74, 27, 11, 2, 64 }, { 4.9, 112, 36, 14, 4, 70 } })
+	local _, turn = Kit.film(c, { { 0, 22, 32, 10, 5, 72 }, { 0.6, 48, 31, 4, 10, 72 }, { p.drag, 64, 25, 3.5, 10, 66 }, { p.under, 78, 29, 10, 5, 68 }, { p.time - 0.2, 92, 31, 5, 11, 70 }, { p.time + 0.5, 108, 42, 11, 9, 72 } })
+	local side = turn or 1
+	local toEye = A(0, math.rad(57 * side), 0) * -c.look -- where the camera of the film stands meanwhile
+	local reach = A(0, math.rad(147 * side), 0) * -c.look -- all arms go this way: across the picture, away from the hero
+
 	Kit.crack(at, R * 2.9, 2.2, MAIN)
 	Kit.crack(at, R * 2, 3, MAIN)
-	local pool = Kit.floor(at, ID.Pool, 3, R * 2.35, 0.55, life, WHITE, { bright = 1.5, spin = -0.1, close = 0.8, style = BACK, high = 0.2 })
-	Kit.floor(at, ID.Swirl, 3, R * 1.7, 0.6, life - 0.4, DEEP, { bright = 1.6, spin = -0.45, close = 0.6, high = 0.24, clear = 0.35 })
+	local pool = Kit.floor(at, ID.Pool, 3, R * 2.35, 0.4, life, WHITE, { bright = 1.25, spin = -0.1, close = 0.8, style = BACK, high = 0.2 })
+	Kit.floor(at, ID.Swirl, 3, R * 1.7, 0.5, life - 0.4, DEEP, { bright = 1.6, spin = -0.45, close = 0.6, high = 0.24, clear = 0.35 })
 	Kit.ring(at + up(0.5), 4, R * 2.8, 0.5, PALE, MAIN)
 	Kit.debris(at, 14, 1.6, 48, 1.3, rgb(70, 34, 50), { spread = 1 })
-	Kit.smoke(at + up(1), 14, 8, 22, 1.4, SOOT, { box = Vector3.new(R, 1, R) })
 	Kit.field(at + up(0.5), Vector3.new(R * 1.6, 0.4, R * 1.6), 60, p.time, { Color = HOT, Size = seq(1, 0), Speed = range(8, 24) })
-	local fog = Kit.field(at + up(0.4), Vector3.new(R * 1.7, 0.4, R * 1.7), 16, p.time, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = SOOT, LightEmission = 0, LightInfluence = 0.2, Size = seq(4, 7), Transparency = seq(1, 0.55, 1), Lifetime = range(1, 1.8), Speed = range(2, 5), Rotation = range(0, 360) }))
+	local fog = Kit.field(at + up(0.4), Vector3.new(R * 1.7, 0.4, R * 1.7), 14, p.time, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = SOOT, LightEmission = 0, LightInfluence = 0.2, Size = seq(3, 5), Transparency = seq(1, 0.6, 1), Lifetime = range(1, 1.8), Speed = range(1, 3), Rotation = range(0, 360) }))
 	fog.ZOffset = -1
-	Kit.light(at + up(6), MAIN, 58, 5, p.time)
+	for i = 0, 2 do -- the breath of the abyss: dark red below, violet above, behind the arms
+		task.delay(0.1 + i * 0.7, Kit.mist, at - reach * R * 0.35 - toEye * R * 0.5 + up(5 + i * 2), 6, 22, 5, 2.4, colors(rgb(255, 40, 90), rgb(150, 30, 150), rgb(60, 16, 90)), { box = Vector3.new(R * 1.3, 8, R * 1.3), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(35, 35), ZOffset = -8, Transparency = seq(1, 0.8, 0.86, 1), Brightness = 1.4 })
+	end
+	Kit.light(at + up(7), rgb(255, 50, 120), 54, 4.5, p.under)
 	Kit.shake(at, 2.6, 0.7)
 	Kit.sound(at, "Thunder", 1, 0.5)
 
-	-- who gets how many arms: three for each victim; round them a whole wood of arms shoots up at once, leans over and dives with the prey
-	local jobs, list = {}, c.data.list or {}
-	local prey, count = Vector3.zero, 0
-	for i, target in list do
-		local root = Kit.rootOf(target)
-		if not root then continue end
-		prey, count = prey + root.Position, count + 1
-		if #jobs < 12 then
-			for j = 1, (if #list > 3 then 2 else 3) do table.insert(jobs, { root = root, turn = j * 2.1 + i, high = 1.1 - j * 0.75 }) end
+	-- Who gets how many arms. The rest is a wood of arms in rows: short and low in front, long and high behind.
+	local prey = victims(c)
+	local rim = Kit.rim(life, rgb(255, 84, 136), rgb(255, 170, 205), 0.66)
+	local jobs = {}
+	local each = if #prey > 3 then 2 elseif #prey > 1 then 3 else 5
+	for i, v in prey do
+		for j, limb in { "left", "right", "waist", "leftFoot", "head" } do
+			if j <= each and #jobs < 14 then table.insert(jobs, { root = v.root, limb = v.limbs[limb] or v.root, spread = (j - (each + 1) / 2) * 0.62 + i * 0.1, scale = if j == 3 then 3.4 else 2.7 }) end
+		end
+		if FX.quality >= 0.6 then -- it must be seen among all those hands
+			local edge = Instance.new("Highlight")
+			edge.Adornee, edge.DepthMode, edge.FillColor, edge.FillTransparency, edge.OutlineColor, edge.OutlineTransparency = v.target, Enum.HighlightDepthMode.Occluded, PALE, 0.72, WHITE, 0.15
+			edge.Parent = workspace
+			Later:AddItem(edge, p.under)
 		end
 	end
-	prey = if count > 0 then prey / count else at + up(3)
-	local free = math.max(math.floor((21 - #jobs) * math.clamp(FX.quality, 0.4, 1.15) + 0.5), 6)
-	local reach = (A(0, 0.9, 0) * c.look).Unit -- all of them lean the same way
+	local free = math.max(math.floor(17 * math.clamp(FX.quality, 0.4, 1.2) + 0.5), 7)
 	for i = 1, free do
-		table.insert(jobs, { turn = i * 2.4, far = R * (0.2 + 0.72 * math.sqrt((i - 0.5) / free)), tall = rng:NextNumber(8, 21), lean = rng:NextNumber(7, 17) })
+		local k = (i - 0.5) / free
+		local lane, steep, long = ((i * 0.618) % 1) * 2 - 1, math.rad(rng:NextNumber(38, 54)), 11 + 17 * k + rng:NextNumber(-1.5, 1.5)
+		local foot = -reach * R * (0.98 - 0.72 * ((i * 0.381) % 1)) + toEye * R * 0.66 * lane
+		table.insert(jobs, {
+			foot = foot, scale = 2.4 + 1.8 * k,
+			goal = foot + (reach * math.cos(steep) + up(math.sin(steep))) * long, -- side by side like grass in the wind
+		})
 	end
+	table.insert(jobs, { foot = -reach * R * 0.95 + toEye * R * 0.7, goal = reach * R * 0.5 + toEye * R * 0.42 + up(10), scale = 6.8, great = true }) -- the great one in front, low over the pool, its hand turned up
+	local center = up(9)
 	for i, job in jobs do
-		local arm = newArm(at, { width = if job.root then 1.5 else 0.85 + job.tall * 0.045, scale = if job.root then 3.6 else 2.4 + job.tall * 0.15, life = life })
-		local late = if job.root then 0.12 + (i % 4) * 0.05 else 0.05 + (i % 5) * 0.045
-		local out = around(job.turn, 1)
-		local start = at + (if job.root then (job.root.Position - at) * Kit.FLAT * 0.55 + out * 1.6 else out * job.far) - up(3)
+		local arm = newArm(at, { width = job.scale * 0.19, scale = job.scale, life = life, rim = rim })
+		local late = if job.root then 0.12 + (i % 5) * 0.04 elseif job.great then 0.3 else 0.04 + (i % 7) * 0.035
 		local spin = rng:NextNumber(0, 6)
+		local out = if job.root then A(0, job.spread, 0) * -reach else Vector3.zero
+		local start = at + (if job.root then (job.root.Position - at) * Kit.FLAT + out * R * 0.5 else job.foot) - up(2)
+		if job.goal then -- not through the prey
+			local gap = job.goal - center
+			if gap.Magnitude < 5.5 then job.goal = center + (gap - reach * 6).Unit * 5.5 end
+		end
 		Kit.during(life, function(t)
 			local s = t * life
-			local rise = smooth(late, 0.5 + late, s)
-			if s > p.under + 0.4 then
-				arm.rope.set({ start, start, start, start, start, start }, 0)
-				Kit.hide(arm.fist)
-				Kit.hide(arm.open)
-			elseif job.root then
-				local body = if job.root.Parent then job.root.Position else start
-				local wait = start + up(12) + out * 3 + Vector3.new(math.sin(s * 5 + spin), 0, math.cos(s * 4 + spin)) * 1.4
-				local grab = smooth(p.grab - 0.24, p.grab, s)
-				local hold = body + out * 1.1 + up(job.high)
-				local tip = (start:Lerp(wait, rise)):Lerp(hold, grab)
-				local way = Kit.UP:Lerp((hold - wait).Unit, grab * 0.8)
-				arm.set(start, Kit.UP, tip, way.Unit, -out, s > p.grab - 0.02, 1)
+			if s > p.under + 0.35 then
+				arm.gone()
+				return
+			end
+			local rise = math.clamp((s - late) / 0.42, 0, 1)
+			rise = 1 + 2.2 * (rise - 1) ^ 3 + 1.2 * (rise - 1) ^ 2 -- shoots a little too far
+			local bend = smooth(late + 0.1, late + 0.6, s)
+			local pull = smooth(p.drag + (i % 4) * 0.06, p.under, s) ^ 2
+			local jerk = 1.2 * math.sin(math.pi * math.clamp((s - p.drag) / 0.4, 0, 1)) -- the first pull
+			local sway = Vector3.new(math.sin(s * 2.3 + spin), 0.7 * math.sin(s * 3.1 + spin), math.cos(s * 1.9 + spin)) * (if job.great then 0.6 else 1.1)
+			local below = at + (start - at) * 0.35 - up(5)
+			if job.root then
+				local limb = if job.limb.Parent then job.limb.Position else start
+				local way = (-out * 0.85 - up(0.3)).Unit
+				local grab = smooth(p.grab - 0.22, p.grab, s)
+				local wait = limb + out * 6 + up(3) + sway
+				local hold = limb - way * 0.3 * job.scale
+				local tip = start:Lerp(wait:Lerp(hold, grab), rise)
+				arm.set(start, (Kit.UP + out * 0.35).Unit, tip, Kit.UP:Lerp(way, bend).Unit, (-Kit.UP - out * 0.4).Unit, s > p.grab - 0.03, 1)
 			else
-				local sway = Vector3.new(math.sin(s * 2.3 + spin), 0.6 * math.sin(s * 3.1 + spin), math.cos(s * 1.9 + spin)) * 1.7
-				local bend = smooth(late + 0.2, 1, s) -- first straight up, then over
-				local tip = start + up((3 + job.tall) * rise * (1 - 0.18 * bend)) + reach * job.lean * bend + sway * rise
-				tip = tip:Lerp(prey + up(5) + out * 4, 0.28 * smooth(p.grab - 0.1, p.grab + 0.5, s))
-				local pull = smooth(p.drag - 0.15 + (i % 4) * 0.09, p.under + 0.1, s)
-				tip = tip:Lerp(start:Lerp(at, 0.5) + out * 2 - up(3), pull * pull)
-				local way = (Kit.UP * (1 - 0.65 * bend) + reach * 0.9 * bend):Lerp(-Kit.UP, pull)
-				arm.set(start, (Kit.UP - reach * 0.25 * bend).Unit, tip, if way.Magnitude > 0.05 then way.Unit else out, (reach:Lerp(-Kit.UP, bend)).Unit, pull > 0.05 or math.sin(s * 5 + spin) > 0.75, 1)
+				local tip = start:Lerp(at + job.goal + sway, rise) + up(5 * math.sin(math.pi * math.clamp(rise, 0, 1)) * (1 - bend)) - up(jerk)
+				if job.great then
+					tip = tip:Lerp(at + center + up(3), 0.35 * pull)
+				else
+					tip = tip:Lerp(at + center - reach * 2, 0.16 * smooth(p.grab, p.grab + 0.5, s))
+				end
+				tip = tip:Lerp(below, pull)
+				local root = if job.great then (reach * 0.85 + up(0.55)).Unit else Kit.UP:Lerp(reach, 0.3 * bend).Unit
+				local way = if job.great then (Kit.UP * 0.9 + reach * 0.3).Unit else Kit.UP:Lerp(reach + up(0.25), 0.85 * bend).Unit
+				local look = at + center - tip
+				arm.set(start, root, tip, way:Lerp(-Kit.UP, pull).Unit, if look.Magnitude > 1 then look.Unit else reach, pull > 0.03 or math.sin(s * 4.4 + spin) > 0.8, 1)
 			end
-		end, function() end)
+		end, arm.gone)
 	end
+	if FX.quality >= 0.6 then -- and the small ones that never get out: they claw at the edge
+		for i = 1, 9 do
+			local angle, size = i * 2.4, rng:NextNumber(1.7, 2.6)
+			local foot = CFrame.lookAlong(at + around(angle, R * rng:NextNumber(0.72, 1)), around(angle, 1)) * A(-0.35, 0, 0)
+			local hand, fist = rim(Kit.mesh("DemonHand", C(0, -500, 0), size, p.under + 0.6)), rim(Kit.mesh("DemonGrip", C(0, -500, 0), size, p.under + 0.6))
+			local spin = rng:NextNumber(0, 6)
+			Kit.during(p.under + 0.5, function(t)
+				local s = t * (p.under + 0.5)
+				local high = size * (0.35 * smooth(0.2 + (i % 4) * 0.1, 0.6 + (i % 4) * 0.1, s) + 0.12 * math.sin(s * 5 + spin) - 1.3 * smooth(p.drag + 0.4, p.under + 0.4, s) - 0.5)
+				local closed = math.sin(s * 6 + spin) > 0.3
+				Kit.put(if closed then fist else hand, foot * C(0, high, 0) * A(-0.3 * math.sin(s * 3 + spin), 0.4 * math.sin(s * 2 + spin), 0), size)
+				Kit.hide(if closed then hand else fist)
+			end, function() end)
+		end
+	end
+
 	task.delay(p.grab, function() -- got them
-		for _, target in list do
-			local root = Kit.rootOf(target)
-			if root then
-				Kit.star(root.Position, 9, 0.22, HOT)
-				Kit.sparks(root.Position, 20, 40, 1, 0.6, HOT)
-				Kit.smoke(root.Position, 4, 4, 8, 0.7, SOOT)
-			end
+		for _, v in prey do
+			Kit.star(v.root.Position, 9, 0.22, HOT)
+			Kit.sparks(v.root.Position, 20, 40, 1, 0.6, HOT)
+			Kit.ring(v.root.Position, 2, 13, 0.3, PALE, MAIN)
 		end
 		Kit.shake(at, 1.8, 0.35)
 		Kit.sound(at, "HitSound", 1, 0.45)
 	end)
-	for i = 0, 2 do task.delay(p.drag + i * 0.32, function() -- with every pull the floor trembles
+	for i = 0, 2 do task.delay(p.drag + i * 0.36, function() -- with every pull the floor trembles
 		Kit.ring(at + up(0.5), R * 2.4, R * (1.1 - i * 0.3), 0.35, MAIN, PALE)
-		Kit.shake(at, 1.1, 0.25)
-		Kit.sound(at, "HitSound", 0.6, 0.4)
+		Kit.shake(at, 1.1 + i * 0.4, 0.25)
+		Kit.sound(at, "HitSound", 0.6 + i * 0.15, 0.4)
 	end) end
-	for i = 1, 5 do task.delay(p.drag + i * 0.24, function() -- the pool closes above them
-		local spot = at + around(rng:NextNumber(0, 6), rng:NextNumber(0, R * 0.6), 2.2)
+	for i = 1, 5 do task.delay(p.under - 0.35 + i * 0.12, function() -- the pool closes above them
+		local spot = at + around(rng:NextNumber(0, 6), rng:NextNumber(0, R * 0.45), 2.2)
 		Kit.flip(spot, ID.Splash, 7, 0.6, BLOOD, { Rotation = range(0), Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, LightEmission = 0.2, Brightness = 1.4 })
 	end) end
-	task.delay(p.under, function() -- it gets quiet, everything is drawn into the middle
-		Kit.tween(pool, p.time - p.under, { Size = Vector3.new(R * 1.3, 0.05, R * 1.3) })
-		for i = 0, 3 do
-			task.delay(i * 0.4, function()
-				Kit.ring(at + up(0.6), R * (2.2 - i * 0.3), 2, 0.4, DEEP, PALE)
-				Kit.glow(at + up(1.5), 6 + i * 3, 2, 0.35, HOT)
-				Kit.sound(at, "HitSound", 0.5 + i * 0.12, 0.35)
-			end)
-		end
+	task.delay(p.under - 0.12, function() -- it gets quiet; out of the middle comes one huge hand, opens, and crushes everything
+		local rest = p.time - p.under + 0.12
+		Kit.tween(pool, rest, { Size = Vector3.new(R * 1.5, 0.05, R * 1.5) })
+		local size = 19
+		local hand, fist = Kit.mesh("DemonHand", C(at - up(size)), size, rest + 0.1), Kit.mesh("DemonGrip", C(0, -500, 0), size, rest + 0.1)
+		rim(hand)
+		rim(fist)
+		local stand = Kit.upright(at + up(4), Kit.UP, toEye) -- the palm is turned to the camera
+		local crush = rest - 0.42
+		Kit.during(rest + 0.08, function(t)
+			local s = t * (rest + 0.08)
+			local high = smooth(0, 0.42, s)
+			local shiver = around(s * 60, 0.12 * smooth(crush, rest, s))
+			local cf = C(up(-size * 1.4 * (1 - high)) + shiver) * stand * A(0, 0, 0.06 * math.sin(s * 7))
+			Kit.put(if s < crush then hand else fist, cf, size)
+			Kit.hide(if s < crush then fist else hand)
+		end, function() end)
+		for i = 0, 2 do task.delay(i * 0.3, function()
+			Kit.ring(at + up(0.6), R * (2 - i * 0.35), 3, 0.35, DEEP, PALE)
+			Kit.sound(at, "HitSound", 0.5 + i * 0.12, 0.35)
+		end) end
+		task.delay(crush, function()
+			Kit.star(at + up(13), 20, 0.4, HOT)
+			Kit.ring(at + up(12), 24, 4, 0.35, PALE, MAIN)
+			Kit.light(at + up(12), MAIN, 44, 6, 0.4)
+			Kit.shake(at, 1.6, 0.4)
+			Kit.sound(at, "HitSound", 1, 0.3)
+		end)
 	end)
 	task.delay(p.time, function() -- and the abyss spits them out
 		Blocks.pillar(at, S, 90, 15, 1)
@@ -452,5 +543,6 @@ function Demon.cast.ult(c)
 		Kit.sound(at, "Thunder", 1, 0.65)
 	end)
 end
+
 
 return Demon

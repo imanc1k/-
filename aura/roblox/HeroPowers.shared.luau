@@ -239,6 +239,10 @@ function Powers.bind(api: any): (Cast) -> ()
 		end,
 		ult = function(c, p)
 			local list = near(c, c.at, p.radius, p.most, true)
+			if list[1] then -- the floor opens right under whoever was meant
+				c.at = api.floorAt(list[1].root.Position)
+				list = near(c, c.at, p.radius, p.most, true)
+			end
 			local targets = {}
 			for _, t in list do table.insert(targets, t.target) end
 			send(c, { list = targets })
@@ -251,12 +255,16 @@ function Powers.bind(api: any): (Cast) -> ()
 			hold(c, caught, rest, "sink", function(t, i)
 				local floor = Vector3.new(t.root.Position.X, c.at.Y, t.root.Position.Z)
 				local mid = floor:Lerp(c.at, 0.35)
+				local high = floor:Lerp(c.at, 0.12) + UP * (if i == 1 then 8.5 else 6 + i % 3 * 1.6)
 				local turn = t.root.CFrame.Rotation
 				local shake = CFrame.Angles(0, math.rad(if i % 2 == 0 then 30 else -30), math.rad(8))
-				return {
-					{ 0.25, CFrame.new(floor + UP * 2.2) * turn, "out" },
-					{ p.drag - p.grab, CFrame.new(floor:Lerp(c.at, 0.12) + UP * 1.5) * turn * shake, "in" },
-					{ p.under - p.grab, CFrame.new(mid - UP * 7) * turn * shake:Inverse(), "in" },
+				local pull = p.drag - p.grab
+				return { -- up into the air, held there, one pull, he struggles, and then all the way down
+					{ 0.35, CFrame.new(high) * turn, "out" },
+					{ pull, CFrame.new(high + UP * 1.2) * turn * shake, "out" },
+					{ pull + 0.2, CFrame.new(high - UP * 3) * turn * shake:Inverse(), "in" },
+					{ pull + 0.42, CFrame.new(high - UP * 2.4) * turn, "out" },
+					{ p.under - p.grab, CFrame.new(mid - UP * 7) * turn * shake, "in" },
 					{ rest, CFrame.new(mid - UP * 9) * turn },
 				}
 			end)

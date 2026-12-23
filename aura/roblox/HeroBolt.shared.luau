@@ -304,7 +304,7 @@ function Bolt.cast.ult(c)
 	Blocks.dusk(at, S, life)
 	Kit.film(c, { { 0, 24, 46, 5, 17, 78 }, { 0.5, 30, 44, 5, 13, 76 }, { 2.2, 62, 46, 9, 11, 72 } })
 	local spear = Kit.rim(life, rgb(140, 96, 255), PALE, 0.6)(Kit.mesh("LightSpear", lean * C(0, 0, 130), Vector3.new(46, 60, 58), life, { TextureID = "", Color = rgb(168, 138, 255) })) -- the gold of its picture belongs to the light hero
-	local blade = Kit.mesh("Drop", C(0, -500, 0), 1, life, Kit.neon(MAIN, 0.5)) -- its glowing heart
+	local blade = Kit.mesh("Drop", C(0, -500, 0), 1, life, Kit.neon(rgb(196, 168, 255), 0.4)) -- its glowing heart
 	Kit.streak(spear, 9, 0.35, PALE, DEEP)
 	Kit.light(spear, PALE, 60, 8, life)
 	c.spear = at + (lean.LookVector * -26)
@@ -318,7 +318,7 @@ function Bolt.cast.ult(c)
 		Kit.put(spear, (lean + shake) * C(0, 0, far), Vector3.new(46, 60, 58) * (1 - gone * 0.6))
 		spear.Transparency = gone
 		Kit.put(blade, (lean + shake) * A(math.pi / 2, 0, 0) * C(0, far - 29, 0), Vector3.new(5, 60, 5) * (1 - gone * 0.9))
-		blade.Transparency = 0.5 + gone * 0.5
+		blade.Transparency = 0.4 + gone * 0.6
 		if now > mark then
 			mark = now + 0.05 / math.min(FX.quality, 1.2)
 			local on = (lean * C(0, 0, far + rng:NextNumber(-26, 28))).Position
@@ -330,9 +330,13 @@ function Bolt.cast.ult(c)
 		Kit.star(at + up(4), 46, 0.3, HOT)
 		Blocks.pillar(at, S, 110, 13, 0.6)
 		Blocks.crater(at, S, R * 0.62, 13, 2.2)
-		Blocks.booms(at + up(3), S, 8, 11, 38, 0.3, 0.8)
+		for i = 1, 10 do -- no cloud: violet haze rolls away over the floor under a crown of lightning
+			local way = around(i / 10 * TAU, 1)
+			Kit.mist(CFrame.lookAlong(at + way * 4 + up(2.5), way), 2, 13, 46, 1.1, colors(rgb(222, 208, 255), DEEP, rgb(34, 20, 110)), { box = 1, EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(9, 9), Transparency = seq(0.3, 0.66, 1), Brightness = 1.6 })
+			Kit.arcs(at + way * R * 0.4 + up(4 + i % 2 * 3), 1, 13, 0.45, colors(WHITE, rgb(196, 170, 255), DEEP))
+		end
 		Blocks.embers(at + up(2), S, 60, 80, 1.5)
-		Blocks.lamp(at + up(8), PALE, 12, 0.8)
+		Blocks.lamp(at + up(8), rgb(226, 214, 255), 7, 0.8)
 		Kit.crack(at, R * 2.6, 3, MAIN)
 		Kit.ring(at + up(0.7), 4, R * 3.4, 0.5, PALE, MAIN)
 		Kit.ring(at + up(4), 4, R * 2.6, 0.7, MAIN, DEEP)
