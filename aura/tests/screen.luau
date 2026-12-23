@@ -37,6 +37,7 @@ Sim.start("server", "TycoonServer.server.luau")
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3.5, 0))
 local hero = spawnBody()
 local root = hero:FindFirstChild("HumanoidRootPart")
+Sim.start("client", "EntryClient.client.luau")
 Sim.start("client", "CombatClient.client.luau")
 Sim.start("client", "TycoonClient.client.luau")
 Sim.start("client", "ShiftLock.client.luau")
@@ -79,7 +80,7 @@ end
 local function over(ax, ay, aw, ah, bx, by, bw, bh): boolean return ax < bx + bw - 0.5 and bx < ax + aw - 0.5 and ay < by + bh - 0.5 and by < ay + ah - 0.5 end
 local function look(moment: string, body: boolean)
 	local buttons, texts, hidden = {}, {}, 0
-	local modal = if home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" else nil
+	local modal = if home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" else nil
 	for _, o in home:GetDescendants() do
 		if not o:IsA("GuiObject") or not Layout.visible(o) then continue end
 		local g = o:FindFirstAncestorOfClass("ScreenGui")
@@ -191,7 +192,21 @@ local function moment(name: string, body: boolean?)
 end
 
 -- The moments ------------------------------------------------------------------------------------------------------------------
-moment("first visit")
+settle(0.5)
+moment("parade")
+settle(10)
+moment("entrance")
+home:FindFirstChild("EntryGui"):FindFirstChild("Choice"):FindFirstChild("demon").Activated:Fire()
+settle(1.5)
+moment("entrance, a dear hero")
+home:FindFirstChild("EntryGui"):FindFirstChild("four", true).Activated:Fire()
+settle(0.3)
+moment("entrance, words of a power")
+player:SetAttribute("Hero", "ice")
+settle(3)
+player:SetAttribute("Hero", nil) -- the owner of the game lets him begin again
+settle(1)
+moment("beginning again")
 local combat, tycoon = storage:FindFirstChild("Combat"), storage:FindFirstChild("Tycoon")
 for _, kind in Heroes.order do player:SetAttribute("Own_" .. kind, true) end
 player:SetAttribute("Coins", 1234567)

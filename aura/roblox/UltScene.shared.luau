@@ -23,6 +23,7 @@ local function hold(on: boolean)
 		if controls and held == on then if on then controls:Disable() else controls:Enable() end end
 	end)
 end
+Scene.hold = hold -- also for the entrance (EntryClient)
 local function soft(x: number): number
 	local t = math.clamp(x, 0, 1)
 	return t * t * (3 - 2 * t)

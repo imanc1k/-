@@ -42,7 +42,7 @@ local RICH = 8 -- circles smaller than this do without the second picture, flame
 local LIE = CFrame.Angles(math.pi / 2, 0, 0) -- turns the front of a part to the axis of the circle, the top of the picture to its +Z
 local HALF = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.495, 0), NumberSequenceKeypoint.new(0.505, 1), NumberSequenceKeypoint.new(1, 1) })
 local FAR = CFrame.new(0, -500, 0) -- parts wait here for their first frame
-local Circle = {}
+local Circle = { STYLES = STYLES }
 
 task.spawn(function() -- the first circle must not open empty
 	local list: { Instance } = {}

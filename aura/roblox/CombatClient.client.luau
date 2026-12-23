@@ -104,7 +104,7 @@ local function stepStance(character: Model, s: Stance, dt: number)
 	local active = s.on and humanoid.Health > 0 and not humanoid.Sit
 	s.weight = math.clamp(s.weight + (if active then dt / 0.12 else -dt / 0.25), 0, 1)
 	local velocity = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-	local moving = velocity.Magnitude > 1.5 or humanoid.FloorMaterial == Enum.Material.Air
+	local moving = velocity.Magnitude > 1.5 or (humanoid.FloorMaterial == Enum.Material.Air and not root.Anchored) -- on the stage of the entrance nobody falls
 	s.run = math.clamp(s.run + (if moving then dt / 0.15 else -dt / 0.25), 0, 1)
 	local run = smooth(0, 1, s.run)
 	applyPose(rig, Moves.stance(s.kind, s.time, run), smooth(0, 1, s.weight), 1 - run)
@@ -832,14 +832,9 @@ task.spawn(function()
 	end
 end)
 
--- The first thing to do in the game: pick a hero. It waits until the own base is there.
-task.spawn(function()
-	while not player:GetAttribute("Base") do task.wait(0.3) end
-	task.wait(1.2)
+-- The first hero is picked at the entrance (EntryClient). Later the owner of the game can let somebody begin again: then the menu asks.
+player:GetAttributeChangedSignal("Hero"):Connect(function()
 	if not player:GetAttribute("Hero") then hud.open(true) end
-	player:GetAttributeChangedSignal("Hero"):Connect(function()
-		if not player:GetAttribute("Hero") then hud.open(true) end -- everything begins again
-	end)
 end)
 
 local KEYS: { [Enum.KeyCode]: string } = {}

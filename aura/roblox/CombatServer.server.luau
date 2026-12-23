@@ -54,8 +54,12 @@ workspace:GetAttributeChangedSignal("Cutscene"):Connect(function()
 	local on = workspace:GetAttribute("Cutscene") == true
 	for _, player in Players:GetPlayers() do player:SetAttribute("Watching", if on then true else nil) end
 end)
+local function away(humanoid: Humanoid): boolean -- watches, or still looks at the heroes of the entrance (EntryClient): he cannot defend himself
+	local player = if humanoid.Parent then Players:GetPlayerFromCharacter(humanoid.Parent :: Model) else nil
+	return watches(humanoid) or (player ~= nil and player:GetAttribute("Entering") == true)
+end
 local function hurt(humanoid: Humanoid, damage: number)
-	if (shields[humanoid] or 0) > os.clock() or watches(humanoid) then return end
+	if (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
 	damage = softened(humanoid, damage)
 	if not humanoid:GetAttribute("Immortal") then
 		humanoid:TakeDamage(damage)
@@ -240,7 +244,7 @@ end
 
 local leap: (Model, Model, BasePart) -> () -- the blows of the lightning hero jump to somebody else
 local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
-	if (shields[humanoid] or 0) > os.clock() or watches(humanoid) then return end
+	if (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
 	local hit = Moves.get(kind, index)
 	local heavy = hit.heavy == true
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
@@ -508,7 +512,7 @@ local function cage(caster: Model, casterRoot: BasePart, place: Vector3, p: any)
 	local found: { Caged } = {}
 	eachTarget(CFrame.new(place + Vector3.new(0, 6, 0)), Vector3.new(p.catch * 2, 20, p.catch * 2), { [caster] = true }, function(target, humanoid, root)
 		local far = ((root.Position - place) * Vector3.new(1, 0, 1)).Magnitude
-		if far > p.catch or target:GetAttribute("Radius") or (shields[humanoid] or 0) > os.clock() or watches(humanoid) then return end -- the boss does not fit
+		if far > p.catch or target:GetAttribute("Radius") or (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end -- the boss does not fit
 		table.insert(found, { target = target, humanoid = humanoid, root = root, far = far, from = root.CFrame, seat = root.CFrame })
 	end)
 	table.sort(found, function(a, b) return a.far < b.far end)
@@ -734,6 +738,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 		setHero(player, character, if on then action else nil)
 		for _, slot in Heroes.SLOTS do state.ready[slot] = math.max(state.ready[slot] or 0, now + 0.6) end
 		chosen[player] = if on then action else nil
+		player:SetAttribute("Entering", nil)
 		player:SetAttribute("Hero", if on then action else nil)
 		return
 	end
@@ -779,6 +784,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 end)
 
 local function watch(player: Player)
+	player:SetAttribute("Entering", true) -- until the first hero is picked
 	player:GetAttributeChangedSignal("Hero"):Connect(function() -- TycoonServer has taken the hero away: everything begins again
 		if player:GetAttribute("Hero") or not chosen[player] then return end
 		chosen[player] = nil
