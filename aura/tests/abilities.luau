@@ -89,6 +89,11 @@ local function press(name: string) -- the button on the screen; the ultimate goe
 		button.Activated:Fire()
 	end
 end
+local function steerBy(x: number, y: number) -- the mouse moves
+	local input = Sim.new("InputObject")
+	input.UserInputType, input.Delta = R.Enum.UserInputType.MouseMovement, V3.new(x, y, 0)
+	Sim.game:GetService("UserInputService").InputChanged:Fire(input)
+end
 local function lengthOf(kind: string, name: string): number
 	local p = kind ~= "normal" and Heroes.list[kind].powers[name]
 	if p and p.hit then return p.impact + (p.time or 0) + (p.stay or 0) + (p.after or 0) + (p.trail or 0) + 3.4 end
@@ -115,6 +120,18 @@ if film then
 		Sim.advance(3)
 	end, function(name: string)
 		press(name)
+		if process.env.FLY then -- "x,y,x,y...": pixels the mouse goes every half second, for the dragon somebody steers
+			local list = string.split(process.env.FLY, ",")
+			Sim.task.spawn(function()
+				Sim.task.wait(1)
+				for i = 1, #list, 2 do
+					for _ = 1, 15 do
+						steerBy(tonumber(list[i]) :: number / 15, tonumber(list[i + 1]) :: number / 15)
+						Sim.task.wait(1 / 30)
+					end
+				end
+			end)
+		end
 		if process.env.AGAIN then Sim.task.delay(tonumber(process.env.AGAIN), press, name) end -- presses a second time after so many seconds
 	end, hero, lengthOf(wanted :: string, process.args[4]))
 	for _, e in Sim.errors do print("ERROR", e) end
@@ -293,6 +310,87 @@ local function finger(kind: string)
 	Sim.errors = {}
 end
 
+-- The dragon the player steers: he goes where the mouse points, seizes one, carries him and blows up; hurting the hero puts him out.
+local function ride()
+	local p = Heroes.list.dragon.powers.five
+	local first = Heroes.index("five")
+	local camera = Sim.workspace.CurrentCamera
+	local function call(turned: boolean)
+		reset("dragon")
+		root.CFrame, root.AssemblyLinearVelocity = CF.new(0, 3, 10), V3.zero
+		Sim.advance(p.cd + 1)
+		root.CFrame, humanoid.Health = CF.new(0, 3, 10) * CF.Angles(0, if turned then math.pi else 0, 0), 100
+		press("five")
+		Sim.advance(p.impact + 0.15)
+	end
+	local function seen(from: number): (number, number, any, Vector3?)
+		local bites, blasts, eaten, last = 0, 0, nil, nil
+		for i = from, #Sim.sent do
+			local s = Sim.sent[i]
+			if s[3] == "hit" and s[4].index == first then bites += 1 elseif s[3] == "hit" and s[4].index == first + 1 then blasts += 1 end
+			if s[3] == "cue" and s[7] == "eat" then eaten = s[8] elseif s[3] == "cue" and (s[7] == "at" or s[7] == "over") then last = s[8] end
+		end
+		return bites, blasts, eaten, last
+	end
+	local sent = #Sim.sent + 1
+	call(false)
+	check("ride: the hero is busy and stands", hero:GetAttribute("Riding") == true and humanoid:GetAttribute("Pace") == 0)
+	check("ride: the camera is with the dragon", camera.CameraType == R.Enum.CameraType.Scriptable)
+	local carried, prey, away = false, nil, 0
+	for _ = 1, 80 do
+		Sim.advance(0.1)
+		local _, _, eaten = seen(sent)
+		prey = eaten or prey
+		if prey and prey:GetAttribute("Held") then
+			carried = true
+			away = math.max(away, prey:FindFirstChild("HumanoidRootPart").Position.Y)
+		end
+		if not hero:GetAttribute("Riding") then break end
+	end
+	Sim.advance(0.3)
+	local bites, blasts = seen(sent)
+	check("ride: he seizes somebody", prey ~= nil and carried)
+	check("ride: bite and blast", bites == 1 and blasts >= 1, `{bites} {blasts}`)
+	check("ride: then he is free", prey and not prey:GetAttribute("Held") and not prey:FindFirstChild("HumanoidRootPart").Anchored)
+	check("ride: the hero can go on", hero:GetAttribute("Riding") == nil and humanoid:GetAttribute("Pace") == 16, humanoid:GetAttribute("Pace"))
+	Sim.advance(1)
+	check("ride: the camera is back", camera.CameraType == R.Enum.CameraType.Custom)
+
+	-- turned away from everybody: up and to the side, then the button again
+	sent = #Sim.sent + 1
+	call(true)
+	local _, _, _, a = seen(sent)
+	for _ = 1, 20 do steerBy(20, -12) Sim.advance(1 / 30) end
+	Sim.advance(0.6)
+	local _, _, _, b = seen(sent)
+	check("ride: goes where the mouse points", a and b and b.Y > a.Y + 6 and math.abs(b.X - a.X) > 6, `{a} {b}`)
+	press("five")
+	Sim.advance(0.3)
+	check("ride: the second press ends it", hero:GetAttribute("Riding") == nil)
+	Sim.advance(0.5)
+	local again = #Sim.sent + 1
+	press("five")
+	Sim.advance(1.5)
+	check("ride: then it has to rest", hero:GetAttribute("Riding") == nil and seen(again) == 0)
+
+	-- a cheater: far away at once
+	sent = #Sim.sent + 1
+	call(true)
+	local fly = storage:FindFirstChild("Combat")
+	local _, _, _, from = seen(sent)
+	for _ = 1, 6 do fly:FireServer("fly", V3.new(0, 3, 400), V3.zAxis) Sim.advance(0.03) end
+	local _, _, _, to = seen(sent)
+	check("ride: nobody flies faster than he can", (to - from).Magnitude < p.speed * 0.8, (to - from).Magnitude)
+	fly:FireServer("fly", V3.new(0 / 0, 3, 0), V3.zAxis)
+	humanoid.Health -= p.breaks + 1
+	Sim.advance(0.2)
+	check("ride: hurting the hero puts him out", hero:GetAttribute("Riding") == nil)
+	Sim.advance(3)
+	check("ride: no errors", #Sim.errors == 0)
+	for _, e in Sim.errors do print("ERROR", e) end
+	table.clear(Sim.errors)
+end
+
 -- The fire doubles: half of the health, they fight by themselves, spare their owner and each other, blow up at the second press and go out with him.
 local function doubles()
 	local p = Heroes.list.dragon.powers.four
@@ -390,7 +488,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		Sim.errors = {}
 	end
 	if kind == "atom" and not process.args[2] then story() end
-	if kind == "dragon" and not process.args[2] then doubles() end
+	if kind == "dragon" and not process.args[2] then doubles() ride() end
 	if (kind == "dragon" or kind == "demon") and (not process.args[2] or process.args[2] == "ult") then finger(kind) end
 end
 

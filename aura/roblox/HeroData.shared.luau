@@ -30,7 +30,10 @@ Heroes.list = {
 			-- share: part of the hero's health, time: how long they live, birth: until they step out, sight and leap: how far they look for an enemy, fly and radius: of the blast
 			four = P("КЛОНЫ", "Два клона бьются. Ещё нажатие: взрыв", 18, { "split", 1.15, 0.6, 0.95 }, { 2, 6, 0 }, { 14, 55, 46, true },
 				{ share = 0.5, time = 8, birth = 0.55, apart = 6, speed = 21, sight = 70, leap = 46, fly = 0.5, radius = 10 }),
-			five = P("ДЫХАНИЕ", "Дракон из-за плеча жжёт всё перед тобой", 13, { "point", 2.4, 0.4, 2.1 }, { 4, 6, 3 }, { 12, 60, 34, true }, { length = 32, angle = 26, time = 1.8, ticks = 7, soft = true }),
+			-- time: how long he can be steered, turn: radians a second, bite: how close he must come, carry: how long he keeps somebody, radius: of the blast, leash and high: how far away and how high,
+			-- breaks: so much damage to the hero and the dragon goes out
+			five = P("ОХОТА", "Веди дракона: он хватает врага и взрывается", 20, { "birth", 1.6, 0.77, 1 }, { 8, 0, 0 }, { 24, 70, 46, true },
+				{ time = 6.5, speed = 46, turn = 2.7, bite = 5.5, carry = 2, radius = 11, leash = 130, high = 55, breaks = 20 }),
 			ult = old("ДРАКОН", "Великий дракон выходит из-под земли"),
 		},
 	},
@@ -182,7 +185,9 @@ function Heroes.move(kind: string, slot: string): (number, number) -- number of 
 	return if o then o[1] else 0, if o then o[2] else 0
 end
 -- Where somebody held by a power is, `t` seconds after it took hold. Either { orbit = centre, ... } or a list of { seconds, CFrame, ease }.
+Heroes.mouths = {} :: { [Model]: CFrame } -- on the screen: where the jaws of somebody's dragon are now (RideFX)
 function Heroes.along(path: any, from: CFrame, t: number): CFrame
+	if path.mouth then return Heroes.mouths[path.mouth] or from end
 	if path.orbit then
 		local k = math.clamp(t / path.time, 0, 1)
 		local angle = path.angle + path.turns * 2 * math.pi * k ^ (path.wind or 1)

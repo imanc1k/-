@@ -116,11 +116,111 @@ function Wyrm.bite(ground: Vector3) -- he goes into the ground; the fire ray end
 	Kit.shake(ground, 3.4, 0.7)
 end
 
+-- His body, and a function that draws it: `s` seconds old, his head `d` studs along the way. `at` gives place and direction there, `frame` the turned place.
+-- o: total (where the way ends), gape (0 to 1, how wide the mouth is open), breathes, out (0 to 1, how far the flame round him has gone out), eye (the camera of who steers him: what is close to it is left out)
+type Beast = { draw: (number, number, any) -> (), stop: () -> (), mouth: BasePart, reach: number }
+local function beast(start: Vector3, life: number, SIZE: number, COUNT: number, at: (number) -> (Vector3, Vector3), frame: (number, number) -> CFrame): Beast
+	local strong = FX.quality >= 0.6
+	local THICK = SIZE * 1.02 -- of the neck; a body piece is 0.6 of it wide
+	local STEP = (if strong then 0.62 else 0.9) * SIZE
+	local BODY = (COUNT + 2) * STEP
+	local rim = Kit.rim(life, rgb(255, 92, 18), rgb(255, 190, 84), 0.84)
+	local function piece(name: string, props: any?): MeshPart return rim(Kit.mesh(name, C(0, -500, 0), 0.1, life, props)) end
+	local head, brow, jaw, tongue = piece("WyrmHead"), piece("WyrmHeadCore", CORE), piece("WyrmJaw"), piece("WyrmJawCore", CORE)
+	local body, glow = {}, {}
+	for i = 1, COUNT do body[i], glow[i] = piece("WyrmBody"), piece("WyrmBodyCore", CORE) end
+	local claws = {}
+	for _, i in { 3, math.floor(COUNT * 0.6) } do
+		for side = -1, 1, 2 do table.insert(claws, { part = piece("WyrmClaw"), seat = i, side = side }) end
+	end
+	local tail = piece("WyrmTail")
+	local ROPE = if strong then 12 else 7
+	local blaze = Kit.rope(ROPE, start, { texture = ID.Stream, width = function(k) return THICK * (0.35 + 0.95 * k) end, repeats = 1.5, speed = -2.6, color = colors(rgb(255, 92, 12)), life = life, glow = 1, lit = 0, bright = 1.3, clear = 0.4, z = -2.5, lean = true })
+
+	local mouth, mane = Kit.spot(start, 0.4, life + 1), Kit.spot(start, V(2.6, 2.2, 1), life + 1)
+	local flames = { Dragon.fire(mane, 26 * FX.quality, 2.9, 0.55, -1.5), Dragon.embers(mane, 46 * FX.quality) }
+	local breath = Kit.emitter(mouth, Kit.with(Kit.BOOK, { Texture = ID.Flame, Color = HOT, LightEmission = 0.5, LightInfluence = 0, Brightness = 2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(24, 32), FlipbookStartRandom = true,
+		Rate = 24 * FX.quality, Lifetime = range(0.16, 0.28), Speed = range(12, 20), EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(16, 16), Rotation = range(0, 360), Size = seq(1.2, 3.4, 0.6), Transparency = seq(0.1, 0.3, 1) }))
+	table.insert(flames, breath)
+	local riders = {}
+	for i = 1, if strong then 6 else 3 do
+		local rider = Kit.spot(start, V(2, 1.5, 3), life + 1)
+		table.insert(flames, Dragon.fire(rider, 13 * FX.quality, 2.6, 0.5, -2))
+		if i % 2 == 0 then table.insert(flames, Dragon.embers(rider, 24 * FX.quality)) end
+		riders[i] = rider
+	end
+	local lamp = Kit.light(mouth, rgb(255, 118, 32), 34, 3, 1000)
+
+	local function draw(s: number, d: number, o: any)
+		local total = o.total
+		local function blind(place: number): boolean return o.eye ~= nil and (at(place) - o.eye).Magnitude < SIZE * 1.7 end
+		local gone = d > total + SIZE * 0.6
+		-- he is thin while he squeezes out of the hands and swells on the first studs
+		local function swell(way_: number): number return 0.22 + 0.78 * Kit.smooth(-1, 17, way_) end
+		local h = SIZE * swell(d)
+		local cf = frame(d, 0.28 * math.sin(s * 6))
+		local open = 26 + 7 * math.sin(s * 13) + 20 * o.gape
+		local upper, lower = cf * A(math.rad(open * 0.3), 0, 0), cf * A(math.rad(-open * 0.7), 0, 0)
+		if gone then
+			for _, p in { head, brow, jaw, tongue } do Kit.hide(p) end
+		else
+			Kit.put(head, upper, h)
+			Kit.put(brow, upper, h)
+			Kit.put(jaw, lower, h)
+			Kit.put(tongue, lower, h)
+		end
+		mouth.CFrame = cf * C(0, -0.12 * h, -0.5 * h)
+		mane.CFrame = cf * C(0, 0.12 * h, 0.55 * h)
+		lamp.Enabled, breath.Enabled = not gone, not gone and o.breathes
+		flames[1].Enabled, flames[2].Enabled = not gone, not gone
+
+		local function seat(i: number): (number, number) -- how far along the way, how thick
+			local k = i / (COUNT + 1)
+			return d - 0.62 * h - (i - 0.5) * STEP, THICK * (0.86 + 0.26 * math.sin(math.min(k * 2.4, 1) * math.pi)) * (1 - 0.72 * Kit.smooth(0.42, 1, k))
+		end
+		for i = 1, COUNT do
+			local place, wide = seat(i)
+			if place < 0 or place > total + STEP or blind(place) then
+				Kit.hide(body[i])
+				Kit.hide(glow[i])
+			else
+				wide *= swell(place)
+				local bone = frame(place, 0.35 * math.sin(s * 6 - i * 0.5))
+				local size = V(wide, wide, STEP * 1.5)
+				Kit.put(body[i], bone, size)
+				Kit.put(glow[i], bone, size)
+			end
+		end
+		for _, claw in claws do
+			local place, wide = seat(claw.seat)
+			if place < 0 or place > total or blind(place) then Kit.hide(claw.part) continue end
+			wide *= swell(place)
+			local row = math.sin(s * 9 + claw.side * 0.9 + claw.seat) -- they paddle through the air
+			Kit.put(claw.part, frame(place, 0) * C(claw.side * wide * 0.24, -wide * 0.08, 0) * A(0, 0, claw.side * 0.75) * A(0.55 + 0.45 * row, 0, 0), wide * 0.9)
+		end
+		local place, wide = seat(COUNT + 1)
+		if place < 0 or place > total or blind(place) then Kit.hide(tail) else Kit.put(tail, frame(place + STEP * 0.3, s * 0.8), wide * 1.9) end
+
+		for i, rider in riders do
+			local spot_ = seat(1 + (i - 1) * (COUNT - 2) / #riders)
+			rider.CFrame = if blind(math.clamp(spot_, 0, total)) then C(0, -500, 0) else frame(math.clamp(spot_, 0, total), 0) * C(0, 0.8, 0)
+			flames[2 + 1].Enabled = breath.Enabled
+		end
+		local line = {}
+		for i = 0, ROPE do line[i + 1] = at(math.clamp(d - BODY * (1 - i / ROPE) - 0.4 * h, 0, total + 2)) end
+		blaze.set(line, math.min(s * 5, 1) * (0.92 + 0.1 * math.sin(s * 27)) * (1 - o.out))
+	end
+	local function stop()
+		for _, e in flames do e.Enabled = false end
+		lamp.Enabled = false
+	end
+	return { draw = draw, stop = stop, mouth = mouth, reach = BODY }
+end
+
 -- `origin`: the caster at the moment his hands open.
 function Wyrm.wave(origin: CFrame, character: Model?, wave: { [string]: number })
 	local strong = FX.quality >= 0.6
 	local SIZE, COUNT = 7, if strong then 17 else 11
-	local THICK = SIZE * 1.02 -- of the neck; a body piece is 0.6 of it wide
 	local STEP = (if strong then 0.62 else 0.9) * SIZE
 	local time, length = wave.steps * wave.stepTime, wave.length
 	local skip = Kit.people()
@@ -159,32 +259,7 @@ function Wyrm.wave(origin: CFrame, character: Model?, wave: { [string]: number }
 	local speed = total / time
 	local leave = BODY / speed -- how long the body follows him into the ground
 	local life = time + leave + 0.4
-	local rim = Kit.rim(life, rgb(255, 92, 18), rgb(255, 190, 84), 0.84)
-	local function piece(name: string, props: any?): MeshPart return rim(Kit.mesh(name, C(0, -500, 0), 0.1, life, props)) end
-	local head, brow, jaw, tongue = piece("WyrmHead"), piece("WyrmHeadCore", CORE), piece("WyrmJaw"), piece("WyrmJawCore", CORE)
-	local body, glow = {}, {}
-	for i = 1, COUNT do body[i], glow[i] = piece("WyrmBody"), piece("WyrmBodyCore", CORE) end
-	local claws = {}
-	for _, i in { 3, math.floor(COUNT * 0.6) } do
-		for side = -1, 1, 2 do table.insert(claws, { part = piece("WyrmClaw"), seat = i, side = side }) end
-	end
-	local tail = piece("WyrmTail")
-	local ROPE = if strong then 12 else 7
-	local blaze = Kit.rope(ROPE, origin * HAND, { texture = ID.Stream, width = function(k) return THICK * (0.35 + 0.95 * k) end, repeats = 1.5, speed = -2.6, color = colors(rgb(255, 92, 12)), life = life, glow = 1, lit = 0, bright = 1.3, clear = 0.4, z = -2.5, lean = true })
-
-	local mouth, mane = Kit.spot(origin * HAND, 0.4, life + 1), Kit.spot(origin * HAND, V(2.6, 2.2, 1), life + 1)
-	local flames = { Dragon.fire(mane, 26 * FX.quality, 2.9, 0.55, -1.5), Dragon.embers(mane, 46 * FX.quality) }
-	local breath = Kit.emitter(mouth, Kit.with(Kit.BOOK, { Texture = ID.Flame, Color = HOT, LightEmission = 0.5, LightInfluence = 0, Brightness = 2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(24, 32), FlipbookStartRandom = true,
-		Rate = 24 * FX.quality, Lifetime = range(0.16, 0.28), Speed = range(12, 20), EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(16, 16), Rotation = range(0, 360), Size = seq(1.2, 3.4, 0.6), Transparency = seq(0.1, 0.3, 1) }))
-	table.insert(flames, breath)
-	local riders = {}
-	for i = 1, if strong then 6 else 3 do
-		local rider = Kit.spot(origin * HAND, V(2, 1.5, 3), life + 1)
-		table.insert(flames, Dragon.fire(rider, 13 * FX.quality, 2.6, 0.5, -2))
-		if i % 2 == 0 then table.insert(flames, Dragon.embers(rider, 24 * FX.quality)) end
-		riders[i] = rider
-	end
-	local lamp = Kit.light(mouth, rgb(255, 118, 32), 34, 3, 1000)
+	local wyrm = beast(origin * HAND, life, SIZE, COUNT, at, frame)
 
 	-- the moment the hands open
 	local gate = origin * C(HAND)
@@ -218,70 +293,12 @@ function Wyrm.wave(origin: CFrame, character: Model?, wave: { [string]: number }
 	local bitten = false
 	during(life, function(t)
 		local s = t * life
-		local d = s * speed
 		if not bitten and s >= time then
 			bitten = true
 			Wyrm.bite(ending)
 		end
-		local gone = d > total + SIZE * 0.6
-		-- he is thin while he squeezes out of the hands and swells on the first studs
-		local function swell(way_: number): number return 0.22 + 0.78 * Kit.smooth(-1, 17, way_) end
-		local h = SIZE * swell(d)
-		local cf = frame(d, 0.28 * math.sin(s * 6))
-		local open = 26 + 7 * math.sin(s * 13) + 20 * Kit.smooth(0.62, 0.86, s / time)
-		local upper, lower = cf * A(math.rad(open * 0.3), 0, 0), cf * A(math.rad(-open * 0.7), 0, 0)
-		if gone then
-			for _, p in { head, brow, jaw, tongue } do Kit.hide(p) end
-		else
-			Kit.put(head, upper, h)
-			Kit.put(brow, upper, h)
-			Kit.put(jaw, lower, h)
-			Kit.put(tongue, lower, h)
-		end
-		mouth.CFrame = cf * C(0, -0.12 * h, -0.5 * h)
-		mane.CFrame = cf * C(0, 0.12 * h, 0.55 * h)
-		lamp.Enabled, breath.Enabled = not gone, not gone and s < time * 0.96
-		flames[1].Enabled, flames[2].Enabled = not gone, not gone
-
-		local function seat(i: number): (number, number) -- how far along the way, how thick
-			local k = i / (COUNT + 1)
-			return d - 0.62 * h - (i - 0.5) * STEP, THICK * (0.86 + 0.26 * math.sin(math.min(k * 2.4, 1) * math.pi)) * (1 - 0.72 * Kit.smooth(0.42, 1, k))
-		end
-		for i = 1, COUNT do
-			local place, wide = seat(i)
-			if place < 0 or place > total + STEP then
-				Kit.hide(body[i])
-				Kit.hide(glow[i])
-			else
-				wide *= swell(place)
-				local bone = frame(place, 0.35 * math.sin(s * 6 - i * 0.5))
-				local size = V(wide, wide, STEP * 1.5)
-				Kit.put(body[i], bone, size)
-				Kit.put(glow[i], bone, size)
-			end
-		end
-		for _, claw in claws do
-			local place, wide = seat(claw.seat)
-			if place < 0 or place > total then Kit.hide(claw.part) continue end
-			wide *= swell(place)
-			local row = math.sin(s * 9 + claw.side * 0.9 + claw.seat) -- they paddle through the air
-			Kit.put(claw.part, frame(place, 0) * C(claw.side * wide * 0.24, -wide * 0.08, 0) * A(0, 0, claw.side * 0.75) * A(0.55 + 0.45 * row, 0, 0), wide * 0.9)
-		end
-		local place, wide = seat(COUNT + 1)
-		if place < 0 or place > total then Kit.hide(tail) else Kit.put(tail, frame(place + STEP * 0.3, s * 0.8), wide * 1.9) end
-
-		for i, rider in riders do
-			local spot_ = seat(1 + (i - 1) * (COUNT - 2) / #riders)
-			rider.CFrame = frame(math.clamp(spot_, 0, total), 0) * C(0, 0.8, 0)
-			flames[2 + 1].Enabled = breath.Enabled
-		end
-		local line = {}
-		for i = 0, ROPE do line[i + 1] = at(math.clamp(d - BODY * (1 - i / ROPE) - 0.4 * h, 0, total + 2)) end
-		blaze.set(line, math.min(s * 5, 1) * (0.92 + 0.1 * math.sin(s * 27)) * (1 - Kit.smooth(time + leave * 0.6, time + leave, s)))
-	end, function()
-		for _, e in flames do e.Enabled = false end
-		lamp.Enabled = false
-	end)
+		wyrm.draw(s, s * speed, { total = total, gape = Kit.smooth(0.62, 0.86, s / time), breathes = s < time * 0.96, out = Kit.smooth(time + leave * 0.6, time + leave, s) })
+	end, wyrm.stop)
 end
 
 -- Meteors ------------------------------------------------------------------------
@@ -356,4 +373,5 @@ function Wyrm.meteor(ground: Vector3, top: Vector3, scale: number, fall: number,
 	end)
 end
 
+Wyrm.beast, Wyrm.HAND = beast, HAND -- for the dragon somebody steers (RideFX)
 return Wyrm

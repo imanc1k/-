@@ -134,6 +134,7 @@ CollectionService:GetInstanceRemovedSignal("FireClone"):Connect(function(double)
 type Held = { root: BasePart, rig: Rig?, from: CFrame, path: any, pose: string, number: number, time: number, length: number }
 local held: { [Model]: Held } = {}
 
+local RIDE = Heroes.index("five")
 local leans: { [Player]: { number } } = setmetatable({}, { __mode = "k" }) :: any
 -- PreSimulation runs after the Animator, so this layers stance and attacks over walking/idle.
 RunService.PreSimulation:Connect(function(dt)
@@ -165,6 +166,10 @@ RunService.PreSimulation:Connect(function(dt)
 	for character, p in playing do
 		if p.freeze > 0 then p.freeze -= dt else p.time += dt end
 		local t = p.time / Moves.get(p.kind, p.index).duration
+		if t > 0.66 and character:GetAttribute("Riding") and p.index == RIDE then -- he keeps his arms out while he steers the dragon
+			t = 0.66
+			p.time = t * Moves.get(p.kind, p.index).duration
+		end
 		if t >= 1 or not character.Parent then
 			playing[character] = nil
 			continue
@@ -307,6 +312,10 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		if kind == "dragon" and slot == "four" then
 			Doubles.charge(character, root, move.impact, Heroes.list.dragon.powers.four.apart)
+			return
+		end
+		if kind == "dragon" and slot == "five" then
+			Wyrm.charge(character, root, move.impact)
 			return
 		end
 		FX.waveCharge(root, move.impact, Vector3.new(0.9, 0.4, -1.4), kind)
@@ -641,7 +650,7 @@ local function body(): (Model?, BasePart?) -- the own hero, if he can do anythin
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
+	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or character:GetAttribute("Riding") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
 	return character, root
 end
 
@@ -692,7 +701,12 @@ end
 
 local OLD_REACH = { wave = 60, rain = 0, skill = 0 } -- the older powers: how far away an enemy is looked for to turn to him
 
+local guided = 0
 local function cast(slot: string, aim: Vector3?)
+	if slot == "five" and player.Character and player.Character:GetAttribute("Riding") then -- the second press: his dragon blows up
+		remote:FireServer(slot)
+		return
+	end
 	local character, root = body()
 	if not character or not root then return end
 	local now, kind = os.clock(), modeOf(character)
@@ -723,6 +737,10 @@ local function cast(slot: string, aim: Vector3?)
 	if slot == "ult" then Ult.title(kind) end
 	swing(character, number, kind)
 	remote:FireServer(slot, aim)
+	if slot == "five" and kind == "dragon" and guided < 2 then -- the first times: how the dragon is led
+		guided += 1
+		hud.say(if touch then "Веди дракона пальцем. Ещё нажатие: взрыв" else `Веди дракона мышью. Ещё раз {Heroes.KEYS.five}: взрыв`, Color3.fromRGB(255, 190, 90))
+	end
 	if p.length and p.ticks and p.time and p.soft then steer(character, root, p.length, p.impact, p.time) end
 end
 
