@@ -102,6 +102,34 @@ local palmBlast: { Key } = { -- gather energy at the hip, then thrust both palms
 	} },
 }
 
+local dragonBirth: { Key } = { -- the forearms cross high before the face, so that the cross is also seen from behind; the fire gathers between them, then the hands open like jaws and let the dragon out
+	{ t = 0.1, ease = "out", pose = {
+		Root = { -4, 0, 0 }, P = { 0, -0.35, 0.1 }, W = { -6, 0, 0 }, N = { 6, 0, 0 },
+		RS = { 96, 50, 0 }, RE = { 72, 0, 0 }, LS = { 88, -50, 0 }, LE = { 72, 0, 0 },
+		RH = { 34, 0, 16 }, RK = { -52, 0, 0 }, LH = { 30, 0, -16 }, LK = { -50, 0, 0 },
+	} },
+	{ t = 0.36, ease = "linear", pose = {
+		Root = { -8, 0, 0 }, P = { 0, -0.75, 0.3 }, W = { -14, 0, 0 }, N = { 12, 0, 0 },
+		RS = { 104, 56, 0 }, RE = { 78, 0, 0 }, LS = { 96, -56, 0 }, LE = { 78, 0, 0 },
+		RH = { 46, 0, 20 }, RK = { -74, 0, 0 }, LH = { 44, 0, -20 }, LK = { -74, 0, 0 },
+	} },
+	{ t = 0.44, ease = "linear", pose = { -- one more breath before it breaks out
+		Root = { 2, 0, 0 }, P = { 0, -0.85, 0.55 }, W = { 6, 0, 0 }, N = { 4, 0, 0 },
+		RS = { 88, 60, 0 }, RE = { 100, 0, 0 }, LS = { 80, -60, 0 }, LE = { 100, 0, 0 },
+		RH = { 48, 0, 20 }, RK = { -80, 0, 0 }, LH = { 48, 0, -20 }, LK = { -80, 0, 0 },
+	} },
+	{ t = 0.5, ease = "back", pose = {
+		Root = { -16, 0, 0 }, P = { 0, -0.6, -0.8 }, W = { -8, 0, 0 }, N = { 20, 0, 0 },
+		RS = { 126, 6, 0 }, RE = { 6, 0, 0 }, LS = { 74, -6, 0 }, LE = { 6, 0, 0 },
+		RH = { -34, 0, 10 }, RK = { -16, 0, 0 }, LH = { 68, 0, -8 }, LK = { -58, 0, 0 },
+	} },
+	{ t = 0.84, ease = "linear", pose = {
+		Root = { -10, 0, 0 }, P = { 0, -0.55, -0.5 }, W = { -2, 0, 0 }, N = { 14, 0, 0 },
+		RS = { 132, -8, 0 }, RE = { 12, 0, 0 }, LS = { 62, 8, 0 }, LE = { 12, 0, 0 },
+		RH = { -32, 0, 10 }, RK = { -16, 0, 0 }, LH = { 66, 0, -8 }, LK = { -56, 0, 0 },
+	} },
+}
+
 local skyCall: { Key } = { -- crouch, then throw one hand at the sky
 	{ t = 0.2, ease = "out", pose = {
 		Root = { -16, -20, 0 }, P = { 0, -0.7, 0 }, W = { -14, -18, 0 }, N = { 12, 30, 0 },
@@ -130,8 +158,12 @@ Moves.RAIN_FINAL = 7
 -- tilt: degrees its lower side is turned to the caster
 Moves.rain = { open = 0.55, sky = 19, circle = 34, tilt = 14, cooldown = 12, count = 18, interval = 0.1, distance = 24, radius = 13, finalScale = 2.3 }
 -- Seconds a projectile of the rain is in the air: { ordinary, last one }. The damage lands with it.
-Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.4, 0.75 }, atom = { 0.35, 0.8 }, ice = { 0.28, 0.45 } }
+Moves.meteors = { open = 0.7, sky = 32, circle = 46, tilt = 0, cooldown = 12, count = 18, interval = 0.1, distance = 26, radius = 14, finalScale = 2.8 } -- fire: a level circle high up, big rocks fall out of it
+function Moves.rainOf(kind: string?): { [string]: number } return if kind == "dragon" then Moves.meteors else Moves.rain end
+Moves.rainFall = { normal = { 0.15, 0.15 }, dragon = { 0.7, 1.15 }, atom = { 0.35, 0.8 }, ice = { 0.28, 0.45 } }
 Moves.wave = { cooldown = 7, length = 80, steps = 16, stepTime = 0.032, startWidth = 6, endWidth = 24 }
+Moves.dragonWave = { cooldown = 7, length = 80, steps = 24, stepTime = 0.05, startWidth = 8, endWidth = 22 } -- the great fire dragon: slow enough to be looked at
+function Moves.waveOf(kind: string?): { [string]: number } return if kind == "dragon" then Moves.dragonWave else Moves.wave end
 Moves.COMBO_RESET = 1.3
 Moves.list = {
 	{ duration = 0.44, impact = 0.13, lock = 0.33, damage = 5, push = 14, lift = 0, dash = 20, limb = "R", keys = cross },
@@ -306,6 +338,7 @@ Moves.kits = {
 		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 3, push = 10, lift = 0, dash = 18, limb = "L", keys = mirror(fireJab) },
 		{ duration = 0.62, impact = 0.1, hits = { 0.1, 0.2, 0.31 }, lock = 0.45, damage = 2, push = 6, lift = 0, dash = 16, limb = "R", keys = fireFlurry },
 		{ duration = 0.9, impact = 0.28, lock = 1, damage = 12, heavy = true, push = 40, lift = 62, dash = 30, limb = "R", keys = fireRise },
+		[5] = { duration = 1.9, impact = 0.92, lock = 1.75, damage = 30, heavy = true, push = 95, lift = 48, dash = 0, limb = "R", keys = dragonBirth },
 	},
 	ice = {
 		{ duration = 0.52, impact = 0.21, lock = 0.42, damage = 6, push = 6, lift = 0, dash = 8, limb = "R", reach = { 7, 8, 14 }, keys = iceSweep },

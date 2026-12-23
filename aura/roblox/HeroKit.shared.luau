@@ -1,5 +1,5 @@
 -- What the effects of the newer heroes are built of: shapes, ropes, serpents, lightning, smoke, floor pictures, auras. Client-side visuals only.
--- Shapes come from src/hero_meshes.py and src/titan_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
+-- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -153,6 +153,14 @@ local OFFSET: { [string]: Vector3 } = {
 	Tsunami = Vector3.new(0, 0.363, -0.049),
 	VineCoil = Vector3.new(-0.018, 0.476, -0.020),
 	Wing = Vector3.new(-0.554, 0.205, 0.016),
+	WyrmBody = Vector3.new(0, 0.156, -0.060),
+	WyrmBodyCore = Vector3.new(0, 0, 0),
+	WyrmClaw = Vector3.new(0, -0.378, 0.061),
+	WyrmHead = Vector3.new(0, 0.330, -0.028),
+	WyrmHeadCore = Vector3.new(0, 0.050, 0.059),
+	WyrmJaw = Vector3.new(0, -0.064, 0.225),
+	WyrmJawCore = Vector3.new(0, 0.004, 0.300),
+	WyrmTail = Vector3.new(-0.013, 0.043, -0.206),
 }
 local TURN = A(0, math.pi, 0) -- the importer turns everything half round
 -- Where the part has to be so that the shape stands at `cf`: its top is up, it looks along -Z. `scale`: a number or one for each axis.
@@ -174,7 +182,7 @@ end
 -- The first wave must not be over before its shape has come: a hardly visible speck of every shape that somebody's hero uses hangs in front of the camera, so it is ready
 -- on the graphics card (see BeamPictures in CombatFX).
 local USES: { [string]: { string } } = {
-	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn" }, ice = { "FrostBall", "IceSpireA", "IceSpireB" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
+	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
 	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw", "Thorn" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },

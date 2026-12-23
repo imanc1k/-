@@ -27,6 +27,7 @@ local wanted = if film then process.args[3] else nil
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3, 6), { Head = R.Color3.fromRGB(232, 190, 150), All = CLOTHES[wanted or "normal"] })
 Sim.start("server", "CombatServer.server.luau")
 Sim.start("client", "CombatClient.client.luau")
+if process.env.AURA then Sim.start("client", "AuraClient.client.luau") end
 local Moves, Heroes = Sim.module("client", "CombatMoves"), Sim.module("client", "HeroData")
 local hero = spawnBody()
 local root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")

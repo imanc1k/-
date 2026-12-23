@@ -67,7 +67,7 @@ local function picture(id: string, parent: Instance): ImageLabel
 	return label
 end
 
-type Card = { part: Part, a: ImageLabel, b: ImageLabel, offset: number, alpha: number, width: number, height: number }
+type Card = { part: Part, a: ImageLabel, b: ImageLabel, offset: number, alpha: number, width: number, height: number, side: number }
 type Aura = { stop: (instant: boolean) -> () }
 local active: { [Model]: Aura } = {}
 
@@ -92,14 +92,15 @@ local function startAura(character: Model, tag: string)
 	folder.Parent = workspace -- not in the character: its outline would go around these parts too
 
 	-- Body of the aura: upright cards behind and (faintly) in front of the character that turn to the camera.
-	local function card(offset: number, alpha: number, scale: number): Card
+	local function card(offset: number, alpha: number, scale: number, side: number?): Card
 		local part = ghost(Vector3.new(style.width * scale, style.height * scale, 0.05), folder)
 		local gui = screen(part, Enum.NormalId.Front, CELL, 1.35)
 		local a, b = picture(style.shell, gui), picture(style.shell, gui)
 		a.ImageRectSize, b.ImageRectSize = Vector2.new(CELL, CELL), Vector2.new(CELL, CELL)
-		return { part = part, a = a, b = b, offset = offset, alpha = alpha, width = style.width * scale, height = style.height * scale }
+		return { part = part, a = a, b = b, offset = offset, alpha = alpha, width = style.width * scale, height = style.height * scale, side = side or 0 }
 	end
-	local cards = { card(-1.3, 0.95, 1), card(1.5, 0.2, 0.86) }
+	-- Fire burns low at both sides: the way ahead above the head stays free to look at.
+	local cards = if tag == FIRE_TAG then { card(-1.2, 0.95, 0.45, -2), card(-1.4, 0.95, 0.5, 2) } else { card(-1.3, 0.95, 1), card(1.5, 0.2, 0.86) }
 
 	local sigil: Part?, sigilImage: ImageLabel? = nil, nil
 	if style.sigil then
@@ -141,6 +142,20 @@ local function startAura(character: Model, tag: string)
 		Texture = style.ring, Enabled = false, Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Lifetime = NumberRange.new(0.55),
 		Speed = NumberRange.new(0.05), Size = NumberSequence.new(2, 17), Transparency = NumberSequence.new(0, 1),
 	})
+
+	local edge: Part? = nil
+	if tag == FIRE_TAG then -- small flames run round the edge of the circle
+		local border = emitter({
+			Texture = "rbxassetid://__DRAGONFIRE__", FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NumberRange.new(20, 28), FlipbookStartRandom = true,
+			Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Color = ColorSequence.new(Color3.fromRGB(255, 160, 60), Color3.fromRGB(255, 85, 30)), LightEmission = 0.15, Brightness = 1.7,
+			Rate = 15, Lifetime = NumberRange.new(0.5, 0.85), Speed = NumberRange.new(0.2, 0.8), EmissionDirection = Enum.NormalId.Top, Acceleration = Vector3.new(0, 3, 0),
+			Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.3, 1), NumberSequenceKeypoint.new(1, 0.15) }), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+		})
+		local ground = ghost(Vector3.new(8.6, 0.3, 8.6), folder)
+		edge = ground
+		border.Shape, border.ShapeStyle = Enum.ParticleEmitterShape.Cylinder, Enum.ParticleEmitterShapeStyle.Surface
+		border.Parent = ground
+	end
 
 	local light = Instance.new("PointLight") -- hangs above the head: lights the character, not only the floor
 	light.Color = style.light
@@ -216,6 +231,7 @@ local function startAura(character: Model, tag: string)
 		local visible = grow * (if fading then math.clamp(1 - (now - fading) / 0.35, 0, 1) else 1)
 		local floor = root.Position + Vector3.new(0, feet, 0)
 		base.CFrame = CFrame.new(floor + Vector3.new(0, 0.2, 0))
+		if edge then edge.CFrame = base.CFrame end
 		light.Brightness = visible * (0.55 + 0.12 * math.sin(now * 11) * math.sin(now * 7) + 0.8 * math.exp(-age / 0.2))
 		local holder = light.Parent :: Part
 		holder.CFrame = CFrame.new(floor + Vector3.new(0, 7.5, 0))
@@ -237,7 +253,7 @@ local function startAura(character: Model, tag: string)
 				for i, c in cards do
 					local height = c.height * grow * overshoot * (1 + 0.025 * math.sin(now * 5 + i))
 					c.part.Size = Vector3.new(c.width * (0.6 + 0.4 * grow), math.max(height, 0.1), 0.05)
-					c.part.CFrame = CFrame.lookAlong(floor + facing * c.offset - Vector3.new(0, 0.15, 0), facing) * CFrame.Angles(if i == 1 then tilt else 0, 0, 0) * CFrame.Angles(0, 0, lean) * CFrame.new(0, height / 2, 0)
+					c.part.CFrame = CFrame.lookAlong(floor + facing * c.offset + facing:Cross(Vector3.yAxis) * c.side - Vector3.new(0, 0.15, 0), facing) * CFrame.Angles(if i == 1 then tilt else 0, 0, 0) * CFrame.Angles(0, 0, lean) * CFrame.new(0, height / 2, 0)
 					c.a.ImageRectOffset = Vector2.new(index % 4, index // 4) * CELL
 					c.b.ImageRectOffset = Vector2.new(following % 4, following // 4) * CELL
 					local alpha = c.alpha * visible
@@ -282,6 +298,8 @@ local function startAura(character: Model, tag: string)
 			end
 			fading = os.clock()
 			sparks.Enabled = false
+			local small = edge and edge:FindFirstChildOfClass("ParticleEmitter")
+			if small then small.Enabled = false end
 			TweenService:Create(rim, TweenInfo.new(0.35), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
 			for _, c in crystals do
 				for _, p in c.pieces do TweenService:Create(p.part, TweenInfo.new(0.35), { Transparency = 1 }):Play() end

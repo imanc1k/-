@@ -517,9 +517,10 @@ end
 
 -- Rain: a wide circle in the sky and a smaller one hanging under it, everything falls through them.
 function Circle.rain(sky: CFrame, kind: string, life: number)
-	Circle.open(sky, kind, Moves.rain.circle, life)
-	task.delay(0.22, Circle.open, sky * CFrame.new(0, -3.4, 0), kind, Moves.rain.circle * 0.5, life - 0.4)
-	task.delay(0.35, echoes, sky, kind, Moves.rain.circle * 0.9, -13, life - 1.3)
+	local size = Moves.rainOf(kind).circle
+	Circle.open(sky, kind, size, life)
+	task.delay(0.22, Circle.open, sky * CFrame.new(0, -3.4, 0), kind, size * 0.5, life - 0.4)
+	task.delay(0.35, echoes, sky, kind, size * 0.9, -13, life - 1.3)
 	chime(sky.Position, kind, 1)
 end
 function Circle.drop(at: Vector3, kind: string, scale: number) -- where something leaves the circle
@@ -542,6 +543,21 @@ function Circle.wave(root: BasePart, kind: string, impact: number)
 			return last * CFrame.new(0, 1.3, -2.4 - i * 2.3 - gone * (10 + i * 14)) * CFrame.Angles(-math.pi / 2, 0, 0)
 		end, kind, 10.1 - i * 1.9, impact + 0.45 - (i - 1) * 0.08, 1.7, 0.9)
 	end
+	chime(root.Position, kind, 0.7)
+end
+
+-- The great fire dragon: a seal on the floor below the caster, and a gate that opens in front of his hands just before the dragon breaks through it. Nothing hides the crossed arms.
+function Circle.birth(root: BasePart, kind: string, impact: number)
+	local floor = root.CFrame - Vector3.new(0, 2.75, 0)
+	Circle.open(floor, kind, 15, impact + 0.7, 1.5, 1.25)
+	task.delay(impact - 0.2, function()
+		local start, last = os.clock(), root.CFrame
+		Circle.open(function(): CFrame
+			local age = os.clock() - start
+			if age < 0.2 and root.Parent then last = root.CFrame end
+			return last * CFrame.new(0, 1.6, -5.5 - math.max(age - 0.25, 0) * 7) * CFrame.Angles(-math.pi / 2, 0, 0)
+		end, kind, 12, 0.95, 3, 1.6)
+	end)
 	chime(root.Position, kind, 0.7)
 end
 

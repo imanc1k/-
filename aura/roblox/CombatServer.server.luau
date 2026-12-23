@@ -399,7 +399,7 @@ local function releaseWave(attacker: Player, character: Model)
 	local kind = modeOf(character)
 	remote:FireAllClients("wave", origin, character, attacker)
 
-	local w = Moves.wave
+	local w = Moves.waveOf(kind)
 	local stepLength = w.length / w.steps
 	local seen: { [Model]: boolean } = { [character] = true }
 	for i = 1, w.steps do
@@ -417,7 +417,8 @@ end
 local function releaseRain(_: Player, character: Model)
 	local root = readyRoot(character)
 	if not root then return end
-	local rain, mode = Moves.rain, modeOf(character)
+	local mode = modeOf(character)
+	local rain = Moves.rainOf(mode)
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if look.Magnitude < 0.01 then return end
 	local center = root.Position + look.Unit * rain.distance

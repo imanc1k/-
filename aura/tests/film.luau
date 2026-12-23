@@ -39,8 +39,10 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 	local rate = tonumber(fps) or 30
 	local root = hero:FindFirstChild("HumanoidRootPart")
 	local VIEW = { play = { 25, -13, 0, 3 }, side = { 46, -12, 62, 9 }, far = { 60, -20, 25, 8 }, close = { 15, -8, 25, 3 }, show = { 19, -11, 24, 3 } } -- distance, pitch, yaw, height looked at
-	local v = VIEW[view or "play"]
+	local v = VIEW[view or "play"] or VIEW.play
 	local own = string.split(view or "", ",") -- or four numbers of your own
+	local eye: any = nil -- a fifth word: the hero looks and aims as in the play, only the picture is taken from there
+	if #own == 5 then eye = { tonumber(own[1]), tonumber(own[2]), tonumber(own[3]), tonumber(own[4]), tonumber(own[5]) } end -- the fifth: how far ahead of the hero it looks
 	if #own == 4 then v = { tonumber(own[1]), tonumber(own[2]), tonumber(own[3]), tonumber(own[4]) } :: any end
 	local focus = root.CFrame.Position
 	Sim.look = function()
@@ -51,7 +53,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 	local function shot(): any
 		local camera = Sim.workspace.CurrentCamera
 		local f = { c = {}, g = {}, p = {}, q = {}, s = {}, b = {}, l = {}, t = {} }
-		frameOf(f.c, camera.CFrame)
+		frameOf(f.c, if eye then CF.new(V3.new(0, eye[4], -eye[5])) * CF.Angles(0, math.rad(eye[3]), 0) * CF.Angles(math.rad(eye[2]), 0, 0) * CF.new(0, 0, eye[1]) else camera.CFrame)
 		add(f.c, camera.FieldOfView)
 		local lamp = Sim.game:GetService("Lighting")
 		f.a = { r3(lamp.OutdoorAmbient.R / 0.46), r3(lamp.OutdoorAmbient.G / 0.49), r3(lamp.OutdoorAmbient.B / 0.6), r3(lamp.Brightness / 2.98) } -- against the usual light of the place
@@ -95,7 +97,10 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 					local many = if o.ScaleType == Enum.ScaleType.Tile then 1 / o.TileSize.X.Scale else 1
 					local part = { (x0 - x) / sx * many, (y0 - y) / sy, (x1 - x) / sx * many, (y1 - y) / sy }
 					local rect, from = o.ImageRectSize, o.ImageRectOffset
-					if rect.X > 0 then part = { (from.X + part[1] * rect.X) / 512, (from.Y + part[2] * rect.Y) / 512, (from.X + part[3] * rect.X) / 512, (from.Y + part[4] * rect.Y) / 512 } end -- one step of a film: these pictures have 512 pixels
+					if rect.X > 0 then -- one step of a film: these pictures have 512 pixels, those of the auras 1024
+						local all = if rect.X >= 256 then 1024 else 512
+						part = { (from.X + part[1] * rect.X) / all, (from.Y + part[2] * rect.Y) / all, (from.X + part[3] * rect.X) / all, (from.Y + part[4] * rect.Y) / all }
+					end
 					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, table.unpack(part) }, o:FindFirstChildOfClass("UIGradient"), o:FindFirstChildOfClass("UICorner") ~= nil)
 				end
 			end

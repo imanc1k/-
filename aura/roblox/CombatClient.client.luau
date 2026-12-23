@@ -12,6 +12,7 @@ local remote = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
+local Wyrm = require(ReplicatedStorage:WaitForChild("WyrmFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local Status = require(ReplicatedStorage:WaitForChild("StatusFX")) :: any
@@ -256,7 +257,7 @@ local function swing(character: Model, index: number, kind: string)
 	local dragon = kind == "dragon"
 	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[kind]) end
 	if index == Moves.WAVE then -- every ability opens its magic circle; the one of the rain comes with "sky"
-		Circle.wave(root, kind, move.impact)
+		if dragon then Circle.birth(root, kind, move.impact) else Circle.wave(root, kind, move.impact) end
 	elseif index == Moves.SKILL then
 		Circle.skill(root, kind, move.impact)
 	elseif index == Moves.ULT then
@@ -276,6 +277,9 @@ local function swing(character: Model, index: number, kind: string)
 			Circle.power(root, kind, Heroes.list[kind].powers[slot])
 		end
 		FX.waveCharge(root, move.impact, Vector3.new(0.9, 0.4, -1.4), kind)
+		return
+	elseif index == Moves.WAVE and dragon then
+		Wyrm.charge(character, root, move.impact)
 		return
 	elseif index > Moves.COMBO then
 		FX.waveCharge(root, move.impact, if index == Moves.WAVE then Vector3.new(1.3, -0.4, 0.6) else Vector3.new(0.9, 4.2, 0), kind)
@@ -464,7 +468,7 @@ local function onHit(hit: Hit)
 	elseif mine or victim then
 		FX.shake(if heavy then 2.6 else 0.7, if heavy then 0.55 else 0.18)
 		FX.punchFov(if heavy then 16 else 4, if heavy then 0.6 else 0.22)
-		if heavy and not (kind == "atom" and hit.index == Moves.ULT_END) then FX.screenFlash() end -- that one stays violet
+		if heavy and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL)) then FX.screenFlash() end -- these keep their colours
 	elseif heavy and camera and (camera.CFrame.Position - hit.position).Magnitude < 70 then
 		FX.shake(1, 0.4)
 	end
@@ -518,7 +522,7 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 		local root = a and a:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then FX.damageNumber(root.Position, b, false, if c == "poison" then Color3.fromRGB(150, 235, 45) else Color3.fromRGB(255, 140, 40)) end
 	elseif kind == "sky" then -- the rain opens its magic circle. a: place, b: mode
-		local rain = Moves.rain
+		local rain = Moves.rainOf(b)
 		local time = rain.open + rain.count * rain.interval * 1.1 + 0.9 -- closes behind the last blow
 		Circle.rain(a, b, time)
 		if (workspace.CurrentCamera.CFrame.Position - a.Position).Magnitude < 60 then FX.widen(12, time) end
@@ -527,12 +531,7 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 		local fall = Moves.rainFall[d][if final then 2 else 1]
 		Circle.drop(b, d, c)
 		if d == "dragon" then
-			if final then -- a dragon dives out of the circle
-				Dragon.dive(a, b, fall)
-				task.delay(fall, Rain.fireLanding, a, c)
-			else
-				Rain.meteor(a, b, c, fall)
-			end
+			Wyrm.meteor(a, b, c, fall, final)
 		elseif d == "atom" then
 			Atom.bomb(a, b, c, fall)
 		elseif d == "ice" then
@@ -546,13 +545,12 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 		end
 	elseif kind == "wave" then
 		local mode = modeOf(b)
-		FX.wave(a, Moves.wave, if b then { b } else {}, mode)
-		if mode == "dragon" then Dragon.wave(a, Moves.wave) end
+		if mode == "dragon" then Wyrm.wave(a, b, Moves.waveOf(mode)) else FX.wave(a, Moves.wave, if b then { b } else {}, mode) end
 		if mode == "atom" then Atom.wave(a, Moves.wave) end
 		local camera = workspace.CurrentCamera
 		if c == player then
 			FX.punchFov(-14, 0.9)
-			FX.screenFlash()
+			if mode ~= "dragon" then FX.screenFlash() end -- the dragon has to be seen from his first moment
 		end
 		if c == player or (camera and (camera.CFrame.Position - a.Position).Magnitude < 110) then
 			FX.shake(if c == player then 2.2 else 1.2, 0.8)
