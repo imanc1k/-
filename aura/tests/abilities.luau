@@ -139,6 +139,64 @@ if film then
 	return
 end
 
+-- The decay: his enemy loses an arm or a leg; the button rests until one of the two has died.
+local function decay()
+	local mortal: any = function()
+		for _, m in Sim.workspace:GetChildren() do
+			local h = m.ClassName == "Model" and m ~= hero and m:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 and not h:GetAttribute("Immortal") and not m:GetAttribute("Radius") then return m, h end
+		end
+	end
+	local function lost(m: any): string?
+		for _, name in { "RightArm", "LeftArm", "RightLeg", "LeftLeg" } do if m:GetAttribute("Lost" .. name) then return name end end
+		return nil
+	end
+	local function use(): (any, any)
+		reset("atom", "rain")
+		local m, h = mortal()
+		h.Health = h.MaxHealth
+		local at = m:FindFirstChild("HumanoidRootPart").Position
+		root.CFrame = CF.lookAt(at + V3.new(0, 0, 9), at)
+		Sim.advance(0.1)
+		press("rain")
+		return m, h
+	end
+	if Heroes.waits(hero, "atom", "rain") then -- from the test before
+		local _, first = mortal()
+		first.Health = 0
+		Sim.advance(6)
+	end
+	local m, h = use()
+	Sim.advance(2)
+	check("decay: both stand still, the film runs", m:GetAttribute("Held") == true and hero:GetAttribute("Held") == true and Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable)
+	Sim.advance(5)
+	local limb = lost(m)
+	local faint = 0
+	for _, part in m:GetChildren() do if part:IsA("BasePart") and part:GetAttribute("Decayed") and part.Transparency == 1 and part:FindFirstChild("DecayGlow") then faint += 1 end end
+	check("decay: one limb is gone, a shape of light stays", limb ~= nil and faint > 0, `{limb}, {faint} parts`)
+	check("decay: both are free again", not m:GetAttribute("Held") and not hero:GetAttribute("Held") and not root.Anchored)
+	check("decay: the camera is back", Sim.workspace.CurrentCamera.CameraType ~= R.Enum.CameraType.Scriptable)
+	Sim.advance(25)
+	check("decay: rests as long as his enemy lives", hero:GetAttribute("Decay") == true and Heroes.waits(hero, "atom", "rain"))
+	local sent = #Sim.sent + 1
+	press("rain")
+	Sim.advance(1)
+	local again = false
+	for i = sent, #Sim.sent do if Sim.sent[i][3] == "cast" then again = true end end
+	check("decay: cannot be used meanwhile", not again)
+	if limb and string.find(limb, "Leg") then check("decay: slower on one leg", (h:GetAttribute("Pace") or 16) < (h:GetAttribute("Speed") or 16)) end
+	h.Health = 0
+	Sim.advance(0.5)
+	check("decay: ready again when he has died", not Heroes.waits(hero, "atom", "rain"))
+	Sim.advance(6)
+	m, h = use()
+	Sim.advance(1.5)
+	m:Destroy()
+	Sim.advance(6)
+	check("decay: his enemy has left: ready, the hero is free, the camera is back", not Heroes.waits(hero, "atom", "rain") and not root.Anchored and Sim.workspace.CurrentCamera.CameraType ~= R.Enum.CameraType.Scriptable, `{hero:GetAttribute("Decay")} {root.Anchored} {Sim.workspace.CurrentCamera.CameraType}`)
+	check("decay: no errors", #Sim.errors == 0, Sim.errors[1])
+end
+
 -- The atom ultimate tells a story: whoever stands there is lifted into the glass cube, shrinks with it and does not survive it.
 local function story()
 	local remote = storage:FindFirstChild("Combat")
@@ -531,6 +589,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		Sim.errors = {}
 	end
 	if kind == "atom" and not process.args[2] then story() end
+	if kind == "atom" and (not process.args[2] or process.args[2] == "rain") then decay() end
 	if kind == "dragon" and not process.args[2] then doubles() ride() end
 	if kind == "dragon" and (not process.args[2] or process.args[2] == "ult") then dive() end
 	if (kind == "dragon" or kind == "demon") and (not process.args[2] or process.args[2] == "ult") then finger(kind) end

@@ -60,12 +60,15 @@ Heroes.list = {
 		tag = "AtomMode", name = "АТОМ", price = 0, about = "Копит заряды на враге и взрывает их.",
 		pale = rgb(240, 200, 255), main = rgb(190, 70, 255), deep = rgb(85, 25, 225), dark = rgb(24, 5, 60),
 		powers = {
-			wave = old("ВОЛНА", "Волна распада"),
-			rain = old("БОМБЫ", "Атомные бомбы из круга в небе"),
-			skill = old("ДЫРА", "Чёрная дыра затягивает врагов"),
-			four = P("ЛУЧ", "Луч распада из ладони, веди его за врагом", 10, { "point", 1.9, 0.34, 1.7 }, { 4, 6, 0 }, { 10, 60, 30, true }, { length = 62, width = 6, time = 1.4, ticks = 7, soft = true }),
-			five = P("СКАЧОК", "Прыжок сквозь пространство, на старом месте взрыв", 8, { "blink", 0.6, 0.16, 0.5 }, { 16, 60, 36, true }, { 10, 40, 20 }, { range = 38, radius = 11 }),
-			ult = old("ЯДЕРКА", "Стеклянный куб сжимает врагов и взрывается"),
+			-- catch: how close to the aim an enemy has to be, generations: 1, 2, 4 atoms, jump: how far they look for the next one, grow: so much harder every time
+			wave = P("РЕАКЦИЯ", "Атом делится надвое и летит в новых врагов", 7, { "throw", 0.8, 0.3, 0.6 }, { 13, 16, 14 }, { 17, 66, 40, true },
+				{ range = 56, catch = 9, speed = 95, generations = 3, jump = 28, fly = 0.34, gap = 0.1, grow = 0.3, radius = 6 }),
+			-- burst: when the limb goes, rest: seconds until it is ready again after a boss; otherwise only when he or his enemy has died
+			rain = P("РАСПАД", "Враг теряет руку или ногу. Снова: после смерти", 3, { "point", 0.8, 0.22, 0.6 }, { 30, 24, 12 }, nil, { range = 46, catch = 9, time = 5, burst = 4.05, rest = 14 }),
+			skill = P("ДЫРА", "Чёрная дыра кружит врагов и схлопывается", 13, { "pull", 0.9, 0.37, 0.75 }, { 2, 26, 2 }, { 22, 74, 48, true }, { range = 46, radius = 17, high = 7.5, open = 0.35, time = 3, ticks = 7, most = 6, soft = true }),
+			four = P("УСКОРИТЕЛЬ", "Кольцо разгоняется, и из ладоней бьёт луч", 11, { "accel", 2.5, 1.05, 2.2 }, { 4, 6, 0 }, { 16, 70, 34, true }, { length = 68, width = 8, time = 1, ticks = 7, soft = true }),
+			five = P("КОПИИ", "Пять копий бьют врага со всех сторон", 10, { "blink", 0.5, 0.14, 0.4 }, { 5, 0, 0 }, { 18, 58, 38, true }, { range = 44, catch = 10, radius = 8, count = 5, start = 0.24, gap = 0.1, back = 0.3, soft = true }),
+			ult = old("ЯДЕРКА", "Сжимаешь куб с врагами и давишь его в кулаке"),
 		},
 	},
 	demon = {
@@ -253,6 +256,9 @@ function Heroes.again(character: Model?, kind: string, slot: string): string?
 		if slot == "rain" and character:GetAttribute("Spears") then return `КОПЬЁ {character:GetAttribute("Spears")}` end
 	end
 	return nil
+end
+function Heroes.waits(character: Model?, kind: string, slot: string): boolean -- no clock brings it back: his enemy or he himself has to die first (HeroAtom)
+	return character ~= nil and kind == "atom" and slot == "rain" and character:GetAttribute("Decay") == true
 end
 function Heroes.modeOf(character: Model?): string
 	if character then

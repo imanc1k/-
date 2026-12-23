@@ -35,6 +35,11 @@ local ID = {
 	HitSound = "rbxassetid://__HITSOUND__",
 	Whoosh = "rbxassetid://__WHOOSH__",
 	Thunder = "rbxassetid://__THUNDER__",
+	AtomCharge = "rbxassetid://__ATOMCHARGE__", -- src/atom_sounds.py
+	AtomBoom = "rbxassetid://__ATOMBOOM__",
+	AtomZap = "rbxassetid://__ATOMZAP__",
+	AtomDrone = "rbxassetid://__ATOMDRONE__",
+	AtomBlink = "rbxassetid://__ATOMBLINK__",
 }
 local BLUE = Color3.fromRGB(90, 170, 255)
 local rng = Random.new()
@@ -136,7 +141,11 @@ function FX.rock(cf: CFrame, size: Vector3, color: Color3, life: number, kind: n
 	return rock
 end
 
+-- What is played instead while a sound of its own is not in the game yet: { name, volume, speed }.
+local INSTEAD = { AtomCharge = { "Whoosh", 0.9, 0.4 }, AtomBoom = { "Thunder", 1, 0.55 }, AtomZap = { "HitSound", 0.7, 1.6 }, AtomDrone = { "Thunder", 0.6, 0.35 }, AtomBlink = { "Whoosh", 0.8, 1.7 } }
 function FX.sound(parent: Instance, name: string, volume: number, speed: number)
+	local other = INSTEAD[name]
+	if other and not string.match(ID[name], "%d$") then name, volume, speed = other[1], volume * other[2], speed * other[3] end
 	local s = Instance.new("Sound")
 	s.SoundId = ID[name]
 	s.Volume = volume

@@ -590,12 +590,12 @@ function Circle.cast(root: BasePart, kind: string, time: number) -- under the fe
 end
 
 -- Ultimate: a huge circle on the floor, a second one turning above it and six small ones around.
-function Circle.ult(ground: Vector3, kind: string, size: number, life: number, lid: number?) -- lid: the second circle stays at this height
+function Circle.ult(ground: Vector3, kind: string, size: number, life: number, bare: boolean?) -- bare: without the second one
 	local start = os.clock()
 	Circle.open(CFrame.new(ground + Vector3.new(0, 0.18, 0)), kind, size, life)
-	task.delay(0.15, Circle.open, function(): CFrame
-		return CFrame.new(ground + Vector3.new(0, lid or 3 + 1.6 * (os.clock() - start), 0)) * CFrame.Angles(0, (os.clock() - start) * 1.6, 0)
-	end, kind, size * 0.52, life * 0.85)
+	if not bare then task.delay(0.15, Circle.open, function(): CFrame
+		return CFrame.new(ground + Vector3.new(0, 3 + 1.6 * (os.clock() - start), 0)) * CFrame.Angles(0, (os.clock() - start) * 1.6, 0)
+	end, kind, size * 0.52, life * 0.85) end
 	for i = 1, 6 do -- one after another, all the way round
 		task.delay(0.12 + i * 0.05, Circle.open, function(): CFrame
 			local angle = i / 6 * 2 * math.pi + (os.clock() - start) * 0.5

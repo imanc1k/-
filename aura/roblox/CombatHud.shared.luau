@@ -272,6 +272,7 @@ function Hud.build(api: any): any
 					if seconds > 0.95 or left < 0.9 then number = if seconds >= 1 then tostring(math.ceil(seconds)) else string.format("%.1f", seconds) end
 				end
 			end
+			if not shut and Heroes.waits(player.Character, kind, slot) then words, number, left = "ЖДЁТ", "⌛", 1 end
 			if shut then number, left = "🔒", 1 end
 			dim(d, left)
 			if d.count.Text ~= number then
