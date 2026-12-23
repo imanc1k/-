@@ -111,11 +111,11 @@ function Earth.cast.rain(c)
 	local p, spots = c.p, c.data.list or {}
 	local side = c.from.RightVector
 	for i, spot in spots do
-		local start = Kit.ground(c.from.Position + side * (i - (#spots + 1) / 2) * 6.5 - c.look * 2.4)
+		local start = Kit.ground(c.from.Position + side * (i - (#spots + 1) / 2) * 9 + c.look * 6) -- before the hero, never between them and the camera
 		local wait, fly = 0.35 + (i - 1) * p.gap, p.time
-		local size = 7 + i * 0.4
+		local size = 5.4 + i * 0.3
 		local rock = Kit.mesh("Boulder", C(start - up(6)), size, wait + fly + 0.1)
-		Kit.crack(start, 11, 2, MAIN)
+		Kit.crack(start, 9, 2, MAIN)
 		Kit.debris(start, 5, 0.9, 30, 0.9, ROCK)
 		dust(start, 4, 3.4, 11, 0.9)
 		local shine = Kit.emitter(rock, { Texture = ID.Glow, Color = GLOW, Rate = 24, Lifetime = range(0.3, 0.6), Speed = range(1, 4), SpreadAngle = Vector2.new(180, 180), Size = seq(1.1, 0), Brightness = 3, LightEmission = 1 })
@@ -261,6 +261,7 @@ function Earth.cast.ult(c)
 	local side = c.look:Cross(Kit.UP).Unit
 	local SIZE, life = 25, p.time + 1.9
 	Blocks.dusk(at, S, p.time + 0.8)
+	Kit.film(c, { { 0, 28, 40, 7, 9, 74 }, { 1.4, 42, 35, 5, 9, 72 }, { 2.7, 58, 40, 9, 8, 72 } })
 	Kit.crack(at, R * 3.2, life, MAIN)
 	local palms = {}
 	for i = 1, 2 do

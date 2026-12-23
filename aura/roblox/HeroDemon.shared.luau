@@ -290,7 +290,7 @@ function Demon.cast.five(c)
 		halo.CFrame, halo.Size = cf * C(0, 0, size * 0.75) * A(0, 0, -s * 1.7), Vector3.new(wide + 0.05, wide + 0.05, 0.05)
 		for _, image in images do image.ImageTransparency = 1 - open * 0.95 end
 	end, function() halo:Destroy() end)
-	Kit.light(eye, MAIN, 26, 4, life)
+	Kit.light(dust, MAIN, 24, 1.6, life)
 	Kit.sound(c.root, "Thunder", 0.6, 0.55)
 end
 function Demon.cue.five(c, targets: { Model }, final: boolean)
@@ -323,6 +323,7 @@ function Demon.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.demon
 	local life = p.time + 1.4
 	Blocks.dusk(at, S, p.time + 0.6)
+	Kit.film(c, { { 0, 22, 32, 10, 5, 72 }, { 1.7, 46, 29, 6, 6, 70 }, { 3, 74, 27, 11, 2, 64 }, { 4.9, 112, 36, 14, 4, 70 } })
 	Kit.crack(at, R * 2.9, 2.2, MAIN)
 	Kit.crack(at, R * 2, 3, MAIN)
 	local pool = Kit.floor(at, ID.Pool, 3, R * 2.35, 0.55, life, WHITE, { bright = 1.5, spin = -0.1, close = 0.8, style = BACK, high = 0.2 })
@@ -337,48 +338,53 @@ function Demon.cast.ult(c)
 	Kit.shake(at, 2.6, 0.7)
 	Kit.sound(at, "Thunder", 1, 0.5)
 
-	-- who gets how many arms: three for each victim, the rest reach into the air and slap the floor
+	-- who gets how many arms: three for each victim; round them a whole wood of arms shoots up at once, leans over and dives with the prey
 	local jobs, list = {}, c.data.list or {}
+	local prey, count = Vector3.zero, 0
 	for i, target in list do
 		local root = Kit.rootOf(target)
-		if root and #jobs < 12 then
+		if not root then continue end
+		prey, count = prey + root.Position, count + 1
+		if #jobs < 12 then
 			for j = 1, (if #list > 3 then 2 else 3) do table.insert(jobs, { root = root, turn = j * 2.1 + i, high = 1.1 - j * 0.75 }) end
 		end
 	end
-	local free = math.max(math.floor((10 - #jobs) * math.min(FX.quality, 1) + 0.5), 4)
-	for i = 1, free do table.insert(jobs, { turn = i / free * TAU + 0.3, far = R * rng:NextNumber(0.35, 0.8), tall = rng:NextNumber(11, 19) }) end
+	prey = if count > 0 then prey / count else at + up(3)
+	local free = math.max(math.floor((21 - #jobs) * math.clamp(FX.quality, 0.4, 1.15) + 0.5), 6)
+	local reach = (A(0, 0.9, 0) * c.look).Unit -- all of them lean the same way
+	for i = 1, free do
+		table.insert(jobs, { turn = i * 2.4, far = R * (0.2 + 0.72 * math.sqrt((i - 0.5) / free)), tall = rng:NextNumber(8, 21), lean = rng:NextNumber(7, 17) })
+	end
 	for i, job in jobs do
-		local arm = newArm(at, { width = if job.root then 1.7 else 2.3, scale = if job.root then 3.6 else 5.4, life = life })
-		local late = 0.12 + (i % 4) * 0.05
+		local arm = newArm(at, { width = if job.root then 1.5 else 0.85 + job.tall * 0.045, scale = if job.root then 3.6 else 2.4 + job.tall * 0.15, life = life })
+		local late = if job.root then 0.12 + (i % 4) * 0.05 else 0.05 + (i % 5) * 0.045
 		local out = around(job.turn, 1)
-		local start = at + (if job.root then (job.root.Position - at) * Kit.FLAT * 0.55 else out * job.far * 0.55) + out * 1.6 - up(3)
+		local start = at + (if job.root then (job.root.Position - at) * Kit.FLAT * 0.55 + out * 1.6 else out * job.far) - up(3)
 		local spin = rng:NextNumber(0, 6)
 		Kit.during(life, function(t)
 			local s = t * life
-			local rise = smooth(late, 0.6 + late, s)
-			local sink = smooth(p.under - 0.5, p.under + 0.4, s)
-			if job.root then
-				if not job.root.Parent then sink = 1 end
+			local rise = smooth(late, 0.5 + late, s)
+			if s > p.under + 0.4 then
+				arm.rope.set({ start, start, start, start, start, start }, 0)
+				Kit.hide(arm.fist)
+				Kit.hide(arm.open)
+			elseif job.root then
 				local body = if job.root.Parent then job.root.Position else start
 				local wait = start + up(12) + out * 3 + Vector3.new(math.sin(s * 5 + spin), 0, math.cos(s * 4 + spin)) * 1.4
 				local grab = smooth(p.grab - 0.24, p.grab, s)
 				local hold = body + out * 1.1 + up(job.high)
 				local tip = (start:Lerp(wait, rise)):Lerp(hold, grab)
 				local way = Kit.UP:Lerp((hold - wait).Unit, grab * 0.8)
-				if s < p.under + 0.4 then
-					arm.set(start, Kit.UP, tip, way.Unit, -out, s > p.grab - 0.02, 1)
-				else
-					arm.rope.set({ start, start, start, start, start, start }, 0)
-					Kit.hide(arm.fist)
-				end
+				arm.set(start, Kit.UP, tip, way.Unit, -out, s > p.grab - 0.02, 1)
 			else
-				local sway = Vector3.new(math.sin(s * 2.3 + spin), 0, math.cos(s * 1.9 + spin)) * 2.6
-				local slam = smooth(1.1 + (i % 3) * 0.3, 1.45 + (i % 3) * 0.3, s) -- slaps the floor
-				local high = start + up(3 + job.tall) + out * 2 + sway
-				local low = at + out * (R * 0.95) + up(1.2)
-				local tip = start:Lerp(high, rise):Lerp(low, slam)
-				tip = tip:Lerp(start - up(4), sink)
-				arm.set(start - up(1), Kit.UP:Lerp(out, 0.15), tip, (Kit.UP:Lerp((out - up(0.75)), slam)).Unit, (out:Lerp(-Kit.UP, slam)).Unit, false, 1 - sink * 0.6)
+				local sway = Vector3.new(math.sin(s * 2.3 + spin), 0.6 * math.sin(s * 3.1 + spin), math.cos(s * 1.9 + spin)) * 1.7
+				local bend = smooth(late + 0.2, 1, s) -- first straight up, then over
+				local tip = start + up((3 + job.tall) * rise * (1 - 0.18 * bend)) + reach * job.lean * bend + sway * rise
+				tip = tip:Lerp(prey + up(5) + out * 4, 0.28 * smooth(p.grab - 0.1, p.grab + 0.5, s))
+				local pull = smooth(p.drag - 0.15 + (i % 4) * 0.09, p.under + 0.1, s)
+				tip = tip:Lerp(start:Lerp(at, 0.5) + out * 2 - up(3), pull * pull)
+				local way = (Kit.UP * (1 - 0.65 * bend) + reach * 0.9 * bend):Lerp(-Kit.UP, pull)
+				arm.set(start, (Kit.UP - reach * 0.25 * bend).Unit, tip, if way.Magnitude > 0.05 then way.Unit else out, (reach:Lerp(-Kit.UP, bend)).Unit, pull > 0.05 or math.sin(s * 5 + spin) > 0.75, 1)
 			end
 		end, function() end)
 	end
@@ -394,9 +400,10 @@ function Demon.cast.ult(c)
 		Kit.shake(at, 1.8, 0.35)
 		Kit.sound(at, "HitSound", 1, 0.45)
 	end)
-	for i = 0, 2 do task.delay(1.25 + i * 0.3, function() -- the free hands beat the floor
-		Kit.ring(at + around(i * 2.1, R * 0.7, 0.5), 1, 13, 0.35, PALE, MAIN)
-		Kit.shake(at, 1.1, 0.2)
+	for i = 0, 2 do task.delay(p.drag + i * 0.32, function() -- with every pull the floor trembles
+		Kit.ring(at + up(0.5), R * 2.4, R * (1.1 - i * 0.3), 0.35, MAIN, PALE)
+		Kit.shake(at, 1.1, 0.25)
+		Kit.sound(at, "HitSound", 0.6, 0.4)
 	end) end
 	for i = 1, 5 do task.delay(p.drag + i * 0.24, function() -- the pool closes above them
 		local spot = at + around(rng:NextNumber(0, 6), rng:NextNumber(0, R * 0.6), 2.2)

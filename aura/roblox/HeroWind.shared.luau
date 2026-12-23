@@ -328,6 +328,7 @@ function Wind.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.wind
 	local life, HIGH = p.time, 46
 	Blocks.dusk(at, S, life + 0.3)
+	Kit.film(c, { { 0, 18, 52, 5, 14, 82 }, { 2.2, 58, 56, 6, 19, 84 }, { 4.4, 104, 58, 8, 16, 82 }, { 5.2, 118, 62, 11, 14, 80 } })
 	Kit.floor(at, ID.Swirl, 6, R * 2.9, 0.6, life + 0.4, MAIN, { bright = 1.5, spin = 1.4, close = 0.4, clear = 0.15 })
 	Kit.floor(at, ID.Swirl, 6, R * 1.9, 0.6, life + 0.4, PALE, { bright = 1.4, spin = 2.2, close = 0.4, high = 0.24, clear = 0.2 })
 	Kit.crack(at, R * 2.2, life + 0.8, DEEP)

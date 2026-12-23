@@ -8,6 +8,7 @@ local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local Blocks = require(ReplicatedStorage:WaitForChild("UltBlocks")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local shapes = ReplicatedStorage:WaitForChild("Shapes")
 local tween, during = Power.tween, Power.during
 local rng = Random.new()
@@ -83,11 +84,17 @@ Kit.emitter, Kit.burst = emitter, burst
 function Kit.ring(at: Vector3, from: number, to: number, time: number, a: Color3, b: Color3) Power.shockRing(at, from / 2, to / 2, time, a, b) end
 
 -- What the shared parts of an ultimate need to know about the newer heroes.
+local FIRE, FROST = id("__BOOMFIRE__"), id("__BOOMICE__")
+local BOOMS: { [string]: { any } } = { -- coloured explosions have depth, a grey one that is only dyed looks flat
+	demon = { FIRE, Color3.fromRGB(255, 96, 150) }, earth = { FIRE, Color3.fromRGB(232, 188, 150) }, bolt = { FIRE, Color3.fromRGB(255, 236, 130) }, poison = { FROST, Color3.fromRGB(170, 255, 78) },
+	water = { FROST, Color3.fromRGB(150, 230, 255) }, wind = { FROST, Color3.fromRGB(170, 255, 190) }, light = { FIRE, Color3.fromRGB(255, 240, 190) },
+}
 for kind, hero in Heroes.list do
 	if not Blocks.STYLES[kind] then
+		local boom = BOOMS[kind]
 		Blocks.STYLES[kind] = {
-			name = hero.title or hero.powers.ult.name, boom = ID.Blast, ground = ID.Crack, pale = hero.pale, main = hero.main, deep = hero.deep,
-			tint = Color3.new(1, 1, 1):Lerp(hero.main, 0.22), rock = hero.dark:Lerp(Color3.fromRGB(110, 105, 110), 0.45), cloud = hero.main, shine = 1.2,
+			name = hero.title or hero.powers.ult.name, boom = if boom then boom[1] else ID.Blast, ground = ID.Crack, pale = hero.pale, main = hero.main, deep = hero.deep,
+			tint = Color3.new(1, 1, 1):Lerp(hero.main, 0.22), rock = hero.dark:Lerp(Color3.fromRGB(110, 105, 110), 0.45), cloud = if boom then boom[2] else hero.main, shine = 1.2,
 		}
 	end
 end
@@ -539,6 +546,40 @@ function Kit.rush(c: any, length: number, time: number, high: number?): number
 		end, function() end)
 	end
 	return far
+end
+
+-- The ultimate as a short film for the one who casts it: things as high as a tower do not fit into the view of a player. `keys`: { seconds, degrees round the place
+-- (0: from behind the hero), distance, height of the camera, height it looks at, field of view }; the camera glides from one to the next and flies back at the end.
+function Kit.film(c: any, keys: { { number } })
+	if not c.own or Scene.running() then return end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = Kit.people()
+	local side = 1
+	local function way(angle: number): Vector3 return A(0, math.rad(angle * side), 0) * -c.look end
+	local room = {}
+	for i = 1, 2 do -- goes round the side where there is more room
+		side = i * 2 - 3
+		local wall = workspace:Raycast(c.at + up(6), way(50) * 50, params)
+		room[i] = if wall then wall.Distance else 50
+	end
+	side = if room[1] == room[2] then (if rng:NextNumber() < 0.5 then 1 else -1) elseif room[2] > room[1] then 1 else -1
+	local wide = Scene.fit(1.2)
+	Scene.play(function(age): (CFrame?, number?)
+		if age > keys[#keys][1] or not c.character.Parent then return nil, nil end
+		local a, b = keys[1], keys[2]
+		for i = 2, #keys do
+			a, b = keys[i - 1], keys[i]
+			if age <= b[1] then break end
+		end
+		local t = math.clamp((age - a[1]) / (b[1] - a[1]), 0, 1)
+		local k = (t + smooth(0, 1, t)) / 2
+		local function mix(i: number): number return a[i] + (b[i] - a[i]) * k end
+		local look = c.at + up(mix(5))
+		local off = way(mix(2)) * mix(3) * wide + up(mix(4) - mix(5))
+		local wall = workspace:Raycast(look, off, params) -- not through a building
+		if wall then off = off.Unit * math.max(wall.Distance - 1.5, 6) end
+		return CFrame.lookAt(look + off, look), mix(6)
+	end)
 end
 
 -- Auras: `build` makes everything that belongs to the hero, `keep` marks it for removal, the returned function runs every frame. A coloured edge and a soft lamp

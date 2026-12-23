@@ -305,6 +305,7 @@ function Water.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.water
 	local life = p.time + 1.1
 	Blocks.dusk(at, S, p.time)
+	Kit.film(c, { { 0, 20, 44, 7, 9, 76 }, { 2, 58, 46, 7, 12, 76 }, { 4.2, 112, 50, 9, 11, 76 }, { 5, 126, 54, 11, 12, 76 } })
 	Kit.floor(at, ID.Swirl, 4, R * 2.7, 0.6, life, MAIN, { bright = 1.8, spin = -0.9, close = 0.6 })
 	Kit.floor(at, ID.Swirl, 4, R * 1.8, 0.6, life, PALE, { bright = 1.5, spin = -1.5, close = 0.6, high = 0.24, clear = 0.15 })
 	Kit.floor(at, ID.Puddle, 6, R * 2.9, 0.7, life + 0.6, DEEP, { bright = 1.4, high = 0.08 })

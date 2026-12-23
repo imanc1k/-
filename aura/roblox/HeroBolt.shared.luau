@@ -298,6 +298,7 @@ function Bolt.cast.ult(c)
 	local lean = CFrame.lookAlong(at, (up(-1) + c.look * 0.28).Unit, c.look)
 	local life = p.time + p.after + 0.9
 	Blocks.dusk(at, S, life)
+	Kit.film(c, { { 0, 24, 46, 5, 17, 78 }, { 0.5, 30, 44, 5, 13, 76 }, { 2.2, 62, 46, 9, 11, 72 } })
 	local spear = Kit.mesh("LightSpear", lean * C(0, 0, 130), Vector3.new(46, 60, 58), life)
 	local blade = Kit.mesh("Drop", C(0, -500, 0), 1, life, Kit.neon(PALE, 0.15)) -- its glowing heart
 	Kit.streak(spear, 9, 0.35, PALE, DEEP)

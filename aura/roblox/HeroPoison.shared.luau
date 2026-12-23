@@ -70,17 +70,19 @@ function Poison.entrance(_, root: BasePart)
 end
 
 -- A snake that darts out and is gone. `from` looks where it bites.
-local function dart(from: CFrame, size: number, length: number, out: number, stay: number, bow: Vector3?)
+local function dart(from: CFrame, size: number, length: number, out: number, stay: number, bow: Vector3?, dive: boolean?)
 	local life = out + stay + 0.35
 	local snake = Kit.serpent(from.Position, { head = "Snake", size = size, count = 9, width = function(k) return size * (0.16 + 0.26 * math.min(k * 2, 1)) end, color = SKIN, life = life + 0.1, repeats = 0.8, lit = 0.35 })
 	local bend = bow or Vector3.zero
 	Kit.during(life, function(t)
 		local s = t * life
-		local far = length * (if s < out then 1 - (1 - s / out) ^ 2 else 1 - smooth(out + stay, life, s))
+		local gone = smooth(out + stay, life, s)
+		local far = length * (if s < out then 1 - (1 - s / out) ^ 2 elseif dive then 1 else 1 - gone)
+		local down = if dive then up(-size * 1.6 * gone) else Vector3.zero -- the great one sinks into the ground instead of coming back
 		local points = {}
 		for i = 0, 9 do
 			local k = i / 9
-			points[i + 1] = from * Vector3.new(math.sin(k * 7 + s * 9) * size * 0.16 * (1 - k), math.cos(k * 6 + s * 6) * size * 0.1 * (1 - k), -far * k) + bend * (4 * k * (1 - k) * far / length)
+			points[i + 1] = from * Vector3.new(math.sin(k * 7 + s * 9) * size * 0.16 * (1 - k), math.cos(k * 6 + s * 6) * size * 0.1 * (1 - k), -far * k) + bend * (4 * k * (1 - k) * far / length) + down
 		end
 		snake.set(points, if s < out * 0.75 then 46 else 46 * (1 - smooth(out * 0.75, out + 0.05, s)), 0.35 + 0.65 * smooth(0, out * 0.6, s), from.LookVector)
 	end, function() end)
@@ -216,9 +218,9 @@ end
 function Poison.cast.four(c)
 	local p = c.p
 	local seat = CFrame.lookAlong(c.from.Position + up(1.2), c.look)
-	dart(seat * C(0, 1.4, 5) * A(-0.05, 0, 0), 9.5, p.length + 3, p.time, 0.3, up(3))
-	local floor = Kit.ground(seat * Vector3.new(0, 0, 4))
-	Kit.floor(floor, ID.Puddle, 2, 13, 0.2, 1.3, DEEP, { bright = 1.5, close = 0.4 })
+	dart(seat * C(0, 0.2, -3.5) * A(0.02, 0, 0), 8, p.length - 3.5, p.time, 0.35, up(4), true)
+	local floor = Kit.ground(seat * Vector3.new(0, 0, -4))
+	Kit.floor(floor, ID.Puddle, 2, 12, 0.2, 1.3, DEEP, { bright = 1.5, close = 0.4 })
 	Kit.smoke(floor + up(1), 6, 5, 11, 0.9, FUME)
 	Kit.path(c.from, p.length, 6, p.time, function(_, at)
 		Kit.smoke(at + up(0.6), 2, 4, 9, 0.8, FUME)
@@ -242,14 +244,14 @@ function Poison.cast.five(c)
 	local start = c.from.Position + up(2.4)
 	local hive = Kit.spot(start, 4.5, life + 1)
 	local swarm = Kit.emitter(hive, {
-		Texture = ID.Wasp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(30), FlipbookStartRandom = true, LightEmission = 0.1, LightInfluence = 0.3, Brightness = 1.3,
-		Rate = 60, Lifetime = range(0.25, 0.45), Speed = range(4, 13), SpreadAngle = Vector2.new(180, 180), Rotation = range(-40, 40), Size = seq(1.7), Transparency = seq(0.3, 0, 0, 0.6), ZOffset = 1,
+		Texture = ID.Wasp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(30), FlipbookStartRandom = true, LightEmission = 0.15, LightInfluence = 0, Brightness = 1.5,
+		Rate = 80, Lifetime = range(0.25, 0.45), Speed = range(4, 13), SpreadAngle = Vector2.new(180, 180), Rotation = range(-40, 40), Size = seq(2.3), Transparency = seq(0.2, 0, 0, 0.5), ZOffset = 1,
 	})
 	local haze = Kit.emitter(hive, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.1, Rate = 14, Lifetime = range(0.5, 0.8), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(3, 5), Transparency = seq(0.7, 0.8, 1), ZOffset = -1 }))
 	local leaders = {}
 	for i = 1, 6 do
 		leaders[i] = Kit.spot(start, 0.2, life + 0.6)
-		Kit.streak(leaders[i], 0.22, 0.3, PALE, MAIN)
+		Kit.streak(leaders[i], 0.5, 0.34, PALE, MAIN)
 	end
 	c.swarm = { at = start, goal = start, speed = p.speed }
 	Kit.during(life, function(t, dt)
@@ -273,6 +275,7 @@ function Poison.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.poison
 	local life = p.time + 1.3
 	Blocks.dusk(at, S, p.time + 0.5)
+	Kit.film(c, { { 0, 20, 38, 6, 8, 74 }, { 2.4, 64, 37, 6, 9, 72 }, { 4.8, 116, 39, 9, 8, 72 }, { 5.3, 126, 42, 11, 8, 72 } })
 	Kit.floor(at, ID.Puddle, 5, R * 2.5, 0.7, life, MAIN, { bright = 1.4, close = 0.8 })
 	Kit.floor(at, ID.Swirl, 4, R * 1.9, 0.7, life, DEEP, { bright = 1.5, spin = 0.3, close = 0.7, high = 0.2, clear = 0.15 })
 	Kit.crack(at, R * 2.6, 2.4, MAIN)

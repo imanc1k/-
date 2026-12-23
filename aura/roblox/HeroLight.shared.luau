@@ -27,7 +27,7 @@ local function wing(part: BasePart, shoulder: CFrame, side: number, spread: numb
 end
 
 Light.aura = Kit.aura("light", function(character, root, limbs, keep)
-	local halo = keep(Kit.mesh("Torus", root.CFrame, 0.1, 1e6, Kit.neon(PALE)))
+	local halo = keep(Kit.mesh("Torus", root.CFrame, 0.1, 1e6, Kit.neon(rgb(190, 145, 62))))
 	local glory, images = Kit.picture(ID.Halo, 1.1, 1e6)
 	keep(glory)
 	for _, image in images do image.ImageColor3, image.ImageTransparency = MAIN, 0.35 end
@@ -36,7 +36,7 @@ Light.aura = Kit.aura("light", function(character, root, limbs, keep)
 	Kit.emitter(dust, Kit.with(FEATHERS, { Rate = 1.6, Speed = range(0.3, 1.2), SpreadAngle = Vector2.new(180, 180), Acceleration = up(-2.4), Size = seq(0.7) }))
 	Kit.emitter(dust, { Texture = ID.Star, Color = GOLD, Rate = 9, Lifetime = range(0.5, 1.1), Speed = range(0.5, 2.5), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(40, 40), Size = seq(0, 0.75, 0), Brightness = 3, LightEmission = 1 })
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness, light.Parent = MAIN, 13, 1, dust
+	light.Color, light.Range, light.Brightness, light.Parent = MAIN, 12, 0.3, dust
 	return function(_, t)
 		local grow = smooth(0, 0.7, t)
 		local body, head = root.CFrame, limbs.head.CFrame
@@ -101,7 +101,7 @@ function Light.cast.wave(c)
 		local way = seat * A(0, math.rad(p.angle * k), 0)
 		local spear = Kit.mesh("LightSpear", start, 0.1, late + p.time + 0.8)
 		Kit.glow(start, 1, 2.4, 0.22, GOLD)
-		local trail = Kit.streak(spear, 1.1, 0.24, WHITE, MAIN)
+		local trail = Kit.streak(spear, 0.9, 0.24, PALE, MAIN)
 		Kit.during(late + p.time, function(t)
 			local s = t * (late + p.time)
 			local k2 = math.clamp((s - late) / p.time, 0, 1)
@@ -236,7 +236,7 @@ function Light.cast.four(c)
 	local runners = {}
 	for i = 1, 4 do
 		runners[i] = Kit.spot(from, 0.2, time + 0.8)
-		Kit.streak(runners[i], if i > 2 then 1.6 else 0.8, 0.4, WHITE, MAIN)
+		Kit.streak(runners[i], if i > 2 then 0.55 else 0.7, 0.32, MAIN, DEEP)
 	end
 	Kit.during(time + 0.3, function(t)
 		local s = t * (time + 0.3)
@@ -267,7 +267,7 @@ end
 function Light.cast.five(c)
 	local p = c.p
 	local ball = Kit.mesh("ShieldBall", c.from, 0.1, p.time + 0.7, { Material = Enum.Material.ForceField, Color = MAIN, Transparency = 0 })
-	local rim = { Kit.mesh("Torus", c.from, 0.1, p.time + 0.2, Kit.neon(MAIN)), Kit.mesh("Torus", c.from, 0.1, p.time + 0.2, Kit.neon(PALE)) }
+	local rim = { Kit.mesh("Torus", c.from, 0.1, p.time + 0.2, Kit.neon(rgb(150, 112, 40))), Kit.mesh("Torus", c.from, 0.1, p.time + 0.2, Kit.neon(rgb(190, 160, 95))) }
 	local plate = Kit.floor(Kit.ground(c.from.Position), SEAL, 2, 15, 0.35, p.time + 0.3, WHITE, { bright = 1.6, close = 0.25 })
 	local inside = Kit.spot(c.from, 5, p.time + 1.2)
 	Kit.emitter(inside, { Texture = ID.Star, Color = GOLD, Rate = 26, Lifetime = range(0.5, 1), Speed = range(1, 4), SpreadAngle = Vector2.new(180, 180), Size = seq(0, 0.9, 0), Brightness = 3, LightEmission = 1 })
@@ -306,6 +306,7 @@ function Light.cast.ult(c)
 	local life = p.time + 2.4
 	local face = CFrame.lookAlong(at, c.look)
 	Blocks.dusk(at, S, p.time + 0.8)
+	Kit.film(c, { { 0, 18, 54, 5, 34, 80 }, { 1.1, 32, 50, 4, 28, 80 }, { 1.6, 38, 46, 5, 12, 76 }, { 2.9, 58, 50, 9, 10, 70 } })
 	Kit.floor(at, SEAL, 4, R * 2.6, 0.7, life, WHITE, { bright = 1.8, spin = 0.12, close = 0.5 })
 	for i = 0, 2 do task.delay(i * 0.36, function() Kit.ring(at + up(0.5), R * 3, 3, 0.36, MAIN, WHITE) end) end
 	local sword = Kit.mesh("HolySword", C(at + up(120)), SIZE, life)
