@@ -1,11 +1,10 @@
--- The three ultimates. Client-side visuals only; the damage follows the same times from Moves.powers.
+-- The ultimates of ice and atom (the one of fire is in DiveFX). Client-side visuals only; the damage follows the same times from Moves.powers.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
-local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local Circle = require(ReplicatedStorage:WaitForChild("MagicCircle")) :: any
 local Blocks = require(ReplicatedStorage:WaitForChild("UltBlocks")) :: any
@@ -81,66 +80,6 @@ function Ult.title(kind: string)
 		for _, bar in bars do tween(bar, 0.3, { Size = UDim2.fromScale(1, 0) }) end
 	end)
 	Later:AddItem(gui, 1.45)
-end
-
--- Fire: a dragon climbs out of the burning circle, coils above it and dives back in. -------------------------------
-local function greatDragon(ground: Vector3)
-	local data, s = Moves.powers.dragon.ult, STYLES.dragon
-	local time, R = data.time, data.radius
-	dusk(ground, s, time + 0.8)
-	Circle.ult(ground, "dragon", R * 2.2, time + 0.3)
-	mist(ground, s, R, 40, time)
-	pillar(ground, s, 60, 11, 0.7)
-	crater(ground, s, 8, 12, time + 0.2)
-	booms(ground + up(1.5), s, 5, 8, 34, 0.2, 0.55)
-	lamp(ground + up(8), s.main, 7, time)
-	local RISE, CLIMB, WIDE, TOP, SPIN = 0.5, time - 0.75, 12.5, 42, 3.6
-	local behind: number? = nil -- the side that looks at the viewer from behind the middle: there the dragon breathes, so its face can be seen
-	local function far(): number
-		if not behind then
-			local eye = Kit.eye(ground, 1.7) - ground
-			behind = math.atan2(-eye.Z, -eye.X)
-		end
-		return behind :: number
-	end
-	Dragon.great(function(s) -- out of the ground, round and round and higher, up over the middle and down on it
-		local phase = if s > 0 then far() - 1.7 * SPIN else behind or 0
-		local angle = phase + s * SPIN
-		if s < 0 then return ground + around(phase, 2, -9 + s * 45) end
-		local lean = 6 * math.cos(angle - (behind or 0)) -- the ring leans to the viewer, or its near side would hide the head
-		if s < RISE then
-			local k = s / RISE
-			return ground + around(angle, 2 + (WIDE - 2) * k ^ 1.4, -9 + 19 * k * (2 - k) + lean * k * k)
-		elseif s < CLIMB then
-			local k = (s - RISE) / (CLIMB - RISE)
-			return ground + around(angle, WIDE - 4 * k, 10 + 11 * k + lean)
-		end
-		local k = (s - CLIMB) / (time - CLIMB)
-		local high = 21 + 6 * math.cos(phase + CLIMB * SPIN - (behind or 0))
-		return ground + around(angle, math.max((WIDE - 4) * (1 - k * 1.2), 0), if k < 0.45 then high + (TOP - high) * math.sin(k / 0.45 * math.pi / 2) else TOP * (1 - ((k - 0.45) / 0.55) ^ 1.7))
-	end, time, ground + up(2), { 1.15, CLIMB - 0.1 })
-	for i = 1, data.ticks - 2 do -- geysers inside the circle, in step with the damage
-		task.delay(i * time / data.ticks, function()
-			local at = ground + around(far() + ((i * 5) % 7 - 3) * 0.55, R * (0.62 + 0.3 * ((i * 0.37) % 1)), 0) -- behind the dragon, not in front of it
-			pillar(at, s, 20, 3.6, 0.45)
-			booms(at + up(1), s, 2, 5.5, 14, 1.2, 0.6)
-		end)
-	end
-	task.delay(time, function() -- the dragon hits the ground
-		flat(ground + up(0.2), s.ground, 10, R * 2.7, 0.2, 4.2, 1.35)
-		pillar(ground, s, 110, 24, 0.75)
-		crater(ground, s, R * 0.72, 20, 3.4)
-		booms(ground + up(3), s, 12, 14, 36, 0.14, 1.25)
-		booms(ground + up(6), s, 5, 21, 26, 1.1, 1.5)
-		for i = 0, 3 do task.delay(i * 0.07, booms, ground + up(9 + i * 8), s, 2, 20 - i * 2, 7, 0.8, 1.5) end
-		for i = 0, 2 do task.delay(i * 0.09, shockRing, ground + up(0.6 + i * 6), 6, R * 3.4 - i * 16, 0.75, s.pale, s.deep) end
-		embers(ground + up(2), s, 70, 78, 1.5)
-		mist(ground, s, R, 26, 2.6)
-		local base = Rain.land(ground, 2.6, s.ground, { s.pale, s.main, s.deep }, 12)
-		FX.sound(base, "Thunder", 1, 0.6)
-		FX.sound(base, "HitSound", 1, 0.5)
-		lamp(ground + up(10), s.main, 12, 1.1)
-	end)
 end
 
 -- Ice: the field freezes, crystals grow around it, then a lance as tall as a tower falls from the sky. ----------------------
@@ -244,9 +183,7 @@ end
 Ult.charge, Ult.cage, Ult.captives, Ult.hold = Atom.charge, Atom.cage, Atom.captives, Atom.hold -- the glass cube
 
 function Ult.play(character: Model?, kind: string, ground: Vector3)
-	if kind == "dragon" then
-		greatDragon(ground)
-	elseif kind == "ice" then
+	if kind == "ice" then
 		iceAge(ground)
 	elseif kind == "atom" then
 		Atom.play(character, ground)

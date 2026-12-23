@@ -578,13 +578,6 @@ local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } =
 			end
 			area(character, center, p.blast, Moves.SKILL_END, "dragon", outward(center))
 		end,
-		ult = function(character, _, origin, p)
-			for _ = 1, p.ticks do
-				area(character, origin.Position, p.radius, Moves.ULT, "dragon", inward(origin.Position, 10))
-				task.wait(p.time / p.ticks)
-			end
-			area(character, origin.Position, p.radius * 1.2, Moves.ULT_END, "dragon", outward(origin.Position))
-		end,
 	},
 	ice = {
 		skill = function(character, root, _, p)
@@ -677,7 +670,7 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles, ride = Powers.bind({
+local playPower, burstDoubles, ride, dive = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
 	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
@@ -691,12 +684,17 @@ local playPower, burstDoubles, ride = Powers.bind({
 		return params
 	end,
 	drop = function(humanoid: Humanoid) shields[humanoid] = nil end,
+	kill = function(target: Model, humanoid: Humanoid) -- an ultimate has got him. Bosses, immortals and whoever is safe right now stay alive
+		if target:GetAttribute("Radius") or humanoid:GetAttribute("Immortal") or humanoid.Health <= 0 or (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
+		humanoid:TakeDamage(humanoid.MaxHealth)
+	end,
 	armor = function(humanoid: Humanoid, factor: number, time: number) armors[humanoid] = { factor = factor, till = os.clock() + time } end,
 	free = function(target: Model, humanoid: Humanoid, root: BasePart): boolean -- may a power take hold of them?
 		return not (target:GetAttribute("Radius") or target:GetAttribute("Held") or target:GetAttribute("Caged") or root.Anchored and not (statuses[humanoid] and statuses[humanoid].frozen))
 			and (shields[humanoid] or 0) <= os.clock() and not watches(humanoid)
 	end,
 })
+POWERS.dragon.ult = dive
 local function releaseNew(slot: string): (Player, Model, string, any) -> ()
 	return function(player, character, kind, aim)
 		local root = readyRoot(character)

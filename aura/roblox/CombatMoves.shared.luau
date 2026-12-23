@@ -393,7 +393,8 @@ Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by la
 -- has closed round them at `seal`, from `press` on the cube spins and shrinks together with them until it is only a `point`, it goes off at `time`.
 -- A vortex turns there for `vortex` seconds more. The time from `seal` to `press` is left out if nobody was caught.
 Moves.powers = {
-	dragon = { skill = { time = 1.4, fall = 0.55, ticks = 4, radius = 9, blast = 15, ahead = 24, reach = 48 }, ult = { time = 3.2, ticks = 8, radius = 22 } },
+	dragon = { skill = { time = 1.4, fall = 0.55, ticks = 4, radius = 9, blast = 15, ahead = 24, reach = 48 }, -- burst: he comes out of the ground, apex and high: when and how high he turns over, time: he hits the ground, off: so long before that the hero jumps off, land: so long after it he stands
+		ult = { burst = 1, apex = 3.95, high = 215, time = 4.85, radius = 22, most = 6, leap = 0.75, off = 0.22, land = 0.5 } },
 	ice = { skill = { time = 3, radius = 13 }, ult = { time = 1.7, radius = 26 } },
 	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 5.2, radius = 28, ticks = 4, catch = 13, most = 6, grip = 0.55, lift = 1.55, seal = 1.75, press = 3.4, point = 4.85, vortex = 6 } },
 } :: { [string]: { [string]: any } }
@@ -516,8 +517,8 @@ Moves.list[Moves.DASH] = { duration = 0.34, impact = 0, lock = 0, damage = 0, pu
 local function power(kind: string, index: number, move: Move) Moves.kits[kind][index] = move end
 power("dragon", Moves.SKILL, { duration = 1.3, impact = 0.34, lock = 1.05, damage = 4, push = 3, lift = 8, dash = 0, limb = "R", keys = skyStrike })
 power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 18, heavy = true, push = 60, lift = 62, dash = 0, limb = "R", keys = skyStrike })
-power("dragon", Moves.ULT, { duration = 1.7, impact = 0.55, lock = 1.5, damage = 4, push = 3, lift = 8, dash = 0, limb = "R", keys = skyCall })
-power("dragon", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 30, heavy = true, push = 85, lift = 55, dash = 0, limb = "R", keys = skyCall })
+power("dragon", Moves.ULT, { duration = 1.7, impact = 0.55, lock = 1.5, damage = 16, push = 0, lift = 0, dash = 0, limb = "R", keys = skyCall })
+power("dragon", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 44, heavy = true, push = 85, lift = 55, dash = 0, limb = "R", keys = skyCall })
 power("ice", Moves.SKILL, { duration = 0.85, impact = 0.3, lock = 0.55, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = wardKeys })
 power("ice", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 24, heavy = true, push = 60, lift = 34, dash = 0, limb = "R", keys = wardKeys })
 power("ice", Moves.ULT, { duration = 1.2, impact = 0.61, lock = 1.5, damage = 8, heavy = true, push = 30, lift = 20, dash = 0, limb = "R", keys = iceSlam })
@@ -1061,12 +1062,13 @@ Moves.stances.poison = newStance(1, J(with({ -- a snake about to strike
 local HELD = {
 	dangle = J({ Root = { 10, 0, 0 }, W = { 8, 0, 0 }, N = { 14, 0, 0 }, RS = { 40, 0, 88 }, RE = 34, LS = { 30, 0, -92 }, LE = 28, RH = { 18, 0, 8 }, RK = -46, LH = { -10, 0, -8 }, LK = -34 }),
 	sink = J({ Root = { 8, 0, 0 }, W = { 6, 0, 0 }, N = { 26, 0, 0 }, RS = { 164, 0, 16 }, RE = 22, LS = { 150, 0, -20 }, LE = 30, RH = { 10, 0, 4 }, RK = -20, LH = { -4, 0, -4 }, LK = -14 }),
+	rider = J({ Root = { -14, 0, 0 }, P = { 0, -0.5, 0 }, W = { -18, 0, 0 }, N = { 24, 0, 0 }, RS = { 62, 0, 24 }, RE = 40, LS = { -34, 0, -56 }, LE = 24, RH = { 62, 0, 22 }, RK = -78, LH = { 8, 0, -24 }, LK = -58 }),
 	curl = J({ Root = { -14, 0, 0 }, W = { -28, 0, 0 }, N = { -30, 0, 0 }, RS = { 62, 32, 0 }, RE = 110, LS = { 62, -32, 0 }, LE = 110, RH = { 106, 0, 4 }, RK = -122, LH = { 100, 0, -4 }, LK = -118 }),
 	float = J({ Root = { 14, 0, 0 }, W = { 6, 0, 0 }, N = { -10, 0, 0 }, RS = { 30, 0, 56 }, RE = 26, LS = { 34, 0, -60 }, LE = 22, RH = { 24, 0, 6 }, RK = -40, LH = { 6, 0, -6 }, LK = -30 }),
 }
 function Moves.held(kind: string, t: number, number: number): Pose
 	local pose = table.clone(HELD[kind] or HELD.dangle)
-	local wild = if kind == "float" then 0.4 elseif kind == "curl" then 0.15 else 1
+	local wild = if kind == "float" then 0.4 elseif kind == "curl" or kind == "rider" then 0.15 else 1
 	local a, b = math.sin(t * 9 + number) * wild, math.sin(t * 7.3 + number * 2) * wild
 	for joint, amount in { RS = 22, LS = -20, RH = 24, LH = -24, RK = -18, LK = 18, N = 8 } do
 		local v = pose[joint]

@@ -117,15 +117,20 @@ function Wyrm.bite(ground: Vector3) -- he goes into the ground; the fire ray end
 end
 
 -- His body, and a function that draws it: `s` seconds old, his head `d` studs along the way. `at` gives place and direction there, `frame` the turned place.
--- o: total (where the way ends), gape (0 to 1, how wide the mouth is open), breathes, out (0 to 1, how far the flame round him has gone out), eye (the camera of who steers him: what is close to it is left out)
+-- o: total (where the way ends), gape (0 to 1, how wide the mouth is open), breathes, out (0 to 1, how far the flame round him has gone out), eye (the camera of who steers him: what is close to it is left out), full (he does not start thin)
 type Beast = { draw: (number, number, any) -> (), stop: () -> (), mouth: BasePart, reach: number }
-local function beast(start: Vector3, life: number, SIZE: number, COUNT: number, at: (number) -> (Vector3, Vector3), frame: (number, number) -> CFrame): Beast
+-- `dark`: black scales, only what glows between them stays bright.
+local function beast(start: Vector3, life: number, SIZE: number, COUNT: number, at: (number) -> (Vector3, Vector3), frame: (number, number) -> CFrame, dark: boolean?): Beast
 	local strong = FX.quality >= 0.6
 	local THICK = SIZE * 1.02 -- of the neck; a body piece is 0.6 of it wide
 	local STEP = (if strong then 0.62 else 0.9) * SIZE
+	local G = SIZE / 7 -- how much bigger he is than the one of the wave: his fire grows with him
 	local BODY = (COUNT + 2) * STEP
-	local rim = Kit.rim(life, rgb(255, 92, 18), rgb(255, 190, 84), 0.84)
-	local function piece(name: string, props: any?): MeshPart return rim(Kit.mesh(name, C(0, -500, 0), 0.1, life, props)) end
+	local rim = if dark then Kit.rim(life, rgb(22, 5, 6), rgb(255, 170, 60), 0.5) else Kit.rim(life, rgb(255, 92, 18), rgb(255, 190, 84), 0.84)
+	local function piece(name: string, props: any?): MeshPart
+		local part = Kit.mesh(name, C(0, -500, 0), 0.1, life, props)
+		return if dark and props == CORE then part else rim(part)
+	end
 	local head, brow, jaw, tongue = piece("WyrmHead"), piece("WyrmHeadCore", CORE), piece("WyrmJaw"), piece("WyrmJawCore", CORE)
 	local body, glow = {}, {}
 	for i = 1, COUNT do body[i], glow[i] = piece("WyrmBody"), piece("WyrmBodyCore", CORE) end
@@ -137,26 +142,26 @@ local function beast(start: Vector3, life: number, SIZE: number, COUNT: number, 
 	local ROPE = if strong then 12 else 7
 	local blaze = Kit.rope(ROPE, start, { texture = ID.Stream, width = function(k) return THICK * (0.35 + 0.95 * k) end, repeats = 1.5, speed = -2.6, color = colors(rgb(255, 92, 12)), life = life, glow = 1, lit = 0, bright = 1.3, clear = 0.4, z = -2.5, lean = true })
 
-	local mouth, mane = Kit.spot(start, 0.4, life + 1), Kit.spot(start, V(2.6, 2.2, 1), life + 1)
-	local flames = { Dragon.fire(mane, 26 * FX.quality, 2.9, 0.55, -1.5), Dragon.embers(mane, 46 * FX.quality) }
+	local mouth, mane = Kit.spot(start, 0.4, life + 1), Kit.spot(start, V(2.6, 2.2, 1) * G, life + 1)
+	local flames = { Dragon.fire(mane, 26 * FX.quality, 2.9 * G, 0.55, -1.5), Dragon.embers(mane, 46 * FX.quality) }
 	local breath = Kit.emitter(mouth, Kit.with(Kit.BOOK, { Texture = ID.Flame, Color = HOT, LightEmission = 0.5, LightInfluence = 0, Brightness = 2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(24, 32), FlipbookStartRandom = true,
-		Rate = 24 * FX.quality, Lifetime = range(0.16, 0.28), Speed = range(12, 20), EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(16, 16), Rotation = range(0, 360), Size = seq(1.2, 3.4, 0.6), Transparency = seq(0.1, 0.3, 1) }))
+		Rate = 24 * FX.quality, Lifetime = range(0.16, 0.28), Speed = range(12 * G, 20 * G), EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(16, 16), Rotation = range(0, 360), Size = seq(1.2 * G, 3.4 * G, 0.6 * G), Transparency = seq(0.1, 0.3, 1) }))
 	table.insert(flames, breath)
 	local riders = {}
 	for i = 1, if strong then 6 else 3 do
-		local rider = Kit.spot(start, V(2, 1.5, 3), life + 1)
-		table.insert(flames, Dragon.fire(rider, 13 * FX.quality, 2.6, 0.5, -2))
+		local rider = Kit.spot(start, V(2, 1.5, 3) * G, life + 1)
+		table.insert(flames, Dragon.fire(rider, 13 * FX.quality, 2.6 * G, 0.5, -2))
 		if i % 2 == 0 then table.insert(flames, Dragon.embers(rider, 24 * FX.quality)) end
 		riders[i] = rider
 	end
-	local lamp = Kit.light(mouth, rgb(255, 118, 32), 34, 3, 1000)
+	local lamp = Kit.light(mouth, rgb(255, 118, 32), 34, 3 / G, 1000) -- a big head is closer around it
 
 	local function draw(s: number, d: number, o: any)
 		local total = o.total
 		local function blind(place: number): boolean return o.eye ~= nil and (at(place) - o.eye).Magnitude < SIZE * 1.7 end
 		local gone = d > total + SIZE * 0.6
 		-- he is thin while he squeezes out of the hands and swells on the first studs
-		local function swell(way_: number): number return 0.22 + 0.78 * Kit.smooth(-1, 17, way_) end
+		local function swell(way_: number): number return if o.full then 1 else 0.22 + 0.78 * Kit.smooth(-1, 17, way_) end
 		local h = SIZE * swell(d)
 		local cf = frame(d, 0.28 * math.sin(s * 6))
 		local open = 26 + 7 * math.sin(s * 13) + 20 * o.gape
@@ -203,7 +208,7 @@ local function beast(start: Vector3, life: number, SIZE: number, COUNT: number, 
 
 		for i, rider in riders do
 			local spot_ = seat(1 + (i - 1) * (COUNT - 2) / #riders)
-			rider.CFrame = if blind(math.clamp(spot_, 0, total)) then C(0, -500, 0) else frame(math.clamp(spot_, 0, total), 0) * C(0, 0.8, 0)
+			rider.CFrame = if blind(math.clamp(spot_, 0, total)) then C(0, -500, 0) else frame(math.clamp(spot_, 0, total), 0) * C(0, 0.8 * G, 0)
 			flames[2 + 1].Enabled = breath.Enabled
 		end
 		local line = {}

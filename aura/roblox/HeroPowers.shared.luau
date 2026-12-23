@@ -2,6 +2,7 @@
 -- `play` runs at the moment of the release and tells every client "cast" (the effect), later "cue" (something new to draw) and "hold" (who is carried where).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
+local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local Clones = require(ReplicatedStorage:WaitForChild("HeroClones")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
@@ -12,9 +13,9 @@ local rng = Random.new()
 type Cast = { player: Player?, character: Model, humanoid: Humanoid, root: BasePart, kind: string, slot: string, p: any, hit: number, last: number, origin: CFrame, look: Vector3, at: Vector3 }
 type Found = { target: Model, humanoid: Humanoid, root: BasePart, far: number }
 
--- api: remote, applyHit, eachTarget, thaw, stun, shield, drop (ends a shield), slow, bind (feet), armor, heal, floorAt
--- Gives back: play a power, send the fire doubles of somebody off (false if there are none), and his dragon: steer and burst.
-function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any)
+-- api: remote, applyHit, eachTarget, thaw, stun, shield, drop (ends a shield), kill, slow, bind (feet), armor, heal, floorAt
+-- Gives back: play a power, send the fire doubles of somebody off (false if there are none), his dragon: steer and burst, and the ultimate of fire.
+function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> ())
 	local remote = api.remote
 
 	local function send(c: Cast, data: { [string]: any }?)
@@ -665,12 +666,56 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any)
 		end,
 	}
 
+	-- The ultimate of fire (DiveFX): whoever is still there when the dragon breaks out goes up with him in his jaws, the hero on his head, and down into the ground, which nobody survives.
+	local function dive(character: Model, root: BasePart, origin: CFrame, p: any)
+		local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+		local at = origin.Position
+		local c: Cast = { character = character, humanoid = humanoid, root = root, kind = "dragon", slot = "ult", p = p, hit = Moves.ULT, last = Moves.ULT_END, origin = origin, look = origin.LookVector, at = at }
+		api.shield(humanoid, p.time + p.land + 0.2)
+		task.wait(p.burst)
+		local rest = p.time - p.burst
+		local caught, bitten = {}, {}
+		for _, t in near(c, at, p.radius, p.most, true) do
+			bitten[t.target] = true
+			table.insert(caught, t)
+		end
+		area(c, at, p.radius, c.hit, same(Vector3.zero), bitten) -- bosses and whoever has no room in his jaws
+		hold(c, caught, rest + 0.1, "dangle", function(_, i)
+			local row = (i + 1) // 2
+			return { mouth = character, seat = Vector3.new(0, if i == 1 and #caught == 1 then 0 elseif i % 2 == 0 then 2.4 else -2.4, (row - 1) * 2.6) }
+		end)
+		local rider: Found? = nil
+		if alive(c) and not root.Anchored and not character:GetAttribute("Held") and not character:GetAttribute("Caged") then
+			local h: Found = { target = character, humanoid = humanoid, root = root, far = 0 }
+			rider = h
+			hold(c, { h }, rest + p.land, "rider", function() return { crown = character, leap = p.leap, off = rest - p.off, time = rest + p.land } end)
+		end
+		task.wait(rest)
+		local seen = {}
+		for i, t in caught do
+			seen[t.target] = true
+			local out = Vector3.new(math.cos(i * 2.4), 0, math.sin(i * 2.4))
+			letGo(c, t, c.last, out, at + out * 5 + UP * 4)
+			api.kill(t.target, t.humanoid)
+		end
+		for _, t in near(c, at, p.radius) do -- who stood there when he came down
+			if seen[t.target] then continue end
+			hit(c, t, c.last, outward(at)(t.root.Position))
+			api.kill(t.target, t.humanoid)
+		end
+		task.wait(p.land)
+		if rider and root.Parent then
+			character:SetAttribute("Held", nil)
+			root.Anchored = false
+		end
+	end
+
 	return function(c)
 		c.p = Heroes.list[c.kind].powers[c.slot]
 		c.hit = Heroes.index(c.slot)
 		c.last = c.hit + 1
 		POWERS[c.kind][c.slot](c, c.p)
-	end, doubles.burst, ride
+	end, doubles.burst, ride, dive
 end
 
 return Powers
