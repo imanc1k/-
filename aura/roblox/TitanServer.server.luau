@@ -46,9 +46,9 @@ local function show(f: Fight) f.boss:PivotTo(frame(f) * CFrame.new(0, 8, 0)) end
 local function hit(f: Fight, target: Fighter, from: Vector3, index: number)
 	if f.on then strike:Fire(f.boss, target.character, towards(from, target.root.Position, f.look), index) end
 end
-local function around(f: Fight, at: Vector3, radius: number, index: number) -- everybody who stands there
+local function around(f: Fight, at: Vector3, radius: number, index: number) -- everybody who stands there is thrown away from him
 	for _, t in fighters(at) do
-		if t.away <= radius and t.root.Position.Y - home.Y < 26 then hit(f, t, at, index) end
+		if t.away <= radius and t.root.Position.Y - home.Y < 26 then hit(f, t, f.place, index) end
 	end
 end
 

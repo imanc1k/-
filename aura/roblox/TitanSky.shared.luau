@@ -10,7 +10,7 @@ local V, C, A, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local BACK, OUT = Enum.EasingStyle.Back, Enum.EasingStyle.Quint
 local HOME: Vector3 = Data.HOME
 local FAR, TALL, WALLS = 520, 430, 12 -- the dome: how far, how high, how many sides
-local AWAY, WIDE = 455, 430 -- the picture of the eclipse
+local AWAY, WIDE = 455, 600 -- the picture of the eclipse; there is room round it for the glow, a picture ends at the edge of its part
 local Sky = {}
 
 local LOOK = { Ambient = rgb(104, 42, 50), OutdoorAmbient = rgb(132, 50, 58), Brightness = 1.7 } :: { [string]: any }
@@ -77,11 +77,11 @@ local function eclipse(folder: Folder): { [string]: any }
 	local gui = screen(plate, Enum.NormalId.Front, 860, 860)
 	return {
 		plate = plate,
-		glow = image(gui, ID.Glow, 2.1, rgb(255, 40, 30), 0.35, 1),
-		arms = image(gui, ID.Hole, 1.05, rgb(255, 60, 60), 0.45, 2), -- fire that turns round it
-		rift = image(gui, ID.Rift, 1, Color3.new(1, 1, 1), 0, 3),
-		ring = image(gui, ID.Eclipse, 0.62, rgb(255, 214, 190), 0, 5),
-		dark = image(gui, ID.Hole, 0.36, rgb(20, 0, 4), 0, 4),
+		glow = image(gui, ID.Glow, 1, rgb(255, 40, 30), 0.35, 1),
+		arms = image(gui, ID.Hole, 0.76, rgb(255, 60, 60), 0.45, 2), -- fire that turns round it
+		rift = image(gui, ID.Rift, 0.72, Color3.new(1, 1, 1), 0, 3),
+		ring = image(gui, ID.Eclipse, 0.45, rgb(255, 214, 190), 0, 5),
+		dark = image(gui, ID.Hole, 0.26, rgb(20, 0, 4), 0, 4),
 	}
 end
 
@@ -175,12 +175,12 @@ function Sky.open(sudden: boolean)
 		local beat = 0.5 + 0.5 * math.sin(t * (2.1 + s.wrath * 2))
 		local big = 1 + 0.32 * s.wrath
 		local tear = math.max(s.tear, 0.001)
-		sun.rift.Size = UDim2.fromScale(big * (0.25 + 0.75 * tear) * (1 + 0.015 * beat), big * tear)
+		sun.rift.Size = UDim2.fromScale(0.72 * big * (0.25 + 0.75 * tear) * (1 + 0.015 * beat), 0.72 * big * tear)
 		sun.rift.ImageTransparency = 1 - math.min(tear * 3, 1)
-		local ring = (0.62 + 0.012 * beat) * (1 + 0.14 * s.wrath) * (1.7 - 0.7 * s.flare)
+		local ring = (0.45 + 0.009 * beat) * (1 + 0.14 * s.wrath) * (1.7 - 0.7 * s.flare)
 		sun.ring.Size, sun.ring.Rotation, sun.ring.ImageTransparency = UDim2.fromScale(ring, ring), t * 5, 1 - s.flare
 		sun.dark.Size, sun.dark.ImageTransparency = UDim2.fromScale(ring * 0.58, ring * 0.58), 1 - s.flare
-		sun.arms.Size, sun.arms.Rotation, sun.arms.ImageTransparency = UDim2.fromScale(big * 1.05, big * 1.05), -t * 9, 1 - s.flare * (0.45 + 0.15 * beat)
+		sun.arms.Size, sun.arms.Rotation, sun.arms.ImageTransparency = UDim2.fromScale(big * 0.76, big * 0.76), -t * 9, 1 - s.flare * (0.45 + 0.15 * beat)
 		sun.glow.ImageTransparency = 1 - s.flare * (0.5 + 0.14 * beat + 0.2 * s.wrath)
 		s.cracks.Transparency = 0.42 - 0.3 * beat
 		for _, r: Rock in s.rocks do

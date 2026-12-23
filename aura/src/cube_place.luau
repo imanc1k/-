@@ -1,10 +1,12 @@
 -- Takes the shapes out of what Studio's 3D importer left in Workspace and moves them to ReplicatedStorage: those of the atom ultimate (cube_set.py) one by one,
 -- those of the ten heroes and of the lord of the eclipse (hero_meshes.py, titan_meshes.py) into the folder Shapes. Cards only carry pictures: they go.
 -- Prints the ids of the uploaded pictures for the placeholders of the injector.
--- Usage: lune run cube_place.luau IN.rbxl OUT.rbxl [test | show [HERO,HERO [side]]]
--- `test`: a copy for trying things out in Studio. Every hero and ability is there at once, plenty of coins, no boss. The first player starts in front of the dummies,
--- a second one to the right of them, after a respawn everybody stays at the own base. Never publish it.
--- `show`: the same, and the hero does all his powers by himself, one hero after the other, for a recording. The Output gets a line for each: unix time, hero, power.
+-- Usage: lune run cube_place.luau IN.rbxl OUT.rbxl [test | play | show [HERO,HERO [side]] | titan]
+-- All of these are copies for trying things out in Studio, never publish one: every hero and ability is there at once, plenty of coins. The first player starts in front of
+-- the dummies, a second one to the right of them, after a respawn everybody stays at the own base.
+-- `test`: no boss comes. `play`: the eclipse comes after a minute and a half, the dragon of the cave later.
+-- `show`: no boss, and the hero does all his powers by himself, one hero after the other, for a recording. The Output gets a line for each: unix time, hero, power.
+-- `titan`: the eclipse comes at once, the lord of the eclipse shows every blow, gets furious and is beaten; a camera watches.
 local fs, process, roblox = require("@lune/fs"), require("@lune/process"), require("@lune/roblox")
 local game = roblox.deserializePlace(fs.readFile(process.args[1]))
 local storage, world = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
@@ -41,16 +43,23 @@ local scripts = game:GetService("ServerScriptService")
 local before = scripts:FindFirstChild("TestHelper")
 if before then before:Destroy() end
 
+local slab = world:FindFirstChild("SpawnLocation") -- the bright square in the middle of the arena: it stays where it is, nobody has to see it
+if slab then
+	slab.Transparency = 1
+	for _, d in slab:GetChildren() do if d.ClassName == "Decal" then d.Transparency = 1 end end
+end
+
+local function patch(item: any, from: string, to: string, times: number?)
+	local source, n = string.gsub(item.Source, from, to)
+	assert(n == (times or 1), `{item.Name} has changed: {from}`)
+	item.Source = source
+end
 local mode = process.args[3]
-if mode == "test" or mode == "show" then
-	local data = storage:FindFirstChild("BossData")
-	local source, n = string.gsub(data.Source, "Data%.STAY = %d+", "Data.STAY = 99999")
-	assert(n == 1, "BossData has changed")
-	data.Source = source
-	local tycoon = scripts:FindFirstChild("TycoonServer")
-	source, n = string.gsub(tycoon.Source, "coins = 0, bank = 0", "coins = 90000000, bank = 0")
-	assert(n == 1, "TycoonServer has changed")
-	tycoon.Source = source
+if mode then
+	local FIRST = { test = { 99999, 99999 }, show = { 99999, 99999 }, play = { 90, 240 }, titan = { 16, 99999 } } -- the eclipse, the dragon
+	patch(storage:FindFirstChild("TitanData"), "Data%.STAY = %d+", "Data.STAY = " .. FIRST[mode][1])
+	patch(storage:FindFirstChild("BossData"), "Data%.STAY = %d+", "Data.STAY = " .. FIRST[mode][2])
+	patch(scripts:FindFirstChild("TycoonServer"), "coins = 0, bank = 0", "coins = 90000000, bank = 0")
 	local helper = roblox.Instance.new("Script")
 	helper.Name = "TestHelper"
 	helper.Source = [[
@@ -72,12 +81,76 @@ for _, player in Players:GetPlayers() do task.spawn(watch, player) end
 ]]
 	helper.Parent = scripts
 end
-if mode == "show" then
-	local client
-	for _, d in game:GetDescendants() do
-		if d.ClassName == "LocalScript" and d.Name == "CombatClient" then client = d end
+local function clientScript(name: string): any
+	for _, d in game:GetDescendants() do if d.ClassName == "LocalScript" and d.Name == name then return d end end
+	error("no " .. name)
+end
+if mode == "titan" then
+	local server = scripts:FindFirstChild("TitanServer")
+	patch(server, "local rng = Random%.new%(%)", 'local rng = Random.new()\nlocal SHOW = { "smash", "stomp", "laser", "meteors", "hole", "thorns", "laser", "meteors" }')
+	patch(server, "local name = choice%[", "local name = table.remove(SHOW, 1) or choice[")
+	patch(server, "previous = name\n", [[previous = name
+		if #SHOW == 2 then task.delay(3, function() f.humanoid.Health = f.humanoid.MaxHealth * 0.4 end) elseif #SHOW == 0 then task.delay(5, function() f.humanoid.Health = 0 end) end
+]])
+	clientScript("TitanClient").Source ..= [==[
+
+task.spawn(function() -- the show of the test copy
+	local player, camera = Players.LocalPlayer, workspace.CurrentCamera
+	local label = Instance.new("TextLabel")
+	label.Size, label.Position, label.BackgroundTransparency = UDim2.fromOffset(420, 26), UDim2.new(0.5, -210, 0, 4), 0.4
+	label.BackgroundColor3, label.TextColor3, label.TextSize, label.Font = Color3.new(), Color3.new(1, 1, 1), 18, Enum.Font.Code
+	local gui = Instance.new("ScreenGui")
+	gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder, gui.Parent = false, true, 500, player:WaitForChild("PlayerGui")
+	label.Parent = gui
+	local name, from, frames, worst, on = "wait", os.clock(), 0, 0, true
+	local function stand()
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		root.AssemblyLinearVelocity = Vector3.zero
+		character:PivotTo(CFrame.lookAt(Vector3.new(0, 4, 27), Vector3.new(0, 4, 0)))
 	end
-	client.Source ..= string.gsub([==[
+	remote.OnClientEvent:Connect(function(what, a, b)
+		if what == "mark" then return end
+		print(string.format("SHOW fps titan %s mean %.0f worst frame %.0f ms", name, frames / (os.clock() - from), worst * 1000))
+		name = if what == "attack" then a elseif what == "leave" then (if a then "fall" else "sink") else what
+		from, frames, worst = os.clock(), 0, 0
+		print(`SHOW {DateTime.now().UnixTimestampMillis} titan {name}`)
+		if what ~= "soon" then stand() end
+		if what == "leave" then
+			task.wait(9)
+			on = false
+			label.Text = "SHOW DONE"
+			print(`SHOW {DateTime.now().UnixTimestampMillis} done done`)
+		end
+	end)
+	RunService.RenderStepped:Connect(function(dt)
+		frames += 1
+		worst = math.max(worst, dt)
+		if on then label.Text = string.format("titan %s %.1f  fps %d", name, os.clock() - from, frames / (os.clock() - from)) end
+	end)
+	RunService:BindToRenderStep("ShowCamera", Enum.RenderPriority.Camera.Value, function()
+		if Ui.running() or not on then return end
+		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 70
+		camera.CFrame = CFrame.lookAt(Vector3.new(11, 8, 50), Vector3.new(0, 16, 0))
+	end)
+end)
+]==]
+	scripts:FindFirstChild("TestHelper").Source ..= [[
+task.spawn(function() -- nothing can kill the hero
+	while true do
+		task.wait(1)
+		for _, player in Players:GetPlayers() do
+			local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			if humanoid then humanoid.MaxHealth, humanoid.Health = 1e6, 1e6 end
+		end
+	end
+end)
+]]
+end
+if mode == "show" then
+	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 2) -- nobody disturbs the show
+	clientScript("CombatClient").Source ..= string.gsub([==[
 
 task.spawn(function() -- the show of the test copy
 	local HEROES, SIDE = "@HEROES@", @SIDE@
@@ -116,10 +189,12 @@ task.spawn(function() -- the show of the test copy
 		end
 		humanoid.Health = humanoid.MaxHealth
 		local goal = dummy()
-		character:PivotTo(CFrame.lookAt(SPOT.Position, Vector3.new(goal.X, SPOT.Y, goal.Z)))
+		local place = CFrame.lookAt(SPOT.Position, Vector3.new(goal.X, SPOT.Y, goal.Z))
+		character:FindFirstChild("HumanoidRootPart").AssemblyLinearVelocity = Vector3.zero
+		character:PivotTo(place)
 		camera.CameraType = Enum.CameraType.Custom
-		camera.CFrame = CFrame.lookAt(SPOT.Position + Vector3.new(4, 7, 13), SPOT.Position + Vector3.new(0, 1, -6))
-		return goal
+		camera.CFrame = CFrame.lookAt(place * Vector3.new(3.4, 6.4, 13), place * Vector3.new(0, 1, -7))
+		return goal, place
 	end
 	for _, kind in string.split(if HEROES == "" then table.concat(Heroes.order, ",") else HEROES, ",") do
 		stand()
@@ -128,11 +203,11 @@ task.spawn(function() -- the show of the test copy
 		label.Text = kind .. " enter"
 		task.wait(3.4)
 		for _, slot in Heroes.SLOTS do
-			local goal = stand()
+			local goal, place = stand()
 			task.wait(0.35)
 			if SIDE and slot ~= "ult" then
 				camera.CameraType = Enum.CameraType.Scriptable
-				camera.CFrame = CFrame.lookAt(SPOT.Position + Vector3.new(27, 11, 4), SPOT.Position + Vector3.new(0, 1, -9))
+				camera.CFrame = CFrame.lookAt(place * Vector3.new(27, 11, 4), place * Vector3.new(0, 1, -9))
 			end
 			local from, frames, worst, was = os.clock(), 0, 0, os.clock()
 			print(`SHOW {DateTime.now().UnixTimestampMillis} {kind} {slot}`)

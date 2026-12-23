@@ -17,7 +17,6 @@ local FLAT = V(1, 0, 1)
 local WHITE, PALE, HOT, MAIN, CORE, DEEP, ROCK = Color3.new(1, 1, 1), rgb(255, 205, 190), rgb(255, 120, 60), rgb(255, 38, 60), rgb(255, 48, 104), rgb(130, 0, 26), rgb(48, 26, 36)
 local FIRE, EMBER, SOOT = colors(PALE, HOT, MAIN, DEEP), colors(PALE, MAIN, DEEP), colors(rgb(120, 22, 34), rgb(24, 4, 12))
 local SEAL = "rbxassetid://__SEALTITAN__"
-local FIT = CFrame.Angles(0, 0, 0)
 
 local function clock(): number return workspace:GetServerTimeNow() end
 local function eye(): Vector3 local c = workspace.CurrentCamera return if c then c.CFrame.Position else HOME end
@@ -77,7 +76,7 @@ local function awake(place: Vector3, look: Vector3): Titan
 	local front = Kit.spot(C(0, -300, 0), 0.2, 1e6)
 	front.Parent = folder
 	local lamp = Instance.new("PointLight")
-	lamp.Color, lamp.Range, lamp.Brightness = rgb(255, 70, 90), 46, 1.2
+	lamp.Color, lamp.Range, lamp.Brightness = rgb(255, 70, 90), 40, 0.6
 	lamp.Parent = front
 	t.lamp = lamp
 	table.insert(t.spots, { part = front, bone = "Torso", at = V(0, 0.9, -1.35) })
@@ -163,7 +162,7 @@ local function move(t: Titan, dt: number)
 		t.glow = glow
 		local color = if glow < 1 then rgb(90, 6, 30):Lerp(CORE, math.max(glow, 0)) else CORE:Lerp(rgb(255, 196, 190), math.clamp((glow - 1) / 3, 0, 1))
 		for _, core in t.cores do core.Color = color end
-		t.lamp.Brightness = 0.7 + 0.45 * glow
+		t.lamp.Brightness = 0.3 + 0.3 * glow
 	end
 end
 
@@ -177,14 +176,14 @@ local function fist(at: Vector3) -- a hand falls on the edge of the rift
 	noise(at, "HitSound", 1, 0.36)
 	boom(at, 2.6, 0.5)
 end
-local function hole(time: number) -- the rift in the floor that he climbs out of
-	local at = HOME + up(0.22)
+local function hole(place: Vector3, time: number) -- the rift in the floor that he climbs out of
+	local at = place + up(0.22)
 	Kit.floor(at, SEAL, 6, 64, 0.9, time, rgb(255, 70, 80), { bright = 1.7, spin = 0.03, close = 0.8, high = 0.02 })
 	Kit.floor(at, ID.Pool, 2, 40, 0.7, time, WHITE, { bright = 1.25, spin = 0.16, close = 0.9, high = 0.08 })
 	Kit.floor(at, ID.Pool, 1, 27, 0.8, time, rgb(255, 120, 110), { bright = 1, spin = -0.24, close = 0.9, high = 0.14 })
 	Kit.field(C(at), V(24, 0.4, 24), 30 * FX.quality, time - 1.2, { Color = FIRE, Size = seq(0.9, 0), Speed = range(12, 30), Lifetime = range(0.8, 1.8) })
 	Kit.field(C(at), V(20, 0.4, 20), 7, time - 1.2, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = SOOT, LightEmission = 0.05, LightInfluence = 0.2, Brightness = 1, Size = seq(8, 15, 20), Lifetime = range(1.4, 2.2), Speed = range(8, 16), Transparency = seq(0.5, 0.65, 1), Rotation = range(0, 360) }))
-	Kit.light(at + up(3), MAIN, 60, 7, time)
+	Kit.light(at + up(3), MAIN, 60, 3, time)
 end
 local function enter(start: number)
 	local t = awake(HOME, Data.FACE)
@@ -209,7 +208,7 @@ local function enter(start: number)
 		end },
 		{ Data.DARK + 0.5, function() noise(eye(), "Whoosh", 1, 0.3) end },
 		{ 2.3, function()
-			hole(8.2)
+			hole(HOME, 8.2)
 			boom(HOME, 1.4, 1)
 		end },
 		{ 4.05, function() fist(frame(t) * (V(1.5, 0.02, -0.85) * S)) end },
@@ -243,9 +242,12 @@ local function enter(start: number)
 end
 
 -- What he does -------------------------------------------------------------------------------------------------
-local function danger(at: Vector3, radius: number, time: number) -- red ring: here it will hit; it is full when it does
-	Kit.floor(at, ID.Ring, radius * 2.1, radius * 2.1, 0.05, time, rgb(255, 52, 52), { bright = 1.9, close = nil, high = 0.2 })
-	Kit.floor(at, ID.Glow, 2, radius * 3.6, time, time, rgb(255, 26, 34), { bright = 1.5, high = 0.17, style = LINEAR })
+local WARN = rgb(255, 206, 84) -- the world is red here, so what warns is yellow
+local function danger(at: Vector3, radius: number, time: number) -- here it will hit: the inner ring reaches the outer one when it does
+	if time < 0.05 then return end
+	Kit.floor(at, ID.Pool, radius * 2, radius * 2.15, 0.2, time + 0.1, rgb(120, 16, 20), { bright = 1, high = 0.18, clear = 0.25, spin = 0.05 })
+	Kit.floor(at, ID.Ring, radius * 2.6, radius * 2.2, 0.15, time, WARN, { bright = 1.6, high = 0.24 })
+	Kit.floor(at, ID.Ring, 1.5, radius * 2.2, time, time, WARN, { bright = 1.6, high = 0.27, style = LINEAR })
 end
 local function blast(at: Vector3, size: number, strong: boolean?)
 	Kit.flip(at + up(size * 0.26), ID.Blast, size, 0.75, colors(rgb(255, 214, 170), HOT, MAIN, DEEP), { LightEmission = 0.55, Brightness = 1.8 }, if strong then 2 else 1)
@@ -296,7 +298,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 					for i = 1, math.floor(7 * math.clamp(FX.quality, 0.5, 1.2)) do
 						local p = middle + around(rng:NextNumber(0, TAU), radius)
 						if (p - eye()).Magnitude < 90 then
-							Kit.flip(p + up(1.8), ID.Flame, 5.5, 0.5, EMBER, { LightEmission = 0.7, Rotation = range(-15, 15), EmissionDirection = Enum.NormalId.Top, Speed = range(4, 7) })
+							Kit.flip(p + up(1.4), ID.Blast, 5, 0.55, colors(rgb(255, 214, 160), HOT, MAIN, DEEP), { LightEmission = 0.5, Brightness = 1.8, EmissionDirection = Enum.NormalId.Top, Speed = range(3, 6) })
 							if i % 3 == 0 then Kit.debris(p, 1, 1.4, 22, 0.8, ROCK) end
 						end
 					end
@@ -312,11 +314,11 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 		t.side = more.side
 		local wait = start + a.wind - clock()
 		for i = 0, 10 do -- the way it will take
-			Kit.floor(Data.laserSpot(body, i / 10, more.side, more.far), ID.Glow, 1, 11, 0.3 + i * 0.05, wait + a.sweep * i / 10, rgb(255, 30, 40), { bright = 1.5, high = 0.17 })
+			Kit.floor(Data.laserSpot(body, i / 10, more.side, more.far), ID.Ring, 0.5, 5, 0.3 + i * 0.05, wait + a.sweep * i / 10, WARN, { bright = 1.6, high = 0.24, close = 0.2 })
 		end
-		local ball = Kit.sphere and Kit.spot(mouth(t), 0.4, a.time) or nil
-		if ball then
-			local charge = Kit.emitter(ball, { Texture = ID.Glow, Color = colors(WHITE, PALE, MAIN), LightEmission = 1, Brightness = 4, Rate = 24, Lifetime = range(0.3), Speed = range(0), Size = seq(9, 3), Transparency = seq(0.3, 1), ZOffset = 3 })
+		local ball = Kit.spot(mouth(t), 0.4, a.time)
+		do
+			local charge = Kit.emitter(ball, { Texture = ID.Glow, Color = colors(PALE, HOT, MAIN), LightEmission = 1, Brightness = 2, Rate = 16, Lifetime = range(0.3), Speed = range(0), Size = seq(6, 2), Transparency = seq(0.4, 1), ZOffset = 3 })
 			local drawn = Kit.emitter(ball, { Texture = ID.Glow, Color = EMBER, LightEmission = 1, Brightness = 4, Rate = 60 * FX.quality, Lifetime = range(0.4), Speed = range(-34, -26), SpreadAngle = Vector2.new(180, 180), Size = seq(0.2, 1.1), Transparency = seq(1, 0), Squash = seq(1.5), Orientation = Enum.ParticleOrientation.VelocityParallel })
 			during(a.time - 0.6, function() ball.Position = mouth(t) end, function() charge.Enabled = false end)
 			task.delay(wait, function() drawn.Enabled = false end)
@@ -324,7 +326,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 		noise(HOME, "Whoosh", 1, 0.4)
 		after(start, a.wind, function()
 			local first = Data.laserSpot(body, 0, more.side, more.far)
-			local holder, tip, beams = Kit.ray(mouth(t), first, 7, MAIN, a.sweep + 0.3, { keep = true, speed = 6, length = 26 })
+			local holder, tip, beams = Kit.ray(mouth(t), first, 9, MAIN, a.sweep + 0.3, { keep = true, speed = 6, length = 26 })
 			noise(first, "Thunder", 1, 1.4)
 			noise(first, "Whoosh", 1, 0.3)
 			local hot = Kit.spot(first, 0.4, a.sweep + 1)
@@ -338,8 +340,8 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 				holder.Position, tip.WorldPosition, hot.Position = from, at, at + up(0.6)
 				local wide = 1 + 0.12 * math.sin(os.clock() * 60)
 				for i, beam in beams do
-					beam.Width0 = 7 * ({ 1.5, 1, 0.38 })[i] * wide * 0.7
-					beam.Width1 = 7 * ({ 1.5, 1, 0.38 })[i] * wide
+					beam.Width0 = 9 * ({ 1.6, 1, 0.26 })[i] * wide * 0.6
+					beam.Width1 = 9 * ({ 1.6, 1, 0.26 })[i] * wide
 				end
 				if x > mark then
 					mark = x + 0.05
@@ -375,7 +377,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 		ball.Material, ball.Color, ball.Size = Enum.Material.SmoothPlastic, Color3.new(0, 0, 0), Vector3.one
 		ball.Parent = spot
 		local function face(size: number, life: number, spin: number, texture: string, color: Color3, z: number, clear: number) -- always turned to the camera
-			Kit.burst(spot, 1, { Texture = texture, Color = colors(color), LightEmission = if texture == ID.Hole then 0.35 else 1, Brightness = 2, Lifetime = range(life), Speed = range(0), LockedToPart = true, RotSpeed = range(spin), Rotation = range(0, 360), Size = seq(size), Transparency = seq(1, clear, clear, clear, clear, clear, 1), ZOffset = z })
+			Kit.burst(spot, 1, { Texture = texture, Color = colors(color), LightEmission = if texture == ID.Hole then 0.05 else 1, Brightness = 2, Lifetime = range(life), Speed = range(0), LockedToPart = true, RotSpeed = range(spin), Rotation = range(0, 360), Size = seq(size), Transparency = seq(1, clear, clear, clear, clear, clear, 1), ZOffset = z })
 		end
 		face(15, a.wind, 260, ID.Hole, WHITE, 1, 0)
 		local pull = Kit.emitter(spot, { Texture = ID.Glow, Color = EMBER, LightEmission = 1, Brightness = 4, Rate = 70 * FX.quality, Lifetime = range(0.55), Speed = range(-30, -20), SpreadAngle = Vector2.new(180, 180), Size = seq(0.2, 1.2), Transparency = seq(1, 0), Squash = seq(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel })
@@ -418,8 +420,8 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 			spot:Destroy()
 			for _, s in stones do s.part:Destroy() end
 			Kit.star(at, 70, 0.35, colors(WHITE, PALE, MAIN))
-			blast(at - up(6), 34, true)
-			blast(floor, 24, true)
+			blast(at - up(3), 23, true)
+			for i = 1, 5 do blast(floor + around(i * 1.257, a.radius * 0.75), 11) end
 			Kit.crack(floor, 46, 4.5, MAIN)
 			Kit.debris(floor, 16, 2.6, 60, 1.6, ROCK)
 			Kit.ring(floor + up(0.5), 8, a.radius * 5, 0.6, PALE, MAIN)
@@ -570,7 +572,7 @@ local function defeat(t: Titan, start: number) -- the eclipse swallows him
 	end)
 end
 local function sink(t: Titan, start: number)
-	hole(Data.SINK + 0.4)
+	hole(t.place, Data.SINK + 0.4)
 	after(start, 0.8, function()
 		noise(mouth(t), "Thunder", 1, 0.3)
 		boom(t.place, 2, 1.4)

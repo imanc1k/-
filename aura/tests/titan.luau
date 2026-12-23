@@ -74,10 +74,10 @@ local before = people()
 local light = lighting.Brightness
 
 if film then
+	local far = ({ smash = 17, hole = 24, thorns = 25 } :: any)[wanted] or 28
 	if wanted ~= "enter" and wanted ~= "soon" then
 		workspace:SetAttribute("Want", if Data.ATTACKS[wanted] then wanted else "stomp")
 		while not boss() do Sim.advance(0.5) end
-		local far = ({ smash = 17, hole = 24, thorns = 25 } :: any)[wanted] or 28
 		root.CFrame = CF.new(0, 3, far)
 		humanoid.MaxHealth, humanoid.Health = 1e6, 1e6
 		if wanted == "roar" then boss():FindFirstChildOfClass("Humanoid").Health = 1000 end
@@ -100,6 +100,7 @@ if film then
 		elseif wanted ~= "enter" and wanted ~= "soon" then
 			local n = #Sim.sent
 			while true do
+				root.CFrame, root.AssemblyLinearVelocity = CF.new(0, 3, far), V3.zero -- the blow before may have thrown him away
 				Sim.advance(1 / 60)
 				for i = n + 1, #Sim.sent do if Sim.sent[i][3] == "attack" and Sim.sent[i][4] == wanted then return end end
 			end

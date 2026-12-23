@@ -171,9 +171,9 @@ function draw(index) {
   const sun = f.a || [1, 1, 1, 1]; gl.uniform4f(p.u('sun'), lin(sun[0]), lin(sun[1]), lin(sun[2]), sun[3]); gl.uniform1i(p.u('count'), lights.length); gl.uniform4fv(p.u('lp'), lp); gl.uniform4fv(p.u('lc'), lc)
   gl.bindVertexArray(buf.solid.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.solid.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(solid), gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, solid.length / STRIDE)
   p = prog.clear; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'), false, vp); gl.uniform3fv(p.u('eye'), eye); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, buf.tex); gl.uniform1i(p.u('tex'), 0)
-  gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -8); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   gl.bindVertexArray(buf.clear.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.clear.b); gl.bufferData(gl.ARRAY_BUFFER, clear, gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLES, 0, clear.length / STRIDE)
-  gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(buf.empty)
+  gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(buf.empty)
   const pass = (to, from, dx, dy, cut) => { const p = prog.blur; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, to.f); gl.viewport(0, 0, to.w, to.h); gl.bindTexture(gl.TEXTURE_2D, from.t); gl.uniform1i(p.u('a'), 0); gl.uniform2f(p.u('d'), dx / to.w, dy / to.h); gl.uniform1f(p.u('cut'), cut); gl.drawArrays(gl.TRIANGLES, 0, 3) }
   pass(fbo.a1, m, 1, 0, .85); pass(fbo.b1, fbo.a1, 0, 1, 0); pass(fbo.a2, fbo.b1, 1, 0, 0); pass(fbo.b2, fbo.a2, 0, 1, 0)
   p = prog.last; gl.useProgram(p.p); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H)
