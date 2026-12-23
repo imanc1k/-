@@ -114,6 +114,9 @@ function Ui.watch(start: number, length: number, shot: (number) -> (CFrame, numb
 	camera.FieldOfView = Scene.view -- not the old one: an effect may have widened it just then
 	if offset and root and root.Parent then camera.CFrame = root.CFrame * offset end
 	Scene.follow()
+	player:SetAttribute("Watching", nil)
+	local combat = game:GetService("ReplicatedStorage"):FindFirstChild("Combat") :: RemoteEvent?
+	if combat then combat:FireServer("seen") end -- from now on he can hit and be hit
 	curtains(false)
 	hold(false)
 	title.TextTransparency, edge.Transparency = 1, 1

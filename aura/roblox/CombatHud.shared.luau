@@ -106,7 +106,7 @@ local TOUCH = {
 	large = { punch = { 228, 140, 100 }, dash = { 322, 126, 68 }, wave = { 306, 255, 74 }, rain = { 224, 255, 74 }, skill = { 142, 255, 74 }, four = { 60, 255, 74 }, five = { 142, 337, 74 }, ult = { 234, 346, 92 } },
 }
 
--- api: attack(down), dash(), cast(slot), aim(input), release(), pick(kind), buy(kind), mode(), aiming(), ready, total, touch(boolean), set(name, value)
+-- api: attack(down), dash(), dashes(), cast(slot), aim(input), release(), pick(kind), buy(kind), mode(), aiming(), ready, total, touch(boolean), set(name, value)
 function Hud.build(api: any): any
 	local home = player:WaitForChild("PlayerGui")
 	local gui = make("ScreenGui", home, { Name = "CombatGui", ResetOnSpawn = false })
@@ -241,8 +241,10 @@ function Hud.build(api: any): any
 		if kind ~= shown then dress(kind) end
 		local now = os.clock()
 		local hero = Heroes.list[kind]
-		local rest = (api.ready.dash or 0) - now
-		dim(dash, math.clamp(rest / Moves.dash.cooldown, 0, 1))
+		local left, back = api.dashes()
+		dim(dash, if left > 0 then 0 else math.clamp((back - now) / Moves.dash.cooldown, 0, 1))
+		local dashName = if left > 1 then `РЫВОК x{left}` else "РЫВОК"
+		if dash.name.Text ~= dashName then dash.name.Text = dashName end
 		for slot, d in slots do
 			local shut = locked(slot)
 			local words, number, left = if hero then hero.powers[slot].name elseif slot == "wave" then "ВОЛНА" else "ДОЖДЬ", "", 0

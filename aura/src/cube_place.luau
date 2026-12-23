@@ -44,6 +44,7 @@ local scripts = game:GetService("ServerScriptService")
 local before = scripts:FindFirstChild("TestHelper")
 if before then before:Destroy() end
 
+game:GetService("StarterPlayer").EnableMouseLockOption = false -- our own shift lock works for everybody (ShiftLock)
 local slab = world:FindFirstChild("SpawnLocation") -- the bright square in the middle of the arena: it stays where it is, nobody has to see it
 if slab then
 	slab.Transparency = 1

@@ -107,7 +107,7 @@ local MISSING = { -- what the database has no default for
 	GuiState = Enum.GuiState.Idle, TextFits = true, TextBounds = V2.new(100, 20), CurrentCamera = false, LocalPlayer = false, Character = false, UserId = 1, Health = 100, Material = Enum.Material.Plastic, KeyCode = Enum.KeyCode.World0, UserInputState = Enum.UserInputState.Begin,
 }
 local EVENTS = {}
-for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave MenuOpened MenuClosed FocusLost Focused", "%w+") do EVENTS[name] = true end
+for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged JumpRequest Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave MenuOpened MenuClosed FocusLost Focused", "%w+") do EVENTS[name] = true end
 
 local mt, M, get, set = {}, {}, {}, {}
 local game_, workspace_
@@ -377,8 +377,15 @@ function M:Emit(count) Sim.emit(self, count or 16) end
 function M:Clear() if self._list then table.clear(self._list) end end
 function M:TakeDamage(d) self.Health -= d end
 function M:MoveTo(goal) self._goal = goal end
-function M:ChangeState() end
-function M:GetState() return Enum.HumanoidStateType.Running end
+function M:ChangeState(new)
+	local old = self._state or Enum.HumanoidStateType.Running
+	if old == new then return end
+	self._state = new
+	fire(self, "StateChanged", old, new)
+end
+function M:GetState() return self._state or Enum.HumanoidStateType.Running end
+function M:Move(way) self._move = if way.Magnitude > 0 then way.Unit else nil end
+function M:GetFocusedTextBox() return nil end
 function M:SetNetworkOwner() end
 function M:SetPrimaryPartCFrame() error("deprecated", 0) end
 function M:ViewportPointToRay(x, y)
@@ -756,7 +763,13 @@ local function stepBodies(dt)
 			if not root.Anchored then
 				local v, height = root.AssemblyLinearVelocity, Sim.floor + 3
 				local on = at(root).Position.Y <= height + 0.05
-				if o._goal or h._goal then
+				local walks = Enum.HumanoidStateType
+				if h._state == walks.Jumping and on and v.Y <= 0 then v = V3.new(v.X, math.sqrt(2 * GRAVITY * h.JumpHeight), v.Z) end
+				if h._move and not h.PlatformStand and h.Health > 0 then -- Movement tells him every frame where to go
+					v = V3.new(h._move.X * h.WalkSpeed, v.Y, h._move.Z * h.WalkSpeed)
+					if h.AutoRotate then root._p.CFrame = CF.lookAlong(at(root).Position, h._move) end
+					h._move = nil
+				elseif o._goal or h._goal then
 					local way = ((h._goal or V3.zero) - at(root).Position) * V3.new(1, 0, 1)
 					local want = if way.Magnitude > 0.5 and not h.PlatformStand and h.Health > 0 then way.Unit * h.WalkSpeed else V3.zero
 					if on and not h.PlatformStand then
@@ -766,11 +779,17 @@ local function stepBodies(dt)
 				elseif on then
 					v *= V3.new(0.8, 1, 0.8)
 				end
-				for _, force in root._kids do if force._class.name == "LinearVelocity" then v = V3.new(force.VectorVelocity.X, v.Y, force.VectorVelocity.Z) end end
+				for _, force in root._kids do if force._class.name == "LinearVelocity" then v = V3.new(force.VectorVelocity.X, if force.MaxAxesForce.Y > 0 then force.VectorVelocity.Y + GRAVITY * dt else v.Y, force.VectorVelocity.Z) end end
 				v -= V3.new(0, GRAVITY * dt, 0)
 				local p = at(root).Position + v * dt
 				if p.Y < height then p, v = V3.new(p.X, height, p.Z), V3.new(v.X, 0, v.Z) end
 				root._p.CFrame, root._p.AssemblyLinearVelocity = at(root).Rotation + p, v
+				local up_ = p.Y > height + 0.05
+				h._p.FloorMaterial = if up_ then Enum.Material.Air else Enum.Material.Plastic
+				local state = h:GetState()
+				if up_ and (state ~= walks.Freefall and (state ~= walks.Jumping or v.Y < 20)) and state ~= walks.FallingDown then h:ChangeState(walks.Freefall)
+				elseif not up_ and state == walks.Freefall then h:ChangeState(walks.Landed) h:ChangeState(if h._state == walks.Landed then walks.Running else h._state)
+				elseif not up_ and state == walks.FallingDown and v.Magnitude < 3 then h:ChangeState(walks.Running) end
 			end
 			limbs(o)
 		elseif part(o) and not o.Anchored then -- loose stones
@@ -797,10 +816,19 @@ function Sim.import(item: any, parent: any): any -- from a real file into the pr
 end
 local caches = { server = {}, client = {} }
 local sources: { [any]: string } = {}
+local function whole(x: number): number return math.round(x) end -- Lune refuses half pixels, Roblox does not
+local UDim = { new = function(scale, offset) return R.UDim.new(scale or 0, whole(offset or 0)) end }
+local UDim2 = {
+	new = function(a, b, c, d)
+		if typeof(a) == "UDim" then return R.UDim2.new(a, b) end
+		return R.UDim2.new(a or 0, whole(b or 0), c or 0, whole(d or 0))
+	end,
+	fromScale = R.UDim2.fromScale, fromOffset = function(x, y) return R.UDim2.fromOffset(whole(x), whole(y)) end,
+}
 local function environment(side: string, script: any): any
 	local env
 	env = {
-		game = game_, workspace = workspace_, script = script, Enum = Enum, task = task_, typeof = typeof_, Vector3 = V3, Vector2 = V2, CFrame = CF, Color3 = Color, UDim = R.UDim, UDim2 = R.UDim2, Rect = R.Rect, Ray = R.Ray,
+		game = game_, workspace = workspace_, script = script, Enum = Enum, task = task_, typeof = typeof_, Vector3 = V3, Vector2 = V2, CFrame = CF, Color3 = Color, UDim = UDim, UDim2 = UDim2, Rect = R.Rect, Ray = R.Ray,
 		NumberRange = R.NumberRange, NumberSequence = R.NumberSequence, NumberSequenceKeypoint = R.NumberSequenceKeypoint, ColorSequence = R.ColorSequence, ColorSequenceKeypoint = R.ColorSequenceKeypoint, BrickColor = R.BrickColor,
 		Font = R.Font, PhysicalProperties = R.PhysicalProperties, TweenInfo = TweenInfo, Random = Random, RaycastParams = { new = function() return { _type = "RaycastParams" } end }, OverlapParams = { new = function() return { _type = "OverlapParams" } end },
 		Instance = { new = function(name, parent) return new(name, parent) end }, os = setmetatable({ clock = function() return Sim.now end }, { __index = os }), tick = function() return Sim.now end, time = function() return Sim.now end,

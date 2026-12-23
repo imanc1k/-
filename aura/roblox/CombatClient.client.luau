@@ -24,6 +24,7 @@ local Aim = require(ReplicatedStorage:WaitForChild("UltAim")) :: any
 local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local HeroFX = require(ReplicatedStorage:WaitForChild("HeroFX")) :: any
+local Movement = require(ReplicatedStorage:WaitForChild("Movement")) :: any
 local Hud = require(ReplicatedStorage:WaitForChild("CombatHud")) :: any
 
 -- Animation ------------------------------------------------------------------
@@ -36,7 +37,7 @@ local LIMBS = { R = { "RightHand", "Right Arm" }, L = { "LeftHand", "Left Arm" }
 
 type Pose = { [string]: { number } }
 type Rig = { r6: boolean, joints: { [string]: any }, basis: { [string]: CFrame } }
-type Playing = { kind: string, index: number, time: number, freeze: number, previous: Pose?, last: Pose?, rig: Rig }
+type Playing = { kind: string, index: number, time: number, freeze: number, previous: Pose?, last: Pose?, rig: Rig, keys: any? }
 local playing: { [Model]: Playing } = {}
 local flinching: { [Model]: { time: number, rig: Rig } } = {}
 local rigs: { [Model]: Rig } = setmetatable({}, { __mode = "k" }) :: any
@@ -129,10 +130,26 @@ for _, dummy in CollectionService:GetTagged("Dummy") do dolls[dummy] = { time = 
 type Held = { root: BasePart, rig: Rig?, from: CFrame, path: any, pose: string, number: number, time: number, length: number }
 local held: { [Model]: Held } = {}
 
+local leans: { [Player]: { number } } = setmetatable({}, { __mode = "k" }) :: any
 -- PreSimulation runs after the Animator, so this layers stance and attacks over walking/idle.
 RunService.PreSimulation:Connect(function(dt)
 	for dummy, doll in dolls do stepDoll(dummy, doll, dt) end
 	for character, s in stances do stepStance(character, s, dt) end
+	for _, someone in Players:GetPlayers() do -- everybody leans into a run
+		local character = someone.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local rig = if character and root and not root.Anchored and not playing[character] then getRig(character) else nil
+		if not rig or not root then continue end
+		local ahead, aside = leans[someone] and leans[someone][1] or 0, leans[someone] and leans[someone][2] or 0
+		local x, z = Movement.lean(root)
+		local k = 1 - math.exp(-dt * 9)
+		ahead, aside = ahead + (x - ahead) * k, aside + (z - aside) * k
+		leans[someone] = { ahead, aside }
+		if math.abs(ahead) + math.abs(aside) > 0.2 then
+			local basis = rig.basis.Root
+			rig.joints.Root.Transform = basis:Inverse() * CFrame.fromOrientation(math.rad(ahead), 0, math.rad(aside)) * basis * rig.joints.Root.Transform
+		end
+	end
 	for character, f in flinching do
 		f.time += dt
 		if f.time > 0.4 or not character.Parent then
@@ -148,7 +165,7 @@ RunService.PreSimulation:Connect(function(dt)
 			playing[character] = nil
 			continue
 		end
-		local pose = Moves.sample(p.index, t, p.previous, p.kind)
+		local pose = if p.keys then Moves.along(p.keys, t) else Moves.sample(p.index, t, p.previous, p.kind)
 		p.last = pose
 		applyPose(p.rig, pose, (if p.previous then 1 else smooth(0, 0.1, t)) * (1 - smooth(0.7, 1, t)))
 	end
@@ -344,35 +361,47 @@ local function lunge(character: Model, index: number, kind: string) -- short ste
 	end)
 end
 
--- Playing the short hop: pose, streaks and, for the own character, the push itself.
-local dashing: LinearVelocity? = nil
-local function dash(character: Model, kind: string)
+-- The dash: pose, streaks and, for the own character, the push itself: a burst that dies down and flows into a run.
+local function dash(character: Model, kind: string, way: Vector3?)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local rig = getRig(character)
 	if not root or not rig then return end
-	playing[character] = { kind = kind, index = Moves.DASH, time = 0, freeze = 0, previous = nil, rig = rig }
-	Power.dash(character, root, GHOST[kind] or Color3.fromRGB(150, 200, 255))
-	if character ~= player.Character then return end
+	local mine = character == player.Character
+	way = way or root.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if (way :: Vector3).Magnitude < 0.01 then return end
+	local to = (way :: Vector3).Unit
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if mine and not player:GetAttribute("ShiftLock") then root.CFrame = CFrame.lookAlong(root.Position, to) end
+	local seen = if mine then root.CFrame:VectorToObjectSpace(to) else Vector3.new(0, 0, -1)
+	if not mine then -- the others hear of it before they see him turn: only a locked view goes sideways or back
+		local side = root.CFrame:VectorToObjectSpace(to)
+		if character:GetAttribute("Locked") then seen = side end
+	end
+	playing[character] = { kind = kind, index = Moves.DASH, time = 0, freeze = 0, previous = nil, rig = rig, keys = Moves.dashKeys(seen.X, seen.Z) }
+	Power.dash(character, root, GHOST[kind] or Color3.fromRGB(150, 200, 255), to)
+	if not mine then return end
+	FX.punchFov(-9, 0.45)
 	local attachment = root:FindFirstChildOfClass("Attachment")
 	if not humanoid or not attachment then return end
-	local way = humanoid.MoveDirection * Vector3.new(1, 0, 1) -- where the stick points, else straight ahead
-	if way.Magnitude < 0.1 then way = root.CFrame.LookVector * Vector3.new(1, 0, 1) end
-	if way.Magnitude < 0.01 then return end
-	way = way.Unit
-	if not player:GetAttribute("ShiftLock") then root.CFrame = CFrame.lookAlong(root.Position, way) end
-	if dashing then dashing:Destroy() end
+	local old = root:FindFirstChild("DashForce")
+	if old then old:Destroy() end
+	local air = humanoid.FloorMaterial == Enum.Material.Air
 	local force = Instance.new("LinearVelocity")
+	force.Name = "DashForce"
 	force.Attachment0 = attachment
 	force.RelativeTo = Enum.ActuatorRelativeTo.World
 	force.ForceLimitMode = Enum.ForceLimitMode.PerAxis
-	force.MaxAxesForce = Vector3.new(90000, 0, 90000)
-	force.VectorVelocity = way * Moves.dash.speed
+	force.MaxAxesForce = Vector3.new(90000, if air then 90000 else 0, 90000) -- in the air he flies straight
+	force.VectorVelocity = to * Moves.dashSpeed(0)
 	force.Parent = root
-	dashing = force
-	Later:AddItem(force, Moves.dash.time)
-	task.delay(Moves.dash.time, function() -- no sliding afterwards
-		if root.Parent and not root.Anchored then root.AssemblyLinearVelocity = root.AssemblyLinearVelocity * Vector3.new(0.3, 1, 0.3) end
+	Power.during(Moves.dash.time, function(t)
+		if not force.Parent then return end
+		if character:GetAttribute("Stunned") or root.Anchored then force:Destroy() return end
+		force.VectorVelocity = to * Moves.dashSpeed(t)
+	end, function()
+		if not force.Parent then return end -- hit on the way, or the next dash has begun
+		force:Destroy()
+		Movement.carry(to)
 	end)
 end
 
@@ -484,7 +513,7 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 	elseif kind == "hit" then
 		onHit(a)
 	elseif kind == "dash" then
-		if a then dash(a, b) end
+		if a then dash(a, b, c) end
 	elseif kind == "cage" then -- a: caster, b: everyone the glass cube has seized
 		if a then Ult.cage(a, b) end
 	elseif kind == "power" then -- a: caster, b: character kind, c: "skill" or "ult", d: place
@@ -560,7 +589,7 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if not root or not humanoid then return end
-		if b then humanoid:ChangeState(Enum.HumanoidStateType.FallingDown) end
+		if b then humanoid:ChangeState(Enum.HumanoidStateType.FallingDown) else Movement.push(a) end
 		root.AssemblyLinearVelocity = a
 	end
 end
@@ -583,7 +612,7 @@ local function body(): (Model?, BasePart?) -- the own hero, if he can do anythin
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or Scene.running() or player:GetAttribute("Menu") then return nil, nil end
+	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
 	return character, root
 end
 
@@ -673,19 +702,35 @@ local function aimUlt(input: InputObject?)
 	end)
 end
 
+local spent: { number } = {} -- when each used dash comes back
+local dashedAt = 0
+local function dashes(): (number, number) -- how many are left, when the next one comes
+	local now = os.clock()
+	while spent[1] and spent[1] <= now do table.remove(spent, 1) end
+	return Moves.dash.count - #spent, spent[1] or now
+end
 local function tryDash()
 	local character, root = body()
 	if not character or not root or root.Anchored then return end
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local now = os.clock()
-	if humanoid.Sit or now < busyUntil or now < (ready.dash or 0) then return end
-	local rest = if player:GetAttribute("Rush") then 0 else Moves.dash.cooldown
-	ready.dash, total.dash = now + rest, rest
-	dash(character, modeOf(character))
-	remote:FireServer("dash")
+	if humanoid.Sit or now < busyUntil or now < dashedAt + Moves.dash.gap then return end
+	if not player:GetAttribute("Rush") then
+		if dashes() <= 0 then return end
+		table.insert(spent, now + Moves.dash.cooldown)
+	end
+	dashedAt = now
+	local way = Movement.wish() -- where the stick points, else straight ahead
+	if way.Magnitude < 0.1 then way = root.CFrame.LookVector * FLAT end
+	if way.Magnitude < 0.01 then return end
+	dash(character, modeOf(character), way.Unit)
+	remote:FireServer("dash", way.Unit)
 end
 
-player:GetAttributeChangedSignal("Rush"):Connect(function() table.clear(ready) end) -- a present of the owner of the game (AdminServer): nothing has to rest
+player:GetAttributeChangedSignal("Rush"):Connect(function()
+	table.clear(ready)
+	table.clear(spent)
+end) -- a present of the owner of the game (AdminServer): nothing has to rest
 
 local function punch(on: boolean)
 	holding = on
@@ -721,7 +766,7 @@ end)
 
 local tycoon = ReplicatedStorage:WaitForChild("Tycoon", 20) :: RemoteEvent? -- sells the heroes and keeps the settings
 hud = Hud.build({
-	attack = punch, dash = tryDash, cast = cast, aim = aimUlt, mode = function() return modeOf(player.Character) end, aiming = Aim.state, ready = ready, total = total, settings = settings,
+	attack = punch, dash = tryDash, dashes = dashes, cast = cast, aim = aimUlt, mode = function() return modeOf(player.Character) end, aiming = Aim.state, ready = ready, total = total, settings = settings,
 	pick = function(kind) remote:FireServer(kind) end,
 	buy = function(kind) if tycoon then tycoon:FireServer("hero", kind) end end,
 	touch = function(on) touch = on end,
@@ -806,3 +851,9 @@ UserInputService.InputEnded:Connect(function(input)
 	if KEYS[input.KeyCode] == "ult" then Aim.release() end
 end)
 UserInputService.WindowFocusReleased:Connect(function() holding = false end)
+
+Movement.start(function(character, root) -- the second jump: a flip on a ring of air
+	local rig, kind = getRig(character), modeOf(character)
+	if rig then playing[character] = { kind = kind, index = Moves.FLIP, time = 0, freeze = 0, previous = nil, rig = rig } end
+	Power.hop(root, if Heroes.list[kind] then Heroes.list[kind].main else Color3.fromRGB(150, 200, 255))
+end, Power.land)

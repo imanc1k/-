@@ -356,7 +356,9 @@ Moves.kits = {
 
 -- Dash and the big powers ---------------------------------------------------------
 Moves.DASH, Moves.SKILL, Moves.SKILL_END, Moves.ULT, Moves.ULT_END = 8, 9, 10, 11, 12
-Moves.dash = { cooldown = 1.6, speed = 62, time = 0.18 } -- a short hop of about 11 studs, the same for everyone
+Moves.dash = { count = 2, cooldown = 2.4, gap = 0.28, fast = 120, slow = 36, time = 0.22 } -- about 15 studs, the same for everyone; two in a row, each comes back by itself
+function Moves.dashSpeed(t: number): number return Moves.dash.slow + (Moves.dash.fast - Moves.dash.slow) * (1 - t) ^ 1.5 end -- a burst that dies down
+Moves.FLIP = -1
 Moves.skill = { cooldown = 14 }
 Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by landing hits: `gain` per point of damage
 -- time: how long it lasts, radius: of the damage, ahead: distance from the caster
@@ -391,6 +393,29 @@ local dashKeys: { Key } = {
 		Root = { -30, 0, 0 }, P = { 0, -0.5, -0.3 }, W = { -8, 0, 0 }, N = { 30, 0, 0 }, RS = { -56, 0, 18 }, RE = 18, LS = { -56, 0, -18 }, LE = 18,
 		RH = { 66, 0, 4 }, RK = -66, LH = { -18, 0, -4 }, LK = -36,
 	}) },
+}
+function Moves.dashKeys(x: number, z: number): { Key } -- the dash as seen from the hero: x to his right, z behind him
+	if z < -0.7 then return dashKeys end
+	local out = {}
+	for i, key in dashKeys do
+		local pose = table.clone(key.pose)
+		local k = if i == 1 then 1 else 0.85
+		if z > 0.7 then -- leaps back, the chest open
+			pose.Root, pose.P, pose.W, pose.N = { 22 * k, 0, 0 }, { 0, -0.4, 0.3 }, { -14, 0, 0 }, { -8 * k, 0, 0 }
+			pose.RS, pose.LS, pose.RH, pose.LH = { 48, 0, 34 }, { 48, 0, -34 }, { 48, 0, 8 }, { 18, 0, -8 }
+		else -- slides to the side, low, the legs apart
+			local s = if x > 0 then 1 else -1
+			pose.Root, pose.P, pose.W, pose.N = { -8, 0, -26 * s * k }, { 0, -0.65, 0 }, { -10, 0, 10 * s }, { 8, 0, 14 * s }
+			pose.RS, pose.LS, pose.RH, pose.LH = { 20, 0, 48 }, { 20, 0, -48 }, { 30, 0, if x > 0 then 34 else 12 }, { 30, 0, if x > 0 then -12 else -34 }
+		end
+		out[i] = { t = key.t, ease = key.ease, pose = pose }
+	end
+	return out
+end
+local flipKeys: { Key } = { -- the second jump: once round, forwards
+	{ t = 0, ease = "linear", pose = J({ Root = { 0, 0, 0 }, P = { 0, 0, 0 }, W = { -8, 0, 0 }, N = { 0, 0, 0 }, RS = { 40, 0, 20 }, RE = 40, LS = { 40, 0, -20 }, LE = 40, RH = { 40, 0, 4 }, RK = -50, LH = { 20, 0, -4 }, LK = -40 }) },
+	{ t = 0.4, ease = "linear", pose = J({ Root = { -170, 0, 0 }, P = { 0, 0.3, 0 }, W = { -24, 0, 0 }, N = { -20, 0, 0 }, RS = { 60, 0, 14 }, RE = 90, LS = { 60, 0, -14 }, LE = 90, RH = { 100, 0, 4 }, RK = -115, LH = { 96, 0, -4 }, LK = -112 }) },
+	{ t = 0.75, ease = "out", pose = J({ Root = { -360, 0, 0 }, P = { 0, 0, 0 }, W = { 0, 0, 0 }, N = { 0, 0, 0 }, RS = { 30, 0, 40 }, RE = 20, LS = { 30, 0, -40 }, LE = 20, RH = { 24, 0, 4 }, RK = -40, LH = { -8, 0, -4 }, LK = -24 }) },
 }
 local wardKeys: { Key } = { -- arms crossed, then thrown open: the dome closes
 	{ t = 0.2, ease = "out", pose = J({
@@ -459,6 +484,7 @@ local captiveKeys: { Key } = { -- `t` in seconds after the throw
 	}) },
 }
 local captiveMirrored = mirror(captiveKeys)
+Moves.list[Moves.FLIP] = { duration = 0.5, impact = 0, lock = 0, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = flipKeys }
 Moves.list[Moves.DASH] = { duration = 0.34, impact = 0, lock = 0, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = dashKeys }
 local function power(kind: string, index: number, move: Move) Moves.kits[kind][index] = move end
 power("dragon", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 3, push = 16, lift = 24, dash = 0, limb = "R", keys = palmBlast })
@@ -773,6 +799,7 @@ local function sampleKeys(keys: { Key }, t: number, previous: Pose?): Pose
 	return from
 end
 
+function Moves.along(keys: { Key }, t: number): Pose return sampleKeys(keys, t) end
 function Moves.sample(index: number, t: number, previous: Pose?, kind: string?): Pose
 	return sampleKeys(Moves.get(kind, index).keys, t, previous)
 end
