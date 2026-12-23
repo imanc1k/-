@@ -73,6 +73,32 @@ local function release(humanoid: Humanoid)
 	thrown = nil
 end
 
+-- Nobody runs into somebody else: at this speed the hero would climb on him and hop. What leads into a body is taken away, along it he slides on.
+local KEEP, SOFT = 2.8, 9 -- studs between the middles, how softly he is stopped before that
+local bodies: { BasePart }, looked = {}, 0
+function Movement.beside(root: BasePart, way: Vector3): Vector3
+	if os.clock() > looked + 0.25 then
+		looked = os.clock()
+		table.clear(bodies)
+		for _, model in workspace:GetChildren() do
+			local other = if model:IsA("Model") and model ~= player.Character and not model:GetAttribute("Radius") then model:FindFirstChildOfClass("Humanoid") else nil -- a boss has a Radius
+			local middle = if other and other.Health > 0 then model:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+			if middle then table.insert(bodies, middle) end
+		end
+	end
+	for _, middle in bodies do
+		if not middle.Parent then continue end
+		local to = middle.Position - root.Position
+		if math.abs(to.Y) > 3.5 then continue end
+		to *= FLAT
+		local far = to.Magnitude
+		if far > 14 or far < 0.05 then continue end
+		local into, most = way:Dot(to.Unit), math.max(far - KEEP, 0) * SOFT
+		if into > most then way -= to.Unit * (into - most) end
+	end
+	return way
+end
+
 function Movement.limits(humanoid: Humanoid): (number, number) -- walking and running speed now
 	local base = humanoid:GetAttribute("Speed") or 16
 	local pace = humanoid:GetAttribute("Pace") or base
@@ -113,14 +139,16 @@ local function step(dt: number)
 		local goal = if along < pace * 0.95 then pace else math.min(along + GAIN * dt, top)
 		velocity = toward(velocity, way * math.min(goal, top * wish.Magnitude), (if air then AIR_GRIP else GRIP) * dt)
 	end
+	velocity = Movement.beside(root, velocity)
 	local speed = velocity.Magnitude
 	if speed > 0.01 then -- into a wall
 		local most = math.max(real:Dot(velocity.Unit), 0) + LEAD
 		if speed > most then velocity, speed = velocity.Unit * most, most end
 	end
-	local want = if speed > 0.5 then speed else pace
+	local blocked = speed <= 0.5 and wish.Magnitude >= 0.05 and pace > 0 -- somebody stands there: he only turns to him
+	local want = if speed > 0.5 then speed elseif blocked then 0.5 else pace
 	if math.abs(humanoid.WalkSpeed - want) > 0.05 then humanoid.WalkSpeed = want end
-	if speed > 0.5 then humanoid:Move(velocity.Unit) elseif wish.Magnitude >= 0.05 then humanoid:Move(wish.Unit) end
+	if speed > 0.5 then humanoid:Move(velocity.Unit) elseif blocked then humanoid:Move(wish.Unit) end
 end
 
 -- A hit throws him: he slides and slows down by himself instead of stopping dead. He keeps looking where he looked.

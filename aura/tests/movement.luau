@@ -122,6 +122,26 @@ check("shift lock: and gives it back", input.MouseBehavior == Enum.MouseBehavior
 key("LeftShift") Sim.advance(0.1)
 check("shift lock: off", input.MouseBehavior == Enum.MouseBehavior.Default and humanoid.AutoRotate)
 
+-- Bodies in the way
+local postBody
+do
+	local _, make = Sim.join("Post2", CF.new(60, 3.5, 20), nil, 4)
+	postBody = make()
+end
+Sim.advance(3)
+postBody:PivotTo(CF.new(60, 3.5, 20))
+root.CFrame = CF.new(60, 3.5, 50) yaw = 0
+stick = V3.new(0, 0, -1)
+local near = math.huge
+Sim.advance(2.5, function() near = math.min(near, (place_() - postBody:FindFirstChild("HumanoidRootPart").CFrame.Position).Magnitude) end)
+check("he stops in front of somebody", near > 2.4 and near < 3.6, near)
+root.CFrame = CF.new(60, 3.5, 32) near = math.huge key("Q")
+Sim.advance(0.6, function() near = math.min(near, (place_() - postBody:FindFirstChild("HumanoidRootPart").CFrame.Position).Magnitude) end)
+check("a dash does not run into him either", near > 1.8, near)
+stick = V3.zero
+postBody:Destroy()
+Sim.advance(1)
+
 -- The film of a boss
 local other, otherBody = Sim.join("Other", CF.new(60, 3.5, 60), nil, 2)
 local victim = otherBody()
