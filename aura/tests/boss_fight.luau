@@ -87,7 +87,7 @@ local env
 env = { game = { GetService = function(_, s) return services[s] end }, workspace = workspace_, Instance = { new = makeInstance }, Enum = enum, task = task_, Vector3 = V3, CFrame = CF, Color3 = R.Color3, Random = { new = function() local r = {} function r:NextNumber(a, b) return (a or 0) + math.random() * ((b or 1) - (a or 0)) end function r:NextInteger(a, b) return math.random(a, b) end return r end },
 	os = setmetatable({ clock = function() return now end }, { __index = os }), warn = print, RaycastParams = { new = function() return {} end }, require = function(m) return m.value end, typeof = typeof }
 local function load(file) return luau.load(fs.readFile(DIR .. file), { debugName = file, environment = env, injectGlobals = true }) end
-for _, m in { "Later", "CombatMoves", "HeroData", "HeroClones", "HeroRide", "HeroFrost", "HeroGale", "HeroAtom", "HeroPowers", "BossData" } do local o = new("ModuleScript", { Name = m, value = load(m .. ".shared.luau")() }) o.Parent = services.ReplicatedStorage end
+for _, m in { "Later", "CombatMoves", "HeroData", "HeroClones", "HeroRide", "HeroFrost", "HeroGale", "HeroTide", "HeroAtom", "HeroPowers", "BossData" } do local o = new("ModuleScript", { Name = m, value = load(m .. ".shared.luau")() }) o.Parent = services.ReplicatedStorage end
 local Data = services.ReplicatedStorage:FindFirstChild("BossData").value
 
 local function join(name, at)

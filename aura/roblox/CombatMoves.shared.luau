@@ -1253,6 +1253,13 @@ Moves.DANCE = { rise = 0.42, gap = 0.2, count = 5, wind = 0.24, drop = 0.2 }
 Moves.FINGER = { step = 0.14, still = 1.15, fly = 0.6 }
 -- SKY, the ultimate, seconds since the release: the wind takes hold, through the clouds, calm, he draws the blade, cuts, the sea of clouds opens, all fall, they land, he lands. high: where the clouds are.
 Moves.SKY = { gather = 0.45, pierce = 1.3, calm = 1.75, draw = 2.95, cut = 3.5, part = 4.1, fall = 5, land = 6.05, rest = 7.1, high = 150 }
+-- The water hero. WHIP, seconds since the release: the whips have reached them, up, down on the right, up again, down on the left, back over his head, they let go, he may move again.
+Moves.WHIP = { reach = 0.24, up = 0.56, one = 0.86, over = 1.2, two = 1.5, swing = 1.86, throw = 2.06, rest = 2.4 }
+-- SHARKS: the bites, how long and how high the great one leaps.
+Moves.SHARKS = { first = 0.8, second = 1.2, third = 1.75, carry = 0.8, high = 15 }
+-- OCEAN, the ultimate: the sea takes hold, falls over them, the shadow passes above, it comes out of the dark, the jaws close, the sea falls apart, they hit the floor, he may move again.
+-- mouth: how high over the floor the jaws close, back and aside: how far from the place he stands.
+Moves.OCEAN = { gather = 0.45, flood = 1.2, shade = 2.3, come = 3.55, bite = 4.75, drain = 5.95, land = 6.5, rest = 7.5, mouth = 13, back = 15, aside = 13 }
 local BLOWS = {
 	J({ Root = { 4, 60, 0 }, P = { 0, 0, 0 }, W = { 10, 20, 0 }, N = { 0, -50, 0 }, RS = { 40, 0, 50 }, RE = 60, LS = { 30, 0, -70 }, LE = 40, RH = { 96, 0, 10 }, RK = -4, LH = { -10, 0, -6 }, LK = -70 }), -- a kick
 	J({ Root = { -10, 40, 0 }, P = { 0, 0, 0 }, W = { -6, 34, 0 }, N = { 6, -60, 0 }, RS = { 96, -40, 0 }, RE = 2, LS = { -30, 0, -40 }, LE = 80, RH = { -20, 0, 8 }, RK = -50, LH = { 60, 0, -4 }, LK = -90 }), -- a fist
@@ -1297,9 +1304,37 @@ local function crushing(t: number): Pose
 	if age > u.press then return mixed(WIDE, CLOSE, (age - u.press) / (u.point - u.press - 0.12)) end
 	return mixed(SOAR, WIDE, (age - u.press + 1.3) / 0.5) -- the great hands come out when he opens his arms
 end
+-- The water hero with his whips: throws them out, tears them up, beats right, up, beats left, back over his head, forward.
+local LASH = J({ Root = { -10, 0, 0 }, P = { 0, -0.5, -0.4 }, W = { -14, 0, 0 }, N = { 12, 0, 0 }, RS = { 96, 0, 14 }, RE = 4, LS = { 96, 0, -14 }, LE = 4, RH = { 50, 0, 6 }, RK = -54, LH = { -28, 0, -8 }, LK = -22 })
+local TORN = J({ Root = { 12, 0, 0 }, P = { 0, -0.1, 0.3 }, W = { 18, 0, 0 }, N = { 10, 0, 0 }, RS = { 170, 0, 16 }, RE = 18, LS = { 170, 0, -16 }, LE = 18, RH = { 14, 0, 10 }, RK = -18, LH = { -16, 0, -10 }, LK = -20 })
+local BEATR = J({ Root = { -14, -40, -6 }, P = { 0, -0.9, 0 }, W = { -26, -34, 0 }, N = { 14, 40, 0 }, RS = { 60, 0, 60 }, RE = 6, LS = { 72, 50, 0 }, LE = 10, RH = { 66, 0, 16 }, RK = -84, LH = { -8, 0, -22 }, LK = -42 })
+local BEATL = J({ Root = { -14, 40, 6 }, P = { 0, -0.9, 0 }, W = { -26, 34, 0 }, N = { 14, -40, 0 }, RS = { 72, -50, 0 }, RE = 10, LS = { 60, 0, -60 }, LE = 6, RH = { -8, 0, 22 }, RK = -42, LH = { 66, 0, -16 }, LK = -84 })
+local HURL = J({ Root = { -24, 0, 0 }, P = { 0, -0.8, -0.8 }, W = { -26, 0, 0 }, N = { 30, 0, 0 }, RS = { 76, 0, 10 }, RE = 2, LS = { 76, 0, -10 }, LE = 2, RH = { 72, 0, 6 }, RK = -74, LH = { -36, 0, -8 }, LK = -24 })
+local function whipping(t: number): Pose
+	local w = Moves.WHIP
+	if t > w.swing then return mixed(TORN, HURL, (t - w.swing) / (w.throw - w.swing)) end
+	if t > w.two + 0.1 then return mixed(BEATL, TORN, (t - w.two - 0.1) / 0.22) end
+	if t > w.over then return mixed(TORN, BEATL, (t - w.over) / (w.two - w.over)) end
+	if t > w.one + 0.08 then return mixed(BEATR, TORN, (t - w.one - 0.08) / 0.2) end
+	if t > w.up then return mixed(TORN, BEATR, (t - w.up) / (w.one - w.up)) end
+	return mixed(LASH, TORN, (t - w.reach) / 0.24)
+end
+-- And on the ground of the sea: he has lifted it with both hands, stands there quite still, stretches out one hand, closes it.
+local CALLED = J({ Root = { -2, -16, 0 }, P = { 0, -0.1, 0 }, W = { 0, -14, 0 }, N = { 2, 28, 0 }, RS = { 98, 6, 0 }, RE = 6, LS = { -8, 0, -12 }, LE = 16, RH = { -8, 0, 6 }, RK = -8, LH = { 14, 0, -5 }, LK = -18 })
+local CLOSED = J({ Root = { 2, 10, 0 }, P = { 0, 0, 0 }, W = { 4, 8, 0 }, N = { -6, -10, 0 }, RS = { 74, -6, 0 }, RE = 96, LS = { -8, 0, -12 }, LE = 16, RH = { -4, 0, 6 }, RK = -6, LH = { 8, 0, -5 }, LK = -10 })
+local function tidelord(t: number): Pose
+	local s = Moves.OCEAN
+	local age = t + s.gather
+	if age > s.drain then return mixed(CLOSED, COOL, (age - s.drain) / 0.4) end
+	if age > s.bite - 0.12 then return mixed(CALLED, CLOSED, (age - s.bite + 0.12) / 0.14) end
+	if age > s.shade then return mixed(COOL, CALLED, (age - s.come + 0.5) / 0.5) end
+	return mixed(TORN, COOL, (age - s.flood) / 0.6)
+end
 function Moves.held(kind: string, t: number, number: number): Pose
 	if kind == "statue" then return STATUES[number % 3 + 1] elseif kind == "flit" then return FLIT elseif kind == "snap" then return snapwalk(t) elseif kind == "crush" then return crushing(t) elseif kind == "reach" then return REACH end
 	if kind == "skydance" then return skydance(t) elseif kind == "skylord" then return skylord(t) elseif kind == "dive" then return mixed(PLUNGE, CROUCH, (t - 0.42) / 0.1) end
+	if kind == "whip" then return whipping(t) elseif kind == "tidelord" then return tidelord(t) end
+	if kind == "drown" then kind = "float" end
 	if kind == "finger" then return mixed(FLIT, POINTED, (t - 0.06) / 0.1) end
 	if kind == "struck" then
 		if t < Moves.FINGER.still then return STRUCK end

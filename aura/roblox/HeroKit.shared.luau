@@ -1,5 +1,5 @@
 -- What the effects of the newer heroes are built of: shapes, ropes, serpents, lightning, smoke, floor pictures, auras. Client-side visuals only.
--- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py and src/atom_meshes.py and src/wind_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
+-- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py and src/atom_meshes.py and src/wind_meshes.py and src/water_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -31,6 +31,7 @@ ID.HoleDisc, ID.HoleHalo, ID.AccelRing, ID.PlasmaBeam, ID.Puff = fresh("__HOLEDI
 ID.Lines, ID.Leaf, ID.Scarf = fresh("__WINDLINES__", ID.Stream), fresh("__WINDLEAF__", ID.Feather), fresh("__STORMSCARF__", ID.Stream)
 ID.SkyA, ID.SkyB, ID.SkyC, ID.Deck = fresh("__SKYPARTA__", ID.Flow), fresh("__SKYPARTB__", ID.Flow), fresh("__SKYPARTC__", ID.Flow), fresh("__CLOUDDECK__", ID.Flow) -- src/sky_pictures.py
 ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD = fresh("__CLOUDPICA__", ID.Dust), fresh("__CLOUDPICB__", ID.Dust), fresh("__CLOUDPICC__", ID.Dust), fresh("__CLOUDPICD__", ID.Dust)
+ID.Run, ID.Spray, ID.Net, ID.SeaFar, ID.Wet, ID.SeaRim = fresh("__WATERFLOW__", ID.Stream), fresh("__WATERSPRAY__", ID.Splash), fresh("__SEANET__", ID.Flow), fresh("__SEAFAR__", ID.Flow), fresh("__WATERWET__", ID.Puddle), fresh("__SEARIM__", ID.Halo) -- src/water_textures.py
 task.spawn(function()
 	local list: { Instance } = {}
 	for _, texture in ID do
@@ -191,6 +192,16 @@ local OFFSET: { [string]: Vector3 } = {
 	StormCloak4 = Vector3.new(0.000, -0.416, -0.065),
 	StormCloak5 = Vector3.new(0.000, -0.437, -0.047),
 	StormCloak6 = Vector3.new(0.013, -0.737, -0.020),
+	SeaShark = Vector3.new(0.000, 0.179, -0.236),
+	SeaSharkTail = Vector3.new(0.000, 0.220, 0.599),
+	SeaSharkJaw = Vector3.new(0.000, -0.020, -0.187),
+	WhaleBody = Vector3.new(0.000, 0.053, -0.272),
+	WhaleJaw = Vector3.new(0.000, -0.263, -0.630),
+	WhaleTail = Vector3.new(0.000, 0.001, 0.664),
+	WhaleFin = Vector3.new(0.748, -0.060, 0.141),
+	WhaleFinL = Vector3.new(-0.748, -0.060, 0.141),
+	OceanWave = Vector3.new(0.000, 0.542, 0.527),
+	SeaDrop = Vector3.new(0.007, 0.117, 0.000),
 	WyrmBody = Vector3.new(0, 0.156, -0.060),
 	WyrmBodyCore = Vector3.new(0, 0, 0),
 	WyrmClaw = Vector3.new(0, -0.378, 0.061),
@@ -226,15 +237,15 @@ local USES: { [string]: { string } } = {
 	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB", "IcePauldron", "IceGauntlet", "IceCrown", "IceWave", "IceSpear", "IceMirror", "IceMirrorGlass", "IceBall", "IceBlade", "IceBladeCore", "IceTomb", "IceBurst" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
-	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw", "Thorn" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
+	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
 -- The same for the pictures of particles: one that nobody has looked at for a while is taken off the graphics card again and comes back seconds late. So those of every hero in
 -- the place keep flying along the lower edge of what the camera sees, too small and too faint for an eye.
-local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true } -- pictures of 4 x 4 steps
+local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true, Spray = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
-	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Splash", "Bubble", "Dust", "Star" },
+	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Spray", "Bubble", "Dust" },
 	poison = { "Wasp", "Smoke", "Splash", "Bubble", "Wisp", "Dust" }, earth = { "Smoke", "Ring", "Dust" }, bolt = { "Arc", "Ring", "Smoke" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
 }
 local specks: { [string]: BasePart } = {}
@@ -529,6 +540,7 @@ function Kit.rope(count: number, at: Vector3, o: { [string]: any })
 		b.Width0, b.Width1 = wide((i - 1) / count), wide(i / count)
 		b.ZOffset = o.z or 0
 		b.Parent = holder
+		if o.repeats == 0.5 then b:SetTextureOffset(i % 2 * 0.5) end -- half of the picture on each piece: the next one goes on where this one ends
 		beams[i] = b
 	end
 	local rope = { holder = holder, beams = beams, count = count, wide = wide }
