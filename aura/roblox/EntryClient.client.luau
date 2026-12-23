@@ -192,13 +192,20 @@ end
 layout()
 
 -- The stage ------------------------------------------------------------------------------------------------------------
-local function body(): Model -- with its clothes on
+local function body(): Model -- complete and with its clothes on; HasAppearanceLoaded alone says yes while the torso and the head are still on their way
 	local character = player.Character or player.CharacterAdded:Wait()
-	character:WaitForChild("HumanoidRootPart", 10)
-	character:WaitForChild("Humanoid", 10)
-	local from = os.clock()
-	while not player:HasAppearanceLoaded() and os.clock() - from < 5 do task.wait(0.1) end
-	return if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then player.Character else character
+	local from, still, count = os.clock(), os.clock(), -1
+	while true do
+		character = player.Character or character
+		local now = os.clock()
+		local parts = #character:GetDescendants()
+		if parts ~= count then still, count = now, parts end
+		local whole, dressed = Stage.whole(character)
+		if whole and (now - from > 6 or dressed and player:HasAppearanceLoaded() and now - still >= 0.3) then break end
+		if now - from > 20 and character:FindFirstChild("HumanoidRootPart") and character:FindFirstChildOfClass("Humanoid") then break end -- better a hero with something missing than none
+		task.wait(0.1)
+	end
+	return character
 end
 local stage = Stage.build(body())
 local camera = workspace.CurrentCamera
