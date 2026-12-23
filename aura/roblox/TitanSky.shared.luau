@@ -10,7 +10,7 @@ local V, C, A, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local BACK, OUT = Enum.EasingStyle.Back, Enum.EasingStyle.Quint
 local HOME: Vector3 = Data.HOME
 local FAR, TALL, WALLS = 520, 430, 12 -- the dome: how far, how high, how many sides
-local AWAY, WIDE = 455, 600 -- the picture of the eclipse; there is room round it for the glow, a picture ends at the edge of its part
+local AWAY, WIDE = 300, 396 -- the picture of the eclipse, well inside the dome: its walls would cover the edges of the picture; there is room round it for the glow
 local Sky = {}
 
 local LOOK = { Ambient = rgb(104, 42, 50), OutdoorAmbient = rgb(132, 50, 58), Brightness = 1.7 } :: { [string]: any }

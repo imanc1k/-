@@ -141,10 +141,10 @@ function Ui.say(text: string, time: number, color: Color3)
 		if mark == noteMark then tween(note, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
 	end)
 end
--- A bar under the money. Gives back a function that shows how much is left (nil hides it).
+-- A thin bar at the upper edge, above the heads of the bosses. Gives back a function that shows how much is left (nil hides it).
 function Ui.bar(name: string, pale: Color3, main: Color3, rage: Color3): (number?, boolean?) -> ()
-	local bar = make("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 78), Size = UDim2.new(0.42, 0, 0, 16), BackgroundColor3 = Color3.fromRGB(16, 19, 34), BackgroundTransparency = 0.2, Visible = false })
-	make("UISizeConstraint", bar, { MaxSize = Vector2.new(520, 16), MinSize = Vector2.new(200, 16) })
+	local bar = make("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.34, 0, 0, 12), BackgroundColor3 = Color3.fromRGB(16, 19, 34), BackgroundTransparency = 0.2, Visible = false })
+	make("UISizeConstraint", bar, { MaxSize = Vector2.new(440, 12), MinSize = Vector2.new(180, 12) })
 	make("UIStroke", bar, { Color = main, Thickness = 2 })
 	local lost = make("Frame", bar, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }) -- what was taken just now
 	local fill = make("Frame", bar, { BackgroundColor3 = main, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2 })

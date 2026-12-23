@@ -16,7 +16,8 @@ local S: number, HOME: Vector3 = Data.SIZE, Data.HOME
 local FLAT = V(1, 0, 1)
 local WHITE, PALE, HOT, MAIN, CORE, DEEP, ROCK = Color3.new(1, 1, 1), rgb(255, 205, 190), rgb(255, 120, 60), rgb(255, 38, 60), rgb(255, 48, 104), rgb(130, 0, 26), rgb(48, 26, 36)
 local FIRE, EMBER, SOOT = colors(PALE, HOT, MAIN, DEEP), colors(PALE, MAIN, DEEP), colors(rgb(120, 22, 34), rgb(24, 4, 12))
-local SEAL = "rbxassetid://__SEALTITAN__"
+local SEAL, BOOM = "rbxassetid://__SEALTITAN__", "rbxassetid://__BOOMFIRE__" -- his circle; an explosion that cools down from yellow to black
+local BURN = colors(WHITE, rgb(255, 190, 180), rgb(255, 120, 130))
 
 local function clock(): number return workspace:GetServerTimeNow() end
 local function eye(): Vector3 local c = workspace.CurrentCamera return if c then c.CFrame.Position else HOME end
@@ -160,7 +161,8 @@ local function move(t: Titan, dt: number)
 	local glow = c.glow + 0.16 * math.sin(os.clock() * 2.6) + (if angry then 0.5 else 0) + t.flash * 2.2
 	if math.abs(glow - t.glow) > 0.03 then
 		t.glow = glow
-		local color = if glow < 1 then rgb(90, 6, 30):Lerp(CORE, math.max(glow, 0)) else CORE:Lerp(rgb(255, 196, 190), math.clamp((glow - 1) / 3, 0, 1))
+		-- dark embers while he is calm, so that the black rock stands out of the red sky; white-hot when he strikes
+		local color = if glow < 1.7 then rgb(56, 2, 16):Lerp(CORE, math.clamp(glow / 1.7, 0, 1) ^ 1.15) else CORE:Lerp(rgb(255, 196, 190), math.clamp((glow - 1.7) / 2.3, 0, 1))
 		for _, core in t.cores do core.Color = color end
 		t.lamp.Brightness = 0.3 + 0.3 * glow
 	end
@@ -250,7 +252,7 @@ local function danger(at: Vector3, radius: number, time: number) -- here it will
 	Kit.floor(at, ID.Ring, 1.5, radius * 2.2, time, time, WARN, { bright = 1.6, high = 0.27, style = LINEAR })
 end
 local function blast(at: Vector3, size: number, strong: boolean?)
-	Kit.flip(at + up(size * 0.26), ID.Blast, size, 0.75, colors(rgb(255, 214, 170), HOT, MAIN, DEEP), { LightEmission = 0.55, Brightness = 1.8 }, if strong then 2 else 1)
+	Kit.flip(at + up(size * 0.26), BOOM, size, 0.75, BURN, { LightEmission = 0.3, Brightness = 1.6 }, if strong then 2 else 1)
 	Kit.sparks(at + up(1), if strong then 34 else 14, size * 2.6, 1.1, 0.9, FIRE, { Acceleration = up(-40) })
 	Kit.ring(at + up(0.3), size * 0.3, size * 1.7, 0.4, PALE, MAIN)
 	dust(at, if strong then 14 else 6, size * 0.5, size * 1.4)
@@ -298,7 +300,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 					for i = 1, math.floor(7 * math.clamp(FX.quality, 0.5, 1.2)) do
 						local p = middle + around(rng:NextNumber(0, TAU), radius)
 						if (p - eye()).Magnitude < 90 then
-							Kit.flip(p + up(1.4), ID.Blast, 5, 0.55, colors(rgb(255, 214, 160), HOT, MAIN, DEEP), { LightEmission = 0.5, Brightness = 1.8, EmissionDirection = Enum.NormalId.Top, Speed = range(3, 6) })
+							Kit.flip(p + up(1.4), BOOM, 5, 0.55, BURN, { LightEmission = 0.3, Brightness = 1.6, EmissionDirection = Enum.NormalId.Top, Speed = range(3, 6) })
 							if i % 3 == 0 then Kit.debris(p, 1, 1.4, 22, 0.8, ROCK) end
 						end
 					end
@@ -326,7 +328,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 		noise(HOME, "Whoosh", 1, 0.4)
 		after(start, a.wind, function()
 			local first = Data.laserSpot(body, 0, more.side, more.far)
-			local holder, tip, beams = Kit.ray(mouth(t), first, 9, MAIN, a.sweep + 0.3, { keep = true, speed = 6, length = 26 })
+			local holder, tip, beams = Kit.ray(mouth(t), first, 6, MAIN, a.sweep + 0.3, { keep = true, speed = 6, length = 26 })
 			noise(first, "Thunder", 1, 1.4)
 			noise(first, "Whoosh", 1, 0.3)
 			local hot = Kit.spot(first, 0.4, a.sweep + 1)
@@ -340,8 +342,8 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 				holder.Position, tip.WorldPosition, hot.Position = from, at, at + up(0.6)
 				local wide = 1 + 0.12 * math.sin(os.clock() * 60)
 				for i, beam in beams do
-					beam.Width0 = 9 * ({ 1.6, 1, 0.26 })[i] * wide * 0.6
-					beam.Width1 = 9 * ({ 1.6, 1, 0.26 })[i] * wide
+					beam.Width0 = 6 * ({ 1.15, 0.7, 0.3 })[i] * wide * 0.7
+					beam.Width1 = 6 * ({ 1.15, 0.7, 0.3 })[i] * wide
 				end
 				if x > mark then
 					mark = x + 0.05
@@ -370,7 +372,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 	hole = function(t, start, body)
 		local a = Data.ATTACKS.hole
 		local floor = body * V(0, 0, -a.ahead)
-		local at = floor + up(11)
+		local at = floor + up(14.5) -- the hero has to be seen below it
 		local spot = Kit.spot(mouth(t), 0.4, a.time + 1)
 		local ball = Instance.new("Part")
 		ball.Shape, ball.Anchored, ball.CanCollide, ball.CanQuery, ball.CanTouch, ball.CastShadow = Enum.PartType.Ball, true, false, false, false, false
@@ -379,13 +381,13 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 		local function face(size: number, life: number, spin: number, texture: string, color: Color3, z: number, clear: number) -- always turned to the camera
 			Kit.burst(spot, 1, { Texture = texture, Color = colors(color), LightEmission = if texture == ID.Hole then 0.05 else 1, Brightness = 2, Lifetime = range(life), Speed = range(0), LockedToPart = true, RotSpeed = range(spin), Rotation = range(0, 360), Size = seq(size), Transparency = seq(1, clear, clear, clear, clear, clear, 1), ZOffset = z })
 		end
-		face(15, a.wind, 260, ID.Hole, WHITE, 1, 0)
+		face(14, a.wind, 260, ID.Hole, WHITE, 3, 0)
 		local pull = Kit.emitter(spot, { Texture = ID.Glow, Color = EMBER, LightEmission = 1, Brightness = 4, Rate = 70 * FX.quality, Lifetime = range(0.55), Speed = range(-30, -20), SpreadAngle = Vector2.new(180, 180), Size = seq(0.2, 1.2), Transparency = seq(1, 0), Squash = seq(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel })
 		local stones = {}
 		danger(floor, a.radius, start + a.wind + a.pull - clock())
 		after(start, a.wind, function()
-			face(44, a.pull + 0.1, 190, ID.Hole, WHITE, 1, 0)
-			face(60, a.pull + 0.1, -70, ID.Swirl, rgb(170, 14, 34), 0, 0.45)
+			face(31, a.pull + 0.1, 190, ID.Hole, WHITE, 6, 0) -- the black disc in this picture is a third of it and hides the edge of the ball
+			face(44, a.pull + 0.1, -70, ID.Swirl, rgb(150, 10, 30), 0, 0.5)
 			Kit.floor(floor, ID.Swirl, 16, a.reach * 2, 0.4, a.pull, rgb(180, 10, 30), { bright = 1.5, spin = -0.55, close = 0.18, high = 0.15, clear = 0.35 })
 			pull.Rate, pull.Speed, pull.Lifetime, pull.Size = 90 * FX.quality, range(-46, -34), range(0.75), seq(0.3, 2.2)
 			for i = 1, math.floor(9 * math.clamp(FX.quality, 0.5, 1.2)) do
@@ -403,7 +405,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 			local here = palms:Lerp(at, k) + up(5 * 4 * k * (1 - k) * 0.4)
 			spot.Position = here
 			ball.Position = here
-			local size = 5.2 * Kit.smooth(0.25, 1.2, time) + 9.5 * k + 0.5 * math.sin(os.clock() * 30) * k
+			local size = 3.8 * Kit.smooth(0.25, 1.2, time) + 5 * k + 0.4 * math.sin(os.clock() * 30) * k
 			if time > a.wind + a.pull - 0.14 then size *= 0.35 end
 			ball.Size = Vector3.one * math.max(size, 0.1)
 			if k >= 1 then
@@ -419,8 +421,8 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 			pull.Enabled = false
 			spot:Destroy()
 			for _, s in stones do s.part:Destroy() end
-			Kit.star(at, 70, 0.35, colors(WHITE, PALE, MAIN))
-			blast(at - up(3), 23, true)
+			Kit.star(at, 44, 0.3, colors(WHITE, PALE, MAIN))
+			blast(at - up(6), 20, true)
 			for i = 1, 5 do blast(floor + around(i * 1.257, a.radius * 0.75), 11) end
 			Kit.crack(floor, 46, 4.5, MAIN)
 			Kit.debris(floor, 16, 2.6, 60, 1.6, ROCK)
@@ -429,7 +431,6 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 			noise(at, "Thunder", 1, 0.5)
 			noise(at, "HitSound", 1, 0.28)
 			boom(at, 3.6, 0.8)
-			if near(120) and FX.flashes then FX.screenFlash() end
 		end)
 		-- everybody is drawn towards it; each client moves its own hero
 		local start_, link = start + a.wind, nil :: RBXScriptConnection?
@@ -512,7 +513,7 @@ local function meteor(place: Vector3, wind: number) -- falls out of the burning 
 		local rock = Kit.mesh("Boulder", C(from), size, fall + 0.2, { Color = rgb(120, 80, 86) })
 		local seen = (place - eye()).Magnitude < 130
 		local flame = Kit.spot(from, size * 0.4, fall + 1.2)
-		local e = Kit.emitter(flame, Kit.with(Kit.BOOK, { Texture = ID.Blast, Color = colors(rgb(255, 224, 180), HOT, MAIN, rgb(60, 4, 16)), LightEmission = 0.6, Brightness = 1.8, Rate = (if seen then 34 else 14) * math.min(FX.quality, 1.2), Lifetime = range(0.35, 0.6), Speed = range(0, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(size * 1.7, size * 0.8), Transparency = seq(0.1, 1) }))
+		local e = Kit.emitter(flame, Kit.with(Kit.BOOK, { Texture = BOOM, Color = BURN, LightEmission = 0.3, Brightness = 1.6, Rate = (if seen then 34 else 14) * math.min(FX.quality, 1.2), Lifetime = range(0.35, 0.6), Speed = range(0, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(size * 1.7, size * 0.8), Transparency = seq(0.1, 1) }))
 		Kit.streak(flame, size * 0.8, 0.32, HOT, DEEP)
 		during(fall, function(x)
 			local at = from:Lerp(place + up(size * 0.3), x ^ 1.5)
@@ -592,7 +593,7 @@ local function warm(time: number) -- shows him under the ground first: without t
 		Kit.mesh(name, C(HOME - up(90)), S * 0.5, time)
 		Kit.mesh(name .. "Core", C(HOME - up(90)), S * 0.5, time)
 	end
-	for i, texture in { SEAL, ID.Eclipse, ID.Rift, ID.Hole, ID.Swirl, ID.Pool, ID.Blast, ID.Flame } do Kit.floor(HOME - V(i * 8, 80, 0), texture, 6, 6, 0.1, time, WHITE) end
+	for i, texture in { SEAL, ID.Eclipse, ID.Rift, ID.Hole, ID.Swirl, ID.Pool, BOOM, ID.Flame } do Kit.floor(HOME - V(i * 8, 80, 0), texture, 6, 6, 0.1, time, WHITE) end
 end
 local finished: Instance? = nil -- the server keeps its model a moment longer than we show him
 local NOTES: { [string]: (any, any, any, any, any) -> () } = {

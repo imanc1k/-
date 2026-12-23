@@ -10,7 +10,7 @@ local up, around, smooth, rng, range, seq, colors = Kit.up, Kit.around, Kit.smoo
 local C, A, TAU = CFrame.new, CFrame.Angles, 2 * math.pi
 local rgb = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
-local FIRE, FROST = "rbxassetid://__DRAGONFIRE__", "rbxassetid://__ICEFROST__"
+local BOOM, FROST = "rbxassetid://__BOOMFIRE__", "rbxassetid://__ICEFROST__"
 
 local More = { dragon = { cast = {}, cue = {} }, ice = { cast = {}, cue = {} }, atom = { cast = {}, cue = {} } }
 
@@ -27,7 +27,7 @@ local function burning(at: Vector3, wide: number, time: number, rate: number) --
 	Kit.field(at + up(0.3), Vector3.new(wide * 0.8, 0.3, wide * 0.8), rate * 0.7, time, { Color = EMBER, Size = seq(0.5, 0), Speed = range(4, 10) })
 end
 local function boom(at: Vector3, size: number)
-	Kit.flip(at + up(size * 0.25), ID.Blast, size * 1.6, 0.55, HOT, { LightEmission = 0.6 })
+	Kit.flip(at + up(size * 0.25), BOOM, size * 1.6, 0.6, colors(WHITE), { LightEmission = 0.3, Brightness = 1.7 })
 	Kit.glow(at + up(1), size * 0.5, size, 0.3, EMBER)
 	Kit.ring(at + up(0.4), 2, size * 2.2, 0.38, GOLD, RED)
 	Kit.sparks(at + up(1), math.floor(size * 2.2), 26 + size * 2, 0.9, 0.7, HOT, { SpreadAngle = Vector2.new(80, 80), EmissionDirection = Enum.NormalId.Top })

@@ -129,6 +129,13 @@ task.spawn(function() -- the show of the test copy
 		worst = math.max(worst, dt)
 		if on then label.Text = string.format("titan %s %.1f  fps %d", name, os.clock() - from, frames / (os.clock() - from)) end
 	end)
+	task.spawn(function() -- whoever is thrown far away comes back at once: he leaves when the arena stays empty
+		while on do
+			task.wait(1)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and not Ui.running() and (root.Position - Vector3.new(0, 4, 27)).Magnitude > 16 then stand() end
+		end
+	end)
 	RunService:BindToRenderStep("ShowCamera", Enum.RenderPriority.Camera.Value, function()
 		if Ui.running() or not on then return end
 		camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 70
