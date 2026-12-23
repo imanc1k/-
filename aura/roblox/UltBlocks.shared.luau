@@ -108,7 +108,7 @@ end
 
 local function lamp(at: Vector3, color: Color3, bright: number, time: number)
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = color, 58, bright
+	light.Color, light.Range, light.Brightness = color, 58, bright * 0.45
 	light.Parent = FX.anchor(CFrame.new(at), Vector3.one * 0.2, time + 0.1)
 	tween(light, time, { Brightness = 0 })
 end

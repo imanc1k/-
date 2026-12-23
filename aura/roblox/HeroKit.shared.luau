@@ -2,6 +2,7 @@
 -- Shapes come from src/hero_meshes.py and src/titan_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
@@ -309,7 +310,7 @@ function Kit.bolt(a: Vector3, b: Vector3, width: number, main: Color3, deep: Col
 		beam.Width0, beam.Width1 = width * (layer[2] :: number), width * (layer[2] :: number)
 		beam.ZOffset = i * 0.1
 		beam.Parent = holder
-		tween(beam, life, { Width0 = 0, Width1 = 0 }, Enum.EasingStyle.Quint)
+		TweenService:Create(beam, TweenInfo.new(life, Enum.EasingStyle.Cubic, Enum.EasingDirection.In), { Width0 = 0, Width1 = 0 }):Play() -- stays thick and collapses at the end
 		table.insert(list, beam)
 	end
 	if m.flicker then
@@ -467,10 +468,10 @@ function Kit.ray(a: Vector3, b: Vector3, width: number, main: Color3, life: numb
 	x.Parent, y.Parent = holder, holder
 	y.WorldPosition = b
 	local beams = {}
-	for i, layer in { { main:Lerp(Color3.new(0, 0, 0), 0.25), 1.5, 0.35, m.texture or ID.Flow }, { main, 1, 0.05, m.texture or ID.Flow }, { Color3.new(1, 1, 1), 0.38, 0, ID.Stream } } do
+	for i, layer in { { main:Lerp(Color3.new(0, 0, 0), 0.2), 1.7, 0.4, m.texture or ID.Stream }, { main, 1.1, 0.05, m.texture or ID.Stream }, { Color3.new(1, 1, 1), 0.38, 0, ID.Stream } } do
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1, beam.Texture = x, y, layer[4]
-		beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Enum.TextureMode.Static, m.length or 18, m.speed or 4
+		beam.TextureMode, beam.TextureLength, beam.TextureSpeed = Enum.TextureMode.Static, (m.length or 18) * (1.3 - i * 0.2), (m.speed or 4) * (0.6 + i * 0.25) -- the layers slide over each other
 		beam.FaceCamera, beam.LightEmission, beam.LightInfluence, beam.Brightness = true, 0.8, 0, 2.5
 		beam.Color, beam.Transparency = ColorSequence.new(layer[1] :: Color3), NumberSequence.new(layer[3] :: number)
 		beam.Width0, beam.Width1, beam.ZOffset = width * (layer[2] :: number), width * (layer[2] :: number) * (m.taper or 1), i * 0.1
@@ -533,9 +534,11 @@ function Kit.rush(c: any, length: number, time: number, high: number?): number
 	return far
 end
 
--- Auras: `build` makes everything that belongs to the hero, `keep` marks it for removal, the returned function runs every frame. ----------------------
+-- Auras: `build` makes everything that belongs to the hero, `keep` marks it for removal, the returned function runs every frame. A coloured edge and a soft lamp
+-- behind him come with every aura: the arena is dark, and a hero in black clothes would be a black shape.
 type Aura = { items: { Instance }, link: RBXScriptConnection?, gone: RBXScriptConnection? }
-function Kit.aura(build: (Model, BasePart, { [string]: BasePart }, (any) -> any, boolean) -> ((number, number) -> ())?)
+function Kit.aura(kind: string, build: (Model, BasePart, { [string]: BasePart }, (any) -> any, boolean) -> ((number, number) -> ())?)
+	local hero = Heroes.list[kind]
 	local on: { [Model]: Aura } = {}
 	local module = {}
 	function module.isOn(character: Model?): boolean return character ~= nil and on[character] ~= nil end
@@ -550,7 +553,7 @@ function Kit.aura(build: (Model, BasePart, { [string]: BasePart }, (any) -> any,
 			for _, e in item:GetDescendants() do
 				if e:IsA("ParticleEmitter") or e:IsA("Trail") or e:IsA("Beam") or e:IsA("PointLight") then (e :: any).Enabled = false end
 			end
-			if item:IsA("BasePart") then tween(item, 0.3, { Transparency = 1, Size = item.Size * 0.2 }) end
+			if item:IsA("BasePart") then tween(item, 0.3, { Transparency = 1, Size = item.Size * 0.2 }) elseif item:IsA("Highlight") then tween(item, 0.3, { FillTransparency = 1, OutlineTransparency = 1 }) end
 			Later:AddItem(item, 0.9)
 		end
 	end
@@ -561,15 +564,22 @@ function Kit.aura(build: (Model, BasePart, { [string]: BasePart }, (any) -> any,
 		local a: Aura = { items = {}, link = nil, gone = nil }
 		on[character] = a
 		local began = os.clock()
+		local rim, lamp, light = Instance.new("Highlight"), spot(root.Position, 0.2, 1e6), Instance.new("PointLight")
+		rim.DepthMode, rim.FillColor, rim.OutlineColor, rim.FillTransparency, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, hero.main, hero.pale, 1, 1
+		rim.Adornee, rim.Parent = character, workspace
+		tween(rim, 0.6, { FillTransparency = 0.8, OutlineTransparency = 0.25 })
+		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.35), 14, 0.65, lamp
+		table.insert(a.items, rim)
+		table.insert(a.items, lamp)
 		local step = build(character, root, Kit.limbs(character), function(item) table.insert(a.items, item) return item end, instant)
 		a.gone = character.AncestryChanged:Connect(function()
 			if not character:IsDescendantOf(workspace) then module.stop(character) end
 		end)
-		if step then
-			a.link = RunService.RenderStepped:Connect(function(dt)
-				if root.Parent then step(dt, os.clock() - began) end
-			end)
-		end
+		a.link = RunService.RenderStepped:Connect(function(dt)
+			if not root.Parent then return end
+			lamp.CFrame = root.CFrame * C(0, 3, 4.5)
+			if step then step(dt, os.clock() - began) end
+		end)
 	end
 	return module
 end

@@ -24,7 +24,7 @@ local function bubbles(at: Vector3, radius: number, rate: number, time: number)
 	Kit.field(at + up(0.3), Vector3.new(radius * 1.5, 0.2, radius * 1.5), rate, time, { Texture = ID.Bubble, Color = colors(PALE), LightEmission = 0.5, Speed = range(2, 6), Size = seq(0.4, 1.6), Transparency = seq(0, 0.1, 1), Brightness = 1.6 })
 end
 
-Poison.aura = Kit.aura(function(character, root, limbs, keep)
+Poison.aura = Kit.aura("poison", function(character, root, limbs, keep)
 	local snakes = {}
 	for i = 1, 2 do
 		local s = Kit.serpent(root.Position, { head = "Snake", size = 1.75, count = 6, width = function(k) return 0.34 + 0.32 * math.sin(math.min(k * 1.1, 1) * math.pi * 0.7) end, color = SKIN, life = 1e6, repeats = 1, lit = 0.35 })

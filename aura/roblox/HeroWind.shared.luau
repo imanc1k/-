@@ -37,7 +37,7 @@ local function gust(at: Vector3, size: number) -- a ring of air and dust that sp
 	Kit.smoke(at + up(0.8), math.floor(size * 0.7), size * 0.4, size * 2.2, 0.8, DUST, { SpreadAngle = Vector2.new(180, 20), EmissionDirection = Enum.NormalId.Front })
 end
 
-Wind.aura = Kit.aura(function(character, root, limbs, keep)
+Wind.aura = Kit.aura("wind", function(character, root, limbs, keep)
 	local whirl = Kit.carrier(keep, 0.2)
 	Kit.emitter(whirl, Kit.with(SPIN, { Color = colors(MAIN), Rate = 4, Lifetime = range(0.5), Size = seq(4.8), Transparency = seq(1, 0.5, 0.5, 1), Brightness = 1.6, LightEmission = 0.5, ZOffset = -1 }))
 	local leaves = Kit.carrier(keep, Vector3.new(4.5, 4, 4.5))

@@ -196,7 +196,7 @@ function Atom.wave(origin: CFrame, wave: { [string]: number })
 	local light = Instance.new("PointLight")
 	light.Color = PINK
 	light.Range = 45
-	light.Brightness = 2.4
+	light.Brightness = 1.1
 	light.Parent = glow
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
@@ -274,7 +274,7 @@ function Atom.start(character: Model, instant: boolean)
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(190, 90, 255)
 	light.Range = 18
-	light.Brightness = 1.3
+	light.Brightness = 0.6
 	light.Parent = glow
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = ID.Glow

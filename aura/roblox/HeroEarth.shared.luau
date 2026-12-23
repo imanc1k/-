@@ -22,7 +22,7 @@ local function slam(at: Vector3, size: number) -- something heavy hits the floor
 	Kit.sparks(at + up(0.5), math.floor(size), 20 + size * 2, 0.7, 0.7, GLOW, { SpreadAngle = Vector2.new(75, 75), EmissionDirection = Enum.NormalId.Top })
 end
 
-Earth.aura = Kit.aura(function(character, root, limbs, keep)
+Earth.aura = Kit.aura("earth", function(character, root, limbs, keep)
 	local stones = {}
 	for i = 1, 6 do
 		local size = rng:NextNumber(0.55, 1.05)

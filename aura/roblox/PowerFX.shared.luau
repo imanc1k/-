@@ -65,7 +65,8 @@ local function shockRing(at: Vector3, from: number, to: number, time: number, a:
 	})
 end
 
-local function streak(part: BasePart, width: number, life: number, a: Color3, b: Color3): Trail
+-- A ribbon of light behind a part: a wide soft one and a thin bright one inside it, a single one looks like a strip of paper. Switching the wide one off switches off both.
+local function ribbon(part: BasePart, width: number, life: number, a: Color3, b: Color3, clear: number): Trail
 	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
 	top.Position, bottom.Position = Vector3.new(0, width / 2, 0), Vector3.new(0, -width / 2, 0)
 	top.Parent, bottom.Parent = part, part
@@ -74,12 +75,18 @@ local function streak(part: BasePart, width: number, life: number, a: Color3, b:
 	t.FaceCamera = true
 	t.Lifetime = life
 	t.Color = ColorSequence.new(a, b)
-	t.Transparency = NumberSequence.new(0.1, 1)
+	t.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, clear), NumberSequenceKeypoint.new(0.4, 1 - (1 - clear) * 0.6), NumberSequenceKeypoint.new(1, 1) })
 	t.WidthScale = NumberSequence.new(1, 0)
-	t.LightEmission = 0.6
+	t.LightEmission = if math.max(a.R, a.G, a.B) < 0.5 then 0.2 else 0.9 -- dark ribbons must stay dark
 	t.LightInfluence = 0
 	t.Parent = part
 	return t
+end
+local function streak(part: BasePart, width: number, life: number, a: Color3, b: Color3): Trail
+	if width < 0.4 or FX.quality < 0.6 then return ribbon(part, width, life, a, b, 0.1) end
+	local wide, thin = ribbon(part, width, life, a:Lerp(b, 0.75), b, 0.62), ribbon(part, width * 0.34, life * 0.85, a, a:Lerp(b, 0.6), 0.08)
+	wide:GetPropertyChangedSignal("Enabled"):Connect(function() thin.Enabled = wide.Enabled end)
+	return wide
 end
 
 -- A glowing picture on both sides of an invisible plate. The front of the part shows it, the top of the part is its top.
@@ -156,7 +163,7 @@ local function tornado(origin: CFrame)
 		table.insert(lines, { part = p, trail = streak(p, 0.5, 0.4, EMBER, DARK), phase = i * math.pi / 2, h = i / 4.5 })
 	end
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = FLAME, 26, 1.8
+	light.Color, light.Range, light.Brightness = FLAME, 26, 0.9
 	light.Parent = layers[3].part
 	FX.sound(layers[1].part, "Whoosh", 1, 0.4)
 	local mark = 0
@@ -262,7 +269,7 @@ local function blackHole(origin: CFrame)
 		table.insert(dust, { part = p, trail = streak(p, 0.4, 0.35, LILAC, VIOLET), phase = i / 9, tilt = CFrame.Angles(rng:NextNumber(-0.35, 0.35), 0, rng:NextNumber(-0.35, 0.35)), last = 1 })
 	end
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = PINK, 26, 1.6
+	light.Color, light.Range, light.Brightness = PINK, 26, 0.8
 	light.Parent = flat
 	FX.sound(flat, "Whoosh", 1, 0.35)
 	during(data.time, function(t)

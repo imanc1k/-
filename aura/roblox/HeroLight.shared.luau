@@ -26,7 +26,7 @@ local function wing(part: BasePart, shoulder: CFrame, side: number, spread: numb
 	Kit.put(part, if side > 0 then cf else cf * A(0, math.pi, 0), size)
 end
 
-Light.aura = Kit.aura(function(character, root, limbs, keep)
+Light.aura = Kit.aura("light", function(character, root, limbs, keep)
 	local halo = keep(Kit.mesh("Torus", root.CFrame, 0.1, 1e6, Kit.neon(PALE)))
 	local glory, images = Kit.picture(ID.Halo, 1.1, 1e6)
 	keep(glory)

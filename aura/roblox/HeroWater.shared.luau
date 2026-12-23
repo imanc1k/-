@@ -61,7 +61,7 @@ local function column(at: Vector3, height: number, width: number, life: number) 
 	end)
 end
 
-Water.aura = Kit.aura(function(character, root, limbs, keep)
+Water.aura = Kit.aura("water", function(character, root, limbs, keep)
 	local rings = {}
 	for i = 1, 2 do
 		local rope = Kit.rope(8, root.Position, { texture = ID.Stream, width = if i == 1 then 0.95 else 0.7, color = if i == 1 then WET else SEA, life = 1e6, repeats = 1, speed = 1.6, glow = 0.35, clear = 0.12, bright = 1.6 })

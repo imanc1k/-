@@ -8,6 +8,8 @@ local rgb = Color3.fromRGB
 local WHITE, PALE, MAIN, DEEP = Color3.new(1, 1, 1), rgb(255, 252, 214), rgb(255, 214, 50), rgb(110, 80, 255)
 local HOT, COLD, CLOUD = colors(WHITE, PALE, MAIN), colors(PALE, MAIN, DEEP), colors(rgb(70, 62, 120), rgb(24, 20, 58))
 
+local SEAL = "rbxassetid://__SEALBOLT__"
+
 local Bolt = { cast = {}, cue = {} }
 
 local function wander(size: number): Vector3 return Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)) * size end
@@ -26,41 +28,47 @@ local function strike(from: Vector3, at: Vector3, width: number, life: number) -
 	Kit.bolt(middle, middle:Lerp(at, 0.55) + wander(width * 2.4 + 3), width * 0.45, MAIN, DEEP, life * 0.7)
 end
 
-Bolt.aura = Kit.aura(function(character, root, limbs, keep)
-	local ring = keep(Kit.mesh("Torus", root.CFrame, 0.1, 1e6, Kit.neon(MAIN)))
-	local inner = keep(Kit.mesh("Torus", root.CFrame, 0.1, 1e6, Kit.neon(rgb(150, 120, 255), 0.25)))
+Bolt.aura = Kit.aura("bolt", function(_, root, limbs, keep)
+	local wheel, images = Kit.picture(SEAL, 1, 1e6) -- a wheel of runes turns behind him, sparks jump from drum to drum on its rim
+	keep(wheel)
+	for _, image in images do image.ImageColor3, image.ImageTransparency = MAIN, 0.42 end
 	local drums = {}
 	for i = 1, 6 do
-		local drum = keep(Kit.spot(root.Position, Vector3.one * 0.72, 1e6))
-		drum.Shape, drum.Transparency, drum.Material, drum.Color = Enum.PartType.Ball, 0, Enum.Material.Neon, if i % 2 == 0 then PALE else MAIN
-		if i % 2 == 1 then Kit.emitter(drum, Kit.with(Kit.BOOK, { Texture = ID.Arc, Color = COLD, Rate = 5, Lifetime = range(0.12, 0.2), Speed = range(0), Rotation = range(0, 360), Size = seq(0.9, 1.3), Brightness = 5, LightEmission = 1, LockedToPart = true })) end
+		local drum = keep(Kit.spot(root.Position, Vector3.one * 0.4, 1e6))
+		drum.Shape, drum.Transparency, drum.Material, drum.Color = Enum.PartType.Ball, 0, Enum.Material.Neon, MAIN
+		Kit.emitter(drum, Kit.with(Kit.BOOK, { Texture = ID.Arc, Color = COLD, Rate = 4, Lifetime = range(0.12, 0.2), Speed = range(0), Rotation = range(0, 360), Size = seq(0.9, 1.5), Brightness = 4, LightEmission = 1, LockedToPart = true }))
 		drums[i] = drum
 	end
 	local chest = Kit.carrier(keep, Vector3.new(1.6, 2.4, 1))
-	Kit.emitter(chest, Kit.with(Kit.BOOK, { Texture = ID.Arc, Color = COLD, Rate = 7, Lifetime = range(0.1, 0.2), Speed = range(0), Rotation = range(0, 360), Size = seq(1.1, 1.7), Brightness = 5, LightEmission = 1, ZOffset = 0.6, LockedToPart = true }))
+	Kit.emitter(chest, Kit.with(Kit.BOOK, { Texture = ID.Arc, Color = COLD, Rate = 6, Lifetime = range(0.1, 0.2), Speed = range(0), Rotation = range(0, 360), Size = seq(1.1, 1.8), Brightness = 4, LightEmission = 1, ZOffset = 0.6, LockedToPart = true }))
 	Kit.emitter(chest, { Texture = ID.Glow, Color = HOT, Rate = 10, Lifetime = range(0.25, 0.5), Speed = range(6, 14), SpreadAngle = Vector2.new(180, 180), Orientation = Enum.ParticleOrientation.VelocityParallel, Size = seq(0.3, 0), Squash = seq(1.5), Brightness = 4, LightEmission = 1 })
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Parent = MAIN, 12, chest
+	light.Color, light.Range, light.Parent = MAIN, 11, chest
 	local parts = { limbs.right, limbs.left, limbs.rightFoot, limbs.leftFoot, limbs.head, limbs.waist }
-	local nextArc = 0
+	local nextArc, nextLink, at = 0, 0, 0
 	return function(_, t)
 		local grow = smooth(0, 0.5, t)
 		local body = root.CFrame
-		local hub = body * C(0, 1.1, 1.15) * A(math.pi / 2, 0, 0)
-		Kit.put(ring, hub, 4.7 * grow)
-		Kit.put(inner, hub * A(0, t, 0), 3.7 * grow)
+		local hub, wide = body * C(0, 1.5, 1.5), 6.4 * grow + 0.05
+		wheel.CFrame, wheel.Size = hub * A(0, 0, t * 0.45), Vector3.new(wide, wide, 0.05)
 		for i, drum in drums do
-			local a = i / 6 * TAU + t * 0.9
-			drum.CFrame = hub * C(math.cos(a) * 2.22 * grow, 0, math.sin(a) * 2.22 * grow)
+			local a = i / 6 * TAU + t * 0.45
+			drum.CFrame = hub * C(math.cos(a) * wide * 0.48, math.sin(a) * wide * 0.48, 0)
 		end
 		chest.CFrame = body
-		light.Brightness = 0.8 + 0.7 * math.abs(math.noise(t * 9, 3))
+		light.Brightness = 0.35 + 0.6 * math.abs(math.noise(t * 9, 3))
+		local slow = math.min(FX.quality, 1.2)
+		if t > nextLink and grow > 0.9 then -- round the wheel
+			nextLink = t + 0.1 / slow
+			at = at % 6 + 1
+			Kit.bolt(drums[at].Position, drums[at % 6 + 1].Position, 0.9, MAIN, DEEP, 0.26, { length = 9 })
+		end
 		if t > nextArc then -- a spark jumps from limb to limb
-			nextArc = t + rng:NextNumber(0.07, 0.24) / math.min(FX.quality, 1.2)
+			nextArc = t + rng:NextNumber(0.08, 0.26) / slow
 			local i = rng:NextInteger(1, #parts)
 			local j = (i + rng:NextInteger(1, #parts - 1) - 1) % #parts + 1
-			Kit.bolt(parts[i].Position, parts[j].Position, 0.55, MAIN, DEEP, 0.13)
-			if rng:NextNumber() < 0.3 then Kit.bolt(drums[rng:NextInteger(1, 6)].Position, parts[i].Position, 0.6, MAIN, DEEP, 0.15) end
+			Kit.bolt(parts[i].Position, parts[j].Position, 0.55, MAIN, DEEP, 0.15)
+			if rng:NextNumber() < 0.3 then Kit.bolt(drums[rng:NextInteger(1, 6)].Position, parts[i].Position, 0.7, MAIN, DEEP, 0.17) end
 		end
 	end
 end)
@@ -107,11 +115,11 @@ function Bolt.cast.wave(c)
 	for i, at in list do
 		local start = from
 		task.delay((i - 1) * c.p.gap, function()
-			Kit.bolt(start, at, 3.4 - math.min(i, 4) * 0.25, MAIN, DEEP, 0.36, { flicker = true })
-			Kit.bolt(start, at + wander(1.4), 1.6, DEEP, DEEP, 0.44)
+			Kit.bolt(start, at, 5 - math.min(i, 4) * 0.35, MAIN, DEEP, 0.44, { flicker = true })
+			Kit.bolt(start, at + wander(1.6), 2.4, DEEP, DEEP, 0.55)
 			for _ = 1, 3 do
 				local on = start:Lerp(at, rng:NextNumber(0.15, 0.85))
-				Kit.bolt(on, on + wander(5), 0.9, MAIN, DEEP, 0.24)
+				Kit.bolt(on, on + wander(6), 1.4, MAIN, DEEP, 0.3)
 			end
 			Kit.star(at, 7.5, 0.2, HOT)
 			Kit.arcs(at, 3, 4.4, 0.4, COLD)
@@ -127,7 +135,7 @@ end
 -- A thundercloud gathers and strikes.
 function Bolt.cast.rain(c)
 	local at, R, life = c.at, c.p.radius, c.p.time + 1.3
-	c.sky = at + up(27)
+	c.sky = at + up(23)
 	local cloud = Kit.spot(c.sky, Vector3.new(R * 1.7, 3, R * 1.7), life + 2)
 	local puffs = Kit.emitter(cloud, Kit.with(Kit.BOOK, {
 		Texture = ID.Smoke, FlipbookMode = Enum.ParticleFlipbookMode.PingPong, Color = CLOUD, LightEmission = 0.05, LightInfluence = 0.1, Rate = 30, Lifetime = range(1.4, 2), Speed = range(0.5, 2), SpreadAngle = Vector2.new(180, 180),
@@ -141,9 +149,9 @@ function Bolt.cast.rain(c)
 	Kit.sound(at, "Thunder", 0.5, 0.6)
 end
 function Bolt.cue.rain(c, spot: Vector3, final: boolean)
-	local sky = (c.sky or spot + up(27)) + Vector3.new(rng:NextNumber(-8, 8), -1, rng:NextNumber(-8, 8))
+	local sky = (c.sky or spot + up(23)) + Vector3.new(rng:NextNumber(-8, 8), -1, rng:NextNumber(-8, 8))
 	if not final then
-		strike(sky, spot, 3.4, 0.28)
+		strike(sky, spot, 5.2, 0.4)
 		landing(spot, 6)
 		Kit.sound(spot, "Thunder", 0.55, rng:NextNumber(1.2, 1.6))
 		Kit.shake(spot, 0.9, 0.18)
@@ -151,9 +159,9 @@ function Bolt.cue.rain(c, spot: Vector3, final: boolean)
 	end
 	for i = 1, 6 do
 		local a = i / 6 * TAU
-		strike(c.sky + around(a, 9), spot + around(a, 5), 4, 0.4)
+		strike(c.sky + around(a, 9), spot + around(a, 5), 5, 0.5)
 	end
-	strike(c.sky, spot, 12, 0.5)
+	strike(c.sky, spot, 13, 0.65)
 	landing(spot, 15)
 	Kit.ring(spot + up(0.5), 3, 40, 0.45, PALE, MAIN)
 	Kit.debris(spot, 9, 1.3, 44, 1.1, rgb(74, 70, 96))
@@ -240,8 +248,12 @@ end
 function Bolt.cast.five(c)
 	local p = c.p
 	local posts = {}
-	for i = 1, 6 do posts[i] = Kit.sphere(c.from.Position, 1, if i % 2 == 0 then PALE else MAIN, 0, p.time + 0.5) end
-	local plate = Kit.floor(Kit.ground(c.from.Position), "rbxassetid://__SEALBOLT__", 4, p.radius * 2, 0.35, p.time + 0.4, WHITE, { bright = 1.6, close = 0.3 })
+	for i = 1, 6 do -- balls of lightning
+		posts[i] = Kit.sphere(c.from.Position, 0.7, WHITE, 0, p.time + 0.5)
+		Kit.emitter(posts[i], Kit.with(Kit.BOOK, { Texture = ID.Arc, Color = COLD, Rate = 26, Lifetime = range(0.12, 0.22), Speed = range(0), Rotation = range(0, 360), Size = seq(2.6, 4), Brightness = 5, LightEmission = 1, LockedToPart = true, ZOffset = 0.5 }))
+		Kit.emitter(posts[i], { Texture = ID.Glow, Color = if i % 2 == 0 then COLD else colors(DEEP), Rate = 12, Lifetime = range(0.25), Speed = range(0), LockedToPart = true, Size = seq(2.2, 1.4), Transparency = seq(0.45, 1), Brightness = 2, LightEmission = 1 })
+	end
+	local plate = Kit.floor(Kit.ground(c.from.Position), SEAL, 4, p.radius * 2, 0.35, p.time + 0.4, WHITE, { bright = 1.6, close = 0.3 })
 	local mark, pulse, now = 0, 0, 0
 	Kit.during(p.time, function(t, dt)
 		now += dt
@@ -253,8 +265,8 @@ function Bolt.cast.five(c)
 		if now > mark then
 			mark = now + 0.06 / math.min(FX.quality, 1.2)
 			local i = rng:NextInteger(1, 6)
-			Kit.bolt(posts[i].Position, posts[i % 6 + 1].Position, 1.5, MAIN, DEEP, 0.17)
-			Kit.bolt(posts[i].Position, floor + around(rng:NextNumber(0, TAU), far * rng:NextNumber(0.3, 1.1)), 0.9, MAIN, DEEP, 0.14)
+			Kit.bolt(posts[i].Position, posts[i % 6 + 1].Position, 2.4, MAIN, DEEP, 0.24)
+			Kit.bolt(posts[i].Position, floor + around(rng:NextNumber(0, TAU), far * rng:NextNumber(0.3, 1.1)), 1.2, MAIN, DEEP, 0.18)
 		end
 		if now > pulse then -- together with the damage
 			pulse = now + p.time / p.ticks

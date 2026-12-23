@@ -190,7 +190,7 @@ function More.ice.cast.four(c)
 			local fumes = Kit.emitter(tail, Kit.with(Kit.BOOK, { Texture = ID.Flame, Color = GLASS, LightEmission = 0.7, Brightness = 2.4, Rate = 60, Lifetime = range(0.25, 0.45), Speed = range(0.5, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(4.4, 2.6, 0.5), Transparency = seq(0.3, 0.5, 1) }))
 			local snow = Kit.emitter(tail, { Texture = ID.Flake, Color = colors(WHITE), Rate = 40, Lifetime = range(0.5, 0.9), Speed = range(2, 6), SpreadAngle = Vector2.new(180, 180), RotSpeed = range(-150, 150), Size = seq(1.2, 0.3), Brightness = 2.4, LightEmission = 0.7 })
 			local lamp = Instance.new("PointLight")
-			lamp.Color, lamp.Range, lamp.Brightness, lamp.Parent = CYAN, 20, 1.6, tail
+			lamp.Color, lamp.Range, lamp.Brightness, lamp.Parent = CYAN, 20, 0.8, tail
 			local high = 2.5 + (goal - start).Magnitude * 0.14
 			Kit.during(p.time, function(t)
 				local at = start:Lerp(goal, t) + up(4 * high * t * (1 - t))
@@ -270,7 +270,7 @@ function More.atom.cast.four(c)
 	local COUNT = 12
 	local threads = {}
 	if FX.quality >= 0.6 then
-		for i = 1, 2 do threads[i] = Kit.rope(COUNT, c.from.Position, { texture = ID.Flow, width = 0.9, color = if i == 1 then PLASMA else DECAY, life = life, glow = 1, lit = 0, bright = 3, speed = 5 }) end
+		for i = 1, 2 do threads[i] = Kit.rope(COUNT, c.from.Position, { texture = ID.Stream, width = 0.9, color = if i == 1 then PLASMA else DECAY, life = life, glow = 1, lit = 0, bright = 3, speed = 5 }) end
 	end
 	local wide = {}
 	for i, beam in beams do wide[i] = beam.Width0 end

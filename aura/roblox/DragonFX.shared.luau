@@ -146,7 +146,7 @@ function Dragon.start(character: Model)
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 130, 35)
 		light.Range = 16
-		light.Brightness = 1
+		light.Brightness = 0.5
 		light.Parent = hand
 		table.insert(state.effects, light)
 		for _, e in state.effects do
@@ -240,7 +240,7 @@ local function fly(at: (number) -> Vector3, time: number, sizeAt: (number) -> nu
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 130, 35)
 	light.Range = 14 + 6 * size
-	light.Brightness = 1.6
+	light.Brightness = 0.8
 	light.Parent = core
 
 	local start = os.clock()

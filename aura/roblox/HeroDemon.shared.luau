@@ -42,7 +42,7 @@ local function claw(at: Vector3, size: number, life: number) -- four cuts in the
 	})
 end
 
-Demon.aura = Kit.aura(function(character, root, limbs, keep)
+Demon.aura = Kit.aura("demon", function(character, root, limbs, keep)
 	local head = limbs.head
 	local size = math.max(head.Size.Y, 1) * 1.5
 	local horns = keep(Kit.mesh("Horns", head.CFrame, 0.1, 1e6))

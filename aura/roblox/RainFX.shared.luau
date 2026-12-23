@@ -43,7 +43,7 @@ local function land(ground: Vector3, scale: number, mark: string, colors: { Colo
 	local light = Instance.new("PointLight")
 	light.Color = colors[2]
 	light.Range = math.min(16 * scale, 36)
-	light.Brightness = math.min(1.8 * scale, 2.6)
+	light.Brightness = math.min(0.8 * scale, 1.2)
 	light.Parent = base
 	tween(light, 0.45, { Brightness = 0 })
 	for i = 1, lumps do
