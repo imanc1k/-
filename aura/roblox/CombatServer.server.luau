@@ -31,7 +31,9 @@ local statuses: { [Humanoid]: Status } = {}
 
 local function setSpeed(humanoid: Humanoid)
 	local s = statuses[humanoid]
-	humanoid.WalkSpeed = if s and (s.frozen or s.bound) then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed elseif s and s.slow then s.slow else humanoid:GetAttribute("Speed") or 16
+	local pace = if s and (s.frozen or s.bound) then 0 elseif stunToken[humanoid] then 3 elseif s and s.cold then Moves.cold.speed elseif s and s.slow then s.slow else humanoid:GetAttribute("Speed") or 16
+	humanoid:SetAttribute("Pace", pace) -- players read this one: they gain speed and run by themselves (Movement)
+	humanoid.WalkSpeed = pace
 end
 
 -- An immortal dummy still shows the damage: an empty bar fills up again, and so does one left alone for a while.
@@ -43,8 +45,17 @@ local function softened(humanoid: Humanoid, damage: number): number
 	local part = humanoid:GetAttribute("Guard") or 1 -- the earth hero has a thick skin
 	return damage * part * (if armor and armor.till > os.clock() then armor.factor else 1)
 end
+-- The film of a boss: who still watches cannot be hurt and cannot do anything, who has skipped it fights on.
+local function watches(humanoid: Humanoid): boolean
+	local player = if humanoid.Parent then Players:GetPlayerFromCharacter(humanoid.Parent :: Model) else nil
+	return player ~= nil and player:GetAttribute("Watching") == true
+end
+workspace:GetAttributeChangedSignal("Cutscene"):Connect(function()
+	local on = workspace:GetAttribute("Cutscene") == true
+	for _, player in Players:GetPlayers() do player:SetAttribute("Watching", if on then true else nil) end
+end)
 local function hurt(humanoid: Humanoid, damage: number)
-	if (shields[humanoid] or 0) > os.clock() or workspace:GetAttribute("Cutscene") then return end -- nobody is hurt while the boss is shown
+	if (shields[humanoid] or 0) > os.clock() or watches(humanoid) then return end
 	damage = softened(humanoid, damage)
 	if not humanoid:GetAttribute("Immortal") then
 		humanoid:TakeDamage(damage)
@@ -229,7 +240,7 @@ end
 
 local leap: (Model, Model, BasePart) -> () -- the blows of the lightning hero jump to somebody else
 local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string)
-	if (shields[humanoid] or 0) > os.clock() or workspace:GetAttribute("Cutscene") then return end
+	if (shields[humanoid] or 0) > os.clock() or watches(humanoid) then return end
 	local hit = Moves.get(kind, index)
 	local heavy = hit.heavy == true
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
@@ -497,7 +508,7 @@ local function cage(caster: Model, casterRoot: BasePart, place: Vector3, p: any)
 	local found: { Caged } = {}
 	eachTarget(CFrame.new(place + Vector3.new(0, 6, 0)), Vector3.new(p.catch * 2, 20, p.catch * 2), { [caster] = true }, function(target, humanoid, root)
 		local far = ((root.Position - place) * Vector3.new(1, 0, 1)).Magnitude
-		if far > p.catch or target:GetAttribute("Radius") or (shields[humanoid] or 0) > os.clock() or workspace:GetAttribute("Cutscene") then return end -- the boss does not fit
+		if far > p.catch or target:GetAttribute("Radius") or (shields[humanoid] or 0) > os.clock() or watches(humanoid) then return end -- the boss does not fit
 		table.insert(found, { target = target, humanoid = humanoid, root = root, far = far, from = root.CFrame, seat = root.CFrame })
 	end)
 	table.sort(found, function(a, b) return a.far < b.far end)
@@ -531,7 +542,7 @@ local function blast(caster: Model, place: Vector3, caught: { Caged }, p: any) -
 		shields[c.humanoid] = nil
 		applyHit(caster, c.target, c.humanoid, c.root, Vector3.yAxis, Moves.ULT_END, "atom")
 		local immortal = c.humanoid:GetAttribute("Immortal")
-		if c.humanoid.Health > 0 and not immortal and not workspace:GetAttribute("Cutscene") then c.humanoid:TakeDamage(c.humanoid.MaxHealth) end
+		if c.humanoid.Health > 0 and not immortal and not watches(c.humanoid) then c.humanoid:TakeDamage(c.humanoid.MaxHealth) end
 		c.root.AssemblyLinearVelocity = Vector3.zero
 		if c.humanoid.Health <= 0 then
 			c.root.Anchored = false
@@ -664,7 +675,7 @@ local playPower = Powers.bind({
 	armor = function(humanoid: Humanoid, factor: number, time: number) armors[humanoid] = { factor = factor, till = os.clock() + time } end,
 	free = function(target: Model, humanoid: Humanoid, root: BasePart): boolean -- may a power take hold of them?
 		return not (target:GetAttribute("Radius") or target:GetAttribute("Held") or target:GetAttribute("Caged") or root.Anchored and not (statuses[humanoid] and statuses[humanoid].frozen))
-			and (shields[humanoid] or 0) <= os.clock() and not workspace:GetAttribute("Cutscene")
+			and (shields[humanoid] or 0) <= os.clock() and not watches(humanoid)
 	end,
 })
 local function releaseNew(slot: string): (Player, Model, string, any) -> ()
@@ -683,6 +694,15 @@ local function releaseNew(slot: string): (Player, Model, string, any) -> ()
 end
 
 remote.OnServerEvent:Connect(function(player, action: any, aim: any)
+	if action == "seen" then -- the film is over for him, or he has skipped it
+		player:SetAttribute("Watching", nil)
+		return
+	end
+	if action == "locked" then -- the others have to know how he dashes
+		if player.Character then player.Character:SetAttribute("Locked", if aim == true then true else nil) end
+		return
+	end
+	if player:GetAttribute("Watching") then return end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
@@ -694,10 +714,15 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 	local rush = player:GetAttribute("Rush") == true -- from the owner of the game: nothing has to rest, the ultimate stays charged
 
 	if action == "dash" then -- the player moves itself, the others only see it
-		if now < (state.ready.dash or 0) and not rush then return end
-		state.ready.dash = now + Moves.dash.cooldown * 0.9
+		local way = if typeof(aim) == "Vector3" and aim.X == aim.X and aim.Z == aim.Z and math.abs(aim.X) + math.abs(aim.Z) < 3 then aim * Vector3.new(1, 0, 1) else Vector3.zero
+		if way.Magnitude < 0.1 then return end
+		if not rush then -- as many as the player has, a little less strict than his own clock
+			local first, latest = state.ready.dash or 0, state.ready.dashNext or 0
+			if now < first then return end
+			state.ready.dash, state.ready.dashNext = latest, now + Moves.dash.cooldown * 0.9
+		end
 		for _, other in Players:GetPlayers() do
-			if other ~= player then remote:FireClient(other, "dash", character, modeOf(character)) end
+			if other ~= player then remote:FireClient(other, "dash", character, modeOf(character), way.Unit) end
 		end
 		return
 	end
@@ -762,6 +787,7 @@ local function watch(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
 		if humanoid then
+			humanoid.UseJumpPower = false -- the place has it on, JumpHeight would do nothing
 			humanoid.Died:Once(function() -- the powers go out with the hero; `chosen` brings them back after the respawn
 				for _, tag in MODES do CollectionService:RemoveTag(character, tag) end
 			end)

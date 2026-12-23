@@ -114,27 +114,45 @@ end
 -- also used by MagicCircle and UltFX
 Power.tween, Power.during, Power.emitter, Power.sphere, Power.shockRing, Power.streak, Power.picture = tween, during, emitter, sphere, shockRing, streak, picture
 
--- Dash: a puff at the feet and a few streaks, nothing big. ---------------------------
-function Power.dash(character: Model, root: BasePart, color: Color3)
-	local feet = root.Position - FEET
-	FX.burst(FX.anchor(CFrame.new(feet + Vector3.new(0, 0.4, 0)), Vector3.new(1.5, 0.2, 1.5), 1), 5, {
+-- Dash: a ring of air where it begins, streaks along the way, nothing that hides the hero. `way`: where to. ---------------------------
+local function puff(feet: Vector3, count: number, speed: number, size: number)
+	FX.burst(FX.anchor(CFrame.new(feet + Vector3.new(0, 0.4, 0)), Vector3.new(1.5, 0.2, 1.5), 1), count, {
 		Texture = ID.Dust, LightEmission = 0.1, LightInfluence = 0.4, Color = ColorSequence.new(Color3.fromRGB(190, 195, 210)), Lifetime = NumberRange.new(0.3, 0.6),
-		Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(70, 70), Drag = 4, Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(1, 2.4), Transparency = NumberSequence.new(0.5, 1),
+		Speed = NumberRange.new(speed * 0.4, speed), SpreadAngle = Vector2.new(70, 70), Drag = 4, Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(1, size), Transparency = NumberSequence.new(0.5, 1),
 	})
+end
+local function gust(cf: CFrame, to: number, time: number, color: Color3) -- a thin ring that stands across the axis Y of `cf`
+	FX.burst(FX.anchor(cf, Vector3.one * 0.2, time + 0.2), 1, {
+		Texture = ID.Ring, Color = ColorSequence.new(Color3.new(1, 1, 1), color), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Lifetime = NumberRange.new(time),
+		Speed = NumberRange.new(0.05), Size = NumberSequence.new(1, to), Transparency = NumberSequence.new(0.25, 1), Brightness = 2,
+	})
+end
+function Power.dash(character: Model, root: BasePart, color: Color3, way: Vector3)
+	puff(root.Position - FEET, 6, 7, 2.4)
+	local along = CFrame.lookAlong(root.Position, way)
+	gust(along * CFrame.new(0, 0, 0.8) * CFrame.Angles(-math.pi / 2, 0, 0), 7, 0.28, color)
 	local parts = {}
-	for i = 1, 3 do
+	for i = 1, 4 do
 		local p = FX.anchor(root.CFrame, Vector3.one * 0.2, Moves.dash.time + 0.5)
-		table.insert(parts, { part = p, trail = streak(p, 0.22, 0.2, Color3.new(1, 1, 1), color), offset = Vector3.new((i - 2) * 1.1, 1.6 - (i % 2) * 2.2, 0.4) })
+		table.insert(parts, { part = p, trail = streak(p, 0.2 + (i % 2) * 0.08, 0.24, Color3.new(1, 1, 1), color), offset = Vector3.new((i - 2.5) * 0.9, 1.7 - (i * 5 % 4) * 1.1, 0.4) })
 	end
 	during(Moves.dash.time + 0.05, function()
-		for _, s in parts do s.part.CFrame = root.CFrame * CFrame.new(s.offset) end
+		local cf = CFrame.lookAlong(root.Position, way)
+		for _, s in parts do s.part.CFrame = cf * CFrame.new(s.offset) end
 	end, function()
 		for _, s in parts do s.trail.Enabled = false end
 	end)
 	for i = 0, 2 do
 		task.delay(i * 0.06, function() if character.Parent then FX.afterimage(character, color) end end)
 	end
-	FX.sound(root, "Whoosh", 0.6, 1.5)
+	FX.sound(root, "Whoosh", 0.7, 1.45)
+end
+function Power.hop(root: BasePart, color: Color3) -- the second jump
+	gust(CFrame.new(root.Position - FEET), 8, 0.35, color)
+	FX.sound(root, "Whoosh", 0.45, 1.8)
+end
+function Power.land(root: BasePart, speed: number) -- a hard landing
+	puff(root.Position - FEET, 7, math.clamp(speed * 0.16, 8, 16), 3)
 end
 
 -- Fire ---------------------------------------------------------------------------------
