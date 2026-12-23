@@ -1,0 +1,335 @@
+-- Pictures for the buttons and the menu, put together from pictures and shapes that are already in the game: nothing has to be uploaded for them.
+-- A picture is a list of layers, one over the other. Places are counted from the middle, y goes up, the whole picture is one wide and one high.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
+local Icons = {}
+
+local C, A, V = CFrame.new, CFrame.Angles, Vector3.new
+local rgb, rad = Color3.fromRGB, math.rad
+local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+local function id(name: string): string return "rbxassetid://" .. name end
+
+-- name = { picture, how many frames in a row, width of the picture in pixels (only for those with frames or cut ones) }
+Icons.PICTURES = {
+	Glow = { id("__GLOWWHITE__") }, Ring = { id("__RINGWHITE__") }, Dust = { id("__DUST__") }, Stream = { id("__STREAM__") }, Bolt = { id("__BOLT__") }, BoltB = { id("__BOLTB__") }, Flake = { id("__ICEFLAKE__") },
+	Chain = { id("__CHAIN__") }, Vine = { id("__VINE__") }, Swirl = { id("__SWIRL__") }, Slash = { id("__SLASHWHITE__") }, Pool = { id("__POOL__") }, Crack = { id("__CRACKWHITE__") }, Puddle = { id("__PUDDLE__") },
+	Claw = { id("__CLAW__") }, Bubble = { id("__BUBBLE__") }, Feather = { id("__FEATHER__") }, Star = { id("__STAR__") }, Halo = { id("__HALO__") }, Hole = { id("__HOLE__") }, Impact = { id("__IMPACTWHITE__") }, Rift = { id("__RIFT__") },
+	Aim = { id("__AIM__") }, Galaxy = { id("__GALAXY__") }, Cube = { id("__CUBEGLASS__") }, Disc = { id("__RAYDISC__") }, Kite = { id("__RAYSTAR__") }, Orb = { id("__ICEORB__") }, Floor = { id("__ICEFLOOR__") }, Frost = { id("__ICEFROST__") },
+	Smoke = { id("__SMOKE__"), 4, 1024 }, Splash = { id("__SPLASH__"), 4, 1024 }, Arc = { id("__ARC__"), 4, 1024 }, Flame = { id("__FLAME__"), 4, 1024 }, Wisp = { id("__WISP__"), 4, 1024 }, Twister = { id("__TWISTER__"), 4, 1024 },
+	Fire = { id("__DRAGONFIRE__"), 4, 1024 }, BoomFire = { id("__BOOMFIRE__"), 4, 1024 }, BoomAtom = { id("__BOOMATOM__"), 4, 1024 }, Wasp = { id("__WASP__"), 2, 512 },
+	IconFire = { id("__ICONFIRE__"), 1, 256 }, IconIce = { id("__ICONICE__"), 1, 256 }, IconAtom = { id("__ICONATOM__"), 1, 256 }, SigilFire = { id("__SIGILFIRE__") }, SigilAtom = { id("__SIGILATOM__") },
+	dragon = { id("__CIRCLEFIRE__"), 1, 1024 }, ice = { id("__CIRCLEICE__"), 1, 1024 }, atom = { id("__CIRCLEATOM__"), 1, 1024 }, demon = { id("__SEALDEMON__"), 1, 1024 }, bolt = { id("__SEALBOLT__"), 1, 1024 }, water = { id("__SEALWATER__"), 1, 1024 },
+	earth = { id("__SEALEARTH__"), 1, 1024 }, wind = { id("__SEALWIND__"), 1, 1024 }, light = { id("__SEALLIGHT__"), 1, 1024 }, poison = { id("__SEALPOISON__"), 1, 1024 },
+} :: { [string]: { any } }
+
+type Layer = { [string]: any }
+-- A flat picture. more: x, y, turn (degrees, clockwise), clear, wide (width against height), frame (from 1), flip, cut ({ x, y, size } of the picture, 0..1)
+local function P(name: string, size: number, color: any, more: Layer?): Layer
+	local out: Layer = { picture = name, size = size, color = color or "W" }
+	for key, value in more or {} do out[key] = value end
+	return out
+end
+-- A plain plate with round corners.
+local function B(x: number, y: number, wide: number, high: number, color: any, more: Layer?): Layer
+	local out: Layer = { box = Vector2.new(wide, high), x = x, y = y, color = color }
+	for key, value in more or {} do out[key] = value end
+	return out
+end
+-- Shapes in the round: { name, where, scale, colour? }. A colour takes the picture of the shape away.
+local function S(list: { { any } }, bright: number?): Layer return { shapes = list, bright = bright or 1 } end
+local function at(x: number, y: number, z: number?, turnX: number?, turnY: number?, turnZ: number?): CFrame -- degrees
+	return C(x, y, z or 0) * A(0, 0, rad(turnZ or 0)) * A(rad(turnX or 0), 0, 0) * A(0, rad(turnY or 0), 0)
+end
+local function meteor(x: number, y: number, size: number, ball: any, tail: any, book: string): { Layer } -- falls to the lower left
+	return {
+		P(book, size * 1.9, tail, { x = x + size * 0.52, y = y + size * 0.52, turn = 45, frame = 6, wide = 0.8 }),
+		P("BoomFire", size * 1.25, ball, { x = x, y = y, frame = 7 }),
+	}
+end
+local function chain(turn: number): { Layer } -- from edge to edge
+	local out = {}
+	for i = -1, 1 do table.insert(out, P("Chain", 0.4, "W", { wide = 0.5, turn = turn, x = math.sin(rad(turn)) * i * 0.39, y = math.cos(rad(turn)) * i * 0.39 })) end
+	return out
+end
+local function join(...: { Layer }): { Layer }
+	local out = {}
+	for _, list in { ... } do for _, layer in list do table.insert(out, layer) end end
+	return out
+end
+
+local EMBER, GOLD = rgb(255, 170, 70), rgb(255, 226, 140)
+local FROST = rgb(206, 236, 255) -- shapes with long thin needles get colours of their own: their picture, the common colour table, runs together when it is drawn small
+Icons.list = {
+	dragon = {
+		wave = { P("Glow", 2, "M", { clear = 0.35 }), P("IconFire", 1.04) },
+		rain = join({ P("Glow", 2, "M", { clear = 0.4 }) }, meteor(0.16, 0.12, 0.3, nil, nil, "Fire"), meteor(-0.2, 0.02, 0.24, nil, nil, "Fire"), meteor(-0.02, -0.26, 0.36, nil, nil, "Fire")),
+		skill = { P("Glow", 2, "M", { clear = 0.4 }), P("Twister", 1.04, "M", { frame = 2, y = 0.02 }), P("Twister", 1.04, "P", { frame = 7, y = 0.02 }), P("Twister", 1.04, "W", { frame = 2, y = 0.02, clear = 0.5 }), P("Fire", 0.5, nil, { x = -0.24, y = -0.22, frame = 3 }), P("Fire", 0.5, nil, { x = 0.24, y = -0.22, frame = 9, flip = true }) },
+		four = { P("Glow", 2.2, "M", { clear = 0.3 }), P("Fire", 1.15, nil, { x = 0.12, y = 0.12, turn = 45, frame = 10, wide = 0.95 }), P("BoomFire", 0.8, nil, { x = -0.16, y = -0.16, frame = 6 }), P("Star", 1.1, GOLD, { x = -0.2, y = -0.2 }) },
+		five = { P("Glow", 2, "M", { clear = 0.4 }), P("Fire", 0.72, nil, { x = 0.26, y = -0.24, turn = 122, frame = 2 }), P("Fire", 0.72, nil, { x = 0.28, y = 0.06, turn = 64, frame = 12 }), P("Fire", 0.8, nil, { x = 0.27, y = -0.09, turn = 93, frame = 7 }), S({ { "LeviTop", at(-0.2, 0.05, 0, 14, 122), 0.62, rgb(255, 118, 24) }, { "LeviJaw", at(-0.2, -0.02, 0, -26, 122), 0.62, rgb(214, 58, 8) } }, 1.3), P("Star", 0.34, GOLD, { x = -0.09, y = 0.13 }) },
+		ult = { P("dragon", 1.02, "W"), P("Glow", 1.7, "M", { clear = 0.15 }), P("Fire", 0.8, nil, { x = 0.1, y = -0.16, frame = 2, wide = 1.1 }), P("Fire", 0.7, nil, { x = 0.27, y = 0.04, frame = 9, turn = 24 }), P("Fire", 0.66, nil, { x = -0.2, y = -0.2, frame = 12, turn = -20, flip = true }), S({ { "LeviTop", at(-0.01, 0.07, 0, 12, 128, -14), 0.92, rgb(255, 112, 22) }, { "LeviJaw", at(-0.01, 0.01, 0, -20, 128, -14), 0.92, rgb(196, 46, 6) } }, 1.3), P("Star", 0.42, GOLD, { x = -0.03, y = 0.16 }) },
+	},
+	ice = {
+		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("Frost", 1, "P", { y = -0.22, wide = 1.1 }), S({ { "IceSpireA", at(-0.34, -0.36, 0, 0, 0, -14), 0.42, "M" }, { "IceSpireB", at(-0.12, -0.36, 0, 0, 40, -18), 0.6 }, { "IceSpireA", at(0.14, -0.36, 0, 0, 80, -22), 0.8, "M" } }, 1) },
+		rain = { P("Glow", 2, "M", { clear = 0.5 }), P("Stream", 0.9, "M", { x = -0.26, y = 0.1, wide = 0.2, clear = 0.4 }), P("Stream", 0.9, "M", { x = 0.26, y = 0.14, wide = 0.2, clear = 0.4 }), S({ { "IceSpireA", at(-0.27, 0.24, 0, 0, 20, 180), 0.62, "M" }, { "IceSpireB", at(0.02, 0.44, 0.02, 0, 60, 180), 0.86 }, { "IceSpireA", at(0.29, 0.3, 0, 0, 100, 180), 0.6, "M" } }, 1) },
+		skill = { P("Glow", 2, "M", { clear = 0.4 }), P("Orb", 0.96), P("Flake", 0.6, "W") },
+		four = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "FrostBall", at(-0.2, -0.13, 0.1, 20, 30), 0.56, FROST }, { "FrostBall", at(-0.2, -0.13, 0.1, 70, 10), 0.52, "M" }, { "FrostBall", at(0.19, 0.17, -0.1, 50, 80), 0.5, FROST }, { "FrostBall", at(0.19, 0.17, -0.1, 10, 40), 0.46, "M" } }, 1.15), P("Glow", 0.5, "P", { x = -0.2, y = -0.13, clear = 0.3 }), P("Glow", 0.42, "P", { x = 0.19, y = 0.17, clear = 0.4 }), P("Star", 0.6, "W", { x = -0.2, y = -0.13 }) },
+		five = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "IceSpireB", at(-0.32, -0.42, -0.2, 0, 10, -34), 0.62, "M" }, { "IceSpireA", at(-0.16, -0.42, 0, 0, 40, -34), 0.92 }, { "IceSpireB", at(0.02, -0.42, 0.1, 0, 80, -34), 0.74 }, { "IceSpireA", at(0.18, -0.42, 0.14, 0, 120, -34), 0.5, "M" }, { "IceSpireB", at(-0.36, -0.42, 0.2, 0, 70, -34), 0.36 } }, 1.15), P("Frost", 0.8, "P", { y = -0.34, wide = 1.2, clear = 0.2 }) },
+		ult = { P("ice", 1.02, "W"), P("Glow", 1.5, "M", { clear = 0.35 }), S({ { "IceSpireB", at(0, 0.47, 0, 0, 30, 180), 0.92 } }, 1), P("Impact", 0.6, "P", { y = -0.34 }) },
+	},
+	atom = {
+		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Slash", 1.05, "D", { turn = 90, x = 0.02 }), P("Slash", 0.84, "M", { turn = 90, x = -0.02 }), P("Slash", 0.62, "P", { turn = 90, x = -0.06 }), P("Star", 0.9, "W", { x = -0.24 }) },
+		rain = join({ P("Glow", 2, "M", { clear = 0.4 }) }, { P("Flame", 0.62, "M", { x = 0.32, y = 0.3, turn = 45, frame = 6, wide = 0.7 }), P("BoomAtom", 0.4, nil, { x = 0.17, y = 0.14, frame = 8 }), P("Flame", 0.5, "M", { x = -0.08, y = 0.2, turn = 45, frame = 9, wide = 0.7 }), P("BoomAtom", 0.32, nil, { x = -0.2, y = 0.06, frame = 8 }), P("Flame", 0.8, "M", { x = 0.12, y = -0.08, turn = 45, frame = 2, wide = 0.7 }), P("BoomAtom", 0.52, nil, { x = -0.07, y = -0.25, frame = 7 }) }),
+		skill = { P("Glow", 2.2, "M", { clear = 0.3 }), P("Galaxy", 1.06), P("Disc", 0.36, BLACK), P("Ring", 0.42, "P") },
+		four = { P("Glow", 2, "M", { clear = 0.4 }), P("Stream", 1.1, "D", { turn = 45, wide = 0.62 }), P("Stream", 1.1, "M", { turn = 45, wide = 0.4 }), P("Stream", 1.1, "W", { turn = 45, wide = 0.16 }), P("Impact", 0.62, "P", { x = -0.26, y = -0.26 }), P("Ring", 0.42, "M", { x = 0.22, y = 0.22 }) },
+		five = { P("Glow", 2, "M", { clear = 0.45 }), P("Swirl", 0.56, "M", { x = -0.2, y = -0.2 }), P("Ring", 0.5, "M", { x = -0.2, y = -0.2 }), P("Slash", 0.72, "P", { turn = -45, x = -0.03, y = 0.03 }), P("Impact", 0.62, "W", { x = 0.2, y = 0.2 }) },
+		ult = { P("atom", 1.02, "W"), P("Glow", 1.7, "M", { clear = 0.25 }), P("Cube", 0.6, "W", { turn = 12 }), P("IconAtom", 0.42) },
+	},
+	demon = {
+		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Claw", 1.06, "D", { x = 0.03, y = -0.03 }), P("Claw", 1, "M"), P("Claw", 1, "W", { clear = 0.8, x = -0.012, y = 0.012 }) },
+		rain = { P("Pool", 0.46, "W", { y = -0.24, wide = 1.75 }), S({ { "Thorn", at(-0.24, -0.36, -0.1, 0, 20, 14), 0.6, rgb(200, 20, 60) }, { "Thorn", at(0.24, -0.36, -0.1, 0, 200, -14), 0.56, rgb(200, 20, 60) }, { "Thorn", at(0, -0.4, 0.1, 0, 90, 0), 0.86, rgb(235, 36, 80) } }, 1.1) },
+		skill = join({ P("Glow", 2, "M", { clear = 0.4 }) }, chain(45), chain(-45), { P("Star", 0.9, "P") }),
+		four = { P("Smoke", 1.15, rgb(140, 20, 70), { frame = 2, y = 0.02 }), P("Smoke", 0.96, BLACK, { frame = 2, y = 0.02 }), P("Kite", 0.3, rgb(255, 40, 70), { x = -0.14, y = 0.06, turn = 112, wide = 0.9 }), P("Kite", 0.3, rgb(255, 40, 70), { x = 0.14, y = 0.06, turn = -112, wide = 0.9 }), P("Slash", 0.42, "M", { y = -0.02, turn = 180 }) },
+		five = { P("Hole", 1.1, "W"), S({ { "AbyssEye", at(0, 0, 0, 8, 172), 0.5 } }, 1.25), P("Star", 0.4, "W", { x = -0.08, y = 0.1 }) },
+		ult = { P("demon", 1.02, "W"), P("Pool", 0.66, "W", { y = -0.26, wide = 1.2 }), S({ { "DemonHand", at(-0.27, -0.2, -0.1, 0, 180, 16), 0.42 }, { "DemonHand", at(0.27, -0.2, -0.1, 0, 180, -16), 0.42 }, { "DemonHand", at(0, -0.16, 0.1, 0, 180, 0), 0.56 } }, 1.3) },
+	},
+	bolt = {
+		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("Bolt", 0.62, "M", { x = -0.16, y = 0.08, turn = 50, wide = 0.45 }), P("BoltB", 0.62, "M", { x = 0.18, y = -0.06, turn = -40, wide = 0.45 }), P("Impact", 0.42, "P", { x = -0.33, y = -0.1 }), P("Impact", 0.42, "P", { x = 0.02, y = 0.22 }), P("Impact", 0.46, "P", { x = 0.32, y = -0.26 }) },
+		rain = { P("Glow", 1.8, "D", { clear = 0.2 }), P("Bolt", 0.72, "M", { x = -0.2, y = -0.14, wide = 0.42 }), P("BoltB", 0.8, "P", { x = 0.03, y = -0.16, wide = 0.42 }), P("Bolt", 0.68, "M", { x = 0.24, y = -0.13, wide = 0.42 }), P("Dust", 0.9, rgb(96, 88, 170), { x = -0.12, y = 0.24, wide = 1.1 }), P("Dust", 0.86, rgb(150, 144, 215), { x = 0.14, y = 0.27, wide = 1.1 }) },
+		skill = { P("Glow", 2, "D", { clear = 0.2 }), P("Glow", 1.7, "M", { clear = 0.1 }), P("Arc", 1.05, "P", { frame = 14 }), P("Arc", 0.9, "W", { frame = 13, turn = 80 }), P("Ring", 0.62, "M") },
+		four = { P("Glow", 2, "M", { clear = 0.5 }), P("Stream", 0.8, "D", { turn = 90, x = -0.12, y = 0.12, wide = 0.22 }), P("Stream", 0.8, "D", { turn = 90, x = -0.12, y = -0.12, wide = 0.22 }), P("BoltB", 0.95, "M", { turn = 90, x = -0.04, wide = 0.5 }), P("BoltB", 0.95, "W", { turn = 90, x = -0.04, wide = 0.22 }), P("Impact", 0.74, "P", { x = 0.24 }) },
+		five = { P("Glow", 2, "M", { clear = 0.45 }), P("Ring", 0.96, "M"), P("Crack", 0.92, "P"), P("Impact", 0.36, "W") },
+		ult = { P("bolt", 1.02, "W"), P("Glow", 1.5, "D", { clear = 0.2 }), P("Arc", 0.95, "D", { frame = 14 }), S({ { "LightSpear", at(0, 0.06, 0, -90, 0, 0), V(1.35, 1.35, 1.02) } }, 1.3), P("Impact", 0.52, "W", { y = -0.38 }) },
+	},
+	water = {
+		wave = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "Tsunami", at(0, -0.34, 0, 4, 214), V(0.86, 1.02, 0.8) } }, 1.1), P("Dust", 0.5, "W", { x = -0.05, y = -0.36, wide = 1.8 }) },
+		rain = { P("Glow", 2, "M", { clear = 0.5 }), P("Stream", 0.6, "M", { x = -0.24, y = -0.12, wide = 0.42 }), P("Stream", 0.62, "M", { x = 0.25, y = -0.12, wide = 0.42 }), P("Stream", 0.86, "P", { y = -0.04, wide = 0.42 }), P("Dust", 0.4, "W", { x = -0.24, y = 0.17 }), P("Dust", 0.4, "W", { x = 0.25, y = 0.18 }), P("Dust", 0.56, "W", { y = 0.33 }), P("Dust", 0.44, "P", { y = -0.4, wide = 2 }) },
+		skill = { P("Glow", 2, "M", { clear = 0.5 }), P("Floor", 1.04, "W"), P("Swirl", 0.92, "M"), P("Swirl", 0.6, "P", { turn = 60 }), P("Disc", 0.14, "K") },
+		four = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "Shark", at(0, 0, 0, 16, 122, 8), 0.86 } }, 1.2), P("Dust", 0.5, "P", { y = -0.34, wide = 1.8 }) },
+		five = { P("Glow", 2, "M", { clear = 0.4 }), P("Bubble", 0.92, "W"), P("Bubble", 0.92, "M", { clear = 0.4 }), P("Bubble", 0.26, "W", { x = 0.3, y = -0.32 }), P("Bubble", 0.18, "W", { x = -0.34, y = -0.3 }), B(0, 0, 0.36, 0.13, rgb(150, 255, 180), { round = 0.25 }), B(0, 0, 0.13, 0.36, rgb(150, 255, 180), { round = 0.25 }) },
+		ult = { P("water", 1.02, "W"), P("Glow", 1.6, "M", { clear = 0.3 }), S({ { "LeviTop", at(0.02, 0.02, 0, 8, 128), 0.82 }, { "LeviJaw", at(0.02, -0.03, 0, -16, 128), 0.82 } }, 1.25) },
+	},
+	earth = {
+		wave = { P("Glow", 2, "M", { clear = 0.55 }), S({ { "StonePillar", at(-0.34, -0.42, -0.2, 0, 10, 6), 0.42 }, { "StonePillar", at(-0.12, -0.42, -0.1, 0, 60, 0), 0.62 }, { "StonePillar", at(0.17, -0.42, 0, 0, 120, -6), 0.84 } }, 1.2), P("Dust", 0.6, "M", { y = -0.36, wide = 1.7, clear = 0.2 }) },
+		rain = { P("Glow", 2, "M", { clear = 0.5 }), P("Dust", 0.7, "M", { x = 0.24, y = 0.24, clear = 0.4 }), S({ { "Boulder", at(-0.16, -0.14, 0.2, 20, 30), 0.52 }, { "Boulder", at(0.24, 0.02, 0, 60, 80), 0.36 }, { "Boulder", at(-0.06, 0.3, -0.1, 100, 10), 0.3 } }, 1.2) },
+		skill = { P("Glow", 2, "M", { clear = 0.4 }), P("Crack", 1.08, rgb(255, 150, 40)), P("Crack", 1.08, GOLD, { clear = 0.3 }), S({ { "Boulder", at(-0.28, 0.2, 0, 20, 30), 0.24 }, { "Boulder", at(0.3, 0.12, 0, 60, 90), 0.2 }, { "Boulder", at(0.08, 0.34, 0, 100, 10), 0.16 } }, 1.2), P("Glow", 0.9, GOLD) },
+		four = { P("Glow", 2, "M", { clear = 0.4 }), P("earth", 0.86, "W"), S({ { "Boulder", at(0, 0.36, 0, 10, 20), 0.24 }, { "Boulder", at(0.32, 0.18, 0, 60, 90), 0.26 }, { "Boulder", at(0.32, -0.18, 0, 100, 10), 0.23 }, { "Boulder", at(0, -0.36, 0, 30, 60), 0.26 }, { "Boulder", at(-0.32, -0.18, 0, 80, 140), 0.24 }, { "Boulder", at(-0.32, 0.18, 0, 140, 50), 0.25 } }, 1.2), P("Impact", 0.42, GOLD) },
+		five = { P("Glow", 2, "M", { clear = 0.4 }), P("Crack", 0.9, rgb(255, 150, 40), { y = -0.34, wide = 1.3 }), S({ { "StoneFist", at(0, 0.02, 0, 0, 200, 0), 0.92 } }, 1.25) },
+		ult = { P("earth", 1.02, "W"), P("Glow", 1.5, GOLD, { clear = 0.2 }), S({ { "StonePalm", at(-0.25, -0.24, 0, 0, 142, 0), 0.66 }, { "StonePalmL", at(0.25, -0.24, 0, 0, -142, 0), 0.66 } }, 1.25), P("Impact", 0.52, GOLD, { y = 0.02 }) },
+	},
+	wind = {
+		wave = { P("Glow", 2, "M", { clear = 0.55 }), P("Slash", 0.92, "M", { turn = 48, x = 0.02, y = 0.02 }), P("Slash", 0.92, "P", { turn = 48, x = -0.14, y = -0.14 }), P("Slash", 0.92, "W", { turn = 48, x = -0.3, y = -0.3 }) },
+		rain = { P("Glow", 2, "M", { clear = 0.5 }), P("Aim", 1.02, "M"), P("Swirl", 0.72, "P"), P("Star", 0.5, "W") },
+		skill = { P("Glow", 2, "M", { clear = 0.5 }), P("Slash", 0.9, "M", { turn = 0 }), P("Slash", 0.9, "M", { turn = 120 }), P("Slash", 0.9, "M", { turn = 240 }), P("Slash", 0.56, "P", { turn = 60 }), P("Slash", 0.56, "P", { turn = 180 }), P("Slash", 0.56, "P", { turn = 300 }), P("Star", 0.6, "W") },
+		four = { P("Glow", 2, "M", { clear = 0.5 }), P("Dust", 0.7, "M", { y = -0.32, wide = 1.4, clear = 0.2 }), P("Slash", 0.78, "D", { y = -0.24, wide = 1 }), P("Slash", 0.78, "M", { y = -0.08, wide = 1 }), P("Slash", 0.78, "W", { y = 0.08, wide = 1 }), P("Feather", 0.42, "W", { y = 0.1 }) },
+		five = { P("Glow", 2, "M", { clear = 0.5 }), P("Stream", 1, "D", { turn = 90, wide = 0.4, clear = 0.2 }), P("Ring", 0.92, "D", { x = -0.26, wide = 0.42 }), P("Ring", 0.74, "M", { x = -0.04, wide = 0.42 }), P("Dust", 0.62, "P", { x = 0.22 }), P("Swirl", 0.52, "W", { x = 0.22 }) },
+		ult = { P("wind", 1.02, "W"), P("Glow", 1.6, "M", { clear = 0.35 }), P("Twister", 1.04, "M", { frame = 3 }), P("Twister", 1.04, "W", { frame = 9, clear = 0.35 }) },
+	},
+	light = {
+		wave = { P("Glow", 2, "M", { clear = 0.4 }), S({ { "LightSpear", at(-0.27, 0.0, -0.1, 90, 0, 34), V(0.9, 0.9, 0.7) }, { "LightSpear", at(0.27, 0.0, -0.1, 90, 0, -34), V(0.9, 0.9, 0.7) }, { "LightSpear", at(-0.14, 0.04, 0, 90, 0, 17), V(1, 1, 0.82) }, { "LightSpear", at(0.14, 0.04, 0, 90, 0, -17), V(1, 1, 0.82) }, { "LightSpear", at(0, 0.1, 0.1, 90, 0, 0), V(1.1, 1.1, 0.92) } }, 1.3), P("Star", 0.8, "W", { y = -0.4 }) },
+		rain = { P("Glow", 2, "M", { clear = 0.4 }), P("Stream", 0.8, "M", { y = -0.14, wide = 0.62 }), P("Stream", 0.8, "W", { y = -0.14, wide = 0.3 }), P("Halo", 0.72, GOLD, { y = 0.2 }), P("Disc", 0.24, "W", { y = 0.2 }), P("Impact", 0.6, "P", { y = -0.36, wide = 1.4 }) },
+		skill = { P("Glow", 2, "M", { clear = 0.3 }), P("light", 1.04, "W"), P("Star", 1.2, "W") },
+		four = { P("Glow", 2, "M", { clear = 0.4 }), S({ { "Wing", at(-0.03, -0.1, 0, 0, 0, 16), 0.46 }, { "Wing", at(0.03, -0.1, 0, 0, 180, -16), 0.46 } }, 0.98), P("Star", 1, "W", { y = -0.02 }) },
+		five = { P("Glow", 2, "M", { clear = 0.3 }), P("Halo", 1.04, "M"), P("Bubble", 0.66, "P"), P("Bubble", 0.66, GOLD, { clear = 0.3 }), P("Star", 0.8, "W") },
+		ult = { P("light", 1.02, "W"), P("Glow", 1.7, "M", { clear = 0.2 }), S({ { "HolySword", at(0, -0.44, 0, 0, 25), V(1.1, 0.9, 1.1) } }, 1.35), P("Impact", 0.5, "W", { y = -0.38 }) },
+	},
+	poison = {
+		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("Puddle", 0.7, "M", { y = -0.3, wide = 1.3 }), S({ { "Drop", at(0, -0.16, 0, 0, 0), 0.58, rgb(130, 230, 30) } }, 1.3), P("Bubble", 0.2, "P", { x = -0.28, y = 0.06 }), P("Bubble", 0.14, "P", { x = 0.27, y = 0.18 }), P("Star", 0.3, "W", { x = -0.05, y = 0.02 }) },
+		rain = { P("Glow", 2, "M", { clear = 0.55 }), P("Vine", 1.12, "W", { turn = 38, wide = 0.36 }), P("Vine", 1.12, "W", { turn = -38, wide = 0.36 }) },
+		skill = { P("Smoke", 0.8, "D", { x = -0.2, y = -0.14, frame = 2 }), P("Smoke", 0.8, "D", { x = 0.22, y = -0.1, frame = 3 }), P("Smoke", 0.98, "M", { y = 0.02, frame = 2 }), P("poison", 0.56, "W", { cut = { 0.385, 0.385, 0.23 }, y = 0.02 }) },
+		four = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "SnakeTop", at(0.04, 0, 0, 14, 122), 0.86 }, { "SnakeJaw", at(0.04, -0.03, 0, -20, 122), 0.86 } }, 1.25) },
+		five = { P("Glow", 2, "M", { clear = 0.5 }), P("Wasp", 0.66, "W", { x = 0.02, y = 0.06, frame = 1, turn = 24 }), P("Wasp", 0.42, "W", { x = -0.28, y = -0.2, frame = 4, turn = -20 }), P("Wasp", 0.4, "W", { x = 0.3, y = -0.24, frame = 3, turn = 40 }) },
+		ult = { P("poison", 1.02, "W"), P("Glow", 1.6, "M", { clear = 0.35 }), S({ { "SnakeTop", at(-0.25, 0.02, -0.2, 14, 160, 10), 0.5 }, { "SnakeJaw", at(-0.25, 0, -0.2, -18, 160, 10), 0.5 }, { "SnakeTop", at(0.25, 0.02, -0.2, 14, 200, -10), 0.5 }, { "SnakeJaw", at(0.25, 0, -0.2, -18, 200, -10), 0.5 }, { "SnakeTop", at(0, 0.1, 0.1, 14, 180), 0.66 }, { "SnakeJaw", at(0, 0.07, 0.1, -18, 180), 0.66 } }, 1.25) },
+	},
+	other = {
+		punch = { P("Impact", 1.1, GOLD), S({ { "StoneFist", at(0, 0.04, 0, 62, 180, 0), 0.7, rgb(240, 196, 158) } }, 1.2) },
+		dash = { P("Glow", 1.8, "M", { clear = 0.4 }), P("Stream", 0.46, "P", { turn = 90, x = -0.17, y = 0.14, wide = 0.18 }), P("Stream", 0.46, "P", { turn = 90, x = -0.19, y = -0.14, wide = 0.18 }), P("Slash", 0.86, "D", { turn = 90, x = -0.2 }), P("Slash", 0.86, "M", { turn = 90, x = -0.04 }), P("Slash", 0.86, "W", { turn = 90, x = 0.12 }) },
+		gear = { B(0, 0, 0.2, 0.84, "W", { round = 0.2 }), B(0, 0, 0.2, 0.84, "W", { round = 0.2, turn = 45 }), B(0, 0, 0.2, 0.84, "W", { round = 0.2, turn = 90 }), B(0, 0, 0.2, 0.84, "W", { round = 0.2, turn = 135 }), B(0, 0, 0.62, 0.62, "W", { round = 0.5 }), B(0, 0, 0.26, 0.26, rgb(40, 46, 66), { round = 0.5 }) },
+	},
+} :: { [string]: { [string]: { Layer } } }
+
+-- The heroes themselves, for the cards of the menu: a block figure with what makes the hero. One unit is the width of the card.
+-- lift: the arm forwards and up, spread: the arm sideways, in degrees.
+local function man(base: CFrame, head: any, body: any, legs: any, eyes: any, left: { number }, right: { number }): { { any } }
+	local out = {
+		{ "Head", base * C(0, 0.335, 0), V(0.25, 0.25, 0.25), head }, { "Box", base * C(0, 0, 0), V(0.4, 0.4, 0.2), body },
+		{ "Box", base * C(-0.102, -0.4, 0) * A(rad(6), 0, rad(-3)), V(0.19, 0.4, 0.19), legs }, { "Box", base * C(0.102, -0.4, 0) * A(rad(-6), 0, rad(3)), V(0.19, 0.4, 0.19), legs },
+		{ "Box", base * C(-0.05, 0.35, 0.122), V(0.045, 0.026, 0.01), eyes }, { "Box", base * C(0.05, 0.35, 0.122), V(0.045, 0.026, 0.01), eyes },
+	}
+	for i, arm in { left, right } do
+		local side = i * 2 - 3
+		table.insert(out, { "Box", base * C(side * 0.3, 0.13, 0) * A(rad(-arm[1]), 0, rad(side * arm[2])) * C(0, -0.13, 0), V(0.18, 0.4, 0.18), head })
+	end
+	return out
+end
+local function with(list: { { any } }, more: { { any } }): { { any } }
+	for _, item in more do table.insert(list, item) end
+	return list
+end
+local TURNED = C(0, 0, 0) * A(0, rad(-16), 0)
+Icons.faces = {
+	dragon = {
+		P("dragon", 1.5, "M", { clear = 0.45 }), P("Glow", 2.6, "M", { clear = 0.2 }), P("Crack", 0.44, "M", { y = -0.58, wide = 2.6 }), P("Fire", 1, nil, { x = -0.27, y = 0.02, frame = 2 }), P("Fire", 1, nil, { x = 0.29, y = 0, frame = 9, flip = true }), P("Fire", 0.6, nil, { y = 0.56, frame = 6 }),
+		S(man(TURNED, rgb(150, 52, 22), rgb(78, 24, 16), rgb(44, 14, 12), GOLD, { 30, 24 }, { 30, 24 }), 1.35),
+		P("Fire", 0.5, nil, { x = -0.4, y = -0.06, frame = 3 }), P("Fire", 0.5, nil, { x = 0.38, y = -0.06, frame = 12, flip = true }), P("Glow", 0.7, "P", { y = 0.35, clear = 0.55 }),
+	},
+	ice = {
+		P("ice", 1.5, "M", { clear = 0.4 }), P("Glow", 2.6, "M", { clear = 0.35 }), P("Flake", 1, "P", { y = 0.16, clear = 0.45 }), P("Frost", 0.5, "P", { y = -0.58, wide = 2.4 }),
+		S(with(man(TURNED, rgb(150, 215, 255), rgb(46, 104, 200), rgb(26, 58, 140), WHITE, { 62, 14 }, { 62, 14 }), {
+			{ "FrostBall", at(-0.36, 0.02, 0.36, 20, 30), 0.3, FROST }, { "FrostBall", at(-0.36, 0.02, 0.36, 70, 10), 0.28, "M" }, { "FrostBall", at(0.3, 0.02, 0.36, 50, 80), 0.3, FROST }, { "FrostBall", at(0.3, 0.02, 0.36, 10, 40), 0.28, "M" }, { "IceSpireA", at(-0.16, 0.12, -0.14, 0, 0, 34), 0.42, "M" }, { "IceSpireB", at(0.16, 0.12, -0.14, 0, 50, -34), 0.42, "M" }, { "IceSpireA", at(0, 0.42, -0.04, 0, 90, 4), 0.24, "M" },
+		}), 1.15), P("Star", 0.7, "W", { x = -0.4, y = 0.02 }), P("Star", 0.7, "W", { x = 0.36, y = 0.02 }),
+	},
+	atom = {
+		P("Galaxy", 1.7, "W", { clear = 0.35, y = 0.1 }), P("Glow", 2, "M", { clear = 0.45, y = 0.1 }), P("SigilAtom", 1.3, "W", { y = 0 }), P("Ring", 0.4, "M", { y = -0.58, wide = 2.6 }),
+		S(man(TURNED, rgb(172, 104, 244), rgb(72, 30, 146), rgb(42, 16, 96), rgb(255, 220, 255), { 150, 30 }, { 150, 30 }), 1.25),
+		P("Cube", 0.36, "W", { y = 0.66, turn = 18 }), P("Star", 0.9, "P", { y = 0.66 }), P("Glow", 0.7, "M", { y = 0, clear = 0.2 }),
+	},
+	wind = {
+		P("wind", 1.5, "M", { clear = 0.35 }), P("Glow", 2.4, "M", { clear = 0.45 }), P("Twister", 1.7, "M", { frame = 3, clear = 0.2, wide = 0.75 }), P("Dust", 0.5, "W", { y = -0.6, wide = 2.2, clear = 0.1 }),
+		S(man(C(0, 0.06, 0) * A(0, rad(-16), rad(-4)), rgb(200, 250, 226), rgb(52, 150, 122), rgb(26, 92, 80), "K", { 20, 58 }, { 20, 58 }), 1.05),
+		P("Slash", 0.9, "W", { turn = 200, y = -0.1 }), P("Slash", 1, "P", { turn = 20, y = 0.1 }), P("Dust", 0.4, "W", { y = -0.66, wide = 2.6, clear = 0.4 }),
+	},
+	water = {
+		P("water", 1.5, "M", { clear = 0.35 }), P("Glow", 2.4, "M", { clear = 0.4 }), S({ { "LeviTop", at(0.02, 0.62, -0.5, 6, 140), 0.72 }, { "LeviJaw", at(0.02, 0.58, -0.5, -16, 140), 0.72 } }, 1.2), P("Dust", 0.7, "M", { x = 0.1, y = 0.42, wide = 1.4, clear = 0.2 }), P("Swirl", 0.44, "P", { y = -0.58, wide = 2.4 }),
+		S(man(TURNED, rgb(126, 214, 255), rgb(12, 96, 190), rgb(6, 54, 124), WHITE, { 96, 10 }, { 20, 26 }), 1.15),
+		P("Bubble", 0.4, "W", { x = -0.32, y = 0.08 }), P("Bubble", 0.18, "W", { x = 0.38, y = 0.2 }),
+	},
+	poison = {
+		P("poison", 1.5, "M", { clear = 0.4 }), P("Glow", 2.4, "M", { clear = 0.45 }), P("Smoke", 0.9, "D", { x = -0.26, y = 0.3, frame = 2 }), P("Smoke", 0.9, "D", { x = 0.28, y = 0.2, frame = 3 }), S({ { "SnakeTop", at(0.14, 0.62, -0.4, 14, 206), 0.62 }, { "SnakeJaw", at(0.14, 0.59, -0.4, -18, 206), 0.62 } }, 1.2), P("Puddle", 0.44, "M", { y = -0.58, wide = 2.5 }),
+		S(man(TURNED, rgb(168, 226, 96), rgb(78, 34, 110), rgb(40, 20, 62), rgb(255, 250, 120), { 26, 30 }, { 100, 10 }), 1.15),
+		P("Bubble", 0.22, "P", { x = 0.34, y = 0.12 }), P("Bubble", 0.14, "P", { x = 0.22, y = 0.26 }), P("Wasp", 0.34, "W", { x = -0.36, y = 0.34, frame = 1, turn = 24 }),
+	},
+	earth = {
+		P("earth", 1.5, "M", { clear = 0.35 }), P("Glow", 2.4, GOLD, { clear = 0.5 }), P("Crack", 0.5, rgb(255, 150, 40), { y = -0.58, wide = 2.6 }),
+		S(with(man(TURNED, rgb(188, 150, 110), rgb(96, 70, 52), rgb(64, 46, 36), rgb(255, 214, 110), { 40, 34 }, { 40, 34 }), {
+			{ "StoneFist", at(-0.45, -0.08, 0.26, 24, 180, 150), 0.42 }, { "StoneFist", at(0.41, -0.08, 0.26, 24, 180, -150), 0.42 }, { "Boulder", at(-0.29, 0.25, 0, 20, 40), 0.25 }, { "Boulder", at(0.29, 0.25, 0, 70, 10), 0.25 }, { "Boulder", at(0, 0.52, -0.02, 20, 80), V(0.3, 0.16, 0.28) },
+		}), 1.2), P("Dust", 0.4, "M", { y = -0.66, wide = 2.4, clear = 0.3 }),
+	},
+	bolt = {
+		P("Glow", 2.6, "D", { clear = 0.1 }), P("bolt", 1.24, "M", { y = 0.16, clear = 0.2 }), P("Arc", 1.2, "P", { frame = 14, y = 0.16 }), P("Bolt", 1, "P", { x = -0.36, y = 0.1, wide = 0.4 }), P("BoltB", 1, "P", { x = 0.38, y = 0.06, wide = 0.4 }), P("Crack", 0.46, "M", { y = -0.58, wide = 2.6 }),
+		S(man(TURNED, rgb(255, 226, 120), rgb(66, 54, 160), rgb(34, 28, 96), "K", { 20, 40 }, { 168, 12 }), 1.1),
+		P("Arc", 0.7, "W", { frame = 13, x = 0.24, y = 0.6 }), P("Arc", 0.5, "W", { frame = 3, x = -0.42, y = -0.12 }), P("Impact", 0.5, "P", { x = 0.24, y = 0.62 }),
+	},
+	light = {
+		P("light", 1.5, "M", { clear = 0.3 }), P("Glow", 2.6, "M", { clear = 0.25 }), S({ { "Wing", at(-0.04, 0.02, -0.16, 0, 0, 20), 0.66 }, { "Wing", at(0.04, 0.02, -0.16, 0, 180, -20), 0.66 } }, 0.95), P("Halo", 0.62, GOLD, { x = 0, y = 0.56, wide = 1.1 }), P("Halo", 0.4, "W", { y = -0.58, wide = 2.6 }),
+		S(with(man(TURNED, rgb(255, 238, 206), rgb(246, 236, 214), rgb(206, 176, 112), rgb(215, 120, 20), { 20, 22 }, { 72, 8 }), { { "HolySword", at(0.28, -0.72, 0.36, 0, 10), V(0.62, 0.86, 0.62) } }), 1),
+		P("Star", 1.1, "W", { x = 0.3, y = -0.1 }),
+	},
+	demon = {
+		P("demon", 1.5, "M", { clear = 0.3 }), P("Glow", 2.4, "M", { clear = 0.3 }), P("Pool", 0.48, "W", { y = -0.58, wide = 2.4 }),
+		S(with(man(TURNED, rgb(112, 18, 52), rgb(52, 10, 28), rgb(30, 8, 18), rgb(255, 90, 105), { 24, 26 }, { 24, 26 }), {
+			{ "Horns", at(0, 0.4, 0, 0, 164), 0.3 }, { "DemonHand", at(-0.36, 0.3, -0.24, 0, 180, 24), 0.46 }, { "DemonHand", at(0.36, 0.3, -0.24, 0, 180, -24), 0.46 }, { "DemonHand", at(-0.36, -0.6, 0.1, 0, 180, 14), 0.34 }, { "DemonHand", at(0.36, -0.6, 0.1, 0, 180, -14), 0.34 },
+		}), 1.35), P("Glow", 0.5, "M", { y = 0.34, clear = 0.35 }),
+	},
+} :: { [string]: { Layer } }
+Icons.badges = { dragon = { P("IconFire", 1.04) }, ice = { P("IconIce", 1.04) }, atom = { P("IconAtom", 1.04) } } -- the hero as a round button; the others use the picture of their ultimate
+
+-- Drawing ----------------------------------------------------------------------------------------------------------------
+local BIG, FAR = 10, 0.5 / math.tan(rad(10)) -- a shape one unit wide is ten studs wide for the little camera
+local palettes: { [string]: { [string]: Color3 } } = { other = { W = WHITE, P = rgb(225, 232, 255), M = rgb(120, 150, 230), D = rgb(60, 80, 160), K = rgb(16, 20, 40) } }
+for kind, hero in Heroes.list do palettes[kind] = { W = WHITE, P = hero.pale, M = hero.main, D = hero.deep, K = hero.dark } end
+local function paint(color: any, colors: { [string]: Color3 }): Color3 return if typeof(color) == "Color3" then color else colors[color or "W"] end
+
+local shapes: Instance? = nil
+local Kit: any = nil
+local function solid(item: { any }, colors: { [string]: Color3 }): BasePart
+	local name, where, scale, color = item[1], item[2] :: CFrame, item[3], item[4]
+	where = where.Rotation + where.Position * BIG
+	if name == "Box" or name == "Head" then
+		local box = Instance.new("Part")
+		box.Anchored, box.Material, box.Color = true, Enum.Material.SmoothPlastic, paint(color, colors)
+		box.Size, box.CFrame = scale * BIG, where
+		if name == "Head" then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Head
+			mesh.Parent = box
+		end
+		return box
+	end
+	shapes = shapes or ReplicatedStorage:WaitForChild("Shapes")
+	Kit = Kit or require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
+	local part = ((shapes :: Instance):FindFirstChild(name) :: MeshPart):Clone()
+	part.Anchored, part.Material, part.Color = true, Enum.Material.SmoothPlastic, paint(color or "M", colors) -- a shape with a picture shows this colour until its picture has come
+	if color then part.TextureID = "" end
+	part.CFrame, part.Size = Kit.place(name, where, scale * BIG)
+	return part
+end
+local function draw(frame: GuiObject, layers: { Layer }, colors: { [string]: Color3 }, high: number) -- `high`: how many units of height the shapes may use
+	for _, old in frame:GetChildren() do if old.Name == "Layer" then old:Destroy() end end
+	for _, layer in layers do
+		local item: any
+		if layer.shapes then
+			local view = Instance.new("ViewportFrame")
+			local camera = Instance.new("Camera")
+			camera.FieldOfView, camera.CFrame = math.deg(2 * math.atan(high / 2 / FAR)), C(0, 0, FAR * BIG)
+			camera.Parent = view
+			view.CurrentCamera = camera
+			view.Ambient, view.LightColor, view.LightDirection = Color3.new(0.52 * layer.bright, 0.53 * layer.bright, 0.6 * layer.bright), Color3.new(math.min(0.75 * layer.bright, 1), math.min(0.73 * layer.bright, 1), math.min(0.68 * layer.bright, 1)), V(-0.5, -0.75, -0.8)
+			for _, shape in layer.shapes do solid(shape, colors).Parent = view end
+			view.Size = UDim2.fromScale(1, high)
+			item = view
+		elseif layer.box then
+			item = Instance.new("Frame")
+			item.BackgroundColor3 = paint(layer.color, colors)
+			item.Size = UDim2.fromScale(layer.box.X, layer.box.Y)
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(layer.round or 0, 0)
+			corner.Parent = item
+		else
+			local info = Icons.PICTURES[layer.picture]
+			item = Instance.new("ImageLabel")
+			item.Image, item.ImageColor3 = info[1], paint(layer.color, colors)
+			item.Size = UDim2.fromScale(layer.size * (layer.wide or 1), layer.size)
+			local all = info[3]
+			if all then
+				local corner, size = Vector2.zero, Vector2.one * all
+				if layer.cut then
+					corner, size = Vector2.new(layer.cut[1], layer.cut[2]) * all, Vector2.one * layer.cut[3] * all
+				elseif layer.frame then
+					size = Vector2.one * all / info[2]
+					corner = Vector2.new((layer.frame - 1) % info[2], (layer.frame - 1) // info[2]) * size
+				end
+				if layer.flip then corner, size = corner + Vector2.new(size.X, 0), Vector2.new(-size.X, size.Y) end
+				item.ImageRectOffset, item.ImageRectSize = corner, size
+			end
+		end
+		item.Name = "Layer"
+		item.AnchorPoint, item.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5 + (layer.x or 0), 0.5 - (layer.y or 0))
+		item.Rotation = layer.turn or 0
+		if not layer.box then item.BackgroundTransparency = 1 end
+		item.BorderSizePixel = 0
+		item:SetAttribute("Clear", layer.clear or 0)
+		if layer.box then item.BackgroundTransparency = layer.clear or 0 else item.ImageTransparency = layer.clear or 0 end
+		item.Parent = frame
+	end
+end
+local function once(frame: GuiObject, key: string): boolean -- the same picture is not built twice
+	if frame:GetAttribute("Icon") == key then return false end
+	frame:SetAttribute("Icon", key)
+	return true
+end
+
+function Icons.fade(frame: GuiObject, clear: number)
+	if frame:GetAttribute("Fade") == clear then return end
+	frame:SetAttribute("Fade", clear)
+	for _, item in frame:GetChildren() do
+		if item.Name ~= "Layer" then continue end
+		local value = 1 - (1 - (item:GetAttribute("Clear") :: number)) * (1 - clear)
+		if item:IsA("Frame") then item.BackgroundTransparency = value else (item :: any).ImageTransparency = value end
+	end
+end
+function Icons.icon(frame: GuiObject, kind: string, slot: string)
+	if not once(frame, kind .. slot) then return end
+	draw(frame, Icons.list[kind][slot], palettes[kind], 1)
+	frame:SetAttribute("Fade", nil)
+end
+function Icons.other(frame: GuiObject, name: string, kind: string?) -- the buttons that every hero has, in the colours of the hero
+	if once(frame, name .. (kind or "")) then draw(frame, Icons.list.other[name], palettes[kind or "other"], 1) end
+end
+function Icons.badge(frame: GuiObject, kind: string)
+	if once(frame, "badge" .. kind) then draw(frame, Icons.badges[kind] or Icons.list[kind].ult, palettes[kind], 1) end
+end
+function Icons.face(frame: GuiObject, kind: string) -- `frame`: as wide as the card and as high as wide
+	if once(frame, "face" .. kind) then draw(frame, Icons.faces[kind], palettes[kind], 2.2) end
+end
+
+return Icons

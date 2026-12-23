@@ -1,5 +1,5 @@
 -- Writes down what the pretend world looks like, frame by frame, for film.mjs: solid parts, pictures, particles, ribbons and lights.
-local fs, serde, R = require("@lune/fs"), require("@lune/serde"), require("@lune/roblox")
+local fs, serde, process, R = require("@lune/fs"), require("@lune/serde"), require("@lune/process"), require("@lune/roblox")
 local V3, CF, Enum = R.Vector3, R.CFrame, R.Enum
 
 local function r3(x: number): number return math.round(x * 1000) / 1000 end
@@ -25,7 +25,7 @@ local FACE = { -- where a picture on a side of a part goes: its middle, right an
 	[Enum.NormalId.Top] = CF.Angles(-math.pi / 2, 0, 0), [Enum.NormalId.Bottom] = CF.Angles(math.pi / 2, 0, 0) * CF.Angles(0, 0, math.pi),
 }
 local SHAPE = { [Enum.PartType.Block] = "block", [Enum.PartType.Ball] = "ball", [Enum.PartType.Cylinder] = "cylinder" }
-local MATERIAL = { [Enum.Material.Neon] = 1, [Enum.Material.ForceField] = 2 }
+local MATERIAL = { [Enum.Material.Neon] = 1, [Enum.Material.ForceField] = 2, [Enum.Material.CrackedLava] = 3, [Enum.Material.Rock] = 4 }
 local ORIENT = { [Enum.ParticleOrientation.FacingCamera] = 0, [Enum.ParticleOrientation.FacingCameraWorldUp] = 1, [Enum.ParticleOrientation.VelocityParallel] = 2, [Enum.ParticleOrientation.VelocityPerpendicular] = 3 }
 
 local function side(part: any, face: any): (CFrame, number, number)
@@ -34,7 +34,7 @@ local function side(part: any, face: any): (CFrame, number, number)
 	return part.CFrame * turn * CF.new(0, 0, long(turn.LookVector) / 2), long(turn.RightVector), long(turn.UpVector)
 end
 
-return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -> (), hero: any, length: { [string]: number })
+return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -> (), hero: any, length: number)
 	local _, out, kind, name, fps, view = table.unpack(args)
 	local rate = tonumber(fps) or 30
 	local root = hero:FindFirstChild("HumanoidRootPart")
@@ -53,15 +53,17 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 		local f = { c = {}, g = {}, p = {}, q = {}, s = {}, b = {}, l = {}, t = {} }
 		frameOf(f.c, camera.CFrame)
 		add(f.c, camera.FieldOfView)
-		for _, e in Sim.game:GetService("Lighting"):GetChildren() do
+		local lamp = Sim.game:GetService("Lighting")
+		f.a = { r3(lamp.OutdoorAmbient.R / 0.46), r3(lamp.OutdoorAmbient.G / 0.49), r3(lamp.OutdoorAmbient.B / 0.6), r3(lamp.Brightness / 2.98) } -- against the usual light of the place
+		for _, e in lamp:GetChildren() do
 			if e.ClassName ~= "ColorCorrectionEffect" then continue end
 			local g = {}
 			add(g, e.Brightness, e.Contrast, e.Saturation, e.TintColor.R, e.TintColor.G, e.TintColor.B)
 			table.insert(f.g, g)
 		end
-		local function picture(cf: CFrame, w: number, h: number, texture: string, color: Color3, alpha: number, lit: number, bright: number, rect: { number }?, grad: any?)
+		local function picture(cf: CFrame, w: number, h: number, texture: string, color: Color3, alpha: number, lit: number, bright: number, rect: { number }?, grad: any?, round: boolean?)
 			if alpha < 0.004 then return end
-			local q = { asset(texture) }
+			local q = { asset(texture) .. (if round then "@" else "") }
 			frameOf(q, cf)
 			add(q, w, h, color.R, color.G, color.B, alpha, lit, bright)
 			local x = rect or { 0, 0, 1, 1, 0, 0, 1, 1 } -- place on the side, then the piece of the picture
@@ -79,27 +81,43 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 			local sx, sy = o.Size.X.Scale * box[3] + o.Size.X.Offset, o.Size.Y.Scale * box[4] + o.Size.Y.Offset
 			x -= o.AnchorPoint.X * sx
 			y -= o.AnchorPoint.Y * sy
+			if o.ClassName == "Frame" and o.BackgroundTransparency < 0.996 then -- a plain area; one whose colour changes from top to bottom comes in strips
+				local grad = o:FindFirstChildOfClass("UIGradient")
+				local n = if grad then 12 else 1
+				for i = 1, n do
+					local color = if grad then along(grad.Color, (i - 0.5) / n) else o.BackgroundColor3
+					picture(cf, w, h, "", color, 1 - o.BackgroundTransparency, 0, bright, { x / canvas.X, (y + sy * (i - 1) / n) / canvas.Y, (x + sx) / canvas.X, (y + sy * i / n) / canvas.Y, 0, 0, 1, 1 })
+				end
+			end
 			if o.ClassName == "ImageLabel" and o.ImageTransparency < 0.996 then
 				local x0, y0, x1, y1 = math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4])
 				if x1 > x0 and y1 > y0 then
-					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, (x0 - x) / sx, (y0 - y) / sy, (x1 - x) / sx, (y1 - y) / sy }, o:FindFirstChildOfClass("UIGradient"))
+					local many = if o.ScaleType == Enum.ScaleType.Tile then 1 / o.TileSize.X.Scale else 1
+					local part = { (x0 - x) / sx * many, (y0 - y) / sy, (x1 - x) / sx * many, (y1 - y) / sy }
+					local rect, from = o.ImageRectSize, o.ImageRectOffset
+					if rect.X > 0 then part = { (from.X + part[1] * rect.X) / 512, (from.Y + part[2] * rect.Y) / 512, (from.X + part[3] * rect.X) / 512, (from.Y + part[4] * rect.Y) / 512 } end -- one step of a film: these pictures have 512 pixels
+					picture(cf, w, h, o.Image, o.ImageColor3, 1 - o.ImageTransparency, 0, bright, { x0 / canvas.X, y0 / canvas.Y, x1 / canvas.X, y1 / canvas.Y, table.unpack(part) }, o:FindFirstChildOfClass("UIGradient"), o:FindFirstChildOfClass("UICorner") ~= nil)
 				end
 			end
 			local inner = if o.ClipsDescendants then { math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4]) } else clip
 			for _, k in o:GetChildren() do if k:IsA("GuiObject") then gui(k, cf, w, h, { x, y, sx, sy }, inner, canvas, bright) end end
 		end
+		local edges = {} -- outlines that belong to somebody else than their parent
+		for _, o in Sim.workspace:GetChildren() do if o.ClassName == "Highlight" and o.Adornee then edges[o.Adornee] = o end end
 		for _, o in Sim.workspace:GetDescendants() do
 			local class, parent = o.ClassName, o.Parent
 			if o:IsA("BasePart") then
 				local clear = 1 - (1 - o.Transparency) * (1 - o.LocalTransparencyModifier)
 				if clear > 0.99 or o.Name == "Baseplate" then continue end
-				local glow = parent:FindFirstChildOfClass("Highlight")
+				local glow = parent:FindFirstChildOfClass("Highlight") or edges[parent]
 				local fill = if glow and glow.Enabled then 1 - glow.FillTransparency else 0
-				local color = if fill > 0 then o.Color:Lerp(glow.FillColor, fill) else o.Color
-				local p = { if class == "MeshPart" then (if parent.ClassName == "Model" then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
+				local color = if fill > 0.5 then o.Color:Lerp(glow.FillColor, fill) else o.Color
+				local p = { if class == "MeshPart" then (if parent.ClassName == "Model" and parent:FindFirstChildOfClass("Humanoid") then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
 				add(p, o.Size.X, o.Size.Y, o.Size.Z)
 				frameOf(p, o.CFrame)
 				add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 else MATERIAL[o.Material] or 0)
+				add(p, if class == "MeshPart" and o.TextureID == "" then 1 else 0) -- its own colour instead of the picture
+				if fill > 0 and fill <= 0.5 then add(p, glow.FillColor.R, glow.FillColor.G, glow.FillColor.B, fill) end -- lies over it whatever the light is
 				table.insert(f.p, p)
 				if o.Name ~= "Head" then continue end
 				for x = -1, 1, 2 do -- eyes, to see where somebody looks
@@ -194,7 +212,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 	end
 	Sim.advance(0.3, seen)
 	press(name)
-	Sim.advance(({ wave = 2.6, rain = 4.6, skill = 4.2, ult = if kind == "atom" then 13.8 else 7.4 })[name], seen)
+	Sim.advance(tonumber(process.env.SECONDS) or (if kind == "atom" and name == "ult" then 13.8 else length - 2), seen)
 	fs.writeFile(out, serde.encode("json", { fps = rate, frames = frames }))
 	print(#frames, "frames")
 end

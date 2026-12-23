@@ -2,33 +2,39 @@
 -- no errors, enemies are hurt, everything the effects made is gone afterwards. Run from aura/:
 --   lune run tests/abilities.luau [hero]                           all checks
 --   lune run tests/abilities.luau film OUT.json atom ult [fps] [view]   writes one ability down for film.mjs
--- PLACE: a place file that holds the models IceLance and DragonHead (made by tool/inject and src/boss_place.luau).
+-- PLACE: a place file that holds the models IceLance, DragonHead and Shapes (made by tool/inject, src/boss_place.luau and src/cube_place.luau).
 local process, R, fs = require("@lune/process"), require("@lune/roblox"), require("@lune/fs")
 local Sim = require("./sim")
 local V3, CF = R.Vector3, R.CFrame
 local place = R.deserializePlace(fs.readFile(process.env.PLACE or "/tmp/place/ready.rbxl"))
 local storage = Sim.game:GetService("ReplicatedStorage")
-for _, name in { "IceLance", "DragonHead" } do Sim.import(place:GetService("ReplicatedStorage"):FindFirstChild(name), storage) end
+for _, name in { "IceLance", "DragonHead", "Shapes" } do Sim.import(place:GetService("ReplicatedStorage"):FindFirstChild(name), storage) end
 for _, name in { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep", "RockA", "RockB", "RockC" } do -- film.mjs draws the real shapes
 	local mesh = Sim.new("MeshPart")
 	mesh.Name = name
 	mesh.Parent = storage
 end
 for _, item in place:GetService("Lighting"):GetChildren() do if item.ClassName == "BloomEffect" then Sim.import(item, Sim.game:GetService("Lighting")) end end
+local shop = Sim.new("RemoteEvent") -- of the tycoon, which does not run here
+shop.Name = "Tycoon"
+shop.Parent = storage
 Sim.modules()
 
-local TAG = { dragon = "DragonArms", ice = "IceMode", atom = "AtomMode" }
-local MOVE = { wave = "WAVE", rain = "RAIN", skill = "SKILL", ult = "ULT" }
-local CLOTHES = { dragon = R.Color3.fromRGB(70, 30, 26), ice = R.Color3.fromRGB(38, 62, 92), atom = R.Color3.fromRGB(54, 34, 78), normal = R.Color3.fromRGB(66, 70, 84) }
+local CLOTHES = { dragon = R.Color3.fromRGB(70, 30, 26), ice = R.Color3.fromRGB(38, 62, 92), atom = R.Color3.fromRGB(54, 34, 78), normal = R.Color3.fromRGB(66, 70, 84), demon = R.Color3.fromRGB(44, 16, 26), bolt = R.Color3.fromRGB(40, 40, 78),
+	water = R.Color3.fromRGB(24, 62, 104), earth = R.Color3.fromRGB(84, 62, 44), wind = R.Color3.fromRGB(196, 214, 208), light = R.Color3.fromRGB(226, 214, 186), poison = R.Color3.fromRGB(42, 58, 34) }
 local film = process.args[1] == "film"
 local wanted = if film then process.args[3] else nil
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3, 6), { Head = R.Color3.fromRGB(232, 190, 150), All = CLOTHES[wanted or "normal"] })
 Sim.start("server", "CombatServer.server.luau")
 Sim.start("client", "CombatClient.client.luau")
-local Moves = Sim.module("client", "CombatMoves")
+local Moves, Heroes = Sim.module("client", "CombatMoves"), Sim.module("client", "HeroData")
 local hero = spawnBody()
 local root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
-for _, name in MOVE do player:SetAttribute("Has_" .. string.lower(name), true) end
+for _, slot in Heroes.SLOTS do player:SetAttribute("Has_" .. slot, true) end
+for kind in Heroes.list do player:SetAttribute("Own_" .. kind, true) end
+if not film then -- the cursor lies where the hero looks
+	Sim.look = function() return CF.new(root.CFrame.Position + V3.new(0, 3, 0)) * CF.Angles(math.rad(-13), 0, 0) * CF.new(0, 0, 25) end
+end
 Sim.idle = function() for _, d in hero:GetDescendants() do if d.ClassName == "Motor6D" then d.Transform = CF.identity end end end
 Sim.advance(1.5)
 
@@ -42,16 +48,15 @@ Sim.errors = {}
 
 local dummies = {}
 for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero then table.insert(dummies, m) end end
-local function reset(kind: string, name: string?) -- the hero in front of the plain dummy, the dome of ice needs him near
+local function reset(kind: string, name: string?) -- the hero in front of the plain dummy; what works around him needs him near
 	local tags = Sim.game:GetService("CollectionService")
-	if kind ~= "normal" and not tags:HasTag(hero, TAG[kind]) then
-		for _, tag in TAG do tags:RemoveTag(hero, tag) end
-		tags:AddTag(hero, TAG[kind])
-	elseif kind == "normal" then
-		for _, tag in TAG do tags:RemoveTag(hero, tag) end
-	end
-	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if kind == "ice" and name == "skill" then -12 else 6), V3.zero, 100
+	for other, h in Heroes.list do if other ~= kind then tags:RemoveTag(hero, h.tag) end end
+	if kind ~= "normal" and not tags:HasTag(hero, Heroes.list[kind].tag) then tags:AddTag(hero, Heroes.list[kind].tag) end
+	local p = if name and kind ~= "normal" then Heroes.list[kind].powers[name] else nil
+	local near = p and p.hit and p.range == 0 and not p.length or kind == "ice" and name == "skill"
+	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if near then -14 else 6), V3.zero, 100
 	player:SetAttribute("Ult", Moves.ult.need)
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:GetAttribute("Peaceful") == false then m:SetAttribute("Stunned", true) end end -- a blow of a dummy would break off the cast
 end
 local function count(): number -- what the effects have in the world right now
 	local n = 0
@@ -63,16 +68,14 @@ local function particles(): number
 	for _, e in Sim.effects() do if e.ClassName == "ParticleEmitter" then n += #e._list end end
 	return n
 end
-local BUTTON = { wave = "ВОЛНА", rain = "ДОЖДЬ" }
 local function press(name: string) -- the button on the screen; the ultimate goes past the aiming
 	local gui = player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui")
-	local buttons = {}
-	for _, b in gui:GetChildren() do if b.ClassName == "TextButton" then table.insert(buttons, b) end end
+	local button = gui:FindFirstChild(if name == "ult" then "Ult" else name)
 	if name == "ult" then
 		local input = Sim.new("InputObject")
 		input.UserInputType = R.Enum.UserInputType.Touch
 		input.Position = V3.new(600, 500, 0)
-		buttons[6].InputBegan:Fire(input)
+		button.InputBegan:Fire(input)
 		Sim.advance(0.1)
 		local drag = process.env.DRAG -- "x,y" in pixels: aims somewhere else than at the nearest enemy
 		if drag then
@@ -82,10 +85,14 @@ local function press(name: string) -- the button on the screen; the ultimate goe
 		end
 		Sim.game:GetService("UserInputService").InputEnded:Fire(input)
 	else
-		buttons[if name == "wave" then 2 elseif name == "rain" then 3 else 5].Activated:Fire()
+		button.Activated:Fire()
 	end
 end
-local LENGTH = { wave = 6, rain = 9.5, skill = 8, ult = 16 }
+local function lengthOf(kind: string, name: string): number
+	local p = kind ~= "normal" and Heroes.list[kind].powers[name]
+	if p and p.hit then return p.impact + (p.time or 0) + (p.stay or 0) + (p.after or 0) + (p.trail or 0) + 3.4 end
+	return ({ wave = 6, rain = 9.5, skill = 8, ult = 16 } :: any)[name]
+end
 local function hurtSince(from: number): (number, number)
 	local hits, total = 0, 0
 	for i = from, #Sim.sent do
@@ -105,7 +112,7 @@ if film then
 			end
 		end
 		Sim.advance(3)
-	end, press, hero, LENGTH)
+	end, press, hero, lengthOf(wanted :: string, process.args[4]))
 	for _, e in Sim.errors do print("ERROR", e) end
 	return
 end
@@ -125,7 +132,7 @@ local function story()
 		end
 		return list
 	end
-	local function throw(name: string, immortal: boolean, crowd: number)
+	local function throw(name: string, immortal: boolean, crowd: number, far: number)
 		reset("atom", "ult")
 		local target: any, others = nil, {}
 		for _, m in Sim.workspace:GetChildren() do
@@ -135,18 +142,20 @@ local function story()
 		end
 		local body, h = target:FindFirstChild("HumanoidRootPart"), target:FindFirstChildOfClass("Humanoid")
 		local home = body.CFrame
-		root.CFrame = CF.lookAt(home.Position + V3.new(0, 0, 18), home.Position)
+		root.CFrame = CF.lookAt(home.Position + V3.new(0, 0, far), home.Position)
 		for i = 1, crowd do -- they stay until the cube takes them
 			local r = others[i]:FindFirstChild("HumanoidRootPart")
 			r.CFrame, r.Anchored = home + V3.new(4 * i, 0, 3), true
 		end
-		local caged, high, small, most, film_, clean = 0, 0, 1, 0, false, true
+		local caged, high, small, most, film_, clean, closed = 0, 0, 1, 0, false, true, 0
 		for _, one in names() do one.DisplayDistanceType = NAMED end
 		press("ult")
 		Sim.advance(9, function()
 			local n = 0
 			for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m:GetAttribute("Caged") then n += 1 end end
 			most = math.max(most, n)
+			local bars = player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene")
+			if bars then closed = math.max(closed, bars:FindFirstChildOfClass("Frame").Size.Y.Scale) end
 			if Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable then
 				film_ = true
 				if sign.Enabled or h.DisplayDistanceType ~= NAMELESS then clean = false end
@@ -159,6 +168,7 @@ local function story()
 		check(`{name}: shrinks with it`, small < 0.45, string.format("to %.2f", small))
 		check(`{name}: all of them`, most == crowd + 1, `{most} caught`)
 		check(`{name}: the camera shows it, nothing is written in the picture`, film_ and clean)
+		check(`{name}: glides back to the living hero, the screen never closes`, closed > 0.05 and closed < 0.1, string.format("bars %.2f", closed))
 		if immortal then
 			Sim.advance(4)
 			local shown = target:FindFirstChild("Head").LocalTransparencyModifier == 0
@@ -175,9 +185,10 @@ local function story()
 		check(`{name}: names and signs are back`, back)
 		Sim.advance(4)
 	end
-	throw("cube", false, 0)
-	throw("cube, immortal", true, 0)
-	throw("cube, crowd", false, 2)
+	throw("cube", false, 0, 18)
+	throw("cube, immortal", true, 0, 18)
+	throw("cube, crowd", false, 2, 18)
+	throw("cube, from far away", false, 0, 50)
 
 	-- the own hero is the one inside: another player threw it
 	reset("atom", "ult")
@@ -227,6 +238,7 @@ local function story()
 	end)
 	check("dead inside: the camera is with the new body", camera.CameraType == R.Enum.CameraType.Custom and (camera.CFrame.Position - root.CFrame.Position).Magnitude < 45 and flown == 0,
 		string.format("%.1f studs away, %d frames on the way", (camera.CFrame.Position - root.CFrame.Position).Magnitude, flown))
+	check("dead inside: the camera follows the new body, not the dead one", camera.CameraSubject == humanoid)
 	check("dead inside: the buttons are back", player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
 	hero:PivotTo(CF.new(0, 3, 6))
 	Sim.advance(4)
@@ -235,28 +247,215 @@ local function story()
 	Sim.errors = {}
 end
 
-for _, kind in if process.args[1] then { process.args[1] } else { "dragon", "ice", "atom", "normal" } do
+-- A finger holds the button of the ultimate and shows the place by dragging; dragged back to the start nothing happens.
+local function finger(kind: string)
+	local input_ = Sim.game:GetService("UserInputService")
+	local button = player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui"):FindFirstChild("Ult")
+	local function drag(x: number, y: number, back: boolean?): (any, any)
+		reset(kind, "ult")
+		Sim.advance(0.2)
+		local from, sent = root.CFrame.Position, #Sim.sent + 1
+		local touch = Sim.new("InputObject")
+		touch.UserInputType, touch.Position = R.Enum.UserInputType.Touch, V3.new(600, 300, 0)
+		button.InputBegan:Fire(touch)
+		for _, step in if back then { 1, 0.02 } else { 0.4, 1 } do
+			Sim.advance(0.1)
+			touch.Position = V3.new(600 + x * step, 300 + y * step, 0)
+			input_.InputChanged:Fire(touch)
+		end
+		Sim.advance(0.1)
+		local mark = Sim.module("client", "UltAim").state()
+		input_.InputEnded:Fire(touch)
+		Sim.advance(2.5) -- until the hero lets go
+		for i = sent, #Sim.sent do
+			local s = Sim.sent[i]
+			if s[3] == "power" or s[3] == "cast" then
+				local at = if s[3] == "power" then s[7].Position else s[7].at
+				Sim.advance(lengthOf(kind, "ult"))
+				return (at - from) * V3.new(1, 0, 1), mark
+			end
+		end
+		return nil, mark
+	end
+	local reach = Moves.ult.range
+	local right, up, half = drag(140, 0), drag(0, -140), drag(0, -55)
+	check("finger: to the right", right and right.X > reach * 0.9 and math.abs(right.Z) < reach * 0.2, right)
+	check("finger: ahead", up and up.Z < -reach * 0.9 and math.abs(up.X) < reach * 0.2, up)
+	check("finger: a shorter way", half and half.Z < -reach * 0.3 and half.Z > -reach * 0.7, half)
+	local none, mark = drag(140, 0, true)
+	check("finger: back to the start calls it off", none == nil and mark == "cancel" and player:GetAttribute("Ult") >= Moves.ult.need, mark)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("finger: no errors", #Sim.errors == 0)
+	Sim.errors = {}
+end
+
+for _, kind in if process.args[1] then { process.args[1] } else { "normal", table.unpack(Heroes.order) } do
 	reset(kind)
+	root.CFrame = CF.new(0, 3, 40)
 	Sim.advance(4) -- the mode has settled
 	local before = count()
-	for _, name in { "wave", "rain", "skill", "ult" } do
-		if kind == "normal" and (name == "skill" or name == "ult") then continue end
+	local function names(): { [string]: number }
+		local list = {}
+		for _, d in Sim.workspace:GetDescendants() do if d:IsA("BasePart") then local k = d:GetFullName() list[k] = (list[k] or 0) + 1 end end
+		return list
+	end
+	local old = names()
+	for _, name in Heroes.SLOTS do
+		if not Heroes.has(kind, name) or (process.args[2] and process.args[2] ~= name) then continue end
 		reset(kind, name)
+		Sim.advance(0.1) -- the camera comes along
 		local sent, most, dots, swung = #Sim.sent + 1, 0, 0, #Sim.errors
 		press(name)
-		Sim.advance(LENGTH[name], function()
+		Sim.advance(lengthOf(kind, name), function()
 			most = math.max(most, count() - before)
 			dots = math.max(dots, particles())
 		end)
 		local hits, total = hurtSince(sent)
 		check(`{kind} {name}: hits`, hits > 0, `{hits} hits, {total} damage, at most {most} parts and {dots} particles`)
 		check(`{kind} {name}: no errors`, #Sim.errors == swung)
+		root.CFrame = CF.new(0, 3, 40) -- away from the dummies: they strike whoever stands near
 		Sim.advance(6)
-		check(`{kind} {name}: all gone`, math.abs(count() - before) <= 2, `{count() - before} parts left`)
+		check(`{kind} {name}: all gone`, math.abs(count() - before) <= (if kind == "bolt" then 8 else 2), -- sparks jump round the lightning hero all the time
+			 `{count() - before} parts left`)
+		if process.env.LEFT then -- what is there now and was not before
+			for k, n in names() do if n > (old[k] or 0) then print("   left", n - (old[k] or 0), k) end end
+		end
 		for _, e in Sim.errors do print("ERROR", e) end
 		Sim.errors = {}
 	end
-	if kind == "atom" then story() end
+	if kind == "atom" and not process.args[2] then story() end
+	if (kind == "dragon" or kind == "demon") and (not process.args[2] or process.args[2] == "ult") then finger(kind) end
+end
+
+-- With the mouse: the cursor shows the way, unless it lies on a button (whoever clicks the button does not mean the floor behind it).
+local function cursor()
+	local button = player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui"):FindFirstChild("wave")
+	local function way(over: boolean): number -- where the hero looks: 1 at the dummies, -1 at the camera
+		reset("ice", "wave")
+		Sim.advance(0.1)
+		Sim.mouse = R.Vector2.new(640, 700)
+		button.GuiState = if over then R.Enum.GuiState.Hover else R.Enum.GuiState.Idle
+		local look = Sim.look().LookVector * V3.new(1, 0, 1)
+		press("wave")
+		local out = root.CFrame.LookVector:Dot(look.Unit)
+		Sim.advance(9)
+		return out
+	end
+	check("mouse: an ability goes to the cursor", way(false) < 0.5, way(false))
+	check("mouse: a click on the button sends it forward", way(true) > 0.8, way(true))
+	button.GuiState, Sim.mouse = R.Enum.GuiState.Idle, R.Vector2.new(640, 360)
+	Sim.errors = {}
+end
+if (process.args[1] or "ice") == "ice" and not process.args[2] then cursor() end
+
+-- The abyss takes the own hero: another player opened it. He watches from outside and is himself again afterwards.
+if process.args[1] == "demon" and not process.args[2] then
+	reset("normal")
+	Sim.advance(6)
+	local other, p, at = Sim.body("Other", {}), Heroes.list.demon.powers.ult, root.CFrame.Position * V3.new(1, 0, 1)
+	other.Parent = Sim.workspace
+	other:PivotTo(CF.new(at + V3.new(0, 3, 22)))
+	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
+	Sim.advance(p.grab)
+	root.Anchored = true
+	storage:FindFirstChild("Combat"):FireAllClients("hold", other, { { target = hero, from = root.CFrame, path = { { 0.4, CF.new(at + V3.new(0, 9, 0)), "out" }, { p.under - p.grab, CF.new(at - V3.new(0, 7, 0)), "in" }, { p.time - p.grab, CF.new(at - V3.new(0, 9, 0)) } }, pose = "sink", number = 1 } }, p.time - p.grab)
+	local camera, outside, low = Sim.workspace.CurrentCamera, true, math.huge
+	Sim.advance(p.time - p.grab, function()
+		if camera.CameraType ~= R.Enum.CameraType.Scriptable then outside = false end
+		low = math.min(low, camera.CFrame.Position.Y)
+	end)
+	root.CFrame, root.Anchored = CF.new(at + V3.new(0, 3, 0)), false
+	Sim.advance(3)
+	check("in the abyss oneself: seen from outside, never from under the floor", outside and low > 1, low)
+	check("in the abyss oneself: everything is back", camera.CameraType == R.Enum.CameraType.Custom and player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
+	check("in the abyss oneself: no errors", #Sim.errors == 0)
+	for _, e in Sim.errors do print("ERROR", e) end
+
+	-- and this time it kills: the dead body falls below the floor, where everything is black, so the film goes on until there is a new body at the base
+	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
+	Sim.advance(p.time + 0.2) -- the blow is known here a moment later
+	humanoid.Health = 0
+	hero:PivotTo(CF.new(at - V3.new(0, 9, 0)))
+	outside, low = true, math.huge
+	Sim.advance(5, function()
+		if camera.CameraType ~= R.Enum.CameraType.Scriptable then outside = false end
+		low = math.min(low, camera.CFrame.Position.Y)
+	end)
+	check("killed in the abyss: the film goes on until the new body is there", outside and low > 1, low)
+	hero:Destroy()
+	hero = spawnBody()
+	root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
+	hero:PivotTo(CF.new(140, 3, 90))
+	Sim.advance(1.5)
+	check("killed in the abyss: the camera is with the new body", camera.CameraType == R.Enum.CameraType.Custom and (camera.CFrame.Position - root.CFrame.Position).Magnitude < 45 and camera.CameraSubject == humanoid,
+		string.format("%.1f studs away", (camera.CFrame.Position - root.CFrame.Position).Magnitude))
+	check("killed in the abyss: the buttons are back", player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
+	-- a dead one who gets no new body is not kept in the film for ever, and neither is he when the demon has left the game
+	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
+	Sim.advance(p.time + 0.2)
+	humanoid.Health = 0
+	other:Destroy()
+	Sim.advance(4)
+	check("killed in the abyss: also when the demon has left", camera.CameraType == R.Enum.CameraType.Scriptable)
+	Sim.advance(8)
+	check("killed in the abyss: the film ends some time", camera.CameraType == R.Enum.CameraType.Custom)
+	hero:Destroy()
+	hero = spawnBody()
+	root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
+	hero:PivotTo(CF.new(0, 3, 6))
+	Sim.advance(2)
+	check("killed in the abyss: no errors", #Sim.errors == 0)
+	for _, e in Sim.errors do print("ERROR", e) end
+end
+
+-- Somebody else, near, far and too far away to be seen.
+if not process.args[2] then
+	reset("normal")
+	root.CFrame = CF.new(0, 3, 40)
+	Sim.advance(8) -- the aura of the hero before is gone
+	local other = Sim.body("Other", {})
+	other.Parent = Sim.workspace
+	local function draws(far: number): number
+		local at, before, most = V3.new(0, 0, 40 - far), count(), 0
+		other:PivotTo(CF.new(at + V3.new(0, 3, 0)))
+		storage:FindFirstChild("Combat"):FireAllClients("cast", other, "earth", "ult", { from = CF.new(at + V3.new(0, 3, 0)), at = at + V3.new(0, 0, -15), seed = 7 })
+		Sim.advance(2.5, function() most = math.max(most, count() - before) end)
+		Sim.advance(6)
+		return most
+	end
+	local near, far, gone = draws(60), draws(220), draws(500)
+	check("others: seen from near and from far", near > 10 and far > 5 and far <= near, `{near} and {far} parts`)
+	check("others: nothing is drawn too far away", gone <= 0, `{gone} parts`)
+	local function clear(): number return other:FindFirstChild("Head").LocalTransparencyModifier end
+	other:PivotTo(CF.new(root.CFrame.Position:Lerp(Sim.look().Position, 0.4)))
+	Sim.advance(0.3)
+	check("others: whoever stands before the camera is a ghost", clear() > 0.5, clear())
+	other:PivotTo(CF.new(8, 3, 34))
+	Sim.advance(0.3)
+	check("others: and is himself again beside the hero", clear() == 0, clear())
+	-- The same in the film of an ultimate: who stands close before the lens is a ghost, who is being filmed is not.
+	local spot = V3.new(0, 0, 10)
+	storage:FindFirstChild("Combat"):FireAllClients("cast", hero, "earth", "ult", { from = root.CFrame, at = spot, seed = 7 })
+	Sim.advance(1.5)
+	local eye = Sim.workspace.CurrentCamera.CFrame
+	check("others: the film is running", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable, `{(eye.Position - spot).Magnitude} studs away`)
+	other:PivotTo(CF.new(eye.Position + eye.LookVector * 9 + V3.new(0, -4, 0)))
+	Sim.advance(0.25)
+	check("others: whoever stands before the lens of the film is a ghost", clear() > 0.5, clear())
+	other:PivotTo(CF.new(spot + V3.new(0, 3, 0)))
+	Sim.advance(0.25)
+	check("others: whoever is filmed is not", clear() == 0, clear())
+	eye = Sim.workspace.CurrentCamera.CFrame
+	other:PivotTo(CF.new(eye.Position + eye.LookVector * 9))
+	Sim.advance(0.25)
+	check("others: again a ghost", clear() > 0.5, clear())
+	Sim.advance(9)
+	other:PivotTo(CF.new(8, 3, 34))
+	Sim.advance(0.3)
+	check("others: nobody stays a ghost after the film", clear() == 0 and Sim.workspace.CurrentCamera.CameraType ~= R.Enum.CameraType.Scriptable, clear())
+	check("others: no errors", #Sim.errors == 0)
+	for _, e in Sim.errors do print("ERROR", e) end
+	other:Destroy()
 end
 for text, n in Sim.warnings do print("warning", n, text) end
 print(if fails == 0 then "ALL PASSED" else fails .. " FAILED")

@@ -43,7 +43,7 @@ local function land(ground: Vector3, scale: number, mark: string, colors: { Colo
 	local light = Instance.new("PointLight")
 	light.Color = colors[2]
 	light.Range = math.min(16 * scale, 36)
-	light.Brightness = math.min(5 * scale, 7)
+	light.Brightness = math.min(0.8 * scale, 1.2)
 	light.Parent = base
 	tween(light, 0.45, { Brightness = 0 })
 	for i = 1, lumps do
@@ -122,10 +122,11 @@ function Rain.meteor(ground: Vector3, top: Vector3, scale: number, fall: number)
 	rock.Color = Color3.fromRGB(252, 158, 28)
 	rock.Transparency = 0
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = Vector3.new(0, size * 0.5, 0), Vector3.new(0, -size * 0.5, 0)
+	a.Position, b.Position = Vector3.new(0, size * 0.8, 0), Vector3.new(0, -size * 0.8, 0)
 	a.Parent, b.Parent = rock, rock
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a, b
+	trail.Texture, trail.TextureMode, trail.Brightness = ID.Glow, Enum.TextureMode.Stretch, 1.6 -- soft edges
 	trail.FaceCamera = true
 	trail.Lifetime = 0.2
 	trail.Color = ColorSequence.new(EMBER, DARK)

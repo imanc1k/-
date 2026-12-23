@@ -1,14 +1,14 @@
 -- A short film with the player's own camera: black bars slide in, the buttons disappear, the hero stands still. Client-side only.
--- Scene.play(shot, done): `shot(age)` gives the place of the camera and its field of view, or nil when the film is over.
+-- Scene.play(shot, done): `shot(age)` gives the place of the camera, its field of view and how far away its subject is, or nil when the film is over.
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
-local Scene = {}
+local Scene = { view = 70 } -- the field of view when nothing plays with it (see FX.view)
 
-local IN, OUT = 0.7, 0.8 -- seconds from the view of the player to the first shot and back again
-local SHUT, FAR = 0.24, 60 -- further away than FAR studs (a new body at the base) nobody flies back: the bars close like an eye and open there
+local IN, OUT = 0.7, 0.9 -- seconds from the view of the player to the first shot and back again
+local SHUT = 0.24 -- to a new body at the base nobody flies back: the bars close like an eye and open there
 local running = false
 function Scene.running(): boolean return running end
 
@@ -26,6 +26,12 @@ end
 local function soft(x: number): number
 	local t = math.clamp(x, 0, 1)
 	return t * t * (3 - 2 * t)
+end
+
+function Scene.follow() -- the camera belongs to the body the player has now: the engine forgets to switch it while a film is running
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then workspace.CurrentCamera.CameraSubject = humanoid end
 end
 
 -- Hides the name and the health bar over somebody until the function it returns is called. Several may ask for it at the same time.
@@ -72,14 +78,14 @@ function Scene.fit(wide: number): number
 	return math.clamp(wide / math.max(size.X / math.max(size.Y, 1), 0.3), 1, 2.2)
 end
 
-function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
+function Scene.play(shot: (number) -> (CFrame?, number?, number?), done: (() -> ())?)
 	local camera = workspace.CurrentCamera
 	if running or not camera or workspace:GetAttribute("Cutscene") then return end
 	running = true
 	local home = player:WaitForChild("PlayerGui")
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "UltScene"
-	gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = true, false, 6
+	gui.ScreenInsets, gui.ResetOnSpawn, gui.DisplayOrder = Enum.ScreenInsets.None, false, 6 -- the bars reach the edges of a phone with a notch
 	gui.Parent = home
 	local bars = {}
 	for i = 0, 1 do
@@ -114,12 +120,28 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 	end
 	local start, leaving, blink = os.clock(), nil :: number?, false
 	local last, lastView = from, view
+	local function homeward(k: number): CFrame -- the way back leads round the hero: on a straight line the camera would fly through him
+		local goal = own()
+		local now = player.Character
+		local body = now and now:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not body then return last:Lerp(goal, k) end
+		local middle = body.Position
+		local a, b = last.Position - middle, goal.Position - middle
+		local far, near = Vector2.new(a.X, a.Z).Magnitude, Vector2.new(b.X, b.Z).Magnitude
+		if far < 1 or near < 1 then return last:Lerp(goal, k) end
+		local angle = math.atan2(a.X, a.Z)
+		angle += ((math.atan2(b.X, b.Z) - angle + math.pi) % (2 * math.pi) - math.pi) * k
+		local wide = far + (near - far) * k
+		return CFrame.new(middle + Vector3.new(math.sin(angle) * wide, a.Y + (b.Y - a.Y) * k, math.cos(angle) * wide)) * last:Lerp(goal, k).Rotation
+	end
 	local function finish()
 		RunService:UnbindFromRenderStep("UltScene")
+		Scene.far = nil
 		if not workspace:GetAttribute("Cutscene") then
 			camera.CameraType = Enum.CameraType.Custom
-			camera.FieldOfView = 70
+			camera.FieldOfView = Scene.view
 			camera.CFrame = own()
+			Scene.follow()
 		end
 		local function giveBack()
 			for _, other in hidden do other.Enabled = true end
@@ -145,13 +167,14 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 		local age = os.clock() - start
 		if workspace:GetAttribute("Cutscene") then finish() return end -- the boss has the screen now
 		if not leaving then
-			local cf, fov = shot(age)
+			local cf, fov, far = shot(age)
+			Scene.far = if cf then far else nil
 			if cf then
 				local k = soft(age / IN)
 				last, lastView = from:Lerp(cf, k), view + ((fov or 70) - view) * k
 			else
 				leaving = age
-				blink = (own().Position - last.Position).Magnitude > FAR
+				blink = player.Character ~= character
 				if blink then slide(0.51, SHUT) end
 			end
 		end
@@ -162,7 +185,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 		elseif leaving then
 			local k = soft((age - leaving) / OUT)
 			if age - leaving >= OUT then finish() return end
-			camera.CFrame, camera.FieldOfView = last:Lerp(own(), k), lastView + (70 - lastView) * k
+			camera.CFrame, camera.FieldOfView = homeward(k), lastView + (Scene.view - lastView) * k
 		else
 			camera.CFrame, camera.FieldOfView = last, lastView
 		end

@@ -1,5 +1,5 @@
 """One file for Studio's 3D importer with the shapes of the atom ultimate and a card for every picture, so that one import uploads all of them.
-python (with bpy) cube_set.py OUT.glb [cube | vortex | rocks | light]   all if none is named; cube_place.luau takes them out of the place again"""
+python (with bpy) cube_set.py OUT.glb [cube | vortex | rocks | light | heroes | titan | pictures]   all if none is named; cube_place.luau takes them out of the place again"""
 import sys
 from pathlib import Path
 import bpy
@@ -10,6 +10,12 @@ SETS = {
     'vortex': ('vortex', {'Vortex': 'ult_vortex_4x4'}),
     'rocks': ('rocks', {}),
     'light': (None, {'Stream': 'fx_stream', 'Bolt': 'fx_bolt', 'BoltB': 'fx_bolt_b'}),
+    'heroes': ('heroes', {}),
+    'titan': ('titan', {}),
+    'pictures': (None, {'Arm': 'demon_arm', 'Scales': 'scales', 'Chain': 'hell_chain', 'Vine': 'thorn_vine', 'Smoke': 'smoke_4x4', 'Splash': 'splash_4x4', 'Arc': 'arc_4x4', 'Blast': 'blast_4x4',
+        'Flame': 'flame_4x4', 'Wisp': 'wisp_4x4', 'Twister': 'twister_4x4', 'Swirl': 'swirl', 'Slash': 'slash', 'Rune': 'rune_4x4', 'Pool': 'blood_pool', 'CrackWhite': 'crack_white', 'Puddle': 'puddle',
+        'Claw': 'claw', 'Bubble': 'bubble', 'Feather': 'feather', 'Star': 'star', 'Halo': 'halo', 'Wasp': 'wasp', 'Eclipse': 'eclipse', 'Rift': 'rift', 'Hole': 'black_hole', 'WhichWay': 'which_way',
+        'SealDemon': 'circle_demon', 'SealBolt': 'circle_bolt', 'SealWater': 'circle_water', 'SealEarth': 'circle_earth', 'SealWind': 'circle_wind', 'SealLight': 'circle_light', 'SealPoison': 'circle_poison', 'SealTitan': 'circle_titan'}),
 }
 out = next(a for a in sys.argv if a.endswith('.glb'))
 wanted = [name for name in SETS if name in sys.argv] or list(SETS)

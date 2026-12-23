@@ -1,9 +1,10 @@
 -- Client-side visual effects for combat. Everything here is cosmetic and cleans itself up.
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 
 local ID = {
 	Slash = "rbxassetid://__SLASH__",
@@ -59,7 +60,7 @@ task.spawn(function()
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	b.Position = Vector3.new(0, 0.04, 0)
 	a.Parent, b.Parent = speck, speck
-	for _, id in { ID.Bolt, ID.BoltB, "rbxassetid://__STREAM__", "rbxassetid://__FLOW__" } do
+	for _, id in { ID.GlowWhite, ID.Bolt, ID.BoltB, "rbxassetid://__STREAM__", "rbxassetid://__FLOW__", "rbxassetid://__ARM__", "rbxassetid://__SCALES__", "rbxassetid://__CHAIN__", "rbxassetid://__VINE__" } do
 		local beam = Instance.new("Beam")
 		beam.Attachment0, beam.Attachment1, beam.Texture, beam.Segments = a, b, id, 1
 		beam.Width0, beam.Width1, beam.Transparency, beam.FaceCamera = 0.04, 0.04, NumberSequence.new(0.97), true
@@ -88,11 +89,29 @@ local function anchor(cf: CFrame, size: Vector3, life: number): Part
 	part.Size = size
 	part.CFrame = cf
 	part.Parent = workspace
-	Debris:AddItem(part, life)
+	Later:AddItem(part, life)
 	return part
 end
 
+-- How much is drawn: everybody picks it in the settings, "auto" goes down by itself when the pictures come too slowly.
+local LEVELS = { LOW = 0.35, MEDIUM = 0.65, HIGH = 1, ULTRA = 1.45 }
+FX.quality, FX.level, FX.shakes, FX.flashes = 1, "HIGH", true, true
+local full = 1 -- what `FX.quality` is for things close by
+function FX.setQuality(name: string)
+	FX.level, full = name, LEVELS[name] or 1
+	FX.quality = full
+end
+-- What happens far away is drawn with fewer pieces, and not at all once it is too small to be seen.
+local THIN, GONE = 130, 340 -- studs from the camera
+function FX.unseen(place: Vector3): boolean return (workspace.CurrentCamera.CFrame.Position - place).Magnitude > GONE end
+function FX.at(place: Vector3?, draw: (...any) -> (), ...)
+	if place and (workspace.CurrentCamera.CFrame.Position - place).Magnitude > THIN then FX.quality = full * 0.5 end
+	task.spawn(draw, ...)
+	FX.quality = full
+end
+
 local function burst(parent: Instance, count: number, props: { [string]: any })
+	if count > 3 then count = math.max(math.floor(count * FX.quality + 0.5), 3) end
 	local e = Instance.new("ParticleEmitter")
 	e.Enabled = false
 	e.LightEmission = 1
@@ -113,7 +132,7 @@ function FX.rock(cf: CFrame, size: Vector3, color: Color3, life: number, kind: n
 	rock.Anchored, rock.CanCollide, rock.CanQuery, rock.CanTouch, rock.CastShadow = true, false, false, false, false
 	rock.Material, rock.Color, rock.Size, rock.CFrame = Enum.Material.Slate, color, size, cf
 	rock.Parent = workspace
-	Debris:AddItem(rock, life)
+	Later:AddItem(rock, life)
 	return rock
 end
 
@@ -125,7 +144,7 @@ function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	s.RollOffMaxDistance = 120
 	s.Parent = parent
 	s:Play()
-	Debris:AddItem(s, 4)
+	Later:AddItem(s, 4)
 end
 
 -- Glowing crescent. `cf`: X = start side, Y = forward, Z = sweep axis.
@@ -177,25 +196,24 @@ function FX.swing(root: BasePart, index: number, aura: boolean)
 	FX.sound(root, "Whoosh", if index == 4 then 0.9 else 0.5, if index == 4 then 0.75 else 0.95 + index * 0.1)
 end
 
+-- The light a hand or a foot leaves behind it: a coloured glow with a thin bright line inside. One wide white ribbon looks like a sheet of paper.
 function FX.trail(limb: BasePart, time: number, color: Color3?)
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position = Vector3.new(0, 0.6, 0)
-	b.Position = Vector3.new(0, -0.6, 0)
-	a.Parent = limb
-	b.Parent = limb
-	local trail = Instance.new("Trail")
-	trail.Attachment0 = a
-	trail.Attachment1 = b
-	trail.Color = ColorSequence.new(Color3.new(1, 1, 1), color or BLUE)
-	trail.Transparency = NumberSequence.new(0.1, 1)
-	trail.Brightness = 3
-	trail.LightEmission = 1
-	trail.LightInfluence = 0
-	trail.Lifetime = 0.18
-	trail.FaceCamera = true
-	trail.Parent = limb
-	task.delay(time * 0.7, function() trail.Enabled = false end)
-	for _, item in { a, b, trail } :: { Instance } do Debris:AddItem(item, time + 0.4) end
+	local main = color or BLUE
+	for _, layer in { { 0.75, 0.45, 0.2, 0.15 }, { 0.26, 0.15, 0.15, 0.75 } } do -- half its width, how clear it is, how long it stays, how white
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.Position, b.Position = Vector3.new(0, layer[1], 0), Vector3.new(0, -layer[1], 0)
+		a.Parent, b.Parent = limb, limb
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = a, b
+		trail.Texture, trail.TextureMode = ID.GlowWhite, Enum.TextureMode.Stretch -- soft edges
+		trail.Color = ColorSequence.new(main:Lerp(Color3.new(1, 1, 1), layer[4]), main)
+		trail.Transparency, trail.WidthScale = NumberSequence.new(layer[2], 1), NumberSequence.new(1, 0.3)
+		trail.Brightness, trail.LightEmission, trail.LightInfluence = 2, 1, 0
+		trail.Lifetime, trail.FaceCamera = layer[3], true
+		trail.Parent = limb
+		task.delay(time * 0.7, function() trail.Enabled = false end)
+		for _, item in { a, b, trail } :: { Instance } do Later:AddItem(item, time + 0.4) end
+	end
 end
 
 function FX.afterimage(character: Model, color: Color3?)
@@ -219,7 +237,7 @@ function FX.afterimage(character: Model, color: Color3?)
 		end
 	end
 	folder.Parent = workspace
-	Debris:AddItem(folder, 0.35)
+	Later:AddItem(folder, 0.35)
 end
 
 function FX.flash(target: Model)
@@ -231,10 +249,10 @@ function FX.flash(target: Model)
 	h.Adornee = target
 	h.Parent = target
 	tween(h, 0.18, { FillTransparency = 1 })
-	Debris:AddItem(h, 0.2)
+	Later:AddItem(h, 0.2)
 end
 
-function FX.damageNumber(position: Vector3, damage: number, heavy: boolean, color: Color3?)
+function FX.damageNumber(position: Vector3, damage: number | string, heavy: boolean, color: Color3?)
 	local holder = anchor(CFrame.new(position + Vector3.new(rng:NextNumber(-1, 1), 2.2, rng:NextNumber(-1, 1))), Vector3.one * 0.1, 1)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(4, 2)
@@ -296,7 +314,7 @@ function FX.impact(position: Vector3, direction: Vector3, index: number, aura: b
 	local light = Instance.new("PointLight")
 	light.Color = BLUE
 	light.Range = math.min(12 * scale, 40)
-	light.Brightness = 8 * scale
+	light.Brightness = math.min(1.1 * scale, 1.8) -- lamps stay weak everywhere: a few of them together burn the floor and the hero white
 	light.Parent = part
 	tween(light, 0.3, { Brightness = 0 })
 	FX.sound(part, "HitSound", if heavy then 1 else 0.7, if heavy then 0.7 else 0.95 + index * 0.08)
@@ -389,7 +407,7 @@ function FX.finisher(position: Vector3, aura: boolean, ignore: { Instance })
 	local light = Instance.new("PointLight")
 	light.Color = BLUE
 	light.Range = 45
-	light.Brightness = 25
+	light.Brightness = 2
 	light.Parent = base
 	tween(light, 0.6, { Brightness = 0 })
 	FX.sound(base, "Thunder", 1, 1)
@@ -403,10 +421,14 @@ local PALETTE: { [string]: { Color3 } } = { -- light, deep
 	ice = { Color3.fromRGB(150, 232, 255), Color3.fromRGB(40, 120, 255) },
 	dragon = { Color3.fromRGB(255, 135, 20), Color3.fromRGB(205, 32, 4) },
 	atom = { Color3.fromRGB(225, 85, 255), Color3.fromRGB(95, 25, 235) },
+	boss = { Color3.fromRGB(178, 160, 255), Color3.fromRGB(70, 60, 240) }, -- the dragon of the cave
+	titan = { Color3.fromRGB(255, 110, 90), Color3.fromRGB(205, 8, 42) }, -- the lord of the eclipse
 }
 local function palette(mode: string?): (Color3, Color3)
 	local colors = PALETTE[mode or "normal"]
-	return colors[1], colors[2]
+	if colors then return colors[1], colors[2] end
+	local hero = (require(ReplicatedStorage:WaitForChild("HeroData")) :: any).list[mode]
+	return hero.main, hero.deep
 end
 
 function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: string?) -- light gathers at the hands
@@ -419,7 +441,7 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: stri
 	light.Range = 16
 	light.Brightness = 0
 	light.Parent = a
-	tween(light, time, { Brightness = 9 })
+	tween(light, time, { Brightness = 1.2 })
 	for _, props in {
 		{ Texture = ID.GlowWhite, Rate = 40, Lifetime = NumberRange.new(0.15), Speed = NumberRange.new(0), Size = NumberSequence.new(1.6, 3.2), LockedToPart = true, ZOffset = 1 },
 		{ Texture = ID.RingWhite, Rate = 14, Lifetime = NumberRange.new(0.3), Speed = NumberRange.new(0), Size = NumberSequence.new(3.6, 0.3), LockedToPart = true, ZOffset = 1 },
@@ -436,7 +458,7 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: stri
 		e.Parent = a
 		task.delay(time, function() e.Enabled = false end)
 	end
-	Debris:AddItem(a, time + 0.35)
+	Later:AddItem(a, time + 0.35)
 end
 
 function FX.goldImpact(position: Vector3, scale: number, mode: string?)
@@ -471,8 +493,8 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 	local head = anchor(origin, Vector3.one * 0.2, 3)
 	local light = Instance.new("PointLight")
 	light.Color = if ice then Color3.fromRGB(90, 185, 255) elseif fire then Color3.fromRGB(255, 95, 20) elseif atom then Color3.fromRGB(190, 80, 255) else Color3.fromRGB(255, 170, 40)
-	light.Range = 50
-	light.Brightness = 14
+	light.Range = 40
+	light.Brightness = 1.4
 	light.Parent = head
 	burst(head, 2, {
 		Texture = ID.ImpactWhite, Color = ColorSequence.new(far, near), Lifetime = NumberRange.new(0.22), Speed = NumberRange.new(0),
@@ -495,8 +517,17 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 		p.Size = size
 		p.CFrame = cf
 		p.Parent = workspace
-		Debris:AddItem(p, life)
+		Later:AddItem(p, life)
 		return p
+	end
+
+	local stones: Instance = workspace -- dark stones are black holes at night, so a line of light runs round those of fire and atom
+	if (fire or atom) and FX.quality >= 0.6 then
+		local group, rim = Instance.new("Model"), Instance.new("Highlight")
+		rim.DepthMode, rim.FillColor, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, near, if atom then 0.6 else 0.86, far, 0.15
+		rim.Parent, group.Parent = group, workspace
+		Later:AddItem(group, 5)
+		stones = group
 	end
 
 	task.spawn(function()
@@ -549,7 +580,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 
 			-- jagged rock walls, taller towards the far end
 			if floor then
-				local rockColor = if ice then Color3.fromRGB(125, 195, 240) elseif fire then Color3.fromRGB(38, 22, 20) elseif atom then Color3.fromRGB(34, 22, 52) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
+				local rockColor = if ice then Color3.fromRGB(125, 195, 240) elseif fire then Color3.fromRGB(226, 146, 96) elseif atom then Color3.fromRGB(98, 62, 150) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
 				if (ice or fire or atom) and i % 2 == 0 then -- frozen or burning trail
 					local frost = anchor(base * CFrame.new(0, 0.05 + i * 0.003, 0) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Vector3.new(half, 0.05, half), 4)
 					local d = Instance.new("Decal")
@@ -571,6 +602,8 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 						local rock = if ice then neon(if n == 1 then "WedgePart" else "CornerWedgePart", deep, block, rockColor, 3.4) else FX.rock(deep, block, rockColor, 3.4, 1)
 						if not ice then
 							rock.CastShadow = true
+							if fire then rock.Material = Enum.Material.CrackedLava end
+							rock.Parent = stones
 						else
 							rock.Transparency = 0.12
 							if n == 1 then rock.Color = near:Lerp(far, rng:NextNumber(0.15, 0.6)) else rock.Material = Enum.Material.Ice end
@@ -580,7 +613,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 					end
 					-- loose pebbles, simulated on this device only
 					local pebble = neon("Part", base * CFrame.new(side * (half + 1), 1.5, 0), Vector3.one * rng:NextNumber(0.35, 0.9), rockColor, 2.6)
-					pebble.Material = if ice then Enum.Material.Ice else Enum.Material.Slate
+					pebble.Material = if ice then Enum.Material.Ice elseif fire then Enum.Material.CrackedLava else Enum.Material.Slate
 					pebble.Anchored = false
 					pebble.CanCollide = true
 					pebble.AssemblyLinearVelocity = origin:VectorToWorldSpace(Vector3.new(side * rng:NextNumber(10, 26), rng:NextNumber(16, 38), -rng:NextNumber(5, 25)))
@@ -742,7 +775,7 @@ function FX.ray(ground: Vector3, top: Vector3, scale: number, fall: number) -- `
 		local light = Instance.new("PointLight")
 		light.Color = Color3.fromRGB(255, 205, 90)
 		light.Range = math.min(16 * scale, 34)
-		light.Brightness = math.min(5 * scale, 6)
+		light.Brightness = math.min(0.8 * scale, 1.2)
 		light.Parent = a
 		tween(light, 0.35, { Brightness = 0 })
 		FX.sound(a, "HitSound", 0.3 * scale, rng:NextNumber(1.1, 1.4) / math.max(scale, 1))
@@ -760,6 +793,7 @@ end
 -- Screen feel ------------------------------------------------------------------
 local shakeUntil, shakeTime, shakePower = 0, 1, 0
 function FX.shake(power: number, time: number)
+	if not FX.shakes then return end
 	shakeUntil, shakeTime, shakePower = os.clock() + time, time, power
 end
 RunService:BindToRenderStep("CombatShake", Enum.RenderPriority.Camera.Value + 1, function()
@@ -770,12 +804,12 @@ RunService:BindToRenderStep("CombatShake", Enum.RenderPriority.Camera.Value + 1,
 	camera.CFrame *= CFrame.new(math.noise(t, 1) * p, math.noise(t, 9) * p, 0) * CFrame.Angles(0, 0, math.noise(t, 17) * p * 0.03)
 end)
 
-local baseFov, wide = 70, 0
+local wide = 0
 function FX.punchFov(amount: number, time: number)
 	local camera = workspace.CurrentCamera
-	if not camera then return end
-	camera.FieldOfView = baseFov + wide - amount
-	tween(camera, time, { FieldOfView = baseFov + wide }, Enum.EasingStyle.Quint)
+	if not camera or not FX.shakes then return end
+	camera.FieldOfView = Scene.view + wide - amount
+	tween(camera, time, { FieldOfView = Scene.view + wide }, Enum.EasingStyle.Quint)
 end
 
 local widenings = 0
@@ -783,15 +817,21 @@ function FX.widen(amount: number, time: number) -- shows more of the sky for a w
 	widenings += 1
 	local mine = widenings
 	wide = amount
-	tween(workspace.CurrentCamera, 0.45, { FieldOfView = baseFov + wide })
+	tween(workspace.CurrentCamera, 0.45, { FieldOfView = Scene.view + wide })
 	task.delay(time, function()
 		if widenings ~= mine then return end
 		wide = 0
-		tween(workspace.CurrentCamera, 0.6, { FieldOfView = baseFov })
+		tween(workspace.CurrentCamera, 0.6, { FieldOfView = Scene.view })
 	end)
+end
+function FX.view(more: number) -- a wider view for as long as something very big stands there; 0 gives the usual one back
+	Scene.view = 70 + more
+	local camera = workspace.CurrentCamera
+	if camera and camera.CameraType ~= Enum.CameraType.Scriptable then tween(camera, 1, { FieldOfView = Scene.view + wide }) end
 end
 
 function FX.screenFlash() -- one soft pulse, no strobing
+	if not FX.flashes then return end
 	local c = Instance.new("ColorCorrectionEffect")
 	c.Brightness = 0.12
 	c.Contrast = 0.5
@@ -799,7 +839,7 @@ function FX.screenFlash() -- one soft pulse, no strobing
 	c.TintColor = Color3.fromRGB(205, 225, 255)
 	c.Parent = Lighting
 	tween(c, 0.35, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) })
-	Debris:AddItem(c, 0.4)
+	Later:AddItem(c, 0.4)
 end
 
 return FX

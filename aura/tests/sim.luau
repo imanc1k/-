@@ -103,11 +103,11 @@ local function class(name: string): Class
 end
 local MISSING = { -- what the database has no default for
 	AssemblyLinearVelocity = V3.zero, AssemblyAngularVelocity = V3.zero, Transform = CF.identity, MoveDirection = V3.zero, FloorMaterial = Enum.Material.Plastic, AbsoluteSize = V2.new(200, 60),
-	AbsolutePosition = V2.new(0, 0), ViewportSize = V2.new(1280, 720), LocalTransparencyModifier = 0, TouchEnabled = false, KeyboardEnabled = true, MouseEnabled = true, TimeLength = 1, IsLoaded = true, IsPlaying = false,
-	TextFits = true, TextBounds = V2.new(100, 20), CurrentCamera = false, LocalPlayer = false, Character = false, UserId = 1, Health = 100, Material = Enum.Material.Plastic, KeyCode = Enum.KeyCode.World0, UserInputState = Enum.UserInputState.Begin,
+	AbsolutePosition = V2.new(0, 0), ViewportSize = V2.new(1280, 720), LocalTransparencyModifier = 0, CameraOffset = V3.zero, TouchEnabled = false, KeyboardEnabled = true, MouseEnabled = true, TimeLength = 1, IsLoaded = true, IsPlaying = false,
+	GuiState = Enum.GuiState.Idle, TextFits = true, TextBounds = V2.new(100, 20), CurrentCamera = false, LocalPlayer = false, Character = false, UserId = 1, Health = 100, Material = Enum.Material.Plastic, KeyCode = Enum.KeyCode.World0, UserInputState = Enum.UserInputState.Begin,
 }
 local EVENTS = {}
-for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave", "%a+") do EVENTS[name] = true end
+for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave MenuOpened MenuClosed", "%w+") do EVENTS[name] = true end
 
 local mt, M, get, set = {}, {}, {}, {}
 local game_, workspace_
@@ -128,6 +128,7 @@ local function typeof_(x: any): string
 	return if type(x) == "table" and rawget(x, "_type") then x._type else typeof(x)
 end
 Sim.new, Sim.isInstance = new, isInstance
+Sim.getters = get -- layout.luau adds the real sizes of the things on the screen
 
 local NUMBERS = { Float32 = true, Float64 = true, Int32 = true, Int64 = true }
 local function bad(v: any): boolean -- not a number, or far too far away
@@ -372,6 +373,7 @@ function M:GetFullName() return if self._parent then self._parent:GetFullName() 
 function M:Play() self._p.IsPlaying = nil end
 function M:Stop() end
 function M:Emit(count) Sim.emit(self, count or 16) end
+function M:Clear() if self._list then table.clear(self._list) end end
 function M:TakeDamage(d) self.Health -= d end
 function M:MoveTo(goal) self._goal = goal end
 function M:ChangeState() end
@@ -440,8 +442,17 @@ local dying = {}
 own.Debris = { AddItem = function(_, item, life)
 	if not isInstance(item) then error("AddItem needs an Instance", 0) end
 	table.insert(dying, { item = item, at = Sim.now + (life or 10) })
+	if #dying > 1000 then table.remove(dying, 1).item:Destroy() end -- like the real one: the oldest thing goes at once
 end }
 local steps = {}
+local function look() -- what the PlayerModule does
+	if not Sim.look then return end
+	if camera.CameraType ~= Enum.CameraType.Scriptable then camera.CFrame = Sim.look() end -- during a film it keeps its hands off
+	local character = Sim.player and Sim.player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then camera.Focus = CF.new(root.CFrame.Position + V3.new(0, 1.5, 0)) end
+end
+table.insert(steps, { name = "PlayerModule", priority = 199.5, f = look })
 local run = { RenderStepped = signal(), Heartbeat = signal(), PreSimulation = signal(), PostSimulation = signal(), PreRender = signal(), PreAnimation = signal(), Stepped = signal() }
 Sim.run = run
 own.RunService = setmetatable({
@@ -467,13 +478,39 @@ own.CollectionService = {
 	GetInstanceAddedSignal = function(_, tag) tagSignals.added[tag] = tagSignals.added[tag] or signal() return tagSignals.added[tag] end,
 	GetInstanceRemovedSignal = function(_, tag) tagSignals.removed[tag] = tagSignals.removed[tag] or signal() return tagSignals.removed[tag] end,
 }
+-- The saves of the players. Sim.saves is what the cloud holds; with Sim.offline every call fails.
+Sim.saves, Sim.offline, Sim.closing = {} :: { [string]: any }, false, {} :: { () -> () }
+local function plain(v: any): any -- a copy; only what fits into a save
+	local t = type(v)
+	if t == "nil" or t == "string" or t == "boolean" or (t == "number" and v == v and math.abs(v) < 1e300) then return v end
+	if t ~= "table" or v._type or getmetatable(v) then error("this cannot be saved: " .. typeof_(v), 0) end
+	local out, list = {}, #v > 0
+	for k, x in v do
+		if type(k) ~= (if list then "number" else "string") then error("mixed keys cannot be saved: " .. tostring(k), 0) end
+		out[k] = plain(x)
+	end
+	return out
+end
+own.DataStoreService = { GetDataStore = function(_, _name)
+	return { UpdateAsync = function(_, key, change)
+		task_.wait(0.1)
+		if Sim.offline then error("the cloud does not answer", 0) end
+		local new = change(plain(Sim.saves[key]))
+		if new ~= nil then Sim.saves[key] = plain(new) end
+		return plain(new)
+	end }
+end }
+function M:BindToClose(f) table.insert(Sim.closing, f) end
+game_._p.JobId = "here"
 local players = service("Players")
 function M:GetPlayers() local list = {} for _, p in players._kids do if p._class.name == "Player" then table.insert(list, p) end end return list end
 function M:GetPlayerFromCharacter(c) for _, p in players:GetPlayers() do if p.Character == c then return p end end return nil end
-function M:GetMouseLocation() return V2.new(640, 360) end
+Sim.mouse = V2.new(640, 360)
+function M:GetMouseLocation() return Sim.mouse end
 function M:GetLastInputType() return Enum.UserInputType.MouseMovement end
 function M:SetCore() end
 function M:SetCoreGuiEnabled() end
+function M:GetCoreGuiEnabled() return true end
 
 -- Tweens
 local E = Enum.EasingStyle
@@ -692,10 +729,18 @@ function Sim.join(name: string, cf: CFrame, colors: any?): (any, any)
 		model:PivotTo(cf)
 		player.Character = model
 		model.Parent = workspace_
+		local view = workspace_.CurrentCamera -- like the engine (seen in Studio): during a film the camera stays with the old body
+		if view.CameraType ~= Enum.CameraType.Scriptable then view.CameraSubject = model:FindFirstChildOfClass("Humanoid") end
 		player.CharacterAdded:Fire(model)
 		return model
 	end
 	return player, spawnBody
+end
+function Sim.leave(player: any) -- the player closes the game
+	players.PlayerRemoving:Fire(player)
+	if player.Character then player.Character:Destroy() end
+	player:Destroy()
+	if Sim.player == player then Sim.player, players.LocalPlayer = nil, nil end
 end
 local GRAVITY = 196.2
 local function stepBodies(dt)
@@ -804,7 +849,7 @@ function Sim.advance(time: number, seen: (() -> ())?)
 		stepBodies(Sim.step)
 		run.Heartbeat:Fire(Sim.step)
 		stepTweens()
-		if Sim.look then camera.CFrame = Sim.look() end
+		look()
 		run.RenderStepped:Fire(Sim.step)
 		for _, s in table.clone(steps) do task_.spawn(s.f, Sim.step) end
 		stepEffects(Sim.step)

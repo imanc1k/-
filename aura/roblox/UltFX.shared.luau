@@ -1,7 +1,7 @@
 -- The three ultimates. Client-side visuals only; the damage follows the same times from Moves.powers.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
@@ -10,6 +10,7 @@ local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local Circle = require(ReplicatedStorage:WaitForChild("MagicCircle")) :: any
 local Blocks = require(ReplicatedStorage:WaitForChild("UltBlocks")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomUlt")) :: any
+local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
 local tween, during, emitter, shockRing = Power.tween, Power.during, Power.emitter, Power.shockRing
 local STYLES, up, around, flat, pillar, booms = Blocks.STYLES, Blocks.up, Blocks.around, Blocks.flat, Blocks.pillar, Blocks.booms
 local crater, embers, mist, lamp, dusk = Blocks.crater, Blocks.embers, Blocks.mist, Blocks.lamp, Blocks.dusk
@@ -39,7 +40,7 @@ function Ult.title(kind: string)
 	if not s or not home then return end
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "UltTitle"
-	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.DisplayOrder = 5
 	gui.Parent = home
 	local bars = {}
@@ -79,7 +80,7 @@ function Ult.title(kind: string)
 		tween(stroke, 0.3, { Transparency = 1 })
 		for _, bar in bars do tween(bar, 0.3, { Size = UDim2.fromScale(1, 0) }) end
 	end)
-	Debris:AddItem(gui, 1.45)
+	Later:AddItem(gui, 1.45)
 end
 
 -- Fire: a dragon climbs out of the burning circle, coils above it and dives back in. -------------------------------
@@ -91,28 +92,38 @@ local function greatDragon(ground: Vector3)
 	mist(ground, s, R, 40, time)
 	pillar(ground, s, 60, 11, 0.7)
 	crater(ground, s, 8, 12, time + 0.2)
-	booms(ground + up(2), s, 7, 11, 34, 0.25, 0.9)
+	booms(ground + up(1.5), s, 5, 8, 34, 0.2, 0.55)
 	lamp(ground + up(8), s.main, 7, time)
-	local phase = rng:NextNumber(0, 2 * math.pi)
-	local RISE, TURN = 0.16, 0.8
-	local function wave(t: number): number return 15 + 3 * math.sin(t * 13) end
-	Dragon.fly(function(t)
-		local angle = phase + t * 11
-		if t < RISE then
-			local k = math.max(t / RISE, 0)
-			return ground + around(angle, 12 * k ^ 1.5, -7 + (wave(RISE) + 7) * (1 - (1 - k) ^ 2))
-		elseif t < TURN then
-			return ground + around(angle, 12 + 3 * math.sin((t - RISE) / (TURN - RISE) * math.pi), wave(t))
+	local RISE, CLIMB, WIDE, TOP, SPIN = 0.5, time - 0.75, 12.5, 42, 3.6
+	local behind: number? = nil -- the side that looks at the viewer from behind the middle: there the dragon breathes, so its face can be seen
+	local function far(): number
+		if not behind then
+			local eye = Kit.eye(ground, 1.7) - ground
+			behind = math.atan2(-eye.Z, -eye.X)
 		end
-		local k = (t - TURN) / (1 - TURN)
-		local height = if k < 0.5 then wave(TURN) + (42 - wave(TURN)) * math.sin(k * math.pi) else 42 * (1 - ((k - 0.5) * 2) ^ 1.8)
-		return ground + around(angle, 12 * (1 - k), height)
-	end, time, function(t) return 3.2 + 2 * math.min(t * 3, 1) end, 14, 0.9)
+		return behind :: number
+	end
+	Dragon.great(function(s) -- out of the ground, round and round and higher, up over the middle and down on it
+		local phase = if s > 0 then far() - 1.7 * SPIN else behind or 0
+		local angle = phase + s * SPIN
+		if s < 0 then return ground + around(phase, 2, -9 + s * 45) end
+		local lean = 6 * math.cos(angle - (behind or 0)) -- the ring leans to the viewer, or its near side would hide the head
+		if s < RISE then
+			local k = s / RISE
+			return ground + around(angle, 2 + (WIDE - 2) * k ^ 1.4, -9 + 19 * k * (2 - k) + lean * k * k)
+		elseif s < CLIMB then
+			local k = (s - RISE) / (CLIMB - RISE)
+			return ground + around(angle, WIDE - 4 * k, 10 + 11 * k + lean)
+		end
+		local k = (s - CLIMB) / (time - CLIMB)
+		local high = 21 + 6 * math.cos(phase + CLIMB * SPIN - (behind or 0))
+		return ground + around(angle, math.max((WIDE - 4) * (1 - k * 1.2), 0), if k < 0.45 then high + (TOP - high) * math.sin(k / 0.45 * math.pi / 2) else TOP * (1 - ((k - 0.45) / 0.55) ^ 1.7))
+	end, time, ground + up(2), { 1.15, CLIMB - 0.1 })
 	for i = 1, data.ticks - 2 do -- geysers inside the circle, in step with the damage
 		task.delay(i * time / data.ticks, function()
-			local at = ground + around(i * 2.4 + phase, R * (0.35 + 0.5 * ((i * 0.37) % 1)), 0)
-			pillar(at, s, 26, 4.5, 0.5)
-			booms(at + up(1.5), s, 3, 8, 15, 1.2, 0.8)
+			local at = ground + around(far() + ((i * 5) % 7 - 3) * 0.55, R * (0.62 + 0.3 * ((i * 0.37) % 1)), 0) -- behind the dragon, not in front of it
+			pillar(at, s, 20, 3.6, 0.45)
+			booms(at + up(1), s, 2, 5.5, 14, 1.2, 0.6)
 		end)
 	end
 	task.delay(time, function() -- the dragon hits the ground
@@ -180,12 +191,12 @@ local function iceAge(ground: Vector3)
 		for _, f in flakes do f.snow.Enabled = false end
 	end)
 
-	local LENGTH, SKY, HANG, WAIT = 40, 80, 27, 0.35 -- the lance comes down from the sky, hangs over the field for a moment and falls
+	local LENGTH, SKY, HANG, WAIT = 50, 90, 17, 0.35 -- the lance comes down from the sky, hangs over the field for a moment and falls
 	task.delay(WAIT, function()
 		local fall = time - WAIT
-		pillar(ground, s, 95, 5, fall + 0.1)
+		pillar(ground, s, 95, 2.4, fall + 0.1)
 		Rain.closing(ground + up(0.3), 3.4, fall, s.pale)
-		Circle.open(CFrame.new(ground + up(HANG + 10)), "ice", 40, fall + 0.4) -- the lance comes through a second circle in the sky
+		Circle.open(CFrame.new(ground + up(HANG + 27)), "ice", 46, fall + 0.4) -- the lance comes through a second circle in the sky
 		local folder, place = Rain.spear(ground + up(SKY), Vector3.yAxis, LENGTH, 0.4)
 		during(fall, function(t)
 			local height: number

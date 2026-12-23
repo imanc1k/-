@@ -1,7 +1,7 @@
 -- What all three ultimates are built of: colours, light columns, clouds, torn up floor, sparks, dusk. Client-side visuals only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
-local Debris = game:GetService("Debris")
+local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Power = require(ReplicatedStorage:WaitForChild("PowerFX")) :: any
 local tween, emitter = Power.tween, Power.emitter
@@ -108,7 +108,7 @@ end
 
 local function lamp(at: Vector3, color: Color3, bright: number, time: number)
 	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = color, 58, bright
+	light.Color, light.Range, light.Brightness = color, 58, bright * 0.45
 	light.Parent = FX.anchor(CFrame.new(at), Vector3.one * 0.2, time + 0.1)
 	tween(light, time, { Brightness = 0 })
 end
@@ -127,7 +127,7 @@ local function dusk(at: Vector3, s: Style, time: number)
 	shade.Parent = Lighting
 	tween(shade, 0.3, { Brightness = -0.09, Contrast = 0.16, Saturation = 0.12, TintColor = s.tint })
 	task.delay(time, function() tween(shade, 0.9, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) }) end)
-	Debris:AddItem(shade, time + 1)
+	Later:AddItem(shade, time + 1)
 end
 
 local function ease(a: number, b: number, x: number): number -- 0 before a, 1 after b, soft at both ends

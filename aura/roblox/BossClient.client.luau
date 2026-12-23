@@ -1,14 +1,11 @@
 -- Shows the thunder dragon: the entrance that every player watches, its movements, warnings on the floor, lightning, breath and health bar.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local StarterGui = game:GetService("StarterGui")
 local Data = require(ReplicatedStorage:WaitForChild("BossData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local Ui = require(ReplicatedStorage:WaitForChild("BossUi")) :: any
 local remote = ReplicatedStorage:WaitForChild("Boss") :: RemoteEvent
-local player = Players.LocalPlayer
-local home = player:WaitForChild("PlayerGui")
 local CAVE: CFrame = Data.CAVE
 local v = Data.v
 local GLOW, RING, DUST = "rbxassetid://__GLOWWHITE__", "rbxassetid://__RINGWHITE__", "rbxassetid://__DUST__"
@@ -155,67 +152,6 @@ local function move(d: Dragon, dt: number)
 end
 
 -- Entrance: the camera of every player goes to the cave and comes back. ---------------------------------------
-local scene = false
-local skip = false
-local gui = Instance.new("ScreenGui")
-gui.Name = "BossScene"
-gui.ResetOnSpawn = false
-gui.ScreenInsets = Enum.ScreenInsets.None -- the bars reach the edges of a phone with a notch
-gui.DisplayOrder = 50
-gui.Enabled = false
-gui.Parent = home
-local function frame(anchorY: number): Frame
-	local f = Instance.new("Frame")
-	f.BackgroundColor3 = Color3.new(0, 0, 0)
-	f.BorderSizePixel = 0
-	f.AnchorPoint = Vector2.new(0, anchorY)
-	f.Position = UDim2.fromScale(0, anchorY)
-	f.Size = UDim2.fromScale(1, 0)
-	f.Parent = gui
-	return f
-end
-local top, bottom = frame(0), frame(1)
-local curtain = frame(0)
-curtain.Size = UDim2.fromScale(1, 1)
-curtain.BackgroundTransparency = 1
-curtain.ZIndex = 5
-local title = Instance.new("TextLabel")
-title.BackgroundTransparency = 1
-title.AnchorPoint = Vector2.new(0.5, 0.5)
-title.Size = UDim2.fromScale(0.8, 0.13)
-title.Font = Enum.Font.FredokaOne
-title.TextScaled = true
-title.Text = "ГРОЗОВОЙ ДРАКОН"
-title.TextColor3 = PALE
-title.TextTransparency = 1
-title.Parent = gui
-local edge = Instance.new("UIStroke")
-edge.Color, edge.Thickness, edge.Transparency = Color3.fromRGB(14, 22, 66), 4, 1
-edge.Parent = title
-local skipButton = Instance.new("TextButton")
-skipButton.AnchorPoint = Vector2.new(1, 1)
-skipButton.Position = UDim2.new(1, -70, 0.89, 0)
-skipButton.Size = UDim2.fromOffset(150, 46)
-skipButton.BackgroundColor3 = Color3.fromRGB(16, 19, 30)
-skipButton.BackgroundTransparency = 0.35
-skipButton.TextColor3 = Color3.new(1, 1, 1)
-skipButton.Font = Enum.Font.GothamBold
-skipButton.TextSize = 16
-skipButton.Text = "ПРОПУСТИТЬ"
-skipButton.Parent = gui
-local round = Instance.new("UICorner")
-round.CornerRadius = UDim.new(0, 12)
-round.Parent = skipButton
-skipButton.Activated:Connect(function() skip = true end)
-
-local controls: any = nil
-local function hold(on: boolean) -- nobody walks off a base while watching
-	if not controls then
-		pcall(function() controls = (require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 3)) :: any):GetControls() end)
-	end
-	if controls then if on then controls:Disable() else controls:Enable() end end
-end
-
 local EVENTS = { -- what happens besides the movement; the times are those of the clip "enter"
 	{ 0.15, function() quake(0.5, 1.4) end },
 	{ 1.55, function() -- left claw
@@ -241,7 +177,7 @@ local EVENTS = { -- what happens besides the movement; the times are those of th
 		plate(at, RING, BLUE, 10, 90, 0.8, 1)
 		FX.sound(FX.anchor(CFrame.new(at), Vector3.one, 5), "Thunder", 1, 0.6)
 		quake(3, 0.9)
-		if scene then FX.screenFlash() end
+		if Ui.running() then FX.screenFlash() end
 	end },
 	{ 4.72, function() -- wings snap open
 		dust(CAVE * v(0, 8, 1), 18, 16)
@@ -257,146 +193,15 @@ local EVENTS = { -- what happens besides the movement; the times are those of th
 				bolt(CAVE * v(side * 25, -8, 21), CAVE * v(side * rng:NextNumber(17, 34), rng:NextNumber(-18, 14), 0), 0.22, 0.12)
 			end)
 		end
-		if not scene then return end
-		title.Position = UDim2.fromScale(0.3, 0.76)
-		tween(title, 0.3, { Position = UDim2.fromScale(0.5, 0.76), TextTransparency = 0 }, Enum.EasingStyle.Back)
-		tween(edge, 0.3, { Transparency = 0 })
-		task.delay(1.7, function()
-			tween(title, 0.35, { TextTransparency = 1 })
-			tween(edge, 0.35, { Transparency = 1 })
-		end)
+		Ui.title("ГРОЗОВОЙ ДРАКОН", PALE, Color3.fromRGB(14, 22, 66), 1.7)
 	end },
 } :: { { any } }
 
-local hidden: { ScreenGui } = {}
-local CORE = { Enum.CoreGuiType.PlayerList, Enum.CoreGuiType.Chat, Enum.CoreGuiType.Health }
-local wasOn: { Enum.CoreGuiType } = {}
-local function curtains(on: boolean)
-	if on then
-		for _, other in home:GetChildren() do -- buttons and counters are out of the way for the scene
-			if other:IsA("ScreenGui") and other ~= gui and other.Enabled then
-				other.Enabled = false
-				table.insert(hidden, other)
-			end
-		end
-		for _, kind in CORE do
-			if StarterGui:GetCoreGuiEnabled(kind) then
-				StarterGui:SetCoreGuiEnabled(kind, false)
-				table.insert(wasOn, kind)
-			end
-		end
-	else
-		for _, other in hidden do other.Enabled = true end
-		table.clear(hidden)
-		for _, kind in wasOn do StarterGui:SetCoreGuiEnabled(kind, true) end
-		table.clear(wasOn)
-	end
-end
-
 local function watch(start: number)
-	if scene then return end
-	local camera = workspace.CurrentCamera
-	if not camera then return end
-	scene, skip = true, false
-	local oldType, oldPlace = camera.CameraType, camera.CFrame
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local offset = if root then root.CFrame:ToObjectSpace(oldPlace) else nil
-	gui.Enabled = true
-	curtains(true)
-	hold(true)
-	top.Size, bottom.Size = UDim2.fromScale(1, 0), UDim2.fromScale(1, 0)
-	tween(top, 0.4, { Size = UDim2.fromScale(1, 0.085) })
-	tween(bottom, 0.4, { Size = UDim2.fromScale(1, 0.085) })
-	curtain.BackgroundTransparency = 0
-	tween(curtain, 0.5, { BackgroundTransparency = 1 })
-	RunService:BindToRenderStep("BossScene", Enum.RenderPriority.Camera.Value, function()
-		local t = math.clamp(clock() - start, 0, Data.ENTER)
-		camera.CameraType = Enum.CameraType.Scriptable
-		local size = camera.ViewportSize
-		local tall = math.clamp(1.78 / math.max(size.X / math.max(size.Y, 1), 0.4), 1, 2) -- a phone held upright needs a wider view
-		camera.FieldOfView = math.clamp(Data.track(Data.FOV, t) * tall, 20, 100)
-		camera.CFrame = CFrame.lookAt(CAVE * Data.track(Data.CAMERA, t), CAVE * Data.track(Data.LOOK, t))
-	end)
-	while clock() - start < Data.ENTER - 0.35 and not skip do task.wait() end
-	tween(curtain, 0.3, { BackgroundTransparency = 0 })
-	task.wait(0.32)
-	RunService:UnbindFromRenderStep("BossScene")
-	camera.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
-	camera.FieldOfView = 70 -- not the old one: an effect may have widened it just then
-	if offset and root and root.Parent then camera.CFrame = root.CFrame * offset end
-	curtains(false)
-	hold(false)
-	title.TextTransparency, edge.Transparency = 1, 1
-	tween(top, 0.3, { Size = UDim2.fromScale(1, 0) })
-	tween(bottom, 0.3, { Size = UDim2.fromScale(1, 0) })
-	tween(curtain, 0.35, { BackgroundTransparency = 1 })
-	task.wait(0.4)
-	gui.Enabled = false
-	scene = false
+	Ui.watch(start, Data.ENTER, function(t) return CFrame.lookAt(CAVE * Data.track(Data.CAMERA, t), CAVE * Data.track(Data.LOOK, t)), Data.track(Data.FOV, t) end)
 end
-
--- Health bar and messages ------------------------------------------------------------------------------------
-local hud = Instance.new("ScreenGui")
-hud.Name = "BossHud"
-hud.ResetOnSpawn = false
-hud.Parent = home
-local bar = Instance.new("Frame")
-bar.AnchorPoint = Vector2.new(0.5, 0)
-bar.Position = UDim2.new(0.5, 0, 0, 78) -- below the heroes
-bar.Size = UDim2.new(0.42, 0, 0, 16)
-bar.BackgroundColor3 = Color3.fromRGB(16, 19, 34)
-bar.BackgroundTransparency = 0.2
-bar.Visible = false
-bar.Parent = hud
-local limit = Instance.new("UISizeConstraint")
-limit.MaxSize, limit.MinSize = Vector2.new(520, 16), Vector2.new(200, 16)
-limit.Parent = bar
-local barEdge = Instance.new("UIStroke")
-barEdge.Color, barEdge.Thickness = BLUE, 2
-barEdge.Parent = bar
-local fill = Instance.new("Frame")
-fill.BackgroundColor3 = Color3.fromRGB(95, 170, 255)
-fill.BorderSizePixel = 0
-fill.Size = UDim2.fromScale(1, 1)
-fill.Parent = bar
-for _, item in { bar, fill } do
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(1, 0)
-	c.Parent = item
-end
-local name = Instance.new("TextLabel")
-name.BackgroundTransparency = 1
-name.AnchorPoint = Vector2.new(0.5, 0)
-name.Position = UDim2.new(0.5, 0, 1, 3)
-name.Size = UDim2.fromOffset(260, 18)
-name.Font = Enum.Font.GothamBlack
-name.TextSize = 14
-name.TextColor3 = PALE
-name.TextStrokeTransparency = 0.4
-name.Text = "ГРОЗОВОЙ ДРАКОН"
-name.Parent = bar
-local note = Instance.new("TextLabel")
-note.BackgroundTransparency = 1
-note.AnchorPoint = Vector2.new(0.5, 0.5)
-note.Position = UDim2.fromScale(0.5, 0.32)
-note.Size = UDim2.new(0.9, 0, 0, 40)
-note.Font = Enum.Font.GothamBlack
-note.TextSize = 26
-note.TextWrapped = true
-note.TextColor3 = PALE
-note.TextTransparency, note.TextStrokeTransparency = 1, 1
-note.Parent = hud
-local noteMark = 0
-local function say(text: string, time: number)
-	noteMark += 1
-	local mark = noteMark
-	note.Text = text
-	tween(note, 0.25, { TextTransparency = 0, TextStrokeTransparency = 0.3 })
-	task.delay(time, function()
-		if mark == noteMark then tween(note, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
-	end)
-end
+local function say(text: string, time: number) Ui.say(text, time, PALE) end
+local bar = Ui.bar("ГРОЗОВОЙ ДРАКОН", PALE, Color3.fromRGB(95, 170, 255), Color3.fromRGB(190, 95, 255))
 
 -- Attacks ----------------------------------------------------------------------------------------------------
 local function strikeDown(place: Vector3, radius: number)
@@ -529,13 +334,9 @@ if workspace:GetAttribute("BossState") == "fight" then awake() end -- joined in 
 
 RunService.RenderStepped:Connect(function(dt: number)
 	local d = dragon
-	if d and (scene or near(420)) then move(d, dt) end
+	if d and (Ui.running() or near(420)) then move(d, dt) end
 	local boss = workspace:FindFirstChild("Грозовой дракон")
 	local humanoid = boss and boss:FindFirstChildOfClass("Humanoid")
 	local shown = humanoid ~= nil and humanoid.Health > 0 and near(130)
-	bar.Visible = shown
-	if humanoid and shown then
-		fill.Size = UDim2.fromScale(math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1), 1)
-		fill.BackgroundColor3 = if boss:GetAttribute("Rage") then Color3.fromRGB(190, 95, 255) else Color3.fromRGB(95, 170, 255)
-	end
+	bar(if shown and humanoid then humanoid.Health / math.max(humanoid.MaxHealth, 1) else nil, boss ~= nil and boss:GetAttribute("Rage") == true)
 end)

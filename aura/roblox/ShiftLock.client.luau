@@ -46,10 +46,11 @@ rim.Color = Color3.new(0, 0, 0)
 rim.Transparency = 0.4
 rim.Parent = dot
 
-local function layout() -- just above the jump button
+local function layout() -- at the right edge, above the abilities (see TOUCH in CombatHud)
 	local size = gui.AbsoluteSize
 	local small = math.min(size.X, size.Y) <= 500
-	button.Position = if small then UDim2.new(1, -30, 1, -108) else UDim2.new(1, -50, 1, -225)
+	button.Size, button.TextSize = if small then UDim2.fromOffset(48, 48) else UDim2.fromOffset(60, 60), if small then 11 else 13
+	button.Position = if small then UDim2.new(1, -18, 1, -174) else UDim2.new(1, -30, 1, -307)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()

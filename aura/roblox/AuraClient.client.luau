@@ -27,7 +27,7 @@ local STYLES: { [string]: Style } = {
 		sparks = { Rate = 22, Size = NumberSequence.new(0.5, 0.1), Speed = NumberRange.new(4, 9) },
 	},
 }
-local LANCE = { Lance_0 = Color3.fromRGB(20, 75, 170), Lance_1 = Color3.fromRGB(45, 130, 205), Lance_2 = Color3.fromRGB(105, 180, 225) }
+local LANCE = { Lance_0 = Color3.fromRGB(9, 38, 104), Lance_1 = Color3.fromRGB(18, 72, 140), Lance_2 = Color3.fromRGB(52, 112, 158) } -- dark, because neon shines about twice as bright as its colour
 local CELL = 256 -- the bodies are 4x4 flipbooks of 16 looping frames
 
 local rng = Random.new()
@@ -116,7 +116,7 @@ local function startAura(character: Model, tag: string)
 	rim.DepthMode = Enum.HighlightDepthMode.Occluded
 	rim.Adornee = character
 	rim.Parent = folder
-	TweenService:Create(rim, TweenInfo.new(0.4), { FillTransparency = 0.66, OutlineTransparency = 0.15 }):Play()
+	TweenService:Create(rim, TweenInfo.new(0.4), { FillTransparency = 0.77, OutlineTransparency = 0.15 }):Play()
 
 	local base = ghost(Vector3.new(4, 0.2, 4), folder)
 	local function emitter(props: { [string]: any }): ParticleEmitter
@@ -154,10 +154,11 @@ local function startAura(character: Model, tag: string)
 		local part = ghost(Vector3.one * 0.2, folder)
 		part.CFrame = root.CFrame
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-		a.Position, b.Position = Vector3.new(0, 0.14, 0), Vector3.new(0, -0.14, 0)
+		a.Position, b.Position = Vector3.new(0, 0.28, 0), Vector3.new(0, -0.28, 0)
 		a.Parent, b.Parent = part, part
 		local trail = Instance.new("Trail")
 		trail.Attachment0, trail.Attachment1 = a, b
+		trail.Texture, trail.TextureMode, trail.Brightness = "rbxassetid://__GLOWWHITE__", Enum.TextureMode.Stretch, 1.6 -- soft edges
 		trail.Lifetime = 0.55
 		trail.Color = ColorSequence.new(style.ribbon[1], style.ribbon[2])
 		trail.Transparency = NumberSequence.new(0.1, 1)
@@ -215,7 +216,7 @@ local function startAura(character: Model, tag: string)
 		local visible = grow * (if fading then math.clamp(1 - (now - fading) / 0.35, 0, 1) else 1)
 		local floor = root.Position + Vector3.new(0, feet, 0)
 		base.CFrame = CFrame.new(floor + Vector3.new(0, 0.2, 0))
-		light.Brightness = visible * (2.4 + 0.5 * math.sin(now * 11) * math.sin(now * 7) + 2 * math.exp(-age / 0.2))
+		light.Brightness = visible * (0.55 + 0.12 * math.sin(now * 11) * math.sin(now * 7) + 0.8 * math.exp(-age / 0.2))
 		local holder = light.Parent :: Part
 		holder.CFrame = CFrame.new(floor + Vector3.new(0, 7.5, 0))
 

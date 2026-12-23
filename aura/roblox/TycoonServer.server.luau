@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 
 local STONE, DARK, LIGHT, ROOF = Color3.fromRGB(122, 126, 146), Color3.fromRGB(54, 58, 76), Color3.fromRGB(205, 205, 214), Color3.fromRGB(30, 98, 104)
 local THEMES: { [string]: { Color3 } } = { -- by the chosen hero: glow, bright glow, roofs
@@ -10,6 +11,13 @@ local THEMES: { [string]: { Color3 } } = { -- by the chosen hero: glow, bright g
 	dragon = { Color3.fromRGB(225, 70, 15), Color3.fromRGB(245, 125, 35), Color3.fromRGB(140, 32, 28) },
 	ice = { Color3.fromRGB(35, 125, 225), Color3.fromRGB(85, 185, 250), Color3.fromRGB(32, 74, 150) },
 	atom = { Color3.fromRGB(135, 40, 220), Color3.fromRGB(190, 90, 250), Color3.fromRGB(78, 34, 128) },
+	demon = { Color3.fromRGB(200, 20, 60), Color3.fromRGB(255, 80, 120), Color3.fromRGB(70, 8, 26) },
+	bolt = { Color3.fromRGB(225, 170, 20), Color3.fromRGB(255, 225, 90), Color3.fromRGB(60, 44, 140) },
+	water = { Color3.fromRGB(15, 130, 215), Color3.fromRGB(70, 205, 255), Color3.fromRGB(10, 66, 140) },
+	earth = { Color3.fromRGB(190, 115, 40), Color3.fromRGB(240, 180, 95), Color3.fromRGB(98, 58, 28) },
+	wind = { Color3.fromRGB(60, 200, 155), Color3.fromRGB(150, 250, 210), Color3.fromRGB(24, 108, 98) },
+	light = { Color3.fromRGB(235, 170, 55), Color3.fromRGB(255, 230, 150), Color3.fromRGB(178, 126, 48) },
+	poison = { Color3.fromRGB(95, 185, 20), Color3.fromRGB(170, 245, 70), Color3.fromRGB(80, 30, 116) },
 }
 local AUTOSAVE, LOCK = 60, 100 -- seconds; a save younger than LOCK that belongs to another server is still in use
 
@@ -21,7 +29,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player? }
-type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, income: number, base: Base?, on: string?, collected: number, canSave: boolean, ready: boolean }
+type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, canSave: boolean, ready: boolean }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -122,6 +130,25 @@ local EMBLEM: { [string]: (Instance, CFrame) -> () } = {
 			ball:SetAttribute("Around", o * V(0, 0, 0))
 		end
 	end,
+	four = function(m, o) -- two crossed rings
+		for ring = -1, 1, 2 do
+			for i = 1, 14 do
+				local link = float(glow(block(m, o, V(0.4, 0.4, 1.25), C(0, 5.2, 0) * CFrame.Angles(0, 0, ring * 0.6) * CFrame.Angles(0, i * math.pi / 7, 0) * C(2.6 + ring * 0.25, 0, 0), DARK), if ring > 0 then 1 else 2), ring * 1.5, 0)
+				link:SetAttribute("Around", o * V(0, 0, 0))
+			end
+		end
+		light(float(glow(block(m, o, Vector3.one * 1.3, C(0, 5.2, 0) * DIAMOND, DARK), 2), 2, 0.25), 14)
+	end,
+	five = function(m, o) -- a crown of flames round a great crystal
+		light(float(glow(block(m, o, V(1.5, 3.6, 1.5), C(0, 5.4, 0) * CFrame.Angles(0, 0.4, 0), DARK), 2), 1.2, 0.35), 16)
+		for i = 1, 7 do
+			local tooth = C(0, 0, 0) * CFrame.Angles(0, i * 2 * math.pi / 7, 0) * C(2.7, 0, 0)
+			for k = 0, 2 do
+				local piece = float(glow(block(m, o, V(0.9 - k * 0.25, 1.3, 0.7 - k * 0.18), tooth * C(k * 0.32, 2.5 + k * 1.15, 0) * CFrame.Angles(0, 0, -0.28), DARK), 1 + k % 2), -0.7, 0)
+				piece:SetAttribute("Around", o * V(0, 0, 0))
+			end
+		end
+	end,
 }
 local function shrine(m: Instance, o: CFrame, kind: string)
 	drum(m, o, 0.8, 12, V(0, 0.4, 0), DARK)
@@ -189,6 +216,17 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 			end
 		end
 	end,
+	boost = function(m, o) -- arches that hurry the energy along the belt
+		for _, x in { -17.5, -6.5, 6.5, 17.5 } do
+			for j = -1, 1, 2 do
+				block(m, o, V(1, 4.6, 1), C(x, 2.3, j * 2.5), LIGHT, Enum.Material.Marble)
+				glow(block(m, o, V(1.2, 0.35, 1.2), C(x, 3.5, j * 2.5), DARK), 1)
+				glow(block(m, o, V(2, 0.12, 0.4), C(x - math.sign(x) * 0.5, 0.78, j * 0.62) * CFrame.Angles(0, j * math.sign(x) * 0.7, 0), DARK), 2) -- arrows on the belt
+			end
+			roof(m, o, V(1.8, 0.6, 6.8), C(x, 4.9, 0))
+			float(glow(block(m, o, Vector3.one * 0.95, C(x, 6.2, 0) * DIAMOND, DARK), 2), 2.6, 0.2)
+		end
+	end,
 	heart = function(m, o)
 		drum(m, o, 0.7, 9, V(0, 0.35, 0), DARK)
 		glow(drum(m, o, 0.2, 8.2, V(0, 0.75, 0), DARK), 1)
@@ -231,7 +269,7 @@ local function board(parent: BasePart, text: string, sub: string, width: number,
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Board"
 	gui.Adornee = spot
-	gui.Size = UDim2.fromScale(width, width * 0.42)
+	gui.Size = UDim2.fromScale(width, width * 0.48)
 	gui.MaxDistance = 110
 	gui.LightInfluence = 0
 	local card = Instance.new("Frame")
@@ -255,19 +293,19 @@ local function board(parent: BasePart, text: string, sub: string, width: number,
 		l.BackgroundTransparency = 1
 		l.Position, l.Size = UDim2.fromScale(x, y), UDim2.fromScale(w, h)
 		l.Font = Enum.Font.GothamBlack
-		l.TextScaled = true
+		l.TextScaled, l.TextWrapped = true, true -- long names take two lines instead of getting tiny
 		l.Text = line
 		l.TextColor3 = color
 		l.Parent = card
 		return l
 	end
-	label("Title", text, 0.05, 0.07, 0.9, 0.34, Color3.new(1, 1, 1))
-	label("Price", sub, if coin then 0.25 else 0.05, 0.42, if coin then 0.7 else 0.9, 0.52, Color3.fromRGB(255, 215, 90))
+	label("Title", text, 0.05, 0.06, 0.9, 0.42, Color3.new(1, 1, 1))
+	label("Price", sub, if coin then 0.25 else 0.05, 0.5, if coin then 0.7 else 0.9, 0.44, Color3.fromRGB(255, 215, 90))
 	if coin then
 		local disc = Instance.new("Frame")
 		disc.Name = "Coin"
 		disc.AnchorPoint = Vector2.new(0.5, 0.5)
-		disc.Position, disc.Size = UDim2.fromScale(0.15, 0.68), UDim2.fromScale(0.16, 0.38)
+		disc.Position, disc.Size = UDim2.fromScale(0.15, 0.72), UDim2.fromScale(0.16, 0.333)
 		disc.BackgroundColor3 = Color3.fromRGB(255, 200, 50)
 		disc.BorderSizePixel = 0
 		disc.Parent = card
@@ -329,11 +367,11 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	local pad = drum(m, o, 0.3, 7, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(235, 180, 40), Enum.Material.Neon)
 	pad.Name = "Collect"
 	pad.CastShadow = false
-	board(pad, "ЗАБРАТЬ МОНЕТЫ", "0", 9, 4.6, true)
-	local sign = block(m, o, V(1, 1, 1), C(0, 17, -H), DARK)
+	board(pad, "ЗАБРАТЬ", "0", 9, 4.6, true)
+	local sign = block(m, o, V(1, 1, 1), C(0, 30, -H), DARK) -- so high that it never stands in front of the base itself
 	sign.Name = "Sign"
 	sign.Transparency, sign.CanCollide = 1, false
-	board(sign, "БАЗА", player.DisplayName, 16, 3, false)
+	board(sign, "БАЗА", player.DisplayName, 9.5, 3, false)
 	m.Parent = base.model
 end
 
@@ -364,6 +402,11 @@ local function buy(p: Profile, base: Base, item: any)
 	paint(base)
 	show(p)
 	remote:FireClient(p.player, "bought", item.id)
+end
+
+local function own(p: Profile, kind: string)
+	p.heroes[kind] = true
+	p.player:SetAttribute("Own_" .. kind, true)
 end
 
 local function under(at: Vector3, spot: { number }): boolean
@@ -431,14 +474,15 @@ end
 
 local function save(p: Profile, leaving: boolean)
 	if not p.canSave then return end
-	local list = {}
+	local list, heroes = {}, {}
 	for id in p.owned do table.insert(list, id) end
+	for kind in p.heroes do table.insert(heroes, kind) end
 	local coins = p.coins + math.floor(p.bank)
 	for _ = 1, if leaving then 3 else 1 do
 		local ok, why = pcall(function()
 			store:UpdateAsync("p" .. p.player.UserId, function(old: any)
 				if type(old) ~= "table" or old.session ~= game.JobId then return nil end -- another server has taken over
-				old.coins, old.items, old.time = coins, list, os.time()
+				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -477,9 +521,36 @@ local function settle(p: Profile) -- give the player a free plot
 	remote:FireClient(p.player, "full")
 end
 
+local QUALITY = { AUTO = true, LOW = true, MEDIUM = true, HIGH = true, ULTRA = true }
+local function configure(p: Profile, wanted: any) -- how rich the effects are, what may shake and flash
+	if type(wanted) ~= "table" then return end
+	if type(wanted.quality) == "string" and QUALITY[wanted.quality] then p.settings.quality = wanted.quality end
+	for _, name in { "shake", "flash" } do
+		if type(wanted[name]) == "boolean" then p.settings[name] = wanted[name] end
+	end
+	for name, value in p.settings do p.player:SetAttribute("Set_" .. name, value) end
+end
+
+local function sell(p: Profile, kind: any) -- a hero
+	local hero = type(kind) == "string" and Heroes.list[kind]
+	if not hero or hero.price <= 0 or p.heroes[kind] then return end
+	if p.coins < hero.price then remote:FireClient(p.player, "poor", hero.price - p.coins) return end
+	p.coins -= hero.price
+	own(p, kind)
+	show(p)
+	remote:FireClient(p.player, "hero", kind)
+	task.spawn(save, p, false) -- a big one: do not wait for the next round
+end
+
+remote.OnServerEvent:Connect(function(player: Player, what: any, value: any)
+	local p = profiles[player]
+	if not p or not p.ready then return end
+	if what == "hero" then sell(p, value) elseif what == "settings" then configure(p, value) end
+end)
+
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, income = 0, base = nil, on = nil, collected = 0, canSave = false, ready = false }
+	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, canSave = false, ready = false }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -494,16 +565,18 @@ local function join(player: Player)
 	player:GetAttributeChangedSignal("Hero"):Connect(function()
 		if p.base then paint(p.base) end
 	end)
-	local kills = 0
-	player:GetAttributeChangedSignal("Kills"):Connect(function()
-		local now = player:GetAttribute("Kills") or 0
-		local sum = math.max(now - kills, 0) * Data.reward(p.income)
-		kills = now
-		if sum == 0 or not p.ready then return end
-		p.coins += sum
-		show(p)
-		remote:FireClient(player, "reward", sum)
-	end)
+	for name, dummy in { Kills = false, Trained = true } do -- counted by the fight: players and training dummies
+		local before = 0
+		player:GetAttributeChangedSignal(name):Connect(function()
+			local now = player:GetAttribute(name) or 0
+			local sum = math.max(now - before, 0) * Data.reward(p.income, dummy)
+			before = now
+			if sum == 0 or not p.ready then return end
+			p.coins += sum
+			show(p)
+			remote:FireClient(player, "reward", sum)
+		end)
+	end
 
 	local data, canSave = load(player)
 	p.canSave = canSave
@@ -512,6 +585,10 @@ local function join(player: Player)
 		for _, id in if type(data.items) == "table" then data.items else {} do
 			if Data.byId[id] then p.owned[id] = true end
 		end
+		for _, kind in if type(data.heroes) == "table" then data.heroes else {} do
+			if Heroes.list[kind] then own(p, kind) end
+		end
+		configure(p, data.settings)
 	end
 	p.ready = true
 	if profiles[player] ~= p then save(p, true) return end -- left while loading: free the save again
