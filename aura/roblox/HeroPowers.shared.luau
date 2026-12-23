@@ -688,13 +688,13 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 		if alive(c) and not root.Anchored and not character:GetAttribute("Held") and not character:GetAttribute("Caged") then
 			local h: Found = { target = character, humanoid = humanoid, root = root, far = 0 }
 			rider = h
-			hold(c, { h }, rest + p.land, "rider", function() return { crown = character, leap = p.leap, off = rest - p.off, time = rest + p.land } end)
+			hold(c, { h }, rest + p.land, "rider", function() return { crown = character, leap = p.leap, off = rest + p.off, time = rest + p.land } end)
 		end
 		task.wait(rest)
 		local seen = {}
 		for i, t in caught do
 			seen[t.target] = true
-			local out = Vector3.new(math.cos(i * 2.4), 0, math.sin(i * 2.4))
+			local out = CFrame.Angles(0, (if i % 2 == 0 then 1 else -1) * (i // 2) * 0.45, 0) * c.look -- away from the hero, who leaps out of the fire to the other side
 			letGo(c, t, c.last, out, at + out * 5 + UP * 4)
 			api.kill(t.target, t.humanoid)
 		end

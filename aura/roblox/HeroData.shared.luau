@@ -193,7 +193,7 @@ function Heroes.along(path: any, from: CFrame, t: number): CFrame
 		local jaws = Heroes.mouths[path.mouth]
 		return if not jaws then from elseif path.seat then jaws * CFrame.new(path.seat) else jaws
 	end
-	if path.crown then -- leaps on to the head, rides on it, jumps off and comes down where he stood
+	if path.crown then -- leaps on to the head, rides on it into the ground, leaps out of the fire and comes down where he stood
 		local top = Heroes.crowns[path.crown]
 		if not top then return from end
 		if t < path.off then
@@ -202,7 +202,7 @@ function Heroes.along(path: any, from: CFrame, t: number): CFrame
 		end
 		local k = math.min((t - path.off) / (path.time - path.off), 1)
 		local flat = top:Lerp(from, k)
-		return flat + Vector3.new(0, (top.Y - from.Y) * (k - k * k), 0)
+		return flat + Vector3.new(0, 26 * math.sin(k * math.pi), 0)
 	end
 	if path.orbit then
 		local k = math.clamp(t / path.time, 0, 1)
