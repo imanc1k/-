@@ -41,6 +41,55 @@ local function pose(a: Actor, want: any, weight: number) -- as in CombatClient: 
 	end
 end
 
+-- Which parts hang together with the root. A body comes over the network piece by piece: limbs may be there before the torso that carries them.
+local function held(character: Model): { [Instance]: boolean }
+	local links: { [Instance]: { Instance } } = {}
+	local function link(a: Instance?, b: Instance?)
+		if not a or not b or not a:IsDescendantOf(character) or not b:IsDescendantOf(character) then return end
+		links[a], links[b] = links[a] or {}, links[b] or {}
+		table.insert(links[a], b)
+		table.insert(links[b], a)
+	end
+	for _, d in character:GetDescendants() do
+		if d:IsA("Motor6D") or d:IsA("Weld") or d:IsA("WeldConstraint") then
+			link(d.Part0, d.Part1)
+		elseif d:IsA("AnimationConstraint") then
+			local a, b = d.Attachment0, d.Attachment1
+			if a and b then link(a.Parent, b.Parent) end
+		end
+	end
+	local found: { [Instance]: boolean } = {}
+	local open: { Instance } = { character:FindFirstChild("HumanoidRootPart") }
+	while #open > 0 do
+		local part = table.remove(open) :: Instance
+		if found[part] then continue end
+		found[part] = true
+		for _, other in links[part] or {} do table.insert(open, other) end
+	end
+	return found
+end
+
+local LIMBS15 = { "Head", "UpperTorso", "LowerTorso" }
+for _, side in { "Left", "Right" } do for _, name in { "UpperArm", "LowerArm", "Hand", "UpperLeg", "LowerLeg", "Foot" } do table.insert(LIMBS15, side .. name) end end
+local LIMBS6 = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
+-- Has the whole body arrived? First answer: head, torso and limbs, all joined; second: everything he wears as well.
+function Stage.whole(character: Model): (boolean, boolean)
+	local human = character:FindFirstChildOfClass("Humanoid")
+	if not human or not character:FindFirstChild("HumanoidRootPart") then return false, false end
+	local found = held(character)
+	for _, name in if human.RigType == Enum.HumanoidRigType.R6 then LIMBS6 else LIMBS15 do
+		local part = character:FindFirstChild(name)
+		if not part or not found[part] then return false, false end
+	end
+	for _, item in character:GetChildren() do
+		if item:IsA("Accessory") then
+			local handle = item:FindFirstChild("Handle")
+			if not handle or not found[handle] then return true, false end
+		end
+	end
+	return true, true
+end
+
 function Stage.build(character: Model): any
 	local world = Instance.new("Model")
 	world.Name = "EntryStage"
@@ -95,10 +144,13 @@ function Stage.build(character: Model): any
 	character.Archivable = true
 	local first = character:Clone()
 	character.Archivable = was
+	local joined = held(first)
 	for _, tag in CollectionService:GetTags(first) do CollectionService:RemoveTag(first, tag) end
 	for _, d in first:GetDescendants() do
 		if d:IsA("LuaSourceContainer") or d:IsA("ForceField") or d:IsA("BillboardGui") or d:IsA("Sound") or d:IsA("Tool") then
 			d:Destroy()
+		elseif d:IsA("BasePart") and not joined[d] then
+			d:Destroy() -- nothing carries it, it would only fall off the stage
 		elseif d:IsA("BasePart") then
 			d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
 			d.LocalTransparencyModifier = 0
@@ -108,6 +160,7 @@ function Stage.build(character: Model): any
 	local human = first:FindFirstChildOfClass("Humanoid") :: Humanoid
 	human.DisplayDistanceType, human.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
 	human.CameraOffset = Vector3.zero
+	human.RequiresNeck, human.BreakJointsOnDeath = false, false
 	local r6 = human.RigType == Enum.HumanoidRigType.R6
 
 	local actors: { Actor } = {}

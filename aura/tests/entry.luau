@@ -35,6 +35,22 @@ Sim.start("server", "CombatServer.server.luau")
 Sim.start("server", "TycoonServer.server.luau")
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3.5, 0), { Head = R.Color3.fromRGB(232, 190, 150), All = R.Color3.fromRGB(66, 70, 84), RightUpperArm = R.Color3.fromRGB(150, 40, 44), LeftUpperArm = R.Color3.fromRGB(150, 40, 44) })
 local hero = spawnBody()
+-- As seen in Studio: the body comes piece by piece, limbs before the torso and the head, clothes last, and HasAppearanceLoaded says yes all the time.
+local late: { any } = {}
+if not film then
+	local hat = Sim.new("Accessory")
+	hat.Name = "Hat"
+	local handle = Sim.new("Part", hat)
+	handle.Name = "Handle"
+	local weld = Sim.new("Weld", handle)
+	weld.Part0, weld.Part1 = handle, hero:FindFirstChild("Head")
+	for _, name in { "LowerTorso", "UpperTorso", "Head" } do
+		local part = hero:FindFirstChild(name)
+		part.Parent = nil
+		table.insert(late, part)
+	end
+	table.insert(late, hat)
+end
 local root, human = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
 local home, camera = player:FindFirstChild("PlayerGui"), workspace.CurrentCamera
 Layout.install(Sim, Layout.SCREENS[process.args[3] or "pro"])
@@ -83,8 +99,22 @@ if film then
 	return
 end
 
-Sim.advance(1.2)
+Sim.advance(2)
+check("nobody steps out while the body is not complete", bodies() == 0 and #late == 4, bodies())
+for _, part in late do
+	part.Parent = hero
+	Sim.advance(0.2)
+end
+check("nor before the clothes are on", bodies() == 0, bodies())
+Sim.advance(1.4)
 errors()
+do
+	local copy, missing = workspace:FindFirstChild("Entry_dragon"), {}
+	for _, item in hero:GetChildren() do if (item:IsA("BasePart") or item:IsA("Accessory")) and not (copy and copy:FindFirstChild(item.Name)) then table.insert(missing, item.Name) end end
+	check("the hero on the stage has all parts and his hat", copy and #missing == 0, table.concat(missing, ","))
+	local whole, dressed_ = Sim.module("client", "EntryStage").whole(copy)
+	check("and they are joined", whole and dressed_)
+end
 check("the player is marked as choosing", player:GetAttribute("Entering") == true and player:GetAttribute("Menu") == "EntryGui")
 check("nothing else is on the screen", not home:FindFirstChild("CombatGui").Enabled and not home:FindFirstChild("TycoonGui").Enabled and not home:FindFirstChild("HeroMenu").Enabled)
 check("the heroes come one by one", bodies() >= 1 and bodies() <= 3, bodies())
