@@ -12,12 +12,12 @@ type Worn = { root: BasePart, away: number, back: number, wings: any?, grown: nu
 local worn: { [Model]: Worn } = {}
 
 -- A pair of great wings out of two pieces each; `set` lays them at a frame that looks ahead. flap: up (+) or down (-), sweep: laid back (0 .. 1.3), in radians.
-function Cloak.pinions(life: number): any
+function Cloak.pinions(life: number, thick: number?): any
 	local parts = {}
 	for _, side in { 1, -1 } do
 		local tail = if side == 1 then "L" else "" -- the importer turns the shapes half round
 		local tip = Kit.spot(C(0, -500, 0), 0.2, life + 0.6)
-		local trail = Kit.streak(tip, 0.34, 0.32, PALE, JADE)
+		local trail = Kit.streak(tip, 0.34 * (thick or 1), if thick then 0.5 else 0.32, WHITE, JADE)
 		trail.Enabled = false
 		table.insert(parts, { side = side, arm = Kit.mesh("HawkWing" .. tail, C(0, -500, 0), 0.05, life), hand = Kit.mesh("HawkTip" .. tail, C(0, -500, 0), 0.05, life), tip = tip, trail = trail })
 	end
@@ -76,12 +76,26 @@ function Cloak.spread(character: Model, wide: number) -- 1: as always; more in t
 	local w = worn[character]
 	if w then w.wide = wide end
 end
+-- One beat of a wing as a bird does it. q: 0 .. 1. Down fast, spread wide, the hand bent up by the air it presses; up slower, half folded, the hand hanging.
+-- Gives back: height of the arm, how far it is folded, the hand against the arm, and how hard it presses just now.
+local DOWN = 0.4
+function Cloak.beat(q: number): (number, number, number, number)
+	if q < DOWN then
+		local k = q / DOWN
+		local push = math.sin(math.pi * k ^ 0.8)
+		return 0.86 - 1.34 * smooth(0, 1, k), -0.14 * push, 0.5 * push, push
+	end
+	local k = (q - DOWN) / (1 - DOWN)
+	local lift = math.sin(math.pi * k)
+	return -0.48 + 1.34 * smooth(0, 1, k), 0.62 * lift, -0.62 * lift, 0
+end
 -- It opens into wings until the function it returns is called. That one takes: folded (0 .. 1).
-function Cloak.wings(character: Model, life: number): ((number) -> (), () -> ())
+function Cloak.wings(character: Model, life: number, pressed: ((number) -> ())?): ((number) -> (), () -> ())
 	Cloak.take(character, life)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart
 	local chest = Kit.limbs(character).chest
-	local wings = Cloak.pinions(life + 0.5)
+	local wings = Cloak.pinions(life + 0.5, 1.5)
+	local begun, long, hard = 0, 0.56, 1 -- the beat that is going on
 	local fold, over, turned = 0, false, 0
 	local gone = 0
 	Cloak.feathers(root.Position + up(1), 12, 16, 0.9)
@@ -95,9 +109,15 @@ function Cloak.wings(character: Model, life: number): ((number) -> (), () -> ())
 			return
 		end
 		turned += ((if over then 1 else fold) - turned) * (1 - math.exp(-14 * dt))
-		local beat = s * 6.4
-		local calm = 1 - 0.75 * smooth(0.6, 1.6, s) -- some strong beats, then he sails
-		wings.set(chest.CFrame * C(0, 0.35, 0.75) * A(-0.12, 0, 0), 2.5 * (0.15 + 0.85 * open), (0.16 + 0.55 * math.sin(beat) * calm) * (1 - turned) + 0.1 * turned, 0.12 + 1.1 * turned + 0.8 * (1 - open), (0.05 + 0.4 * math.sin(beat - 0.9) * calm) * (1 - turned))
+		if s >= begun + long + (if s < 1.5 then 0 else 0.55) then -- some strong beats, then he sails and beats now and then
+			begun, long, hard = s, if s < 1.5 then 0.56 else 0.74, if s < 1.5 then 1 else 0.72
+			if pressed and not over then pressed(hard) end
+		end
+		local q = math.min((s - begun) / long, 1)
+		local arm, folded, hand = Cloak.beat(q)
+		local on = hard * (if s < 1.5 then 1 else smooth(0, 0.16, q) * (1 - smooth(0.78, 1, q))) * (1 - turned)
+		local sail = 0.2 + 0.03 * math.sin(s * 3.1) -- held still the wings stand a little up and tremble
+		wings.set(chest.CFrame * C(0, 0.35, 0.75) * A(-0.12, 0, 0), 2.5 * (0.15 + 0.85 * open), (sail + (arm - sail) * on) * (1 - turned) + 0.1 * turned, 0.12 + folded * on + 1.1 * turned + 0.8 * (1 - open), 0.06 * (1 - turned) + (hand - 0.06) * on + 0.03 * math.sin(s * 17) * (1 - turned))
 	end, function() wings.destroy() end)
 	return function(k) fold = k end, function()
 		if over then return end

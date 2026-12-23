@@ -47,6 +47,7 @@ local ID = {
 	WindClap = "rbxassetid://__WINDCLAP__",
 	WindCut = "rbxassetid://__WINDCUT__",
 	WindSky = "rbxassetid://__WINDSKY__",
+	WindRift = "rbxassetid://__WINDRIFT__", WindSlash = "rbxassetid://__WINDSLASH__",
 	WindBoom = "rbxassetid://__WINDBOOM__",
 }
 local BLUE = Color3.fromRGB(90, 170, 255)
@@ -151,7 +152,7 @@ end
 
 -- What is played instead while a sound of its own is not in the game yet: { name, volume, speed }.
 local INSTEAD = { AtomCharge = { "Whoosh", 0.9, 0.4 }, AtomBoom = { "Thunder", 1, 0.55 }, AtomZap = { "HitSound", 0.7, 1.6 }, AtomDrone = { "Thunder", 0.6, 0.35 }, AtomBlink = { "Whoosh", 0.8, 1.7 },
-	WindGust = { "Whoosh", 1, 0.5 }, WindHawk = { "Whoosh", 1, 1.6 }, WindFlap = { "Whoosh", 0.7, 0.7 }, WindVoid = { "Whoosh", 0.9, 0.35 }, WindClap = { "Thunder", 1, 1.3 }, WindCut = { "Whoosh", 1, 1.9 }, WindSky = { "Whoosh", 0.3, 0.3 }, WindBoom = { "Thunder", 1, 0.7 } }
+	WindGust = { "Whoosh", 1, 0.5 }, WindHawk = { "Whoosh", 1, 1.6 }, WindFlap = { "Whoosh", 0.7, 0.7 }, WindVoid = { "Whoosh", 0.9, 0.35 }, WindClap = { "Thunder", 1, 1.3 }, WindRift = { "Thunder", 1, 0.5 }, WindSlash = { "Whoosh", 0.7, 1.6 }, WindCut = { "Whoosh", 1, 1.9 }, WindSky = { "Whoosh", 0.3, 0.3 }, WindBoom = { "Thunder", 1, 0.7 } }
 function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	local other = INSTEAD[name]
 	if other and not string.match(ID[name], "%d$") then name, volume, speed = other[1], volume * other[2], speed * other[3] end

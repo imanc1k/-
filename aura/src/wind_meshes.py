@@ -1,5 +1,5 @@
-"""The new wind hero: the storm hawk (body, wings in two pieces each, also the wings of the cloak), the feathered mantle, the wind blade, the sea of clouds. python (with bpy) wind_meshes.py OUT.glb PALETTE.png
-Up is z, forward is y. Colours are the palette rows 'storm' (dark teal to white), 'gold' and 'cloud' (lilac to white) of sculpt.py."""
+"""The new wind hero: the storm hawk (body, wings in two pieces each, also the wings of the cloak), the feathered mantle, the wind blade. python (with bpy) wind_meshes.py OUT.glb PALETTE.png
+Up is z, forward is y. Colours are the palette rows 'storm' (dark teal to white) and 'gold' of sculpt.py."""
 import sys, math
 import numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
@@ -108,19 +108,6 @@ def blade():  # a crescent of cut air, 2 wide, thin as paper at its edge; the ed
     return m
 
 
-def bank(seed, wide, deep, high, count):  # one great cloud, about 2 wide, white and golden above, lilac in its folds and below
-    def make():
-        dice = np.random.default_rng(seed); c = Clay((-1.35, -1.1, -.35), (1.35, 1.1, 1.25), .036)
-        for i in range(count):  # big billows, the highest in the middle; curls sit on their upper sides
-            a, r = i * 2.4 + dice.uniform(-.4, .4), ((i + .3) / count) ** .55; x, y = math.cos(a) * r * wide, math.sin(a) * r * deep
-            size = dice.uniform(.25, .36) * (1.12 - .45 * r); z = (1 - r * r) * high * dice.uniform(.55, .85)
-            for q in np.arange(0, z + .01, size * .9): c.ball((x, y, q), size * (1.12 - .25 * q / max(z, .1)), k=.05)
-            for d in around(18, i, .12):
-                if d[2] > -.1: c.ball(np.array((x, y, z)) + d * size * .9, size * dice.uniform(.26, .5), k=.022)
-        return c.mesh(2600, 'cloud', lambda v, free: np.clip(-.12 + .42 * smooth(-.25, high * .8, v[:, 2]) + .72 * smooth(.3, 1., free), .02, 1))
-    return make
-
-
 LONG = (.72, .74, .76, .8, .84, 1.5)  # the six pieces of the cloak from the shoulders to the hem; in the game they swing like links of a chain, so each has its origin in the middle of its upper edge
 def cloak(piece):
     """One piece of the cloak: real folds that get deeper towards the hem, dark outside, jade inside, golden edges; the last piece hangs in rags and is embroidered with curls of wind."""
@@ -158,8 +145,7 @@ def cloak(piece):
 
 
 PARTS = {'HawkBody': body, 'HawkWing': wing, 'HawkWingL': lambda: wing().move(mirror), 'HawkTip': tip, 'HawkTipL': lambda: tip().move(mirror), 'WindMantle': mantle, 'WindBlade': blade,
-         **{f'StormCloak{i + 1}': (lambda i=i: cloak(i)) for i in range(6)},
-         'CloudBankA': bank(3, .95, .68, .7, 17), 'CloudBankB': bank(8, 1.0, .72, .38, 19), 'CloudBankC': bank(21, .78, .68, .95, 15)}
+         **{f'StormCloak{i + 1}': (lambda i=i: cloak(i)) for i in range(6)}}
 
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True)

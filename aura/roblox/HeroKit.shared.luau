@@ -28,7 +28,9 @@ local ID = Kit.ID
 local function fresh(name: string, other: string): string return if string.match(ID.Glow, "%d$") and not string.match(name, "%d$") then other else id(name) end
 ID.HoleDisc, ID.HoleHalo, ID.AccelRing, ID.PlasmaBeam, ID.Puff = fresh("__HOLEDISC__", ID.Swirl), fresh("__HOLEHALO__", ID.Ring), fresh("__ACCELRING__", ID.Ring), fresh("__PLASMABEAM__", ID.Stream), fresh("__NUKEPUFF__", ID.Smoke)
 -- The same for those of src/wind_textures.py.
-ID.Lines, ID.Leaf, ID.Scarf, ID.Towers = fresh("__WINDLINES__", ID.Stream), fresh("__WINDLEAF__", ID.Feather), fresh("__STORMSCARF__", ID.Stream), fresh("__SKYCLOUDS__", ID.Flow)
+ID.Lines, ID.Leaf, ID.Scarf = fresh("__WINDLINES__", ID.Stream), fresh("__WINDLEAF__", ID.Feather), fresh("__STORMSCARF__", ID.Stream)
+ID.SkyA, ID.SkyB, ID.SkyC, ID.Deck = fresh("__SKYPARTA__", ID.Flow), fresh("__SKYPARTB__", ID.Flow), fresh("__SKYPARTC__", ID.Flow), fresh("__CLOUDDECK__", ID.Flow) -- src/sky_pictures.py
+ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD = fresh("__CLOUDPICA__", ID.Dust), fresh("__CLOUDPICB__", ID.Dust), fresh("__CLOUDPICC__", ID.Dust), fresh("__CLOUDPICD__", ID.Dust)
 task.spawn(function()
 	local list: { Instance } = {}
 	for _, texture in ID do
@@ -189,9 +191,6 @@ local OFFSET: { [string]: Vector3 } = {
 	StormCloak4 = Vector3.new(0.000, -0.416, -0.065),
 	StormCloak5 = Vector3.new(0.000, -0.437, -0.047),
 	StormCloak6 = Vector3.new(0.013, -0.737, -0.020),
-	CloudBankA = Vector3.new(-0.018, 0.297, 0.049),
-	CloudBankB = Vector3.new(-0.057, 0.197, 0.040),
-	CloudBankC = Vector3.new(-0.051, 0.385, -0.084),
 	WyrmBody = Vector3.new(0, 0.156, -0.060),
 	WyrmBodyCore = Vector3.new(0, 0, 0),
 	WyrmClaw = Vector3.new(0, -0.378, 0.061),
@@ -226,7 +225,7 @@ end
 local USES: { [string]: { string } } = {
 	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB", "IcePauldron", "IceGauntlet", "IceCrown", "IceWave", "IceSpear", "IceMirror", "IceMirrorGlass", "IceBall", "IceBlade", "IceBladeCore", "IceTomb", "IceBurst" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
-	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "CloudBankA", "CloudBankB", "CloudBankC", "Boulder" },
+	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
 	water = { "Tsunami", "Crown", "Shark", "ShieldBall", "LeviTop", "LeviJaw", "Thorn" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
@@ -755,7 +754,7 @@ function Kit.shake(at: Vector3, power: number, time: number)
 	if far < 130 then FX.shake(power * math.clamp(1.25 - far / 130, 0.15, 1), time) end
 end
 function Kit.sound(at: any, name: string, volume: number, speed: number)
-	FX.sound(if typeof(at) == "Instance" then at else spot(at, 0.2, 4), name, volume, speed)
+	FX.sound(if typeof(at) == "Instance" then at else spot(at, 0.2, 5.4), name, volume, speed)
 end
 
 -- A hero shoots straight ahead and stops at walls. Only his own client moves him, everybody else sees where he is. Gives back how far he gets.

@@ -8,9 +8,9 @@ local Kit, Heroes, Cloak, Movement, Scene, Later = module("HeroKit"), module("He
 local Ride, Sky = module("RideFX"), module("SkyFX")
 local FX, ID, up, around, smooth, rng, range, seq, colors = Kit.FX, Kit.ID, Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
 local V, C, A, TAU, rgb = Vector3.new, CFrame.new, CFrame.Angles, 2 * math.pi, Color3.fromRGB
-local WHITE, PALE, JADE, STORM, STONE = Color3.new(1, 1, 1), rgb(232, 246, 240), rgb(128, 196, 182), rgb(28, 92, 98), rgb(96, 104, 104)
-local MOSS = rgb(64, 126, 116) -- what glows in the cracks
-local AIR, DUST = colors(WHITE, PALE, JADE), colors(rgb(214, 226, 218), rgb(150, 168, 160))
+local WHITE, PALE, JADE, STORM, STONE = Color3.new(1, 1, 1), rgb(236, 242, 242), rgb(166, 204, 204), rgb(60, 92, 104), rgb(96, 104, 104)
+local MOSS = rgb(58, 62, 64) -- what glows in the cracks
+local AIR, DUST = colors(WHITE, PALE, JADE), colors(rgb(222, 220, 212), rgb(156, 154, 154))
 local FLAT, OUT = Kit.FLAT, Enum.EasingStyle.Quint
 local rush, wave = Sky.rush, Sky.wave
 local Gale = { cast = { ult = Sky.cast }, cue = { ult = Sky.cue }, aura = Cloak.aura, entrance = Cloak.entrance }
@@ -88,10 +88,17 @@ function Gale.cast.wave(c: any)
 	local over = V(start.X, floor, start.Z) + look * length
 	local round, low = 9, 4.6
 	local body = Kit.mesh("HawkBody", C(start), 0.05, all + 0.3)
-	local wings = Cloak.pinions(all + 0.2)
+	local wings = Cloak.pinions(all + 0.2, 3.2)
 	local lamp = Kit.spot(start, 0.2, all + 0.2)
 	Kit.light(lamp, rgb(210, 240, 230), 24, 1.5, 1000)
-	local wake = Kit.emitter(lamp, { Texture = ID.Feather, Color = colors(PALE, JADE, STORM), Rate = 26 * FX.quality, Lifetime = range(0.5, 1), Speed = range(2, 7), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, -4, 0), Rotation = range(0, 360), RotSpeed = range(-160, 160), Size = seq(0.9, 0.5), Transparency = seq(0, 0.2, 1), LightInfluence = 0.2, Brightness = 1.3 })
+	local wake = Kit.emitter(lamp, { Texture = ID.Feather, Color = colors(PALE, JADE, STORM), Rate = 46 * FX.quality, Lifetime = range(0.5, 1), Speed = range(2, 7), SpreadAngle = Vector2.new(180, 180), Acceleration = V(0, -4, 0), Rotation = range(0, 360), RotSpeed = range(-160, 160), Size = seq(0.9, 0.5), Transparency = seq(0, 0.2, 1), LightInfluence = 0.2, Brightness = 1.3 })
+	local vapour = Kit.emitter(lamp, { Texture = ID.Dust, Color = colors(WHITE, rgb(222, 232, 234), rgb(168, 184, 190)), Rate = 42 * FX.quality, Lifetime = range(0.45, 0.8), Speed = range(0, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), RotSpeed = range(-60, 60), Size = seq(3, 6, 10), Transparency = seq(0.62, 0.8, 1), LightInfluence = 0, LightEmission = 0.2, Brightness = 1.1 })
+	local ribbons = {} -- streams that come off the wings and the tail
+	for i, at in { V(-1.15, 0.04, 0.5), V(1.15, 0.04, 0.5), V(-0.5, 0.05, 0.9), V(0.5, 0.05, 0.9) } do
+		local part = Kit.spot(start, 0.2, all + 0.8)
+		ribbons[i] = { part = part, at = at, streak = Kit.streak(part, if i < 3 then 0.8 else 0.5, 0.42, PALE, STORM) }
+	end
+	local cone = Kit.hoop(all + 0.1, WHITE, 1.2)
 	Cloak.feathers(start, 16, 22, 1)
 	Kit.sound(root, "WindHawk", 0.9, 0.85)
 	Kit.sound(root, "WindGust", 1, 1)
@@ -118,18 +125,49 @@ function Gale.cast.wave(c: any)
 		local dip = (if k < 0.42 then -0.5 * math.sin(k / 0.42 * math.pi) elseif k > 0.72 then 0.25 else 0)
 		return CFrame.lookAlong(at, -look) * A(dip, 0, 0.16 * math.sin(k * 6))
 	end
-	local step = 0
+	local step, count, press = 0, 0, 0
+	local BEAT = 0.4
+	local function pressed(cf: CFrame, hard: number) -- a beat: the air strikes the floor on both sides and tears it up
+		local foot = V(cf.X, floor, cf.Z)
+		Kit.sound(C(cf.Position), "WindFlap", 0.6 * hard, 0.8)
+		if cf.Y - floor > 11 then return end
+		Kit.ring(foot + up(0.5), 6, 34 * hard, 0.42, WHITE, STORM)
+		Kit.shake(foot, 1.3 * hard, 0.18)
+		for k = -1, 1, 2 do
+			local at = foot + side * k * 6
+			Kit.mist(CFrame.lookAlong(at + up(0.8), (side * k + up(0.22)).Unit), math.ceil(6 * FX.quality), 8, 44, 0.9, DUST, { EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(34, 14), Transparency = seq(0.6, 0.78, 1) })
+			Kit.debris(at + up(0.4), 4, 0.8, 34, 0.8, STONE)
+			Kit.crack(at, 9, 1.1, MOSS)
+		end
+	end
 	Kit.during(all, function(t)
 		local s = t * all
 		local cf = place(math.min(s, all - 0.18))
 		local size = HAWK * (0.25 + 0.75 * smooth(0, 0.24, s)) * (1 - 0.85 * smooth(all - 0.26, all, s))
-		local power = 1 - smooth(0.1, 0.5, s)
-		local beat = s * 11
-		Kit.put(body, cf, size)
-		wings.set(cf * C(0, 0.1 * size, -0.3 * size), size, 0.12 + (0.22 + 0.34 * power) * math.sin(beat), 0.1 + 0.3 * smooth(p.out * 0.6, p.out, s) * (1 - smooth(p.out + p.turn, p.out + p.turn + 0.1, s)) + 1 * smooth(all - 0.3, all, s), 0.06 + (0.15 + 0.35 * power) * math.sin(beat - 0.9))
+		local q = s / BEAT + 0.05
+		local arm, folded, hand = Cloak.beat(q % 1)
+		local over_ = smooth(p.out * 0.7, p.out, s) * (1 - smooth(p.out + p.turn, p.out + p.turn + 0.1, s)) -- in the loop he only holds the wings
+		local on = 0.95 * (1 - 0.75 * over_)
+		if q > press + 0.12 and s < all - 0.3 then
+			press += 1
+			pressed(cf, on)
+		end
+		Kit.put(body, cf * C(0, -0.05 * size * arm * on, 0) * A(0.06 * arm * on, 0, 0), size)
+		wings.set(cf * C(0, 0.1 * size, -0.3 * size), size, 0.12 + (arm - 0.12) * on, 0.1 + folded * on + 0.3 * over_ + 1 * smooth(all - 0.3, all, s), 0.04 + hand * on)
+		for _, w in ribbons do
+			w.part.CFrame = cf * C(w.at * size)
+			w.streak.Enabled = size > HAWK * 0.6
+		end
+		local shown = smooth(0.12, 0.3, s) * (1 - smooth(all - 0.35, all - 0.15, s))
+		cone(cf * C(0, 0, -size * 1.05) * A(math.pi / 2, 0, 0), size * (0.95 + 0.08 * math.sin(s * 60)), 1 - 0.22 * shown)
 		lamp.CFrame = cf * C(0, 0, size * 0.5)
 		if s > step and s < all - 0.2 then -- what the wings press out of the floor
 			step += 0.075
+			count += 1
+			for k = -1, 1, 2 do -- the air parts at his beak and runs along the wings
+				if FX.quality < 0.6 and count % 2 == 0 then break end
+				rush(cf * V(k * 0.4, 0.4, -size * 1.1), cf * V(k * size * 1.9, rng:NextNumber(-1, 3), size * 1.2), 1.7, 0.24, { color = if count % 3 == 0 then JADE else WHITE, bow = 0.2, clear = 0.2 })
+			end
 			local foot = V(cf.X, floor, cf.Z)
 			if cf.Y - floor < 9 then
 				for k = -1, 1, 2 do Kit.mist(foot + side * k * 7 + up(0.8), math.ceil(2 * FX.quality), 6.5, 16, 0.8, DUST, { SpreadAngle = Vector2.new(60, 20) }) end
@@ -139,7 +177,8 @@ function Gale.cast.wave(c: any)
 			end
 		end
 	end, function()
-		wake.Enabled = false
+		wake.Enabled, vapour.Enabled = false, false
+		for _, w in ribbons do w.streak.Enabled = false end
 		body:Destroy()
 		wings.destroy()
 		if root.Parent then
@@ -264,6 +303,13 @@ function Gale.cast.skill(c: any)
 		Kit.sound(c.root, "WindFlap", 1, 0.9)
 		rush(c.root.Position, d.spots[1].Position, 4, 0.35, { color = PALE })
 	end)
+	local fall = p.rise + p.count * p.gap + p.wind
+	for i, who in { target or false, c.root } do -- both draw a trail across the sky
+		if not who then continue end
+		local part = Kit.spot(who.Position, 0.2, fall + p.drop + 0.6)
+		local streak = Kit.streak(part, if i == 1 then 2 else 1.4, 0.34, WHITE, if i == 1 then rgb(150, 164, 172) else JADE)
+		Kit.during(fall + p.drop, function() if who.Parent then part.CFrame = C(who.Position) end end, function() streak.Enabled = false end)
+	end
 	for i = 1, p.count do
 		task.delay(p.rise + (i - 1) * p.gap, function()
 			local here: CFrame = d.spots[i]
@@ -271,17 +317,31 @@ function Gale.cast.skill(c: any)
 			task.wait(p.gap * 0.45)
 			local at = if target and target.Parent then target.Position else here * V(0, 0, -4)
 			cut(at, CFrame.lookAt(V(0, 0, 0), here.LookVector, up(1)) * A(math.rad(rng:NextNumber(50, 90)), 0, i * 1.9), 10, 0.26)
-			Kit.ring(at, 1, 9, 0.24, PALE, STORM)
+			local way: Vector3 = here.LookVector
+			local cone, face = Kit.hoop(0.34, WHITE, 1.4), CFrame.lookAlong(Vector3.zero, way) * A(math.pi / 2, 0, 0)
+			Kit.during(0.3, function(t) -- the blow goes through him: pressed air flies on behind his back
+				local k = 1 - (1 - t) ^ 2.4
+				cone(face + at + way * (1 + 9 * k), 2 + 9 * k, 0.66 + 0.34 * t)
+			end, function() end)
+			Kit.star(at, 4 + i * 0.5, 0.08, AIR)
+			for n = 1, math.ceil(5 * FX.quality) do rush(at, at + (way + around(n * 1.26, 0.55, rng:NextNumber(-0.4, 0.4))).Unit * rng:NextNumber(9, 15), 1.5, 0.24, { color = WHITE, bow = 0.06 }) end
+			Kit.mist(CFrame.lookAlong(at, way), math.ceil(4 * FX.quality), 4, 40, 0.5, AIR, { EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(30, 30) })
 			Kit.sparks(at, math.ceil(7 * FX.quality), 34, 0.8, 0.35, colors(WHITE, PALE, JADE), { LightEmission = 0.4 })
 			Cloak.leaves(at, 4, 20, 0.6)
-			Kit.sound(at, "HitSound", 0.7, 1.15 + i * 0.09)
+			Kit.sound(at, "HitSound", 0.7, 0.85 + i * 0.05)
+			Kit.sound(at, "WindSlash", 0.6, 0.9 + i * 0.06)
 			Kit.shake(at, 0.8 + i * 0.1, 0.12)
 		end)
 	end
-	local fall = p.rise + p.count * p.gap + p.wind
 	task.delay(fall, function() -- the last one: straight down
 		local at = d.last
-		Kit.star(at + up(2), 6, 0.12, AIR)
+		Kit.star(at + up(2), 10, 0.14, AIR)
+		if (c.own or mine(d.target)) and FX.flashes then
+			local grey = tone("ComboLight", 0.5)
+			grey.Saturation, grey.Contrast = -0.8, 0.3
+			Kit.tween(grey, 0.3, { Saturation = 0, Contrast = 0 })
+		end
+		Kit.mist(at, math.ceil(9 * FX.quality), 7, 46, 0.7, AIR, { SpreadAngle = Vector2.new(180, 14), EmissionDirection = Enum.NormalId.Front })
 		Kit.sound(at, "WindCut", 0.9, 1.2)
 		Kit.shake(at, 1.8, 0.2)
 		for i = 1, 3 do Kit.ring(at - up(i * 3), 2, 13 - i * 2, 0.3, PALE, STORM) end
@@ -293,12 +353,25 @@ function Gale.cast.skill(c: any)
 	task.delay(fall + p.drop, function()
 		Cloak.spread(c.character, 1)
 		wave(d.at, p.radius * 1.3, 1)
-		Kit.crack(d.at, p.radius * 2, 2.4, MOSS)
-		Kit.debris(d.at + up(0.5), 14, 1.7, 52, 1.3, STONE)
+		task.delay(0.1, wave, d.at + up(1), p.radius * 2, 0.7)
+		Kit.crack(d.at, p.radius * 2.4, 2.6, MOSS)
+		Kit.debris(d.at + up(0.5), 20, 2, 60, 1.4, STONE)
+		for i = 1, 7 do -- the floor stands up round him
+			local out = around(i / 7 * TAU + rng:NextNumber(-0.25, 0.25), 1)
+			local size = rng:NextNumber(1.6, 3)
+			local stand = CFrame.lookAlong(Kit.ground(d.at + out * p.radius * 0.62), out) * A(-0.65, 0, rng:NextNumber(-0.3, 0.3))
+			local slab = FX.rock(stand * C(0, -size, 0), V(size * 1.4, size * 1.2, size * 0.6), STONE, 2.6)
+			Kit.tween(slab, 0.1, { CFrame = stand }, Enum.EasingStyle.Quint)
+			task.delay(1.9, Kit.tween, slab, 0.6, { CFrame = stand * C(0, -size * 1.5, 0) })
+		end
+		for i = 1, math.ceil(8 * FX.quality) do -- and the air shoots back up
+			local out = around(i / 8 * TAU, 2.5)
+			rush(d.at + out, d.at + out * 2.4 + up(rng:NextNumber(14, 26)), 2.6, 0.4, { color = WHITE })
+		end
 		Cloak.leaves(d.at + up(1), 18, 36, 0.8)
 		Kit.light(d.at + up(4), rgb(220, 244, 238), 30, 3, 0.4)
-		Kit.sound(d.at, "WindClap", 1.2, 0.85)
-		Kit.shake(d.at, 3.6, 0.5)
+		Kit.sound(d.at, "WindBoom", 1.2, 1.15)
+		Kit.shake(d.at, 4.2, 0.55)
 	end)
 end
 
@@ -306,12 +379,38 @@ end
 local flights: { [Model]: any } = {}
 function Gale.cast.four(c: any)
 	local p, root = c.p, c.root
-	local fold, close = Cloak.wings(c.character, p.time + 0.9)
+	local below = 0 -- the floor under him
+	local kick = 0
+	local fold, close = Cloak.wings(c.character, p.time + 0.9, function(hard: number) -- a beat presses the air down and back
+		if not root.Parent then return end
+		kick = hard
+		local here, back = root.Position, -root.CFrame.LookVector
+		Kit.sound(root, "WindFlap", 0.85 * hard, rng:NextNumber(0.88, 1.02))
+		for k = -1, 1, 2 do
+			local wing = root.CFrame * V(k * 5, 0.6, 1.5)
+			Kit.mist(CFrame.lookAlong(wing, (up(-1) + back * 0.9).Unit), math.ceil(6 * FX.quality), 3, 40, 0.42, AIR, { EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(38, 38), Transparency = seq(0.78, 0.86, 1), box = V(5, 0.5, 1) })
+			for i = 1, if FX.quality < 0.6 then 1 else 3 do
+				local from = root.CFrame * V(k * (2 + i * 2.4), 1, 0.5)
+				rush(from, from + (up(-1) + back * (0.7 + i * 0.2)).Unit * rng:NextNumber(8, 13), 1.5, 0.3, { color = if i == 2 then JADE else WHITE, bow = 0.16, clear = 0.2 })
+			end
+		end
+		local hoop, face = Kit.hoop(0.44, WHITE, 1), CFrame.lookAlong(Vector3.zero, (up(-1) + back * 0.8).Unit) * A(math.pi / 2, 0, 0)
+		Kit.during(0.4, function(t) hoop(face + here + (up(-1) + back * 0.8).Unit * (2 + 9 * t), 5 + 15 * (1 - (1 - t) ^ 2), 0.62 + 0.38 * t) end, function() end)
+		Cloak.feathers(here + back * 1.5, 5, 16, 0.8)
+		if here.Y - below < 14 then
+			local foot = V(here.X, below, here.Z)
+			Kit.ring(foot + up(0.4), 4, 26 * hard, 0.45, PALE, STORM)
+			Kit.mist(foot + up(0.8), math.ceil(8 * FX.quality), 7, 34, 0.9, DUST, { SpreadAngle = Vector2.new(180, 12), EmissionDirection = Enum.NormalId.Front })
+			Cloak.leaves(foot + up(0.8), 7, 26, 0.7, V(6, 0.5, 6))
+		end
+		if c.own then FX.widen(5 * hard, 0.35) end
+	end)
 	local f = { over = false, dive = false, fold = fold, close = close } :: any
 	flights[c.character] = f
 	local humanoid = c.character:FindFirstChildOfClass("Humanoid") :: Humanoid?
 	local skip = Kit.people()
 	local floor = Kit.ground(root.Position, skip).Y
+	below = floor
 	lift(V(root.Position.X, floor, root.Position.Z), 14, 8)
 	Kit.sound(root, "WindGust", 0.9, 1.2)
 	Kit.shake(root.Position, 1.2, 0.3)
@@ -338,7 +437,7 @@ function Gale.cast.four(c: any)
 		end
 	end
 	f.land = land
-	local flap, lines = 0.5, 0
+	local lines = 0
 	Kit.during(p.time + 0.5, function(t, dt)
 		if f.over then return end
 		local s = t * (p.time + 0.5)
@@ -361,20 +460,23 @@ function Gale.cast.four(c: any)
 			local off = (goal - home) * FLAT
 			if off.Magnitude > p.leash then off = off.Unit * p.leash end
 			pos = V(home.X + off.X, math.clamp(goal.Y, bottom + 3.4, math.max(math.min(goal.Y, bottom + p.high), bottom + 3.4)), home.Z + off.Z)
-			root.CFrame = CFrame.lookAlong(pos, V(look.X, look.Y * 0.85, look.Z)) * A(0, 0, bank)
+			kick *= math.exp(-5 * dt)
+			root.CFrame = CFrame.lookAlong(pos + up(0.9 * kick), V(look.X, look.Y * 0.85, look.Z)) * A(0.16 * kick, 0, bank) -- every beat lifts him
 			root.AssemblyLinearVelocity = Vector3.zero
 		elseif not c.own then
 			pos, look = root.Position, root.CFrame.LookVector
 			floor = Kit.ground(pos, skip).Y
 		end
-		if s > flap then
-			flap += if s < 1.5 then 0.95 else 1.6
-			Kit.sound(root, "WindFlap", 0.7, rng:NextNumber(0.9, 1.1))
-		end
+		below = floor
 		if s > lines then
 			lines += if FX.quality < 0.6 then 0.16 else 0.08
 			local out = root.CFrame * V(rng:NextNumber(-11, 11), rng:NextNumber(-4, 5), -14)
-			rush(out, out - look * 26, 1.6, 0.26, { color = PALE, clear = 0.45, speed = 6 })
+			rush(out, out - look * 30, 1.6, 0.24, { color = PALE, clear = 0.4 })
+			if math.abs(bank) > 0.25 then -- in a turn the air breaks into cloud over the outer wing
+				local k = if bank > 0 then 1 else -1
+				local tip = root.CFrame * V(k * rng:NextNumber(3, 8), 1.2, 0.5)
+				rush(tip, tip - look * 15 + up(rng:NextNumber(-1, 2)), 2.4, 0.3, { color = WHITE, bow = 0.12, clear = 0.15 })
+			end
 			if pos.Y - floor < 9 then
 				Kit.mist(V(pos.X, floor + 0.8, pos.Z), 1, 6, 12, 0.8, DUST, { SpreadAngle = Vector2.new(60, 20) })
 				Cloak.leaves(V(pos.X, floor + 1, pos.Z), 2, 18, 0.7, V(8, 1, 2))

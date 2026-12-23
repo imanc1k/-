@@ -111,6 +111,9 @@ end
 if film then
 	require("./film")(Sim, process.args, function()
 		reset(wanted)
+		if process.env.MORTAL then -- the training dummy that never dies would spoil the film of an ultimate
+			for _, m in dummies do m:FindFirstChildOfClass("Humanoid"):SetAttribute("Immortal", nil) end
+		end
 		if process.env.CROWD then -- all of them in one place
 			for i, m in dummies do
 				local r = m:FindFirstChild("HumanoidRootPart")

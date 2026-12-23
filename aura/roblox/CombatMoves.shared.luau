@@ -1252,7 +1252,7 @@ Moves.DANCE = { rise = 0.42, gap = 0.2, count = 5, wind = 0.24, drop = 0.2 }
 -- FINGER: he is there, everything stands still, how long the enemy flies.
 Moves.FINGER = { step = 0.14, still = 1.15, fly = 0.6 }
 -- SKY, the ultimate, seconds since the release: the wind takes hold, through the clouds, calm, he draws the blade, cuts, the sea of clouds opens, all fall, they land, he lands. high: where the clouds are.
-Moves.SKY = { gather = 0.45, pierce = 1.3, calm = 1.75, draw = 3.05, cut = 3.55, part = 3.95, fall = 4.6, land = 5.45, rest = 6.4, high = 150 }
+Moves.SKY = { gather = 0.45, pierce = 1.3, calm = 1.75, draw = 2.95, cut = 3.5, part = 4.1, fall = 5, land = 6.05, rest = 7.1, high = 150 }
 local BLOWS = {
 	J({ Root = { 4, 60, 0 }, P = { 0, 0, 0 }, W = { 10, 20, 0 }, N = { 0, -50, 0 }, RS = { 40, 0, 50 }, RE = 60, LS = { 30, 0, -70 }, LE = 40, RH = { 96, 0, 10 }, RK = -4, LH = { -10, 0, -6 }, LK = -70 }), -- a kick
 	J({ Root = { -10, 40, 0 }, P = { 0, 0, 0 }, W = { -6, 34, 0 }, N = { 6, -60, 0 }, RS = { 96, -40, 0 }, RE = 2, LS = { -30, 0, -40 }, LE = 80, RH = { -20, 0, 8 }, RK = -50, LH = { 60, 0, -4 }, LK = -90 }), -- a fist
