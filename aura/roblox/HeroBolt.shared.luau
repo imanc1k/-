@@ -330,23 +330,25 @@ function Bolt.cast.ult(c)
 		Kit.star(at + up(4), 46, 0.3, HOT)
 		Blocks.pillar(at, S, 110, 13, 0.6)
 		Blocks.crater(at, S, R * 0.62, 13, 2.2)
-		for i = 1, 10 do -- no cloud: violet haze rolls away over the floor under a crown of lightning
+		for i = 1, 10 do task.delay(i % 3 * 0.03, function() -- no cloud: violet haze rolls away over the floor under a crown of lightning
 			local way = around(i / 10 * TAU, 1)
 			Kit.mist(CFrame.lookAlong(at + way * 4 + up(2.5), way), 2, 13, 46, 1.1, colors(rgb(222, 208, 255), DEEP, rgb(34, 20, 110)), { box = 1, EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(9, 9), Transparency = seq(0.3, 0.66, 1), Brightness = 1.6 })
 			Kit.arcs(at + way * R * 0.4 + up(4 + i % 2 * 3), 1, 13, 0.45, colors(WHITE, rgb(196, 170, 255), DEEP))
-		end
+		end) end
 		Blocks.embers(at + up(2), S, 60, 80, 1.5)
 		Blocks.lamp(at + up(8), rgb(226, 214, 255), 7, 0.8)
 		Kit.crack(at, R * 2.6, 3, MAIN)
 		Kit.ring(at + up(0.7), 4, R * 3.4, 0.5, PALE, MAIN)
 		Kit.ring(at + up(4), 4, R * 2.6, 0.7, MAIN, DEEP)
-		for i = 1, 14 do -- bolts creep over the floor
-			local a = i / 14 * TAU + rng:NextNumber(-0.15, 0.15)
-			local middle = at + around(a, R * 0.55, 1) + wander(2) * Kit.FLAT
-			Kit.bolt(at + up(1), middle, 3.4, MAIN, DEEP, 0.5)
-			Kit.bolt(middle, at + around(a + rng:NextNumber(-0.3, 0.3), R * 1.15, 0.6), 2.4, MAIN, DEEP, 0.6)
+		for i = 1, 14 do -- bolts creep over the floor, not all of them in the same frame
+			task.delay(i % 5 * 0.025, function()
+				local a = i / 14 * TAU + rng:NextNumber(-0.15, 0.15)
+				local middle = at + around(a, R * 0.55, 1) + wander(2) * Kit.FLAT
+				Kit.bolt(at + up(1), middle, 3.4, MAIN, DEEP, 0.5)
+				Kit.bolt(middle, at + around(a + rng:NextNumber(-0.3, 0.3), R * 1.15, 0.6), 2.4, MAIN, DEEP, 0.6)
+			end)
 		end
-		for i = 1, 5 do strike(at + around(i / 5 * TAU, 30, 85), at + around(i / 5 * TAU, R * 0.4), 5, 0.4) end
+		for i = 1, 5 do task.delay(i * 0.02, strike, at + around(i / 5 * TAU, 30, 85), at + around(i / 5 * TAU, R * 0.4), 5, 0.4) end
 		Kit.shake(at, 4, 0.8)
 		Kit.sound(at, "Thunder", 1, 0.7)
 	end)
