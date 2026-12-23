@@ -34,7 +34,7 @@ Heroes.list = {
 			-- breaks: so much damage to the hero and the dragon goes out
 			five = P("ОХОТА", "Веди дракона: он хватает врага и взрывается", 20, { "birth", 1.6, 0.77, 1 }, { 8, 0, 0 }, { 24, 70, 46, true },
 				{ time = 6.5, speed = 46, turn = 2.7, bite = 5.5, carry = 2, radius = 11, leash = 130, high = 55, breaks = 20 }),
-			ult = old("ДРАКОН", "Великий дракон выходит из-под земли"),
+			ult = old("ДРАКОН", "Верхом на драконе в небо и вниз на врагов"),
 		},
 	},
 	ice = {
@@ -185,9 +185,25 @@ function Heroes.move(kind: string, slot: string): (number, number) -- number of 
 	return if o then o[1] else 0, if o then o[2] else 0
 end
 -- Where somebody held by a power is, `t` seconds after it took hold. Either { orbit = centre, ... } or a list of { seconds, CFrame, ease }.
-Heroes.mouths = {} :: { [Model]: CFrame } -- on the screen: where the jaws of somebody's dragon are now (RideFX)
+Heroes.mouths = {} :: { [Model]: CFrame } -- on the screen: where the jaws of somebody's dragon are now (RideFX, DiveFX)
+Heroes.crowns = {} :: { [Model]: CFrame } -- the same: the place on his head where his owner stands
+Heroes.pull = function(_owner: Model) end -- puts everybody that dragon carries where he belongs, at once (CombatClient)
 function Heroes.along(path: any, from: CFrame, t: number): CFrame
-	if path.mouth then return Heroes.mouths[path.mouth] or from end
+	if path.mouth then
+		local jaws = Heroes.mouths[path.mouth]
+		return if not jaws then from elseif path.seat then jaws * CFrame.new(path.seat) else jaws
+	end
+	if path.crown then -- leaps on to the head, rides on it, jumps off and comes down where he stood
+		local top = Heroes.crowns[path.crown]
+		if not top then return from end
+		if t < path.off then
+			local k = math.min(t / path.leap, 1)
+			return from:Lerp(top, k * k * (3 - 2 * k)) + Vector3.new(0, 14 * math.sin(k * math.pi), 0)
+		end
+		local k = math.min((t - path.off) / (path.time - path.off), 1)
+		local flat = top:Lerp(from, k)
+		return flat + Vector3.new(0, (top.Y - from.Y) * (k - k * k), 0)
+	end
 	if path.orbit then
 		local k = math.clamp(t / path.time, 0, 1)
 		local angle = path.angle + path.turns * 2 * math.pi * k ^ (path.wind or 1)

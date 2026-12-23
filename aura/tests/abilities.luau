@@ -391,6 +391,47 @@ local function ride()
 	table.clear(Sim.errors)
 end
 
+-- The ultimate of fire: whoever is in the place goes up in the jaws and does not survive it, whoever has run away in time is not touched, the hero rides and stands where he stood.
+local function dive()
+	local p = Moves.powers.dragon.ult
+	reset("dragon", "ult")
+	local plain, late
+	for _, m in Sim.workspace:GetChildren() do
+		if m.ClassName ~= "Model" or m == hero or not m:FindFirstChildOfClass("Humanoid") then continue end
+		if m:FindFirstChildOfClass("Humanoid"):GetAttribute("Immortal") then late = m else plain = m end
+	end
+	local far, body = late:FindFirstChild("HumanoidRootPart"), plain:FindFirstChild("HumanoidRootPart")
+	far.CFrame, body.CFrame = CF.new(5, 3, -22), CF.new(0, 3, -22)
+	local victim, runner = plain:FindFirstChildOfClass("Humanoid"), late:FindFirstChildOfClass("Humanoid")
+	victim.Health = 10
+	Sim.advance(0.1)
+	local home, sent = root.CFrame.Position, #Sim.sent + 1
+	press("ult")
+	Sim.advance(0.55 + p.burst - 0.3)
+	far.CFrame = CF.new(60, 3, -22) -- away before the dragon comes
+	local high, rode, together, alive = 0, 0, 0, true
+	Sim.advance(p.time - p.burst, function()
+		high, rode = math.max(high, body.Position.Y), math.max(rode, root.Position.Y)
+		if root.Position.Y > 100 then together = math.max(together, (root.Position - body.Position).Magnitude) end
+		if victim.Health <= 0 and body.Position.Y > 30 then alive = false end
+	end)
+	check("dive: carried far up into the sky", high > 180 and rode > 180, `{high} {rode}`)
+	check("dive: the hero stays with him", together < 25, together)
+	check("dive: nobody dies on the way", alive)
+	Sim.advance(1.2)
+	check("dive: nobody survives it", victim.Health <= 0, victim.Health)
+	local touched = false
+	for i = sent, #Sim.sent do if Sim.sent[i][3] == "hit" and Sim.sent[i][4].target == late then touched = true end end
+	check("dive: who has run away is not touched", not touched and runner.Health > 0)
+	check("dive: the hero stands where he stood", (root.Position - home).Magnitude < 3 and not root.Anchored and hero:GetAttribute("Held") == nil, (root.Position - home).Magnitude)
+	Sim.advance(4)
+	check("dive: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("dive: no errors", #Sim.errors == 0)
+	Sim.errors = {}
+	Sim.advance(4)
+end
+
 -- The fire doubles: half of the health, they fight by themselves, spare their owner and each other, blow up at the second press and go out with him.
 local function doubles()
 	local p = Heroes.list.dragon.powers.four
@@ -489,6 +530,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 	end
 	if kind == "atom" and not process.args[2] then story() end
 	if kind == "dragon" and not process.args[2] then doubles() ride() end
+	if kind == "dragon" and (not process.args[2] or process.args[2] == "ult") then dive() end
 	if (kind == "dragon" or kind == "demon") and (not process.args[2] or process.args[2] == "ult") then finger(kind) end
 end
 

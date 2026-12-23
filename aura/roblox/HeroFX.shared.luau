@@ -38,9 +38,8 @@ function Fx.cue(character: Model, kind: string, slot: string, ...)
 	if c and draw then draw(c, ...) end
 end
 
--- Fire and ice have their ultimates in UltFX; the camera is led round them like round the others (see Kit.film).
+-- Ice has its ultimate in UltFX, fire has one in DiveFX with a film of its own; here the camera is led round them like round the others (see Kit.film).
 local FILMS: { [string]: { { number } } } = {
-	dragon = { { 0, 22, 38, 6, 8, 72 }, { 1, 44, 34, 4, 13, 68 }, { 2.2, 66, 35, 4, 17, 70 }, { 2.8, 76, 40, 4, 22, 76 }, { 3.3, 82, 46, 6, 13, 76 }, { 4.5, 94, 56, 13, 14, 76 } },
 	ice = { { 0, 18, 46, 6, 12, 78 }, { 0.9, 32, 50, 5, 25, 82 }, { 1.7, 42, 50, 5, 12, 80 }, { 3.1, 58, 54, 11, 9, 74 } },
 }
 function Fx.film(character: Model, kind: string, place: CFrame): boolean
