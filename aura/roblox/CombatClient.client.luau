@@ -740,6 +740,7 @@ for name in table.clone(settings) do player:GetAttributeChangedSignal("Set_" .. 
 restore()
 
 -- After a dash through a crowd somebody may stand right between the camera and the own hero: whoever does is a ghost for as long as he stands there.
+-- In the film of an ultimate it is whoever stands much nearer to the lens than what is being filmed.
 local GHOST = 0.7
 local ghosts: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function haunt(body: Model, on: boolean)
@@ -762,7 +763,10 @@ task.spawn(function()
 			if body == own or not body:IsA("Model") or not body:FindFirstChildOfClass("Humanoid") then continue end
 			local middle = body:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local hides = false
-			if middle and way.Magnitude > 4 then
+			if middle and Scene.far then
+				local gap = middle.Position - eye
+				hides = gap.Magnitude < Scene.far * 0.45 and gap:Dot(camera.CFrame.LookVector) > 0
+			elseif middle and way.Magnitude > 4 then
 				local far = (middle.Position - eye):Dot(way.Unit)
 				local aside = 3.4 + 4 * (1 - math.clamp(far / way.Magnitude, 0, 1)) -- right before the lens a body fills the picture even from the side
 				hides = far > -1 and far < way.Magnitude - 2.5 and (eye + way.Unit * far - middle.Position).Magnitude < aside

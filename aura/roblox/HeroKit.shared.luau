@@ -728,8 +728,8 @@ function Kit.film(c: any, keys: { { number } }): (boolean, number?)
 	end
 	side = if room[1] == room[2] then (if rng:NextNumber() < 0.5 then 1 else -1) elseif room[2] > room[1] then 1 else -1
 	local wide = Scene.fit(1.2)
-	local function shot(age: number): (CFrame?, number?)
-		if age > keys[#keys][1] or not c.character.Parent then return nil, nil end
+	local function shot(age: number): (CFrame?, number?, number?)
+		if age > keys[#keys][1] or not c.character.Parent then return nil, nil, nil end
 		local a, b = keys[1], keys[2]
 		for i = 2, #keys do
 			a, b = keys[i - 1], keys[i]
@@ -742,7 +742,7 @@ function Kit.film(c: any, keys: { { number } }): (boolean, number?)
 		local off = way(mix(2)) * mix(3) * wide + up(mix(4) - mix(5))
 		local wall = workspace:Raycast(look, off, params) -- not through a building
 		if wall then off = off.Unit * math.max(wall.Distance - 1.5, 6) end
-		return CFrame.lookAt(look + off, look), mix(6)
+		return CFrame.lookAt(look + off, look), mix(6), off.Magnitude
 	end
 	Kit.shot = { at = c.at, view = shot, born = os.clock() }
 	Scene.play(shot)

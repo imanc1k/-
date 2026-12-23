@@ -1,5 +1,5 @@
 -- A short film with the player's own camera: black bars slide in, the buttons disappear, the hero stands still. Client-side only.
--- Scene.play(shot, done): `shot(age)` gives the place of the camera and its field of view, or nil when the film is over.
+-- Scene.play(shot, done): `shot(age)` gives the place of the camera, its field of view and how far away its subject is, or nil when the film is over.
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 local RunService = game:GetService("RunService")
@@ -78,7 +78,7 @@ function Scene.fit(wide: number): number
 	return math.clamp(wide / math.max(size.X / math.max(size.Y, 1), 0.3), 1, 2.2)
 end
 
-function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
+function Scene.play(shot: (number) -> (CFrame?, number?, number?), done: (() -> ())?)
 	local camera = workspace.CurrentCamera
 	if running or not camera or workspace:GetAttribute("Cutscene") then return end
 	running = true
@@ -136,6 +136,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 	end
 	local function finish()
 		RunService:UnbindFromRenderStep("UltScene")
+		Scene.far = nil
 		if not workspace:GetAttribute("Cutscene") then
 			camera.CameraType = Enum.CameraType.Custom
 			camera.FieldOfView = Scene.view
@@ -166,7 +167,8 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 		local age = os.clock() - start
 		if workspace:GetAttribute("Cutscene") then finish() return end -- the boss has the screen now
 		if not leaving then
-			local cf, fov = shot(age)
+			local cf, fov, far = shot(age)
+			Scene.far = if cf then far else nil
 			if cf then
 				local k = soft(age / IN)
 				last, lastView = from:Lerp(cf, k), view + ((fov or 70) - view) * k

@@ -398,6 +398,26 @@ if not process.args[2] then
 	other:PivotTo(CF.new(8, 3, 34))
 	Sim.advance(0.3)
 	check("others: and is himself again beside the hero", clear() == 0, clear())
+	-- The same in the film of an ultimate: who stands close before the lens is a ghost, who is being filmed is not.
+	local spot = V3.new(0, 0, 10)
+	storage:FindFirstChild("Combat"):FireAllClients("cast", hero, "earth", "ult", { from = root.CFrame, at = spot, seed = 7 })
+	Sim.advance(1.5)
+	local eye = Sim.workspace.CurrentCamera.CFrame
+	check("others: the film is running", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable, `{(eye.Position - spot).Magnitude} studs away`)
+	other:PivotTo(CF.new(eye.Position + eye.LookVector * 9 + V3.new(0, -4, 0)))
+	Sim.advance(0.25)
+	check("others: whoever stands before the lens of the film is a ghost", clear() > 0.5, clear())
+	other:PivotTo(CF.new(spot + V3.new(0, 3, 0)))
+	Sim.advance(0.25)
+	check("others: whoever is filmed is not", clear() == 0, clear())
+	eye = Sim.workspace.CurrentCamera.CFrame
+	other:PivotTo(CF.new(eye.Position + eye.LookVector * 9))
+	Sim.advance(0.25)
+	check("others: again a ghost", clear() > 0.5, clear())
+	Sim.advance(9)
+	other:PivotTo(CF.new(8, 3, 34))
+	Sim.advance(0.3)
+	check("others: nobody stays a ghost after the film", clear() == 0 and Sim.workspace.CurrentCamera.CameraType ~= R.Enum.CameraType.Scriptable, clear())
 	check("others: no errors", #Sim.errors == 0)
 	for _, e in Sim.errors do print("ERROR", e) end
 	other:Destroy()

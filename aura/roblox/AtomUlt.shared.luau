@@ -558,29 +558,29 @@ local function film(act: Act, body: Model?)
 		if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(bodies, item) end
 	end
 	params.FilterDescendantsInstances = bodies
-	local function from(look: Vector3, angle: number, far: number, high: number): CFrame -- angle: from the side of the caster, to his right
+	local function from(view: number, look: Vector3, angle: number, far: number, high: number): (CFrame, number, number) -- angle: from the side of the caster, to his right
 		local way = (act.facing * CFrame.Angles(0, -math.rad(angle), 0)).LookVector * far + up(high)
 		local wall = workspace:Raycast(look, way, params) -- not through a building
 		if wall then way = way.Unit * math.max((wall.Position - look).Magnitude - 1.5, 6) end
-		return CFrame.lookAt(look + way, look)
+		return CFrame.lookAt(look + way, look), view, way.Magnitude
 	end
 	local born: number? = nil
-	Scene.play(function(): (CFrame?, number?)
+	Scene.play(function(): (CFrame?, number?, number?)
 		local age = ageOf(act)
 		if age < BLAST then
 			local round, press = ease(GRIP, SEAL + 0.45, age), ease(PRESS, POINT, age) -- in front of the glass when they begin to look about
-			return from(center + up(-0.2 - 0.2 * press), 46 - 38 * round + 36 * press, (act.size + 7) * (1 - 0.42 * press) * Scene.fit(1.25), 1.8 - 1.7 * round + 1.1 * press), 60
+			return from(60, center + up(-0.2 - 0.2 * press), 46 - 38 * round + 36 * press, (act.size + 7) * (1 - 0.42 * press) * Scene.fit(1.25), 1.8 - 1.7 * round + 1.1 * press)
 		end
 		local since = age - BLAST
 		local humanoid = body and body:FindFirstChildOfClass("Humanoid")
 		local new = player.Character
 		if body and new ~= body then
 			if not born and new and new:FindFirstChild("HumanoidRootPart") then born = age end
-			if (born and age - born > SETTLED) or since > PATIENCE then return nil, nil end
+			if (born and age - born > SETTLED) or since > PATIENCE then return nil, nil, nil end
 		elseif since > (if body and (not humanoid or humanoid.Health <= 0) then PATIENCE else Moves.ULT_WATCH - 0.8) then
-			return nil, nil
+			return nil, nil, nil
 		end
-		return from(ground + up(20), 50 + 9 * since, (49 + 2.5 * since) * Scene.fit(0.95), -3), 70
+		return from(70, ground + up(20), 50 + 9 * since, (49 + 2.5 * since) * Scene.fit(0.95), -3)
 	end)
 end
 
