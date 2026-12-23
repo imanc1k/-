@@ -7,6 +7,7 @@ local C, A, TAU = CFrame.new, CFrame.Angles, 2 * math.pi
 local rgb = Color3.fromRGB
 local WHITE, PALE, MAIN, DEEP = Color3.new(1, 1, 1), rgb(240, 255, 248), rgb(140, 245, 200), rgb(40, 170, 150)
 local AIR, SOFT, DUST = colors(WHITE, PALE, MAIN), colors(PALE, MAIN, DEEP), colors(rgb(226, 238, 230), rgb(150, 178, 168))
+local FRESH, LEAF, SEA = rgb(205, 255, 232), rgb(62, 128, 100), rgb(20, 92, 80) -- the last two are for neon, which shines twice as bright
 local WORLD = Enum.ParticleOrientation.FacingCameraWorldUp
 local SPIN = { Texture = ID.Twister, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(26), Orientation = WORLD, LockedToPart = true, Speed = range(0) }
 
@@ -17,7 +18,7 @@ local function lines(count: number, life: number, width: number, speed: number, 
 	local list = {}
 	for i = 1, math.max(math.floor(count * math.min(FX.quality, 1.2) + 0.5), 3) do
 		local part = Kit.spot(C(0, -500, 0), 0.2, life + 0.6)
-		local trail = Kit.streak(part, width * rng:NextNumber(0.6, 1.2), 0.42, WHITE, if i % 2 == 0 then MAIN else DEEP)
+		local trail = Kit.streak(part, width * rng:NextNumber(0.6, 1.2), 0.42, FRESH, if i % 2 == 0 then MAIN else DEEP)
 		trail.Enabled = false
 		list[i] = { part = part, trail = trail, turn = rng:NextNumber(0, TAU), k = i / count }
 	end
@@ -34,7 +35,7 @@ local function lines(count: number, life: number, width: number, speed: number, 
 end
 local function gust(at: Vector3, size: number) -- a ring of air and dust that spreads over the floor
 	Kit.ring(at + up(0.4), 2, size * 2.2, 0.4, WHITE, MAIN)
-	Kit.smoke(at + up(0.8), math.floor(size * 0.7), size * 0.4, size * 2.2, 0.8, DUST, { SpreadAngle = Vector2.new(180, 20), EmissionDirection = Enum.NormalId.Front })
+	Kit.mist(at + up(0.8), math.floor(size * 0.8), size * 0.5, size * 2.4, 0.8, SOFT, { SpreadAngle = Vector2.new(180, 20), EmissionDirection = Enum.NormalId.Front })
 end
 
 Wind.aura = Kit.aura("wind", function(character, root, limbs, keep)
@@ -45,7 +46,7 @@ Wind.aura = Kit.aura("wind", function(character, root, limbs, keep)
 	local runners = {}
 	for i = 1, 5 do
 		local part = keep(Kit.spot(root.Position, 0.2, 1e6))
-		Kit.streak(part, 0.24, 0.55, WHITE, MAIN)
+		Kit.streak(part, 0.2, 0.5, FRESH, MAIN)
 		runners[i] = part
 	end
 	local ribbons = {} -- two long ribbons that hang in the air behind the shoulders
@@ -95,12 +96,12 @@ function Wind.entrance(_, root: BasePart)
 end
 
 local function flying(from: CFrame, size: number, length: number, time: number, roll: number) -- a crescent of pressed air
-	local blade = Kit.mesh("Crescent", from, size, time + 0.3, Kit.neon(PALE, 0.15))
-	local edge = Kit.mesh("Crescent", from, size, time + 0.3, Kit.neon(MAIN, 0.45))
+	local blade = Kit.mesh("Crescent", from, size, time + 0.3, Kit.neon(LEAF, 0.1))
+	local edge = Kit.mesh("Crescent", from, size, time + 0.3, Kit.neon(SEA, 0.35))
 	local tips = {}
 	for i = 1, 2 do
 		tips[i] = Kit.spot(from, 0.2, time + 0.6)
-		Kit.streak(tips[i], 0.35 * size / 8, 0.25, WHITE, MAIN)
+		Kit.streak(tips[i], 0.3 * size / 8, 0.2, FRESH, MAIN)
 	end
 	Kit.during(time, function(t)
 		local cf = from * C(0, 0, -length * t) * A(0, 0, roll)
@@ -108,7 +109,7 @@ local function flying(from: CFrame, size: number, length: number, time: number, 
 		Kit.put(blade, cf, Vector3.new(s, s * 1.2, s))
 		Kit.put(edge, cf * C(0, 0, s * 0.1), Vector3.new(s * 1.12, s * 0.8, s * 1.5))
 		for i, tip in tips do tip.CFrame = cf * C((i * 2 - 3) * s * 0.48, 0, s * 0.1) end
-		if t > 0.8 then blade.Transparency, edge.Transparency = 0.15 + (t - 0.8) * 4, 0.45 + (t - 0.8) * 2.7 end
+		if t > 0.8 then blade.Transparency, edge.Transparency = 0.1 + (t - 0.8) * 4.5, 0.35 + (t - 0.8) * 3.2 end
 	end, function()
 		blade:Destroy()
 		edge:Destroy()
@@ -139,7 +140,7 @@ function Wind.cast.wave(c)
 			local from = CFrame.lookAlong(c.from.Position + up(0.6), c.look) * A(0, math.rad(side * 7), 0) * C(0, 0, -3)
 			flying(from, 13, p.length, p.time, -side * 0.55)
 			Kit.path(from, p.length, 6, p.time, function(j, floor, cf)
-				Kit.smoke(floor + up(0.5), 2, 3, 7, 0.6, DUST)
+				Kit.mist(floor + up(0.7), 2, 4, 7, 0.6, SOFT)
 				if j % 2 == 0 then Kit.ring(floor + up(3), 1, 9, 0.3, WHITE, MAIN) end
 				Kit.floor(floor, ID.Slash, 5, 10, 0.1, 0.9, PALE, { bright = 1.2, clear = 0.4, turn = Kit.yaw(cf.LookVector) + 1.57 })
 			end)
@@ -170,11 +171,11 @@ function Wind.cast.rain(c)
 		Texture = ID.Glow, Color = AIR, Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
 		Orientation = Enum.ParticleOrientation.VelocityParallel, Rate = 130, Lifetime = range(0.35, 0.5), Speed = range(R * 1.9, R * 2.2), Size = seq(0.3, 0.9, 0), Squash = seq(2.2), Brightness = 2.5, LightEmission = 0.8,
 	})
-	Kit.emitter(ball, Kit.with(Kit.BOOK, {
-		Texture = ID.Smoke, Color = DUST, Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
-		Rate = 26, Lifetime = range(0.5, 0.7), Speed = range(R * 1.2, R * 1.5), Rotation = range(0, 360), Size = seq(4, 1), Transparency = seq(0.9, 0.5, 0.9), LightEmission = 0.1,
-	}))
-	lines(10, life, 0.7, 11, function(k, s) return heart, R * (1 - 0.85 * ((s * 1.6 + k) % 1)), (k - 0.5) * 8 * (1 - (s * 1.6 + k) % 1) end)
+	Kit.emitter(ball, {
+		Texture = ID.Dust, Color = SOFT, Shape = Enum.ParticleEmitterShape.Sphere, ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward, ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface,
+		Rate = 26, Lifetime = range(0.5, 0.7), Speed = range(R * 1.2, R * 1.5), Rotation = range(0, 360), Size = seq(4, 1), Transparency = seq(0.95, 0.6, 0.9), LightEmission = 0.3,
+	})
+	lines(8, life, 0.45, 7, function(k, s) return heart, R * (1 - 0.85 * ((s * 1.6 + k) % 1)), (k - 0.5) * 8 * (1 - (s * 1.6 + k) % 1) end)
 	Kit.during(life, function(t) eye.Size = Vector3.one * (0.5 + 3 * smooth(0, 0.8, t) - 2.4 * smooth(0.88, 1, t)) end, function()
 		for _, e in ball:GetChildren() do (e :: any).Enabled = false end
 	end)
@@ -182,9 +183,10 @@ function Wind.cast.rain(c)
 	Kit.sound(at, "Whoosh", 1, 0.4)
 	task.delay(life, function() -- and out again
 		Kit.star(heart, 20, 0.22, AIR)
-		Kit.flip(heart, ID.Blast, 13, 0.6, colors(WHITE, MAIN), { LightEmission = 0.3 })
+		Kit.mist(heart, 14, 6, 26, 0.7, SOFT)
+		Kit.glow(heart, 5, 13, 0.3, SOFT)
 		for i = 0, 2 do
-			local ring = Kit.mesh("Torus", C(heart) * A(i * 1.1, i * 0.8, 0), 2, 0.5, Kit.neon(PALE, 0.1))
+			local ring = Kit.mesh("Torus", C(heart) * A(i * 1.1, i * 0.8, 0), 2, 0.5, Kit.neon(LEAF, 0.2))
 			Kit.move(ring, 0.42, C(heart) * A(i * 1.1, i * 0.8, 0.4), Vector3.new(R * 2.3, 12, R * 2.3))
 			Kit.tween(ring, 0.42, { Transparency = 1 })
 		end
@@ -201,17 +203,24 @@ function Wind.cast.skill(c)
 	local life = p.time
 	local blades = {}
 	for i = 1, 6 do
-		blades[i] = Kit.mesh("Crescent", c.from, 1, life + 0.1, Kit.neon(if i % 2 == 0 then PALE else MAIN, 0.2))
+		blades[i] = Kit.mesh("Crescent", c.from, 1, life + 0.1, Kit.neon(if i % 2 == 0 then LEAF else SEA, 0.15))
 	end
 	local whirl = Kit.spot(c.from, 0.2, life + 0.6)
 	local cloud = Kit.emitter(whirl, Kit.with(SPIN, { Color = colors(MAIN), Rate = 5, Lifetime = range(0.45), Size = seq(p.radius * 1.5), Transparency = seq(1, 0.62, 0.62, 1), Brightness = 1.6, LightEmission = 0.5, ZOffset = -2 }))
-	lines(9, life, 0.6, 14, function(k) return if c.root.Parent then c.root.Position else c.from.Position, p.radius * (0.45 + 0.55 * k), -2.4 + k * 7 end)
+	lines(5, life, 0.3, 8, function(k) return if c.root.Parent then c.root.Position else c.from.Position, p.radius * (0.3 + 0.3 * k), -2.4 + k * 7 end)
+	local mark, turn = 0, rng:NextNumber(0, 360)
 	Kit.during(life, function(t)
 		local s = t * life
 		if not c.root.Parent then return end
 		local at = c.root.Position
 		whirl.CFrame = C(at + up(3))
 		local wide = smooth(0, 0.14, t)
+		if s > mark then -- long arcs of air, one after the other, each at its own slant
+			mark = s + 0.075
+			turn += 137
+			local flat = CFrame.fromMatrix(at + up(rng:NextNumber(-1.6, 2.4)), Vector3.xAxis, -Vector3.zAxis, Vector3.yAxis) * A(rng:NextNumber(-0.16, 0.16), rng:NextNumber(-0.16, 0.16), 0)
+			Kit.sweep(flat, p.radius * rng:NextNumber(1.1, 2.1) * wide, turn, turn + 250, 0.34, if rng:NextNumber() < 0.4 then FRESH elseif rng:NextNumber() < 0.6 then MAIN else DEEP)
+		end
 		for i, blade in blades do
 			local a = i / 6 * TAU + s * (if i % 2 == 0 then 15 else 12.5)
 			local far = p.radius * (if i % 2 == 0 then 0.86 else 0.5) * wide
@@ -238,7 +247,7 @@ function Wind.cast.four(c)
 	local goal = c.at + up(2.95)
 	gust(floor, 10)
 	Kit.burst(Kit.spot(floor + up(4), 0.2, 0.9), 1, Kit.with(SPIN, { Color = colors(MAIN), Lifetime = range(0.6), Size = seq(4, 11, 12), Transparency = seq(0.4, 0.4, 1), Brightness = 1.7, LightEmission = 0.5 }))
-	lines(7, p.time, 0.5, 12, function(k) return if c.root.Parent then c.root.Position else from, 1.2 + k * 1.4, -2.5 + 5 * k end)
+	lines(6, p.time, 0.3, 9, function(k) return if c.root.Parent then c.root.Position else from, 1.2 + k * 1.4, -2.5 + 5 * k end)
 	if c.own and c.root.Parent then
 		local root, humanoid = c.root, c.character:FindFirstChildOfClass("Humanoid")
 		local params = RaycastParams.new()
@@ -286,17 +295,17 @@ function Wind.cast.five(c)
 	local runners = {}
 	for i = 1, 4 do
 		runners[i] = Kit.spot(from, 0.2, p.time + 0.6)
-		Kit.streak(runners[i], 1.1, 0.35, WHITE, MAIN)
+		Kit.streak(runners[i], 0.8, 0.3, FRESH, MAIN)
 	end
 	for i = 1, 9 do -- the tube of rings it leaves behind
 		task.delay((i - 1) / 9 * p.time, function()
 			local cf = from * C(0, 0, -p.length * (i - 0.5) / 9) * A(math.pi / 2, 0, 0)
-			local ring = Kit.mesh("Torus", cf, 3, 0.6, Kit.neon(if i % 2 == 0 then PALE else MAIN, 0.1))
+			local ring = Kit.mesh("Torus", cf, 3, 0.6, Kit.neon(if i % 2 == 0 then LEAF else SEA, 0.1))
 			Kit.move(ring, 0.5, cf, Vector3.new(11 + i * 0.7, 8, 11 + i * 0.7))
 			Kit.tween(ring, 0.5, { Transparency = 1 })
 		end)
 	end
-	Kit.path(from, p.length, 8, p.time, function(_, floor) Kit.smoke(floor + up(0.6), 3, 3.6, 13, 0.8, DUST, { SpreadAngle = Vector2.new(180, 30) }) end)
+	Kit.path(from, p.length, 8, p.time, function(_, floor) Kit.mist(floor + up(0.8), 3, 5, 13, 0.8, SOFT, { SpreadAngle = Vector2.new(180, 30) }) end)
 	Kit.during(p.time, function(t)
 		local cf = from * C(0, 0, -p.length * t)
 		ball.CFrame, ball.Size = cf, Vector3.new(5, 5, 8.5)
@@ -305,7 +314,7 @@ function Wind.cast.five(c)
 		local at = from * Vector3.new(0, 0, -p.length)
 		ball:Destroy()
 		Kit.star(at, 15, 0.2, AIR)
-		Kit.flip(at, ID.Blast, 9, 0.5, colors(WHITE, MAIN), { LightEmission = 0.3 })
+		Kit.mist(at, 10, 5, 22, 0.6, SOFT)
 		Kit.sparks(at, 24, 46, 1, 0.5, AIR)
 	end)
 	gust(Kit.ground(c.from.Position), 9)
@@ -334,7 +343,7 @@ function Wind.cast.ult(c)
 	local top = Kit.spot(at + up(HIGH), Vector3.new(R * 2, 3, R * 2), life + 2)
 	Kit.emitter(top, Kit.with(Kit.BOOK, { Texture = ID.Smoke, FlipbookMode = Enum.ParticleFlipbookMode.PingPong, Color = colors(rgb(120, 170, 160), rgb(38, 66, 66)), LightEmission = 0.05, Rate = 26, Lifetime = range(1, 1.6), Speed = range(2, 6), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), RotSpeed = range(60, 120), Size = seq(6, 12), Transparency = seq(1, 0.25, 1) }))
 	local function funnel(k: number, s: number): number return (4 + (R * 0.95 - 4) * k ^ 1.4) * smooth(0, 0.6, s) end
-	lines(22, life, 1.5, 7.5, function(k, s) return at, funnel(k, s), 1 + k * HIGH * 0.92 end)
+	lines(18, life, 0.9, 6, function(k, s) return at, funnel(k, s), 1 + k * HIGH * 0.92 end)
 	local rubble = {} -- pieces of the floor fly round
 	for i = 1, math.floor(16 * math.min(FX.quality, 1.2)) do
 		local size = rng:NextNumber(0.9, 2.6)
@@ -365,10 +374,11 @@ function Wind.cast.ult(c)
 	end
 	task.delay(life, function()
 		Kit.star(at + up(10), 40, 0.26, AIR)
-		Kit.flip(at + up(9), ID.Blast, 24, 0.7, colors(WHITE, MAIN), { LightEmission = 0.3 }, 2)
+		Kit.mist(at + up(9), 20, 12, 44, 0.9, SOFT)
+		Kit.glow(at + up(9), 12, 34, 0.35, SOFT)
 		for i = 0, 3 do
 			local cf = C(at + up(2 + i * 9)) * A(0.1 * i, 0, 0)
-			local ring = Kit.mesh("Torus", cf, 8, 0.8, Kit.neon(if i % 2 == 0 then PALE else MAIN, 0.05))
+			local ring = Kit.mesh("Torus", cf, 8, 0.8, Kit.neon(if i % 2 == 0 then LEAF else SEA, 0.05))
 			Kit.move(ring, 0.65, cf, Vector3.new(R * 3.6 - i * 8, 26, R * 3.6 - i * 8))
 			Kit.tween(ring, 0.65, { Transparency = 1 })
 		end

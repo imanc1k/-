@@ -142,6 +142,9 @@ local SNOW, CYAN, DEEP = rgb(225, 248, 255), rgb(110, 205, 255), rgb(30, 100, 23
 local COLD, GLASS = colors(WHITE, SNOW, CYAN), colors(SNOW, CYAN, DEEP)
 local MIST = { LightEmission = 0.35, LightInfluence = 0, Transparency = seq(0.45, 0.62, 1) }
 
+local function tint(): { [string]: any }? -- every third spike is of deep blue ice without a picture
+	return if rng:NextNumber() < 0.34 then { TextureID = "", Color = rgb(24, 84, 190):Lerp(CYAN, rng:NextNumber(0, 0.35)) } else nil
+end
 local function flakes(at: Vector3, count: number, speed: number, size: number)
 	Kit.burst(Kit.spot(at, 1, 1.6), count, {
 		Texture = ID.Flake, Color = colors(WHITE), LightEmission = 0.7, Lifetime = range(0.6, 1.3), Speed = range(speed * 0.3, speed), SpreadAngle = Vector2.new(180, 180), Drag = 3, Acceleration = Vector3.new(0, -5, 0),
@@ -156,7 +159,7 @@ local function starburst(at: Vector3, size: number, stay: number, count: number)
 		local angle = turn + (i + rng:NextNumber(-0.25, 0.25)) / count * TAU
 		local tall = size * rng:NextNumber(0.55, 0.85)
 		local foot = CFrame.lookAlong(at + around(angle, size * 0.16) - up(0.4), around(angle, 1)) * A(-rng:NextNumber(0.55, 0.95), 0, 0)
-		Kit.grow(if i % 2 == 0 then "IceSpireA" else "IceSpireB", foot, Vector3.new(tall * 1.15, tall, tall * 1.15), 0.11, stay + rng:NextNumber(0, 0.2))
+		Kit.grow(if i % 2 == 0 then "IceSpireA" else "IceSpireB", foot, Vector3.new(tall * 1.15, tall, tall * 1.15), 0.11, stay + rng:NextNumber(0, 0.2), tint())
 	end
 	local tall = size * 1.05
 	Kit.grow("IceSpireA", C(at - up(0.4)) * A(rng:NextNumber(-0.12, 0.12), turn, rng:NextNumber(-0.12, 0.12)), Vector3.new(tall * 1.1, tall, tall * 1.1), 0.13, stay + 0.1)
@@ -183,24 +186,24 @@ function More.ice.cast.four(c)
 			local start = Ice.throw(c.character, side, 0.7) or (if c.root.Parent then c.root.CFrame * Vector3.new(side * 1.6, -0.4, -0.6) else c.from.Position)
 			local goal = c.at + aside * side * 1.6
 			local life = p.time + 0.05
-			local ball, heart = Kit.mesh("FrostBall", C(start), 2.3, life), Kit.sphere(start, 1.4, SNOW, 0.1, life)
+			local ball, blue = Kit.mesh("FrostBall", C(start), 2.6, life), Kit.mesh("FrostBall", C(start), 2.6, life, { TextureID = "", Color = rgb(38, 104, 205) })
 			local tail = Kit.spot(start, 0.4, life + 1)
 			Kit.streak(tail, 2, 0.3, WHITE, CYAN)
 			Kit.streak(tail, 0.6, 0.42, SNOW, DEEP)
-			local fumes = Kit.emitter(tail, Kit.with(Kit.BOOK, { Texture = ID.Flame, Color = GLASS, LightEmission = 0.7, Brightness = 2.4, Rate = 60, Lifetime = range(0.25, 0.45), Speed = range(0.5, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(4.4, 2.6, 0.5), Transparency = seq(0.3, 0.5, 1) }))
+			local fumes = Kit.emitter(tail, Kit.with(Kit.BOOK, { Texture = ID.Flame, Color = colors(CYAN, DEEP), LightEmission = 0.7, Brightness = 1.6, Rate = 55, Lifetime = range(0.25, 0.45), Speed = range(0.5, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(4.2, 2.6, 0.5), Transparency = seq(0.5, 0.6, 1), ZOffset = -1.5 }))
 			local snow = Kit.emitter(tail, { Texture = ID.Flake, Color = colors(WHITE), Rate = 40, Lifetime = range(0.5, 0.9), Speed = range(2, 6), SpreadAngle = Vector2.new(180, 180), RotSpeed = range(-150, 150), Size = seq(1.2, 0.3), Brightness = 2.4, LightEmission = 0.7 })
 			local lamp = Instance.new("PointLight")
 			lamp.Color, lamp.Range, lamp.Brightness, lamp.Parent = CYAN, 20, 0.8, tail
 			local high = 2.5 + (goal - start).Magnitude * 0.14
 			Kit.during(p.time, function(t)
 				local at = start:Lerp(goal, t) + up(4 * high * t * (1 - t))
-				local size = 2.3 + 2.4 * smooth(0, 0.5, t)
+				local size = 2.6 + 2.4 * smooth(0, 0.5, t)
 				tail.CFrame = C(at)
-				heart.CFrame, heart.Size = C(at), Vector3.one * size * 0.62
 				Kit.put(ball, C(at) * Kit.yawed(c.look) * A(-t * 17, 0, side * t * 5), size)
+				Kit.put(blue, C(at) * Kit.yawed(c.look) * A(-t * 13, side * t * 7, 1), size * 0.98)
 			end, function()
 				ball:Destroy()
-				heart:Destroy()
+				blue:Destroy()
 				fumes.Enabled, snow.Enabled, lamp.Enabled = false, false, false
 				starburst(goal, if i == 1 then 8 else 10.5, 1.2, if i == 1 then 7 else 10)
 			end)
@@ -221,7 +224,7 @@ function More.ice.cast.five(c)
 		local bend = if i % 2 == 0 then 1 else -1
 		local function spire(offset: number, h: number, forward: number, out: number, late: number)
 			local foot = CFrame.lookAlong(floor + aside * offset - up(h * 0.05), c.look) * A(0, 0, -out) * A(-forward, rng:NextNumber(-0.5, 0.5), 0)
-			task.delay(late, function() Kit.grow(if rng:NextNumber() < 0.5 then "IceSpireA" else "IceSpireB", foot, Vector3.new(h * 1.2, h, h * 1.2), 0.13, p.stay + k * 0.35 - late) end)
+			task.delay(late, function() Kit.grow(if rng:NextNumber() < 0.5 then "IceSpireA" else "IceSpireB", foot, Vector3.new(h * 1.2, h, h * 1.2), 0.13, p.stay + k * 0.35 - late, tint()) end)
 		end
 		spire(bend * rng:NextNumber(0.4, 1.8), tall, rng:NextNumber(0.42, 0.62), bend * 0.1, 0)
 		spire(-bend * rng:NextNumber(3, 4.6), tall * 0.66, rng:NextNumber(0.3, 0.6), -bend * rng:NextNumber(0.2, 0.42), 0.04)

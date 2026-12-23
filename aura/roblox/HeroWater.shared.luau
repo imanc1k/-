@@ -22,7 +22,7 @@ local function splash(at: Vector3, size: number, drops: number?)
 	Kit.ring(at + up(0.3), 1, size * 2.2, 0.5, PALE, MAIN)
 end
 local function crown(at: Vector3, size: number, time: number) -- a crown of water that opens
-	local part = Kit.mesh("Crown", C(at) * A(0, rng:NextNumber(0, 6), 0), Vector3.new(size * 0.4, 0.2, size * 0.4), time + 0.1, { Material = Enum.Material.Glass, Color = rgb(120, 220, 255), Transparency = 0.25 })
+	local part = Kit.mesh("Crown", C(at) * A(0, rng:NextNumber(0, 6), 0), Vector3.new(size * 0.4, 0.2, size * 0.4), time + 0.1, { Material = Enum.Material.Neon, Color = rgb(24, 98, 170), Transparency = 0.35 }) -- no glass: it hides every particle behind it
 	Kit.move(part, time * 0.45, C(at), Vector3.new(size, size * 0.95, size))
 	task.delay(time * 0.45, function()
 		Kit.move(part, time * 0.55, C(at - up(0.6)), Vector3.new(size * 1.25, size * 0.08, size * 1.25), Enum.EasingStyle.Sine)
@@ -46,7 +46,7 @@ local function column(at: Vector3, height: number, width: number, life: number) 
 	end
 	local spray = Kit.spot(at, Vector3.new(width * 0.8, 0.4, width * 0.8), life + 1.2)
 	Kit.emitter(spray, { Texture = ID.Glow, Color = WET, LightEmission = 0.5, Rate = 70, Lifetime = range(0.4, 0.8), Speed = range(8, 18), SpreadAngle = Vector2.new(60, 60), EmissionDirection = Enum.NormalId.Top, Acceleration = up(-50), Size = seq(0.6, 0), Brightness = 2 })
-	local mist = Kit.emitter(spray, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FOAM, LightEmission = 0.2, Rate = 14, Lifetime = range(0.4, 0.7), Speed = range(3, 8), SpreadAngle = Vector2.new(90, 90), Rotation = range(0, 360), Size = seq(width * 0.5, width), Transparency = seq(0.4, 0.7, 1) }))
+	local mist = Kit.emitter(spray, { Texture = ID.Dust, Color = WET, LightEmission = 0.4, Rate = 16, Lifetime = range(0.4, 0.7), Speed = range(3, 8), SpreadAngle = Vector2.new(90, 90), Rotation = range(0, 360), Size = seq(width * 0.5, width), Transparency = seq(0.5, 0.75, 1) })
 	Kit.during(life, function(t)
 		local h = height * smooth(0, 0.16, t) * (1 - smooth(0.62, 1, t))
 		top.Position = up(h)
@@ -123,11 +123,11 @@ function Water.cast.wave(c)
 	local skip = Kit.people()
 	local life = p.time + 0.75
 	local cf = CFrame.lookAlong(c.from.Position, c.look)
-	local wave = Kit.mesh("Tsunami", C(0, -500, 0), 1, life, { Material = Enum.Material.Glass, Transparency = 0.06 })
-	local second = Kit.mesh("Tsunami", C(0, -500, 0), 1, life, { Material = Enum.Material.Glass, Transparency = 0.25 })
+	local wave, second = Kit.mesh("Tsunami", C(0, -500, 0), 1, life), Kit.mesh("Tsunami", C(0, -500, 0), 1, life)
 	local crest, foot = Kit.spot(C(0, -500, 0), Vector3.new(p.width * 0.9, 1, 1.5), life + 1.5), Kit.spot(C(0, -500, 0), Vector3.new(p.width, 0.5, 3), life + 1.5)
 	Kit.emitter(crest, { Texture = ID.Glow, Color = FOAM, LightEmission = 0.4, Rate = 130, Lifetime = range(0.4, 0.9), Speed = range(6, 18), SpreadAngle = Vector2.new(50, 50), EmissionDirection = Enum.NormalId.Top, Acceleration = up(-44), Size = seq(0.9, 0.2), Brightness = 1.6 })
-	Kit.emitter(foot, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FOAM, LightEmission = 0.25, Rate = 46, Lifetime = range(0.5, 0.9), Speed = range(5, 12), SpreadAngle = Vector2.new(60, 60), EmissionDirection = Enum.NormalId.Top, Rotation = range(0, 360), Size = seq(2.4, 5), Transparency = seq(0.2, 0.5, 1) }))
+	Kit.emitter(foot, { Texture = ID.Dust, Color = FOAM, LightEmission = 0.35, Rate = 40, Lifetime = range(0.5, 0.9), Speed = range(5, 12), SpreadAngle = Vector2.new(60, 60), EmissionDirection = Enum.NormalId.Top, Rotation = range(0, 360), Size = seq(2.4, 5), Transparency = seq(0.35, 0.6, 1) })
+	local lamp = Kit.light(crest, PALE, 40, 3, 1e6)
 	Kit.emitter(foot, Kit.with(Kit.BOOK, { Texture = ID.Splash, Color = FOAM, LightEmission = 0.25, Rate = 16, Lifetime = range(0.5, 0.7), Speed = range(0), Orientation = WORLD, Size = seq(5, 7.5), Brightness = 1.5, ZOffset = 1 }))
 	local floor, mark = Kit.ground(c.from.Position, skip), 0
 	Kit.during(life, function(t)
@@ -140,7 +140,8 @@ function Water.cast.wave(c)
 		local wide = p.width * (0.75 + 0.35 * run)
 		Kit.put(wave, spot, Vector3.new(wide, 22 * tall + 0.1, 17 * (1 + 0.6 * smooth(p.time * 0.9, life, s))))
 		Kit.put(second, spot * C(0, 0, 5) * A(0, 0, math.sin(s * 7) * 0.02), Vector3.new(wide * 0.82, 27 * tall + 0.1, 15))
-		wave.Transparency, second.Transparency = 0.06 + 0.9 * smooth(p.time, life, s), 0.25 + 0.75 * smooth(p.time, life, s)
+		wave.Transparency, second.Transparency = 0.04 + 0.96 * smooth(p.time, life, s), 0.12 + 0.88 * smooth(p.time, life, s)
+		lamp.Brightness = 1.2 * (1 - smooth(p.time, life, s))
 		crest.CFrame, foot.CFrame = spot * C(0, 15 * tall, -5), spot * C(0, 0.8, -7)
 		if s > mark and s < p.time then
 			mark = s + 0.16
@@ -222,7 +223,11 @@ function Water.cast.four(c)
 	local p, target = c.p, Kit.rootOf(c.data.target)
 	local skip = Kit.people()
 	local from = Kit.ground(c.from.Position + c.look * 3, skip)
-	local shark = Kit.mesh("Shark", C(0, -500, 0), 11, p.time + 1.3)
+	local SIZE = 16
+	local shark = Kit.mesh("Shark", C(0, -500, 0), SIZE, p.time + 1.3)
+	Kit.light(shark, PALE, 24, 3, 1e6)
+	local rim = Instance.new("Highlight") -- seen well against the dark floor
+	rim.DepthMode, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency, rim.Parent = Enum.HighlightDepthMode.Occluded, 1, PALE, 0.3, shark
 	local wake = Kit.spot(from, Vector3.new(2, 0.4, 1), p.time + 1.2)
 	Kit.emitter(wake, Kit.with(Kit.BOOK, { Texture = ID.Splash, Color = FOAM, LightEmission = 0.25, Rate = 34, Lifetime = range(0.4, 0.6), Speed = range(0), Orientation = WORLD, Size = seq(2.6, 4), Brightness = 1.4 }))
 	local goal, mark = c.at, 0
@@ -233,7 +238,7 @@ function Water.cast.four(c)
 		local floor = Kit.ground(at + up(2) + side, skip)
 		local way = ((goal - from) * Kit.FLAT)
 		way = if way.Magnitude > 0.1 then way.Unit else c.look
-		Kit.put(shark, CFrame.lookAlong(floor - up(2.6 + 4 * smooth(0.75, 1, t)), way + side * 0.06), 11) -- the back fin cuts through the floor
+		Kit.put(shark, CFrame.lookAlong(floor - up(3.6 + 6 * smooth(0.75, 1, t)), way + side * 0.06), SIZE) -- the back fin cuts through the floor
 		wake.CFrame = C(floor + up(1))
 		if t > mark then
 			mark = t + 0.12
@@ -249,10 +254,10 @@ function Water.cast.four(c)
 		Kit.sound(floor, "Whoosh", 1, 0.45)
 		Kit.during(0.85, function(t) -- up through the victim, over and down again
 			local angle = 1.25 - 2.9 * t
-			local arc = floor + c.look * (-3 + 11 * t) + up(-7 + 58 * t - 58 * t * t)
-			Kit.put(shark, CFrame.lookAlong(arc, c.look) * A(angle, 0, 0.12), 11)
+			local arc = floor + c.look * (-4 + 14 * t) + up(-10 + 78 * t - 78 * t * t)
+			Kit.put(shark, CFrame.lookAlong(arc, c.look) * A(angle, 0, 0.12), SIZE)
 		end, function()
-			splash(floor + c.look * 8, 11)
+			splash(floor + c.look * 10, 14)
 			shark:Destroy()
 		end)
 	end)
@@ -264,7 +269,7 @@ function Water.cast.five(c)
 	local p, target = c.p, Kit.rootOf(c.data.target)
 	local place = if target then target.Position else c.at + up(4)
 	local from = c.from * Vector3.new(0, 1, -2)
-	local ball = Kit.mesh("ShieldBall", C(from), 1, p.time + 0.4, { Material = Enum.Material.Glass, Color = rgb(130, 220, 255), Transparency = 0.72, TextureID = "" })
+	local ball = Kit.mesh("ShieldBall", C(from), 1, p.time + 0.4, { Material = Enum.Material.ForceField, Color = MAIN, Transparency = 0, TextureID = "" })
 	local gui = Instance.new("BillboardGui") -- the shine of soap on it
 	gui.Size, gui.LightInfluence, gui.Brightness, gui.Adornee, gui.Parent = UDim2.fromScale(1, 1), 0, 1.5, ball, ball
 	local image = Instance.new("ImageLabel")
@@ -311,15 +316,16 @@ function Water.cast.ult(c)
 
 	local SIZE, COUNT = 9.5, 16
 	local beast = Kit.serpent(at, { head = "Levi", size = SIZE, count = COUNT, width = function(k) return SIZE * (0.1 + 0.36 * math.min(k * 2.4, 1)) end, color = colors(rgb(120, 225, 255)), life = life, repeats = 0.7, glow = 0.1, lit = 0.2 })
+	Kit.light(beast.top, PALE, 30, 3.4, 1e6)
 	local rest = p.time - 0.7
-	local way = { orbit = at, time = rest, angle = c.data.seed % 6, turns = 2.75, low = 1, high = 30, wide = R * 0.62, near = 7, fall = rest * 0.74, wind = 1.15 }
+	local way = { orbit = at, time = rest, angle = c.data.seed % 6, turns = 2.75, low = 1, high = 19, wide = R * 0.8, near = 8, fall = rest * 0.74, wind = 1.15 }
 	local start = C(at - up(10))
 	local function headAt(s: number): Vector3 -- where the head is `s` seconds after the cast
-		if s < 0.7 then return at + up(-10 + 30 * smooth(0.3, 0.7, s)) end
+		if s < 0.7 then return at + up(-10 + 26 * smooth(0.3, 0.7, s)) end
 		local k = s - 0.7
 		if k > rest then return at - up((k - rest) * 90) end
 		local spot = Heroes.along(way, start, k).Position
-		return (at + up(20)):Lerp(spot, smooth(0, 0.5, k))
+		return (at + up(16)):Lerp(spot, smooth(0, 0.5, k))
 	end
 	local roar, dive = false, false
 	Kit.during(life, function(t)

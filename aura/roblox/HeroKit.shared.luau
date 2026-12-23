@@ -205,6 +205,12 @@ function Kit.smoke(at: any, count: number, size: number, speed: number, life: nu
 		Rotation = range(0, 360), RotSpeed = range(-30, 30), Size = seq(size * 0.5, size, size * 1.25), Transparency = seq(0.25, 0.5, 1),
 	}, BOOK), boxless(more)))
 end
+function Kit.mist(at: any, count: number, size: number, speed: number, life: number, color: ColorSequence, more: { [string]: any }?) -- thin and soft, for water and wind
+	burst(spot(at, (more and more.box) or size * 0.3, life + 0.4), count, with({
+		Texture = ID.Dust, Color = color, LightEmission = 0.3, LightInfluence = 0, Brightness = 1.2, Lifetime = range(life * 0.6, life), Speed = range(speed * 0.4, speed), SpreadAngle = Vector2.new(180, 180), Drag = 3,
+		Rotation = range(0, 360), RotSpeed = range(-40, 40), Size = seq(size * 0.5, size, size * 1.3), Transparency = seq(0.6, 0.75, 1),
+	}, boxless(more)))
+end
 function Kit.sparks(at: any, count: number, speed: number, size: number, life: number, color: ColorSequence, more: { [string]: any }?)
 	burst(spot(at, (more and more.box) or 0.4, life + 0.3), count, with({
 		Texture = ID.Glow, Color = color, Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = range(life * 0.4, life), Speed = range(speed * 0.35, speed), SpreadAngle = Vector2.new(180, 180), Drag = 2.5,
@@ -221,6 +227,7 @@ function Kit.light(at: any, color: Color3, reach: number, bright: number, time: 
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Brightness = color, reach, bright * 0.4 -- more than about 3 burns the floor white
 	light.Parent = if typeof(at) == "Instance" then at else spot(at, 0.2, time + 0.1)
+	if time > 100 then return light end -- a lamp that stays
 	tween(light, time, { Brightness = 0 })
 	Later:AddItem(light, time + 0.1)
 	return light
@@ -567,8 +574,9 @@ function Kit.aura(kind: string, build: (Model, BasePart, { [string]: BasePart },
 		local rim, lamp, light = Instance.new("Highlight"), spot(root.Position, 0.2, 1e6), Instance.new("PointLight")
 		rim.DepthMode, rim.FillColor, rim.OutlineColor, rim.FillTransparency, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, hero.main, hero.pale, 1, 1
 		rim.Adornee, rim.Parent = character, workspace
-		tween(rim, 0.6, { FillTransparency = 0.8, OutlineTransparency = 0.25 })
-		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.35), 14, 0.65, lamp
+		local pale = hero.main.R * 0.3 + hero.main.G * 0.6 + hero.main.B * 0.1 -- light colours need less of both
+		tween(rim, 0.6, { FillTransparency = 0.78 + 0.12 * pale, OutlineTransparency = 0.3 })
+		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.2), 14, 0.7 - 0.45 * pale, lamp
 		table.insert(a.items, rim)
 		table.insert(a.items, lamp)
 		local step = build(character, root, Kit.limbs(character), function(item) table.insert(a.items, item) return item end, instant)

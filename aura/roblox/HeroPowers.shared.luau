@@ -412,7 +412,7 @@ function Powers.bind(api: any): (Cast) -> ()
 			local rest = p.time - 0.7
 			hold(c, caught, rest, "float", function(t, i)
 				local way = (t.root.Position - c.at) * FLAT
-				return { orbit = c.at, time = rest, angle = math.atan2(way.Z, way.X) + (i - 1) * 0.3, turns = 2.6, low = 3, high = 24, wide = math.max(way.Magnitude, 8), near = 3, fall = rest * 0.74, wind = 1.15 }
+				return { orbit = c.at, time = rest, angle = math.atan2(way.Z, way.X) + (i - 1) * 0.3, turns = 2.6, low = 3, high = 16, wide = math.max(way.Magnitude, 8), near = 3, fall = rest * 0.74, wind = 1.15 }
 			end)
 			for _ = 1, p.ticks do
 				area(c, c.at, p.radius, c.hit, inward(c.at, 12))
