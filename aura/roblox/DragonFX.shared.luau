@@ -329,9 +329,55 @@ function Dragon.dive(ground: Vector3, top: Vector3, time: number)
 	end, time, function(t) return 3.2 + 0.8 * t end, 12, 0.8)
 end
 
+local SCALE_RED, SCALE_GOLD = Color3.fromRGB(214, 46, 14), Color3.fromRGB(255, 150, 48)
+-- A solid head in the colours of embers: skull and jaw, eight fangs, burning eyes and two whiskers. `set` puts it at `cf` (it looks where the flames go) with the mouth `open` degrees wide.
+local function newFace(at: Vector3, SIZE: number, life: number)
+	local C, BIG = CFrame.new, SIZE * 2.9
+	local function piece(name: string, color: Color3): MeshPart return Kit.mesh(name, C(at), 1, life, { TextureID = "", Color = color }) end
+	local skull, chin = piece("LeviTop", Color3.fromRGB(232, 74, 20)), piece("LeviJaw", Color3.fromRGB(150, 26, 10))
+	local fangs, eyes, whiskers = {}, {}, {}
+	for i, f in { { 0.058, 0.05, -0.46, 0.2 }, { 0.1, 0.03, -0.3, 0.09 }, { 0.08, -0.02, -0.36, 0.13 }, { 0.1, -0.02, -0.25, 0.08 } } do -- to the side, up, forward, how long; the first two hang from the upper jaw
+		for side = -1, 1, 2 do
+			table.insert(fangs, { part = piece("IceSpireA", TOOTH), below = i > 2, at = C(f[1] * side, f[2], f[3]) * CFrame.Angles(if i > 2 then 0 else math.pi - 0.2, 0, 0), size = Vector3.new(f[4] * 0.62, f[4], f[4] * 0.62) * BIG })
+		end
+	end
+	for i = 1, 2 do
+		eyes[i] = Kit.sphere(at, 0.066 * BIG, Color3.fromRGB(255, 226, 120), 0, life)
+		whiskers[i] = Kit.rope(5, at, { texture = Kit.ID.Stream, width = function(k) return SIZE * (0.05 + 0.09 * k) end, color = Kit.colors(SCALE_GOLD), life = life, glow = 0.8, lit = 0, bright = 2.4 })
+	end
+	local face = {}
+	function face.set(cf: CFrame, open: number, s: number, grow: number?)
+		local g = grow or 1
+		local S, B = SIZE * g, BIG * g
+		local upper, lower = cf * C(0, 0, -0.35 * S) * CFrame.Angles(math.rad(open * 0.55), 0, 0), cf * C(0, 0, -0.35 * S) * CFrame.Angles(math.rad(-open * 0.45), 0, 0)
+		Kit.put(skull, upper, B)
+		Kit.put(chin, lower, B)
+		for _, f in fangs do Kit.put(f.part, (if f.below then lower else upper) * (f.at.Rotation + f.at.Position * B), f.size * g) end
+		for i, eye in eyes do
+			eye.CFrame = upper * C((i * 2 - 3) * 0.128 * B, 0.142 * B, -0.2 * B)
+			if grow then eye.Size = Vector3.one * 0.066 * B end
+		end
+		for i, whisker in whiskers do
+			local sign = if i == 1 then 1 else -1
+			local list = {}
+			for n = 0, 5 do -- they start at the nose and trail behind
+				local k = 1 - n / 5
+				list[n + 1] = cf * Vector3.new(sign * (0.35 + 1.15 * k) * S, (-0.1 + 0.55 * k + 0.22 * k * math.sin(s * 8 - k * 5 + i)) * S, (-0.95 + 3.2 * k) * S)
+			end
+			whisker.set(list, g)
+		end
+	end
+	function face.hide()
+		for _, p in { skull, chin, eyes[1], eyes[2] } do p.Transparency = 1 end
+		for _, f in fangs do f.part.Transparency = 1 end
+		for _, whisker in whiskers do whisker.fade(0.3) end
+	end
+	return face
+end
+
 -- The great dragon of the ultimate. `path` tells where its head is, `s` seconds after the cast; the long scaly body follows on the same way.
 -- From `breath[1]` to `breath[2]` it turns its head to `middle` and breathes fire on it. It is gone `time` seconds after the cast.
-local BODY, SCALE_RED, SCALE_GOLD = 92, Color3.fromRGB(214, 46, 14), Color3.fromRGB(255, 150, 48) -- studs from the neck to the tip of the tail
+local BODY = 92 -- studs from the neck to the tip of the tail
 function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, breath: { number })
 	local C, up, seq, range = CFrame.new, Kit.up, Kit.seq, Kit.range
 	local SIZE, COUNT = 5.2, 24
@@ -342,18 +388,7 @@ function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, 
 	local function thick(k: number): number return SIZE * (0.08 + 0.9 * math.min(k * 2.4, 1) - 0.14 * math.clamp(k * 6 - 5, 0, 1)) end -- k: 0 the tip of the tail, 1 the neck
 	local body = Kit.rope(COUNT, path(0), { texture = Kit.ID.Scales, width = thick, repeats = 0.8, color = Kit.colors(SCALE_RED, SCALE_GOLD, SCALE_RED), life = life, glow = 0.05, lit = 0, bright = 1.35 })
 	local blaze = Kit.rope(COUNT, path(0), { texture = Kit.ID.Stream, width = function(k) return thick(k) * 1.9 end, repeats = 1.6, speed = -2.4, color = Kit.colors(Color3.fromRGB(230, 50, 6)), life = life, glow = 1, lit = 0, bright = 1.2, clear = 0.35, z = -2.5 })
-	local whiskers = {}
-	for i = 1, 2 do whiskers[i] = Kit.rope(5, path(0), { texture = Kit.ID.Stream, width = function(k) return SIZE * (0.05 + 0.09 * k) end, color = Kit.colors(SCALE_GOLD), life = life, glow = 0.8, lit = 0, bright = 2.4 }) end
-	local BIG = SIZE * 2.9
-	local function piece(name: string, color: Color3): MeshPart return Kit.mesh(name, C(path(0)), 1, life, { TextureID = "", Color = color }) end
-	local skull, chin = piece("LeviTop", Color3.fromRGB(232, 74, 20)), piece("LeviJaw", Color3.fromRGB(150, 26, 10))
-	local fangs, eyes = {}, {}
-	for i, f in { { 0.058, 0.05, -0.46, 0.2 }, { 0.1, 0.03, -0.3, 0.09 }, { 0.08, -0.02, -0.36, 0.13 }, { 0.1, -0.02, -0.25, 0.08 } } do -- to the side, up, forward, how long; the first two hang from the upper jaw
-		for side = -1, 1, 2 do
-			table.insert(fangs, { part = piece("IceSpireA", TOOTH), below = i > 2, at = C(f[1] * side, f[2], f[3]) * CFrame.Angles(if i > 2 then 0 else math.pi - 0.2, 0, 0), size = Vector3.new(f[4] * 0.62, f[4], f[4] * 0.62) * BIG })
-		end
-	end
-	for i = 1, 2 do eyes[i] = Kit.sphere(path(0), 0.066 * BIG, Color3.fromRGB(255, 226, 120), 0, life) end
+	local face = newFace(path(0), SIZE, life)
 	local mouth = Kit.spot(path(0), 0.4, life + 1)
 	local flames = {}
 	for i, a in body.holder:GetChildren() do -- it burns along the back
@@ -380,10 +415,9 @@ function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, 
 			for _, ring in rings do give(ring, true, DEEP) end
 			for _, e in flames do e.Enabled = false end
 			for _, e in jet do e.Enabled = false end
-			for _, rope in { body, blaze, whiskers[1], whiskers[2] } do rope.fade(0.3) end
+			for _, rope in { body, blaze } do rope.fade(0.3) end
 			lamp.Enabled = false
-			for _, p in { skull, chin, eyes[1], eyes[2] } do p.Transparency = 1 end
-			for _, f in fangs do f.part.Transparency = 1 end
+			face.hide()
 			return
 		end
 		local at = path(s)
@@ -394,11 +428,7 @@ function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, 
 		local cf = CFrame.lookAlong(at, look, if math.abs(look.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, 0, side * 0.25)
 		local open = 16 + 6 * math.sin(s * 9) + 30 * blow + 26 * Kit.smooth(time - 0.75, time - 0.5, s) + 24 * (1 - Kit.smooth(0.35, 0.7, s))
 		pose(head, cf * C(0, 0.1 * SIZE, 0.75 * SIZE), SIZE * 0.86, 10)
-		local upper, lower = cf * C(0, 0, -0.35 * SIZE) * CFrame.Angles(math.rad(open * 0.55), 0, 0), cf * C(0, 0, -0.35 * SIZE) * CFrame.Angles(math.rad(-open * 0.45), 0, 0)
-		Kit.put(skull, upper, BIG)
-		Kit.put(chin, lower, BIG)
-		for _, f in fangs do Kit.put(f.part, (if f.below then lower else upper) * (f.at.Rotation + f.at.Position * BIG), f.size) end
-		for i, eye in eyes do eye.CFrame = upper * C((i * 2 - 3) * 0.128 * BIG, 0.142 * BIG, -0.2 * BIG) end
+		face.set(cf, open, s)
 		mouth.CFrame = cf * C(0, -0.12 * SIZE, -0.8 * SIZE)
 		for _, e in jet do e.Enabled = blow > 0.7 end
 
@@ -429,61 +459,57 @@ function Dragon.great(path: (number) -> Vector3, time: number, middle: Vector3, 
 			local p = line[n]:Lerp(line[n + 1], k * COUNT + 1 - n)
 			pose(ring, CFrame.lookAlong(p, (line[n + 1] - line[n]).Unit, if math.abs((line[n + 1] - line[n]).Unit.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis) * CFrame.Angles(0, 0, i * 1.1 + s), thick(k) * 0.8, 0)
 		end
-		for i, whisker in whiskers do
-			local sign = if i == 1 then 1 else -1
-			local list = {}
-			for n = 0, 5 do -- they start at the nose and trail behind
-				local k = 1 - n / 5
-				list[n + 1] = cf * Vector3.new(sign * (0.35 + 1.15 * k) * SIZE, (-0.1 + 0.55 * k + 0.22 * k * math.sin(s * 8 - k * 5 + i)) * SIZE, (-0.95 + 3.2 * k) * SIZE)
-			end
-			whisker.set(list, 1)
-		end
 	end)
 end
 
--- A dragon looms over the shoulder, turns with its owner and opens its jaws. Gives back its mouth: a part that looks where the flames go.
-function Dragon.loom(root: BasePart, time: number, size: number): Part
-	local head = take(false)
-	local body: { Shape } = {}
-	for _ = 1, 6 do table.insert(body, take(true)) end
-	local mouth = Instance.new("Part")
-	mouth.Anchored, mouth.CanCollide, mouth.CanQuery, mouth.CanTouch = true, false, false, false
-	mouth.Transparency = 1
-	mouth.Size = Vector3.one * 0.4
+-- A dragon rises out of the ground beside its owner, looms over his shoulder, turns with him and opens its jaws. `far`: how far ahead it breathes on the ground.
+-- Gives back its mouth: a part that looks where the flames go.
+function Dragon.loom(root: BasePart, time: number, far: number): Part
+	local SIZE, COUNT, SIDE = 1.7, 8, -1 -- on the left: on a phone the buttons of the powers cover the right side
+	local life = time + 0.5
+	local mouth = Kit.spot(root.Position, 0.4, time + 1.6)
 	mouth.CFrame = root.CFrame
-	mouth.Parent = workspace
-	Later:AddItem(mouth, time + 1.6)
+	local head = take(false, DEEP)
+	local rings: { Shape } = { take(true, DEEP), take(true, DEEP) }
+	local face = newFace(root.Position, SIZE, life)
+	local function thick(k: number): number return SIZE * (1.02 - 0.16 * k) end -- k: 0 in the ground, 1 at the head
+	local body = Kit.rope(COUNT, root.Position, { texture = Kit.ID.Scales, width = thick, repeats = 0.7, color = Kit.colors(SCALE_RED, SCALE_GOLD), life = life, glow = 0.05, lit = 0, bright = 1.35 })
+	local blaze = Kit.rope(COUNT, root.Position, { texture = Kit.ID.Stream, width = function(k) return thick(k) * 1.8 end, repeats = 1.2, speed = -2.2, color = Kit.colors(Color3.fromRGB(230, 50, 6)), life = life, glow = 1, lit = 0, bright = 1.1, clear = 0.4, z = -1 })
 	local neck = Instance.new("Attachment")
 	neck.Parent = mouth
-	local flames, sparks = fire(neck, 26, 0.8 * size, 0.45, -0.5), embers(neck, 22)
+	local flames, sparks = fire(neck, 13, 0.62 * SIZE, 0.4, -1.5), embers(neck, 16)
 	local start, aim = os.clock(), root.CFrame.LookVector
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function(dt)
 		local age = os.clock() - start
 		if age >= time or not root.Parent then
 			connection:Disconnect()
-			give(head, false)
-			for _, segment in body do give(segment, true) end
+			give(head, false, DEEP)
+			for _, ring in rings do give(ring, true, DEEP) end
+			for _, rope in { body, blaze } do rope.fade(0.2) end
+			face.hide()
 			flames.Enabled, sparks.Enabled = false, false
 			return
 		end
-		local grow = math.clamp(age / 0.28, 0, 1) * math.clamp((time - age) / 0.22, 0, 1)
+		local grow = math.clamp(age / 0.3, 0, 1) * math.clamp((time - age) / 0.25, 0, 1)
 		grow = grow * grow * (3 - 2 * grow)
 		aim = aim:Lerp(root.CFrame.LookVector, 1 - math.exp(-dt * 14)) -- a little behind its owner, so the neck swings
 		local frame = root.CFrame
-		local at = frame * Vector3.new(2.7, 1.6 + 2.8 * grow + 0.2 * math.sin(age * 5), 1.6 - 1.6 * grow)
-		local look = CFrame.lookAlong(at, (aim + Vector3.new(0, -0.09, 0)).Unit) * CFrame.Angles(0.03 * math.sin(age * 31), 0.03 * math.cos(age * 27), 0)
-		pose(head, look, math.max(size * grow, 0.05), 40 * grow + 4 * math.sin(age * 38))
-		mouth.CFrame = look * CFrame.new(0, -0.15 * size, -0.9 * size)
-		neck.Position = Vector3.new(0, 0.35, 2.4) * size
-		local tail = frame * Vector3.new(0.2, 0.6, 1.4)
-		local bend = -look.LookVector * 2.6 * size + Vector3.new(0, 1.4 * size, 0)
-		local last = look.Position
-		for i, segment in body do -- the neck comes out of the back of the hero
-			local k = i / #body
-			local p = look.Position:Lerp(tail, k) + bend * (2 * k * (1 - k))
-			pose(segment, CFrame.lookAlong(p, (last - p).Unit) * CFrame.Angles(0, 0, age * 5 + i), math.max(size * grow * (1.2 - 0.55 * k), 0.05), 0)
-			last = p
+		local foot = frame * Vector3.new(4.2 * SIDE, -4.4, 1)
+		local at = foot:Lerp(frame * Vector3.new(4.6 * SIDE, 4.5 + 0.25 * math.sin(age * 5), -1.6), grow)
+		local goal = root.Position + aim * far - Vector3.new(0, 1.5, 0)
+		local look = CFrame.lookAlong(at, (goal - at).Unit) * CFrame.Angles(0.03 * math.sin(age * 31), 0.03 * math.cos(age * 27), 0)
+		local g = math.max(grow, 0.05)
+		pose(head, look * CFrame.new(0, 0.1 * SIZE * g, 0.75 * SIZE * g), SIZE * 0.86 * g, 10)
+		face.set(look, 34 * grow + 5 * math.sin(age * 38), age, g)
+		mouth.CFrame = look * CFrame.new(0, -0.12 * SIZE, -0.95 * SIZE)
+		neck.Position = Vector3.new(0, 0.5, 2.2) * SIZE
+		local line = Kit.curve(foot, at - look.LookVector * 0.85 * SIZE * g, -look.LookVector * 2.4 * grow + frame.RightVector * SIDE * (0.9 + 0.3 * math.sin(age * 4)) * grow, COUNT) -- the neck swings back like an S
+		body.set(line, g)
+		blaze.set(line, g * (0.9 + 0.12 * math.sin(age * 23)))
+		for i, ring in rings do
+			local n = if i == 1 then COUNT - 1 else 3
+			pose(ring, CFrame.lookAlong(line[n], (line[n + 1] - line[n]).Unit, frame.LookVector) * CFrame.Angles(0, 0, i * 1.1 + age), thick(0.5) * 0.85 * g, 0)
 		end
 	end)
 	return mouth

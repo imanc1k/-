@@ -224,8 +224,8 @@ end
 function Poison.cast.four(c)
 	local p = c.p
 	local seat = CFrame.lookAlong(c.from.Position + up(1.2), c.look)
-	dart(seat * C(0, 0.2, -3.5) * A(0.02, 0, 0), 8, p.length - 3.5, p.time, 0.35, up(4), true)
-	local floor = Kit.ground(seat * Vector3.new(0, 0, -4))
+	dart(seat * C(3.4, -5.6, -1.5) * A(0.083, 0.05, 0), 11.5, p.length, p.time, 0.62, up(9) + seat.RightVector * 6, true) -- out of the ground beside the hero, in a high arc past the shoulder, so he sees it whole
+	local floor = Kit.ground(seat * Vector3.new(3, 0, -3))
 	Kit.floor(floor, ID.Puddle, 2, 12, 0.2, 1.3, DEEP, { bright = 1.5, close = 0.4 })
 	Kit.smoke(floor + up(1), 6, 5, 11, 0.9, FUME)
 	Kit.path(c.from, p.length, 6, p.time, function(_, at)

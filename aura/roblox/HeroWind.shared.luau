@@ -95,7 +95,7 @@ function Wind.entrance(_, root: BasePart)
 	Kit.sound(root, "Whoosh", 1, 0.45)
 end
 
-local function flying(from: CFrame, size: number, length: number, time: number, roll: number) -- a crescent of pressed air
+local function flying(from: CFrame, size: number, length: number, time: number, roll: number, lean: number?, ghosts: number?) -- a crescent of pressed air; `lean`: its flat side looks back at the camera
 	local blade = Kit.mesh("Crescent", from, size, time + 0.3, Kit.neon(LEAF, 0.1))
 	local edge = Kit.mesh("Crescent", from, size, time + 0.3, Kit.neon(SEA, 0.35))
 	local tips = {}
@@ -103,10 +103,16 @@ local function flying(from: CFrame, size: number, length: number, time: number, 
 		tips[i] = Kit.spot(from, 0.2, time + 0.6)
 		Kit.streak(tips[i], 0.3 * size / 8, 0.2, FRESH, MAIN)
 	end
+	local left = 0 -- how many after-images it has left behind
 	Kit.during(time, function(t)
-		local cf = from * C(0, 0, -length * t) * A(0, 0, roll)
+		local cf = from * C(0, 0, -length * t) * A(lean or 0, 0, 0) * A(0, 0, roll)
 		local s = size * (0.55 + 0.45 * smooth(0, 0.25, t))
 		Kit.put(blade, cf, Vector3.new(s, s * 1.2, s))
+		if ghosts and t < 0.95 and t * ghosts > left then
+			left += 1
+			local ghost = Kit.mesh("Crescent", cf, s, 0.34, Kit.neon(if left % 2 == 0 then MAIN else SEA, 0.55))
+			Kit.tween(ghost, 0.32, { Transparency = 1, Size = ghost.Size * 1.25 })
+		end
 		Kit.put(edge, cf * C(0, 0, s * 0.1), Vector3.new(s * 1.12, s * 0.8, s * 1.5))
 		for i, tip in tips do tip.CFrame = cf * C((i * 2 - 3) * s * 0.48, 0, s * 0.1) end
 		if t > 0.8 then blade.Transparency, edge.Transparency = 0.1 + (t - 0.8) * 4.5, 0.35 + (t - 0.8) * 3.2 end
@@ -138,7 +144,7 @@ function Wind.cast.wave(c)
 		local side = i - (p.count + 1) / 2
 		task.delay((i - 1) * p.gap, function()
 			local from = CFrame.lookAlong(c.from.Position + up(0.6), c.look) * A(0, math.rad(side * 7), 0) * C(0, 0, -3)
-			flying(from, 13, p.length, p.time, -side * 0.55)
+			flying(from, 16, p.length, p.time, -side * 0.95, 0.5, 7)
 			Kit.path(from, p.length, 6, p.time, function(j, floor, cf)
 				Kit.mist(floor + up(0.7), 2, 4, 7, 0.6, SOFT)
 				if j % 2 == 0 then Kit.ring(floor + up(3), 1, 9, 0.3, WHITE, MAIN) end

@@ -93,7 +93,7 @@ end
 -- A dragon rises behind the shoulder and breathes; the flames follow the hero's look.
 function More.dragon.cast.five(c)
 	local p, time = c.p, c.p.time
-	local mouth = Dragon.loom(c.root, time + 0.5, 1.5)
+	local mouth = Dragon.loom(c.root, time + 0.5, 17)
 	local jet = {}
 	local function stream(props: { [string]: any }) table.insert(jet, Kit.emitter(mouth, Kit.with({ EmissionDirection = Enum.NormalId.Front, Enabled = false, LightInfluence = 0 }, props))) end
 	stream(Kit.with(LICK, { Rate = 74, Lifetime = range(0.5, 0.68), Speed = range(44, 56), SpreadAngle = Vector2.new(9, 9), Drag = 0.6, Acceleration = Vector3.new(0, 4, 0), Size = seq(1.8, 6.5, 11), Rotation = range(0, 360), RotSpeed = range(-60, 60), Color = EMBER }))
@@ -267,16 +267,23 @@ end
 local LILAC, VIOLET, INK = rgb(240, 200, 255), rgb(190, 70, 255), rgb(85, 25, 225)
 local PLASMA, DECAY = colors(WHITE, LILAC, VIOLET), colors(LILAC, VIOLET, INK)
 
--- A ray of decay out of the palm, wound round by two threads and crossed by rings; it follows the look.
+-- Three electrons circle round the hero, their thin rays meet in front of him and become the ray of decay, wound round by two threads and crossed by rings; it follows the look.
 function More.atom.cast.four(c)
 	local p, time = c.p, c.p.time
 	local limbs = Kit.limbs(c.character)
 	local life = time + 0.35
-	local holder, tip, beams = Kit.ray(c.from.Position, c.from.Position + c.look * p.length, 4.6, VIOLET, life, { keep = true, length = 14, speed = 7 })
+	local holder, tip, beams = Kit.ray(c.from.Position, c.from.Position + c.look * p.length, 5.6, VIOLET, life, { keep = true, length = 14, speed = 7 })
 	local orb, shell = Kit.sphere(c.from.Position, 1.7, WHITE, 0, life), Kit.sphere(c.from.Position, 2.8, VIOLET, 0.5, life)
 	local hoops = {}
 	for i = 1, 5 do hoops[i] = Kit.mesh("Torus", C(0, -500, 0), 0.1, life, Kit.neon(if i % 2 == 0 then LILAC else VIOLET, 0.15)) end
 	local ring1, ring2 = Kit.mesh("Torus", C(0, -500, 0), 0.1, life, Kit.neon(LILAC)), Kit.mesh("Torus", C(0, -500, 0), 0.1, life, Kit.neon(INK))
+	local electrons = {}
+	for i = 1, 3 do
+		local from, goal, thin = Kit.ray(c.from.Position, c.from.Position + c.look * 9, 1.5, if i == 2 then LILAC else VIOLET, life, { keep = true, length = 8, speed = 9 })
+		local ball = Kit.sphere(c.from.Position, 0.05, WHITE, 0, life)
+		Kit.streak(ball, 0.8, 0.22, LILAC, INK)
+		electrons[i] = { from = from, goal = goal, beams = thin, ball = ball, haze = Kit.sphere(c.from.Position, 0.05, VIOLET, 0.5, life) }
+	end
 	local COUNT = 12
 	local threads = {}
 	if FX.quality >= 0.6 then
@@ -299,7 +306,17 @@ function More.atom.cast.four(c)
 		local power = smooth(0, 0.1, now) * (1 - smooth(time, time + 0.2, now)) * (1 + 0.12 * math.sin(now * 47))
 		holder.CFrame = C(a)
 		tip.WorldPosition = b
-		for i, beam in beams do beam.Width0, beam.Width1 = wide[i] * power * 0.7, wide[i] * power * 1.15 end
+		for i, beam in beams do beam.Width0, beam.Width1 = wide[i] * power * 0.7, wide[i] * power * 1.3 end
+		local across = look:Cross(up(1)).Unit
+		local meet = a + look * math.min(8, reach)
+		for i, e in electrons do -- wide apart, so the rays pass the hero on all sides
+			local angle = i / 3 * TAU + now * 3.4
+			local q = c.root.Position + look * 1.2 + up(1.9) + (across * math.cos(angle) * 5.4 + up(3.9 * math.sin(angle))) * smooth(0, 0.22, now)
+			e.from.CFrame, e.ball.CFrame, e.haze.CFrame = C(q), C(q), C(q)
+			e.goal.WorldPosition = meet
+			e.ball.Size, e.haze.Size = Vector3.one * (0.95 * power + 0.02), Vector3.one * (1.8 * power + 0.02)
+			for n, beam in e.beams do beam.Width0, beam.Width1 = 1.5 * ({ 1.7, 1.1, 0.38 })[n] * power * 0.6, 1.5 * ({ 1.7, 1.1, 0.38 })[n] * power * 1.2 end
+		end
 		orb.CFrame, orb.Size = C(a), Vector3.one * 1.7 * math.max(power, 0.02)
 		shell.CFrame, shell.Size = C(a), Vector3.one * 2.8 * math.max(power, 0.02)
 		Kit.put(ring1, C(a) * A(now * 9, now * 4, 0), 4 * power + 0.05)
@@ -330,6 +347,11 @@ function More.atom.cast.four(c)
 		end
 	end, function()
 		for _, part in { orb, shell, ring1, ring2 } do part:Destroy() end
+		for _, e in electrons do
+			e.ball.Transparency = 1
+			e.haze:Destroy()
+			e.from:Destroy()
+		end
 		for _, hoop in hoops do hoop:Destroy() end
 		for _, thread in threads do thread.fade(0.1) end
 	end)
