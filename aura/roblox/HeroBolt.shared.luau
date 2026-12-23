@@ -31,7 +31,10 @@ end
 Bolt.aura = Kit.aura("bolt", function(_, root, limbs, keep)
 	local wheel, images = Kit.picture(SEAL, 1, 1e6) -- a wheel of runes turns behind him, sparks jump from drum to drum on its rim
 	keep(wheel)
-	for _, image in images do image.ImageColor3, image.ImageTransparency = MAIN, 0.42 end
+	for _, image in images do image.ImageColor3, image.ImageTransparency = MAIN, 0.78 end -- hardly there: it stands between him and the camera
+	local rim, rims = Kit.picture(ID.Ring, 1, 1e6)
+	keep(rim)
+	for _, image in rims do image.ImageColor3, image.ImageTransparency = MAIN, 0.2 end
 	local drums = {}
 	for i = 1, 6 do
 		local drum = keep(Kit.spot(root.Position, Vector3.one * 0.4, 1e6))
@@ -51,6 +54,7 @@ Bolt.aura = Kit.aura("bolt", function(_, root, limbs, keep)
 		local body = root.CFrame
 		local hub, wide = body * C(0, 1.5, 1.5), 6.4 * grow + 0.05
 		wheel.CFrame, wheel.Size = hub * A(0, 0, t * 0.45), Vector3.new(wide, wide, 0.05)
+		rim.CFrame, rim.Size = hub, Vector3.new(wide * 1.06, wide * 1.06, 0.05)
 		for i, drum in drums do
 			local a = i / 6 * TAU + t * 0.45
 			drum.CFrame = hub * C(math.cos(a) * wide * 0.48, math.sin(a) * wide * 0.48, 0)

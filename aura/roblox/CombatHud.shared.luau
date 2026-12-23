@@ -9,11 +9,9 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
 local player = Players.LocalPlayer
 
-local ICONS, FACES = "rbxassetid://__HEROICONS__", "rbxassetid://__HEROFACES__" -- src/hero_icons.py: 8x8 cells and 5x2 cells
-local CELL, FACE = 128, Vector2.new(204, 300)
-local EXTRA = { punch = 60, dash = 61, gear = 62, lock = 63 } -- the pictures after the sixty abilities
 local INK, PANEL, WHITE = Color3.fromRGB(10, 12, 20), Color3.fromRGB(20, 23, 36), Color3.new(1, 1, 1)
 local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 70), Color3.fromRGB(80, 220, 110), Color3.fromRGB(235, 95, 85)
 local BOLD, BLACK = Enum.Font.GothamBold, Enum.Font.GothamBlack
@@ -41,20 +39,6 @@ local function text(parent: Instance, words: string, size: number, color: Color3
 	return l
 end
 local function shade(parent: Instance, a: Color3, b: Color3, turn: number?) make("UIGradient", parent, { Color = ColorSequence.new(a, b), Rotation = turn or 90 }) end
-local function iconAt(image: any, number: number)
-	image.Image = ICONS
-	image.ImageRectSize = Vector2.new(CELL, CELL)
-	image.ImageRectOffset = Vector2.new(number % 8, number // 8) * CELL
-end
-local function iconOf(kind: string, slot: string): number
-	return ((table.find(Heroes.order, kind) or 1) - 1) * 6 + (table.find(Heroes.SLOTS, slot) or 1) - 1
-end
-local function faceOf(image: any, kind: string)
-	local n = (table.find(Heroes.order, kind) or 1) - 1
-	image.Image = FACES
-	image.ImageRectSize = FACE
-	image.ImageRectOffset = Vector2.new(n % 5, n // 5) * FACE
-end
 local function press(b: GuiButton, scale: UIScale) -- the button gives way under the finger
 	b.MouseButton1Down:Connect(function() tween(scale, 0.06, { Scale = 0.88 }) end)
 	b.MouseButton1Up:Connect(function() tween(scale, 0.18, { Scale = 1 }, Enum.EasingStyle.Back) end)
@@ -62,14 +46,14 @@ local function press(b: GuiButton, scale: UIScale) -- the button gives way under
 end
 
 -- One round button: picture, name, key, and a shadow that drains away while it cools down.
-type Disk = { button: ImageButton, icon: ImageLabel, name: TextLabel, count: TextLabel, veil: UIGradient, cover: Frame, edge: UIStroke, fill: UIGradient, scale: UIScale, key: TextLabel, last: string }
+type Disk = { button: ImageButton, icon: Frame, name: TextLabel, count: TextLabel, veil: UIGradient, cover: Frame, edge: UIStroke, fill: UIGradient, scale: UIScale, key: TextLabel, last: string }
 local function disk(parent: Instance, key: string): Disk
 	local b = make("ImageButton", parent, { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = WHITE, BackgroundTransparency = 0.12, AutoButtonColor = false, Image = "" })
 	round(b)
 	local fill = make("UIGradient", b, { Rotation = 90 })
 	local edge = stroke(b, WHITE, 2.5)
 	local scale = make("UIScale", b, {})
-	local icon = make("ImageLabel", b, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromScale(0.86, 0.86) })
+	local icon = make("Frame", b, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.96, 0.96) })
 	local cover = make("Frame", b, { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.3, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 2 })
 	round(cover)
 	local veil = make("UIGradient", cover, { Rotation = 90 })
@@ -98,8 +82,8 @@ function Hud.build(api: any): any
 	-- The row -----------------------------------------------------------------------------------------------------
 	local punch, dash = disk(gui, "ЛКМ"), disk(gui, "Q")
 	punch.button.Name, dash.button.Name = "Punch", "Dash"
-	iconAt(punch.icon, EXTRA.punch)
-	iconAt(dash.icon, EXTRA.dash)
+	Icons.other(punch.icon, "punch")
+	Icons.other(dash.icon, "dash")
 	punch.name.Text, dash.name.Text = "УДАР", "РЫВОК"
 	local slots: { [string]: Disk } = {}
 	for _, slot in Heroes.SLOTS do
@@ -203,7 +187,7 @@ function Hud.build(api: any): any
 			d.fill.Color = ColorSequence.new(deep:Lerp(dark, 0.25), dark)
 			d.edge.Color = main
 			d.last = ""
-			if hero then iconAt(d.icon, iconOf(kind, slot)) else iconAt(d.icon, EXTRA.punch) end
+			if hero then Icons.icon(d.icon, kind, slot) else Icons.other(d.icon, "punch") end
 		end
 	end
 
@@ -246,7 +230,7 @@ function Hud.build(api: any): any
 				d.count.Text, d.last = number, number
 			end
 			if d.name.Text ~= words then d.name.Text = words end
-			d.icon.ImageTransparency = if shut then 0.55 else 0
+			Icons.fade(d.icon, if shut then 0.6 else 0)
 		end
 	end)
 
@@ -256,15 +240,14 @@ function Hud.build(api: any): any
 	own.button.Name = "HeroButton"
 	own.button.Position, own.button.Size = UDim2.fromOffset(250, 38), UDim2.fromOffset(58, 58)
 	own.name.Text = "ГЕРОИ"
-	own.icon.Size, own.icon.Position = UDim2.fromScale(0.94, 0.94), UDim2.fromScale(0.5, 0.5)
-	round(own.icon)
 	local gear = disk(top, "")
 	gear.button.Name = "SettingsButton"
 	gear.key.Visible = false
 	gear.button.Position, gear.button.Size = UDim2.fromOffset(312, 32), UDim2.fromOffset(44, 44)
 	gear.fill.Color = ColorSequence.new(Color3.fromRGB(70, 78, 104), Color3.fromRGB(28, 32, 48))
 	gear.edge.Color = Color3.fromRGB(190, 200, 225)
-	iconAt(gear.icon, EXTRA.gear)
+	gear.icon.Size = UDim2.fromScale(0.72, 0.72)
+	Icons.other(gear.icon, "gear")
 
 	-- The list of heroes --------------------------------------------------------------------------------------------------
 	local menu = make("ScreenGui", home, { Name = "HeroMenu", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 20, Enabled = false })
@@ -296,7 +279,7 @@ function Hud.build(api: any): any
 		local plate = make("Frame", row, { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = WHITE })
 		round(plate, 9)
 		local paint = make("UIGradient", plate, { Rotation = 90 })
-		local icon = make("ImageLabel", plate, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) })
+		local icon = make("Frame", plate, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true })
 		local name = text(row, "", 13, WHITE, { Position = UDim2.fromOffset(46, 3), Size = UDim2.new(1, -86, 0, 15), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
 		local words = text(row, "", 11, Color3.fromRGB(190, 198, 220), { Position = UDim2.fromOffset(46, 18), Size = UDim2.new(1, -50, 0, 23), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 		text(row, if slot == "ult" then "УЛЬТА" else "", 10, GOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 3), Size = UDim2.fromOffset(50, 14), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
@@ -319,7 +302,7 @@ function Hud.build(api: any): any
 			local mine = owned(kind)
 			card.edge.Color = if kind == looking then WHITE else hero.main
 			card.edge.Thickness = if kind == looking then 3.5 elseif kind == current then 2.5 else 1.2
-			card.face.ImageColor3 = if mine then WHITE else Color3.fromRGB(125, 125, 140)
+			card.veil.BackgroundTransparency = if mine then 1 else 0.45 -- those that are not bought yet stand in the shadow
 			card.price.Text = if kind == current then "В ИГРЕ" elseif mine then "ОТКРЫТ" else Data.text(hero.price)
 			card.price.TextColor3 = if kind == current then GREEN elseif mine then Color3.fromRGB(200, 210, 235) elseif coins >= hero.price then Color3.fromRGB(150, 255, 170) else GOLD
 		end
@@ -329,7 +312,7 @@ function Hud.build(api: any): any
 		sideEdge.Color = hero.main
 		for slot, row in rows do
 			local p = hero.powers[slot]
-			iconAt(row.icon, iconOf(looking, slot))
+			Icons.icon(row.icon, looking, slot)
 			row.paint.Color = ColorSequence.new(hero.deep, hero.dark)
 			row.name.Text = p.name .. (if touch then "" else `  [{Heroes.KEYS[slot]}]`)
 			row.words.Text = p.about
@@ -350,13 +333,15 @@ function Hud.build(api: any): any
 		round(card, 12)
 		shade(card, hero.deep:Lerp(hero.dark, 0.2), hero.dark:Lerp(Color3.new(0, 0, 0), 0.3))
 		local edge = stroke(card, hero.main, 1.5)
-		local face = make("ImageLabel", card, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -18), ScaleType = Enum.ScaleType.Crop })
-		round(face, 12)
-		faceOf(face, kind)
+		local face = make("Frame", card, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -12), Size = UDim2.fromScale(1, 1) })
+		make("UIAspectRatioConstraint", face, { AspectRatio = 1, AspectType = Enum.AspectType.ScaleWithParentSize, DominantAxis = Enum.DominantAxis.Width })
+		Icons.face(face, kind)
+		local veil = make("Frame", card, { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 })
+		round(veil, 12)
 		local name = text(card, hero.name, 14, WHITE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -17), Size = UDim2.new(1, 0, 0, 17), Font = BLACK, ZIndex = 3 })
 		make("UIStroke", name, { Color = INK, Thickness = 2.5 })
 		local price = text(card, "", 12, GOLD, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 15), Font = BLACK, ZIndex = 3 })
-		cards[kind] = { edge = edge, face = face, price = price }
+		cards[kind] = { edge = edge, veil = veil, price = price }
 		card.Activated:Connect(function()
 			looking = kind
 			refresh()
@@ -396,9 +381,7 @@ function Hud.build(api: any): any
 		own.fill.Color = if kind then ColorSequence.new(Heroes.list[kind].deep, Heroes.list[kind].dark) else ColorSequence.new(Color3.fromRGB(90, 70, 30), Color3.fromRGB(30, 24, 12))
 		own.edge.Color = if kind then Heroes.list[kind].main else GOLD
 		if kind then
-			faceOf(own.icon, kind)
-			own.icon.ImageRectSize = Vector2.new(FACE.X, FACE.X) -- only the head
-			own.icon.ImageRectOffset += Vector2.new(0, 30)
+			Icons.badge(own.icon, kind)
 			open(false)
 		end
 		if menu.Enabled then refresh() end
