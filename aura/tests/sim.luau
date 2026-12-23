@@ -104,7 +104,7 @@ end
 local MISSING = { -- what the database has no default for
 	AssemblyLinearVelocity = V3.zero, AssemblyAngularVelocity = V3.zero, Transform = CF.identity, MoveDirection = V3.zero, FloorMaterial = Enum.Material.Plastic, AbsoluteSize = V2.new(200, 60),
 	AbsolutePosition = V2.new(0, 0), ViewportSize = V2.new(1280, 720), LocalTransparencyModifier = 0, CameraOffset = V3.zero, TouchEnabled = false, KeyboardEnabled = true, MouseEnabled = true, TimeLength = 1, IsLoaded = true, IsPlaying = false,
-	TextFits = true, TextBounds = V2.new(100, 20), CurrentCamera = false, LocalPlayer = false, Character = false, UserId = 1, Health = 100, Material = Enum.Material.Plastic, KeyCode = Enum.KeyCode.World0, UserInputState = Enum.UserInputState.Begin,
+	GuiState = Enum.GuiState.Idle, TextFits = true, TextBounds = V2.new(100, 20), CurrentCamera = false, LocalPlayer = false, Character = false, UserId = 1, Health = 100, Material = Enum.Material.Plastic, KeyCode = Enum.KeyCode.World0, UserInputState = Enum.UserInputState.Begin,
 }
 local EVENTS = {}
 for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave MenuOpened MenuClosed", "%w+") do EVENTS[name] = true end
@@ -505,7 +505,8 @@ game_._p.JobId = "here"
 local players = service("Players")
 function M:GetPlayers() local list = {} for _, p in players._kids do if p._class.name == "Player" then table.insert(list, p) end end return list end
 function M:GetPlayerFromCharacter(c) for _, p in players:GetPlayers() do if p.Character == c then return p end end return nil end
-function M:GetMouseLocation() return V2.new(640, 360) end
+Sim.mouse = V2.new(640, 360)
+function M:GetMouseLocation() return Sim.mouse end
 function M:GetLastInputType() return Enum.UserInputType.MouseMovement end
 function M:SetCore() end
 function M:SetCoreGuiEnabled() end

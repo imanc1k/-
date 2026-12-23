@@ -121,15 +121,22 @@ end
 
 -- Claws of the abyss: hands break out along the way and tear the floor open.
 function Demon.cast.wave(c)
-	Kit.path(c.from, c.p.length, 6, c.p.time, function(i, floor, cf)
+	Kit.path(c.from, c.p.length, 6, c.p.time, function(i, floor, cf) -- every hand is larger than the one before
 		local side = if i % 2 == 0 then 1 else -1
-		Kit.floor(floor, ID.Claw, 7, 15, 0.12, 1.5, MAIN, { bright = 3, turn = Kit.yaw(c.look) + side * 0.4, high = 0.15 })
-		Kit.crack(floor, 12, 1.8, MAIN)
-		local foot = cf * C(side * 3.4, 0, 0)
-		local hand = Kit.mesh("DemonHand", foot * C(0, -7, 0) * A(-0.3, 0, 0), 7, 1.2)
-		Kit.move(hand, 0.12, foot * C(0, 1, -0.4) * A(-0.15, 0, side * 0.2), 7, BACK)
-		task.delay(0.2, Kit.move, hand, 0.14, foot * C(-side * 1.2, 0.6, -2.4) * A(-1.25, side * 0.3, 0), 7)
-		task.delay(0.62, Kit.move, hand, 0.4, foot * C(-side * 1.2, -5, -1.4) * A(-1.25, side * 0.3, 0), 7)
+		local size = 6.5 + i * 1.7
+		local s = size / 7
+		Kit.floor(floor, ID.Claw, 7, 11 + i * 2, 0.12, 1.5, MAIN, { bright = 3, turn = Kit.yaw(c.look) + side * 0.4, high = 0.15 })
+		Kit.crack(floor, 10 + i * 1.6, 1.8, MAIN)
+		local foot = cf * C(side * (3.2 + i * 0.55), 0, 0)
+		local hand = Kit.mesh("DemonHand", foot * C(0, -7 * s, 0) * A(-0.3, 0, 0), size, 1.4)
+		Kit.move(hand, 0.13, foot * C(0, s, -0.4) * A(-0.15, 0, side * 0.2), size, BACK)
+		task.delay(0.26, Kit.move, hand, 0.14, foot * C(-side * 1.2 * s, 0.6 * s, -2.4 * s) * A(-1.25, side * 0.3, 0), size)
+		task.delay(0.4, function() -- the blow
+			local palm = floor + (foot.Position - floor) * 0.6
+			Kit.ring(palm + up(0.5), 1, size * 1.5, 0.3, PALE, MAIN)
+			Kit.sparks(palm + up(0.6), 8, 30, 0.8, 0.5, HOT, { SpreadAngle = Vector2.new(70, 70), EmissionDirection = Enum.NormalId.Top })
+		end)
+		task.delay(0.8, Kit.move, hand, 0.45, foot * C(-side * 1.2 * s, -5 * s, -1.4 * s) * A(-1.25, side * 0.3, 0), size)
 		Kit.smoke(floor + up(1), 3, 5, 9, 0.8, SOOT)
 		Kit.sparks(floor + up(0.6), 9, 32, 0.8, 0.6, HOT, { SpreadAngle = Vector2.new(50, 50), EmissionDirection = Enum.NormalId.Top })
 		Kit.debris(floor, 3, 1, 26, 0.8, rgb(70, 40, 52))

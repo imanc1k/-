@@ -327,6 +327,27 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 	if (kind == "dragon" or kind == "demon") and (not process.args[2] or process.args[2] == "ult") then finger(kind) end
 end
 
+-- With the mouse: the cursor shows the way, unless it lies on a button (whoever clicks the button does not mean the floor behind it).
+local function cursor()
+	local button = player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui"):FindFirstChild("wave")
+	local function way(over: boolean): number -- where the hero looks: 1 at the dummies, -1 at the camera
+		reset("ice", "wave")
+		Sim.advance(0.1)
+		Sim.mouse = R.Vector2.new(640, 700)
+		button.GuiState = if over then R.Enum.GuiState.Hover else R.Enum.GuiState.Idle
+		local look = Sim.look().LookVector * V3.new(1, 0, 1)
+		press("wave")
+		local out = root.CFrame.LookVector:Dot(look.Unit)
+		Sim.advance(9)
+		return out
+	end
+	check("mouse: an ability goes to the cursor", way(false) < 0.5, way(false))
+	check("mouse: a click on the button sends it forward", way(true) > 0.8, way(true))
+	button.GuiState, Sim.mouse = R.Enum.GuiState.Idle, R.Vector2.new(640, 360)
+	Sim.errors = {}
+end
+if (process.args[1] or "ice") == "ice" and not process.args[2] then cursor() end
+
 -- Somebody else, near, far and too far away to be seen.
 if not process.args[2] then
 	reset("normal")

@@ -109,6 +109,13 @@ function Hud.build(api: any): any
 			tween(tipEdge, 0.3, { Transparency = 1 })
 		end)
 	end
+	function hud.over(): boolean -- the cursor lies on a button: it does not point at a place in the world
+		for _, item in gui:GetChildren() do
+			local state = if item:IsA("GuiButton") then item.GuiState else nil
+			if state == Enum.GuiState.Hover or state == Enum.GuiState.Press then return true end
+		end
+		return false
+	end
 	local function locked(slot: string): boolean return not player:GetAttribute("Has_" .. slot) end
 	local function shortOf(slot: string): string? -- why it cannot be used at all
 		if not locked(slot) then return nil end

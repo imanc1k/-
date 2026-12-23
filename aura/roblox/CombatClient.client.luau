@@ -611,6 +611,8 @@ local function face(root: BasePart, way: Vector3) -- turn to a place, but not so
 	if way.Magnitude > 1 and not root.Anchored then root.CFrame = CFrame.lookAlong(root.Position, way.Unit) end
 end
 
+local hud: any = nil
+
 -- While a ray or a breath lasts, the hero keeps turning to the cursor or to the nearest enemy.
 local TURN = math.rad(200) -- per second
 local function steer(character: Model, root: BasePart, range: number, delay: number, time: number)
@@ -619,7 +621,7 @@ local function steer(character: Model, root: BasePart, range: number, delay: num
 	humanoid.AutoRotate = false
 	Power.during(delay + time, function(_, dt)
 		if not root.Parent or root.Anchored or humanoid.Health <= 0 or player:GetAttribute("ShiftLock") then return end
-		local goal = Aim.quick(character, range, touch)
+		local goal = Aim.quick(character, range, touch or hud.over())
 		local way = if goal then (goal - root.Position) * FLAT else Vector3.zero
 		if way.Magnitude < 2 then return end
 		local look = root.CFrame.LookVector * FLAT
@@ -630,7 +632,6 @@ local function steer(character: Model, root: BasePart, range: number, delay: num
 	end)
 end
 
-local hud: any = nil
 local OLD_REACH = { wave = 60, rain = 0, skill = 0 } -- the older powers: how far away an enemy is looked for to turn to him
 
 local function cast(slot: string, aim: Vector3?)
@@ -647,7 +648,7 @@ local function cast(slot: string, aim: Vector3?)
 	local number, rest = Heroes.move(kind, slot)
 	local p = if Heroes.list[kind] then Heroes.list[kind].powers[slot] else {}
 	local reach = if p.hit then (if p.range > 0 then p.range else p.length or 0) else OLD_REACH[slot] or 0
-	if not aim and reach > 0 then aim = Aim.quick(character, reach, touch) end
+	if not aim and reach > 0 then aim = Aim.quick(character, reach, touch or hud.over()) end
 	local lock = Moves.get(kind, number).lock
 	busyUntil = now + lock
 	ready[slot], total[slot] = now + rest, rest
@@ -763,7 +764,8 @@ task.spawn(function()
 			local hides = false
 			if middle and way.Magnitude > 4 then
 				local far = (middle.Position - eye):Dot(way.Unit)
-				hides = far > -1 and far < way.Magnitude - 2.5 and (eye + way.Unit * far - middle.Position).Magnitude < 3.4
+				local aside = 3.4 + 4 * (1 - math.clamp(far / way.Magnitude, 0, 1)) -- right before the lens a body fills the picture even from the side
+				hides = far > -1 and far < way.Magnitude - 2.5 and (eye + way.Unit * far - middle.Position).Magnitude < aside
 			end
 			if hides ~= (ghosts[body] == true) then haunt(body, hides) end
 		end

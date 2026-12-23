@@ -51,7 +51,7 @@ Wind.aura = Kit.aura("wind", function(character, root, limbs, keep)
 	end
 	local ribbons = {} -- two long ribbons that hang in the air behind the shoulders
 	for i = 1, 2 do
-		local rope = Kit.rope(5, root.Position, { texture = ID.Stream, width = function(k) return 0.7 - 0.45 * k end, color = SOFT, life = 1e6, repeats = 1, speed = 1.4, glow = 0.6, clear = 0.25, bright = 1.6 })
+		local rope = Kit.rope(5, root.Position, { texture = ID.Stream, width = function(k) return 0.7 - 0.45 * k end, along = { PALE, MAIN, DEEP }, fade = function(k) return 0.2 + 0.4 * k end, life = 1e6, repeats = 1, speed = 1.4, glow = 0.6, bright = 1.6 })
 		keep(rope.holder)
 		ribbons[i] = { rope = rope, points = nil }
 	end
@@ -104,14 +104,27 @@ local function flying(from: CFrame, size: number, length: number, time: number, 
 		Kit.streak(tips[i], 0.3 * size / 8, 0.2, FRESH, MAIN)
 	end
 	local left = 0 -- how many after-images it has left behind
+	local arcs = {} -- the great ones shine: a bright arc that looks back at the hero
+	if ghosts then
+		for i = 1, 2 do
+			local board, images = Kit.picture(ID.Slash, if i == 1 then 2.4 else 1.5, time + 0.3)
+			for _, image in images do image.ImageColor3 = if i == 1 then PALE else MAIN end
+			arcs[i] = { board = board, images = images, wide = if i == 1 then 1.75 else 2.15 }
+		end
+	end
 	Kit.during(time, function(t)
 		local cf = from * C(0, 0, -length * t) * A(lean or 0, 0, 0) * A(0, 0, roll)
-		local s = size * (0.55 + 0.45 * smooth(0, 0.25, t))
+		local s = size * (if ghosts then 0.5 + 0.85 * t else 0.55 + 0.45 * smooth(0, 0.25, t)) -- the great ones grow on their way
 		Kit.put(blade, cf, Vector3.new(s, s * 1.2, s))
 		if ghosts and t < 0.95 and t * ghosts > left then
 			left += 1
 			local ghost = Kit.mesh("Crescent", cf, s, 0.34, Kit.neon(if left % 2 == 0 then MAIN else SEA, 0.55))
 			Kit.tween(ghost, 0.32, { Transparency = 1, Size = ghost.Size * 1.25 })
+		end
+		for i, arc in arcs do
+			local wide = s * arc.wide
+			arc.board.CFrame, arc.board.Size = from * C(0, 0, -length * t + (i - 1) * 1.6) * A(0, 0, roll) * C(0, -wide * 0.2, 0), Vector3.new(wide, wide, 0.05)
+			for _, image in arc.images do image.ImageTransparency = (if i == 1 then 0 else 0.35) + 0.65 * smooth(0.8, 1, t) end
 		end
 		Kit.put(edge, cf * C(0, 0, s * 0.1), Vector3.new(s * 1.12, s * 0.8, s * 1.5))
 		for i, tip in tips do tip.CFrame = cf * C((i * 2 - 3) * s * 0.48, 0, s * 0.1) end
@@ -119,6 +132,7 @@ local function flying(from: CFrame, size: number, length: number, time: number, 
 	end, function()
 		blade:Destroy()
 		edge:Destroy()
+		for _, arc in arcs do arc.board:Destroy() end
 	end)
 end
 
@@ -305,9 +319,8 @@ function Wind.cast.five(c)
 	for i = 1, 9 do -- the tube of rings it leaves behind
 		task.delay((i - 1) / 9 * p.time, function()
 			local cf = from * C(0, 0, -p.length * (i - 0.5) / 9) * A(math.pi / 2, 0, 0)
-			local ring = Kit.mesh("Torus", cf, 3, 0.6, Kit.neon(if i % 2 == 0 then LEAF else SEA, 0.1))
-			Kit.move(ring, 0.5, cf, Vector3.new(11 + i * 0.7, 8, 11 + i * 0.7))
-			Kit.tween(ring, 0.5, { Transparency = 1 })
+			local hoop = Kit.hoop(0.7, if i % 2 == 0 then WHITE else MAIN, 2.4)
+			Kit.during(0.62, function(t) hoop(cf, 3 + (10 + i * 0.8) * (1 - (1 - t) ^ 3), 0.1 + 0.9 * smooth(0.3, 1, t)) end, function() end)
 		end)
 	end
 	Kit.path(from, p.length, 8, p.time, function(_, floor) Kit.mist(floor + up(0.8), 3, 5, 13, 0.8, SOFT, { SpreadAngle = Vector2.new(180, 30) }) end)
@@ -331,9 +344,9 @@ end
 -- The typhoon.
 function Wind.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.wind
-	local life, HIGH = p.time, 46
+	local life, HIGH = p.time, 62
 	Blocks.dusk(at, S, life + 0.3)
-	Kit.film(c, { { 0, 18, 52, 5, 14, 82 }, { 2.2, 58, 56, 6, 19, 84 }, { 4.4, 104, 58, 8, 16, 82 }, { 5.2, 118, 62, 11, 14, 80 } })
+	Kit.film(c, { { 0, 18, 50, 4, 19, 84 }, { 2.2, 58, 54, 5, 24, 86 }, { 4.4, 104, 56, 7, 21, 84 }, { 5.2, 118, 62, 11, 16, 80 } })
 	Kit.floor(at, ID.Swirl, 6, R * 2.9, 0.6, life + 0.4, MAIN, { bright = 1.5, spin = 1.4, close = 0.4, clear = 0.15 })
 	Kit.floor(at, ID.Swirl, 6, R * 1.9, 0.6, life + 0.4, PALE, { bright = 1.4, spin = 2.2, close = 0.4, high = 0.24, clear = 0.2 })
 	Kit.crack(at, R * 2.2, life + 0.8, DEEP)
@@ -351,12 +364,46 @@ function Wind.cast.ult(c)
 	local function funnel(k: number, s: number): number return (4 + (R * 0.95 - 4) * k ^ 1.4) * smooth(0, 0.6, s) end
 	lines(18, life, 0.9, 6, function(k, s) return at, funnel(k, s), 1 + k * HIGH * 0.92 end)
 	local rubble = {} -- pieces of the floor fly round
-	for i = 1, math.floor(16 * math.min(FX.quality, 1.2)) do
-		local size = rng:NextNumber(0.9, 2.6)
-		rubble[i] = { part = FX.rock(C(at), Vector3.new(size, size * 0.8, size), rgb(120, 128, 122), life + 0.8), k = rng:NextNumber(0.06, 0.95), turn = rng:NextNumber(0, TAU), speed = rng:NextNumber(5, 8) }
+	local rim = Kit.rim(life + 0.8, MAIN, PALE, 0.7)
+	for i = 1, math.floor(18 * math.min(FX.quality, 1.2)) do
+		local size = rng:NextNumber(1, 3.8)
+		rubble[i] = { part = rim(FX.rock(C(at), Vector3.new(size, size * 0.8, size), rgb(150, 168, 160), life + 0.8)), k = rng:NextNumber(0.06, 0.95), turn = rng:NextNumber(0, TAU), speed = rng:NextNumber(5, 8) }
+	end
+	local bands = {} -- ribbons of air climb round the funnel, so that it is a body and not a picture
+	for i = 1, if FX.quality < 0.6 then 2 else 5 do
+		bands[i] = Kit.rope(12, at, { texture = ID.Stream, width = function(k) return 0.8 + 4.4 * k end, along = if i % 2 == 0 then { WHITE, PALE, MAIN } else { PALE, MAIN, DEEP }, fade = function(k) return 0.15 + 0.85 * k ^ 3 end, life = life + 0.4, repeats = 1, speed = 2.4, glow = 0.5, bright = 1.5, lean = true })
+	end
+	for i = 1, 2 do -- the whole sky turns above it
+		local disc, images = Kit.picture(ID.Swirl, if i == 1 then 0.9 else 1.2, life + 0.5)
+		for _, image in images do image.ImageColor3 = if i == 1 then rgb(38, 74, 72) else rgb(110, 190, 165) end
+		Kit.during(life + 0.4, function(t)
+			local s = t * (life + 0.4)
+			local on = smooth(0, 0.9, s) * (1 - smooth(life - 0.1, life + 0.4, s))
+			local wide = R * (if i == 1 then 9 else 5.4) * (0.4 + 0.6 * on)
+			disc.CFrame, disc.Size = C(at + up(HIGH * (if i == 1 then 1.12 else 1))) * A(math.pi / 2, 0, 0) * A(0, 0, s * (if i == 1 then 0.9 else 1.7)), Vector3.new(wide, wide, 0.05)
+			for _, image in images do image.ImageTransparency = 1 - (if i == 1 then 0.85 else 0.45) * on end
+		end, function() disc:Destroy() end)
+	end
+	for i = 1, 11 do -- lightning runs down the funnel
+		task.delay(0.5 + i * (life - 0.7) / 11, function()
+			local a, k = rng:NextNumber(0, TAU), rng:NextNumber(0.35, 0.95)
+			local low = math.max(k - rng:NextNumber(0.3, 0.6), 0.04)
+			Kit.bolt(at + around(a, funnel(k, 9), k * HIGH * 0.92), at + around(a + rng:NextNumber(0.5, 1.4), funnel(low, 9) + 1, low * HIGH * 0.92), 3.2, WHITE, MAIN, 0.26)
+			Kit.light(at + up(HIGH * 0.4), PALE, 60, 7, 0.22)
+		end)
 	end
 	Kit.during(life, function(t)
 		local s = t * life
+		body.CFrame = C(at + up(HIGH * 0.46) + around(s * 1.7, 1.3)) -- it staggers
+		local whole = smooth(0, 0.6, s) * (1 - smooth(life - 0.3, life, s))
+		for i, band in bands do
+			local points = {}
+			for j = 0, 12 do
+				local k = j / 12
+				points[j + 1] = at + around(i / #bands * TAU + s * 6.2 - k * 4.6, funnel(k, s) * 1.03, 0.8 + k * HIGH * 0.9) + around(s * 1.7, 2.6 * k)
+			end
+			band.set(points, whole)
+		end
 		for _, r in rubble do
 			local k = math.min(r.k, s * 0.5)
 			r.part.CFrame = C(at + around(r.turn + s * r.speed, funnel(k, s) + 1.6, 1 + k * HIGH * 0.85)) * A(s * r.speed, s * 3, 0)
@@ -375,7 +422,6 @@ function Wind.cast.ult(c)
 		task.delay(i * life / 9, function()
 			Kit.shake(at, 1 + 0.12 * i, 0.5)
 			Kit.sound(at, "Whoosh", 1, 0.32 + (i % 3) * 0.06)
-			if i % 2 == 1 then Kit.bolt(at + around(i, R * 0.6, HIGH - 2), at + around(i * 2, R * 0.5, 8), 2.6, PALE, DEEP, 0.3) end
 		end)
 	end
 	task.delay(life, function()
@@ -384,9 +430,8 @@ function Wind.cast.ult(c)
 		Kit.glow(at + up(9), 12, 34, 0.35, SOFT)
 		for i = 0, 3 do
 			local cf = C(at + up(2 + i * 9)) * A(0.1 * i, 0, 0)
-			local ring = Kit.mesh("Torus", cf, 8, 0.8, Kit.neon(if i % 2 == 0 then LEAF else SEA, 0.05))
-			Kit.move(ring, 0.65, cf, Vector3.new(R * 3.6 - i * 8, 26, R * 3.6 - i * 8))
-			Kit.tween(ring, 0.65, { Transparency = 1 })
+			local hoop = Kit.hoop(0.85, if i % 2 == 0 then WHITE else MAIN, 2.4)
+			Kit.during(0.75, function(t) hoop(cf, 8 + (R * 3.8 - i * 9) * (1 - (1 - t) ^ 3), 0.05 + 0.95 * smooth(0.35, 1, t)) end, function() end)
 		end
 		for i = 1, 12 do flying(CFrame.lookAlong(at + up(2 + (i % 3) * 2), around(i / 12 * TAU, 1)) * C(0, 0, -5), 13, 34, 0.36, (i % 3 - 1) * 0.6) end
 		gust(at, R * 1.3)

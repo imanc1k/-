@@ -448,6 +448,13 @@ function Kit.rope(count: number, at: Vector3, o: { [string]: any })
 		attachments[i] = a
 	end
 	local function wide(k: number): number return if type(o.width) == "function" then o.width(k) else o.width end
+	local along: { Color3 }? = o.along -- colours that run from one end of the rope to the other, not from joint to joint
+	local function shade(k: number): Color3
+		local list = along :: { Color3 }
+		local x = k * (#list - 1)
+		local i = math.min(math.floor(x), #list - 2)
+		return list[i + 1]:Lerp(list[i + 2], x - i)
+	end
 	for i = 1, count do
 		local b = Instance.new("Beam")
 		b.Attachment0, b.Attachment1 = attachments[i - 1], attachments[i]
@@ -455,24 +462,30 @@ function Kit.rope(count: number, at: Vector3, o: { [string]: any })
 		b.FaceCamera, b.Segments = true, 8
 		b.LightEmission, b.LightInfluence, b.Brightness = o.glow or 0, o.lit or 0.2, o.bright or 1.3
 		b.Color, b.Transparency = o.color or ColorSequence.new(Color3.new(1, 1, 1)), NumberSequence.new(o.clear or 0)
+		if along then b.Color = ColorSequence.new(shade((i - 1) / count), shade(i / count)) end
+		if o.fade then b.Transparency = NumberSequence.new(o.fade((i - 1) / count), o.fade(i / count)) end
 		b.Width0, b.Width1 = wide((i - 1) / count), wide(i / count)
 		b.ZOffset = o.z or 0
 		b.Parent = holder
 		beams[i] = b
 	end
 	local rope = { holder = holder, beams = beams, count = count, wide = wide }
+	local thin: { number } = {} -- `lean`: narrow where the ribbon runs away from the camera; a wide one would turn over there and tear
 	function rope.set(points: { Vector3 }, grow: number?) -- points[1] .. points[count + 1]
 		if not holder.Parent then return end
+		local eye = if o.lean then workspace.CurrentCamera.CFrame.Position else nil
+		if eye and not grow then grow = 1 end
 		for i = 0, count do
 			local p = points[i + 1]
 			local tangent = (points[math.min(i + 2, count + 1)] - points[math.max(i, 1)])
 			tangent = if tangent.Magnitude > 0.001 then tangent.Unit else UP
 			local side = tangent:Cross(if math.abs(tangent.Y) < 0.95 then UP else Vector3.xAxis).Unit
 			attachments[i].WorldCFrame = CFrame.fromMatrix(p, tangent, side:Cross(tangent), side)
+			thin[i] = if eye then math.clamp(tangent:Cross((p - eye).Unit).Magnitude * 1.25, 0.2, 1) else 1
 			if i > 0 then
 				local far = (p - points[i]).Magnitude / 3
 				beams[i].CurveSize0, beams[i].CurveSize1 = far, far
-				if grow then beams[i].Width0, beams[i].Width1 = wide((i - 1) / count) * grow, wide(i / count) * grow end
+				if grow then beams[i].Width0, beams[i].Width1 = wide((i - 1) / count) * grow * thin[i - 1], wide(i / count) * grow * thin[i] end
 			end
 		end
 	end

@@ -91,32 +91,46 @@ function Light.strike(root: BasePart, index: number)
 end
 
 -- Seven spears line up behind the shoulders and fly out like a fan.
+-- Seven gates open over the shoulders, a spear flies out of each and stays in the floor at the end of its way.
 function Light.cast.wave(c)
 	local p = c.p
 	local seat = CFrame.lookAlong(c.from.Position, c.look)
+	local skip, weak = Kit.people(), FX.quality < 0.6
 	for i = 1, p.count do
 		local k = (i - 1) / (p.count - 1) - 0.5
 		local late = math.abs(i - (p.count + 1) / 2) * 0.05
-		local start = seat * C(k * 9, 4.6 - math.abs(k) * 3.4, 1.4)
+		local start = seat * C(k * 15, 6.4 - math.abs(k) * 6.4, 1.4)
 		local way = seat * A(0, math.rad(p.angle * k), 0)
-		local spear = Kit.mesh("LightSpear", start, 0.1, late + p.time + 0.8)
-		Kit.glow(start, 1, 2.4, 0.22, GOLD)
-		local trail = Kit.streak(spear, 0.9, 0.24, PALE, MAIN)
+		local spear = Kit.mesh("LightSpear", start, 0.1, late + p.time + 1.4)
+		if not weak or i % 2 == 1 then
+			local gate, images = Kit.picture(SEAL, 1.9, 0.75)
+			for _, image in images do image.ImageColor3 = MAIN end
+			Kit.during(0.72, function(t)
+				local wide = 4.6 * smooth(0, 0.18, t) * (1 - smooth(0.7, 1, t))
+				gate.CFrame, gate.Size = start * A(0, 0, t * 3 * (if i % 4 < 2 then 1 else -1)), Vector3.new(wide + 0.05, wide + 0.05, 0.05)
+				for _, image in images do image.ImageTransparency = 0.05 + 0.95 * smooth(0.6, 1, t) end
+			end, function() gate:Destroy() end)
+		end
+		Kit.glow(start, 1.4, 3.2, 0.24, GOLD)
+		local trail = Kit.streak(spear, 1.8, 0.42, PALE, MAIN)
 		Kit.during(late + p.time, function(t)
 			local s = t * (late + p.time)
 			local k2 = math.clamp((s - late) / p.time, 0, 1)
 			local on = way * C(0, 0.2, -p.length * k2 - 1)
 			local cf = start:Lerp(on, math.min(k2 * 5, 1))
-			Kit.put(spear, CFrame.lookAlong(cf.Position, way.LookVector) * A(0, 0, s * 16), Vector3.new(11, 14, 8.6) * math.min(s / 0.06, 1))
+			Kit.put(spear, CFrame.lookAlong(cf.Position, way.LookVector) * A(0, 0, s * 16), Vector3.new(14, 18, 11) * math.min(s / 0.06, 1))
 		end, function()
 			trail.Enabled = false
-			local at = spear.Position
-			glint(at, 5)
-			Kit.tween(spear, 0.35, { Transparency = 1 })
+			local floor = Kit.ground((way * C(0, 0.2, -p.length - 2)).Position, skip)
+			Kit.put(spear, CFrame.lookAlong(floor + up(3.2), way.LookVector) * A(-0.75, 0, 0), Vector3.new(14, 18, 11)) -- it sticks in the floor
+			glint(floor + up(1), 7)
+			Kit.ring(floor + up(0.4), 1, 11, 0.35, WHITE, MAIN)
+			if not weak or i % 2 == 1 then Kit.ray(floor, floor + up(34), 2.4, MAIN, 0.55) end
+			task.delay(0.6, Kit.tween, spear, 0.4, { Transparency = 1 })
 		end)
 	end
-	glint((seat * CFrame.new(0, 2, 0)).Position, 9)
-	feathers(c.from.Position, 9, 14, 2)
+	Kit.light((seat * C(0, 5, 0)).Position, MAIN, 34, 4, 0.5)
+	feathers(c.from.Position, 14, 16, 3)
 	Kit.shake(c.from.Position, 0.8, 0.25)
 	for i = 0, 2 do task.delay(i * 0.05, Kit.sound, c.root, "Whoosh", 0.7, 1.4 + i * 0.15) end
 end

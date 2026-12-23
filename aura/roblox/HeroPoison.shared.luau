@@ -281,7 +281,7 @@ function Poison.cast.five(c)
 		Kit.streak(spot, 0.75, 0.42, PALE, MAIN)
 		local board, images = Kit.picture(ID.Wasp, 1.3, life + 0.2)
 		for _, image in images do image.ImageRectSize = Vector2.new(256, 256) end
-		board.Size = Vector3.new(4.2, 4.2, 0.05)
+		board.Size = Vector3.new(5.4, 5.4, 0.05)
 		leaders[i] = { spot = spot, board = board, images = images }
 	end
 	c.swarm = { at = start, goal = start, speed = p.speed }
@@ -296,7 +296,7 @@ function Poison.cast.five(c)
 		local eye = workspace.CurrentCamera.CFrame.Position
 		for i, l in leaders do
 			local was = l.spot.Position
-			local now = at + Vector3.new(math.sin(s * (7 + i * 0.8) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.75, math.cos(s * (6 + i * 0.8) + i)) * 5.4
+			local now = at + Vector3.new(math.sin(s * (7 + i * 0.8) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.75, math.cos(s * (6 + i * 0.8) + i)) * 6.4
 			l.spot.CFrame = C(now)
 			l.way = ((l.way or c.look):Lerp(now - was, 0.35))
 			local view = eye - now

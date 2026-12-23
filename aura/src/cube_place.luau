@@ -218,7 +218,7 @@ task.spawn(function() -- the show of the test copy
 			end
 			local from, frames, worst, was = os.clock(), 0, 0, os.clock()
 			print(`SHOW {DateTime.now().UnixTimestampMillis} {kind} {slot}`)
-			cast(slot, if slot == "ult" then goal else nil)
+			cast(slot, goal) -- not to the cursor: somebody may be moving it
 			local link = RunService.RenderStepped:Connect(function()
 				local now = os.clock()
 				frames += 1

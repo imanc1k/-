@@ -288,7 +288,7 @@ function Earth.cast.ult(c)
 	local side = c.look:Cross(Kit.UP).Unit
 	local SIZE, life = 29, p.time + 1.9
 	Blocks.dusk(at, S, p.time + 0.8)
-	Kit.film(c, { { 0, 50, 48, 9, 9, 74 }, { 1.3, 42, 46, 6, 11, 72 }, { 2.6, 16, 45, 9, 10, 72 }, { 3.6, 8, 48, 11, 9, 72 } })
+	Kit.film(c, { { 0, 26, 50, 9, 9, 74 }, { 1.3, 21, 48, 6, 11, 73 }, { 2.6, 13, 45, 9, 10, 72 }, { 3.6, 8, 48, 11, 9, 72 } })
 	Kit.crack(at, R * 3.2, life, MAIN)
 	local palms = {}
 	local rim = Kit.rim(life + 0.1, FIRE, EDGE, 0.7)
@@ -316,7 +316,7 @@ function Earth.cast.ult(c)
 			local far = (R + 6 + 6 * draw) * (1 - clap) + 2.6 * clap
 			local tremble = if s < p.time then Vector3.new(rng:NextNumber(-1, 1), 0, rng:NextNumber(-1, 1)) * 0.12 * (1 + 2 * draw) else Vector3.zero
 			local foot = at + side * palm.s * far + up(-SIZE * 0.95 * (1 - rise) + 3 - (SIZE + 6) * sink) + tremble
-			local open = 0.85 * (1 - draw * 0.55) * (1 - clap) -- first the palms are turned to the hero, so that they can be read as hands, then to each other
+			local open = 2.1 * (1 - draw * 0.72) * (1 - clap) -- first both palms are turned to the hero, so that they can be read as hands, then to each other
 			Kit.put(palm.part, CFrame.lookAlong(foot, (-side * palm.s - c.look * open).Unit) * A(-0.16 * draw * (1 - clap) + 0.06 * clap, 0, 0), SIZE)
 			palm.lamp.CFrame = C(foot + up(SIZE * 0.55) - side * palm.s * 9 - c.look * 15) -- its light falls on the side that the camera sees
 		end

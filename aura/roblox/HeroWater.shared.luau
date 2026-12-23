@@ -185,11 +185,22 @@ end
 function Water.cast.skill(c)
 	local p, at, R = c.p, c.at, c.p.radius
 	local life = p.time + 0.3
-	Kit.floor(at, ID.Swirl, 4, R * 2.5, 0.4, life, MAIN, { bright = 1.7, spin = -1.1, close = 0.3 })
-	Kit.floor(at, ID.Swirl, 3, R * 1.6, 0.4, life, PALE, { bright = 1.4, spin = -1.9, close = 0.3, high = 0.22, clear = 0.2 })
+	Kit.floor(at, ID.Swirl, 4, R * 2.3, 0.4, life, DEEP, { bright = 1.3, spin = -1.1, close = 0.3 })
+	Kit.floor(at, ID.Swirl, 3, R * 1.4, 0.4, life, MAIN, { bright = 1, spin = -1.9, close = 0.3, high = 0.22, clear = 0.3 })
 	local ropes = {}
-	for i = 1, 6 do ropes[i] = Kit.rope(7, at, { texture = ID.Stream, width = function(k) return (0.3 + 3.7 * smooth(0, 0.3, k)) * (1 - 0.68 * k) end, color = if i % 2 == 0 then WET else SEA, life = life + 0.1, repeats = 1, speed = 3, glow = 0.35, clear = 0.1, bright = 1.7 }) end
-	Kit.light(at + up(6), MAIN, 40, 4, life)
+	for i = 1, 6 do -- white where the water breaks at the edge, dark blue in the hole
+		ropes[i] = Kit.rope(9, at, { texture = ID.Stream, width = function(k) return (0.4 + 5 * smooth(0, 0.3, k)) * (1 - 0.72 * k) end, along = if i % 2 == 0 then { PALE, MAIN, DEEP } else { MAIN, DEEP, DEEP }, fade = function(k) return 0.05 + 0.3 * k end, life = life + 0.1, repeats = 1, speed = 3, glow = 0.3, bright = 1.6, lean = true })
+	end
+	local HOOPS = if FX.quality < 0.6 then {} else { 0.04, 0.3, 0.58 } -- and rings of water that make a wall of it, from the edge down to the hole
+	local walls = {}
+	for i, k in HOOPS do walls[i] = Kit.rope(10, at, { texture = ID.Stream, width = 5.4 - 5 * k, color = colors(MAIN:Lerp(DEEP, k * 1.6)), life = life + 0.1, repeats = 1, speed = 4 + i, glow = 0.2, clear = 0.3, bright = 1.4, z = -0.5, lean = true }) end
+	local function high(k: number): number return 0.5 + 7.5 * (1 - k) ^ 1.7 end -- the water stands up at the edge: a bowl with a hole in its middle
+	local ends = {} -- where the wall turns away from the camera on the left and on the right it breaks into foam
+	for i = 1, if #HOOPS > 0 then 2 else 0 do
+		ends[i] = Kit.spot(at, Vector3.new(1.5, 3, 1.5), life + 0.6)
+		Kit.emitter(ends[i], Kit.with(Kit.BOOK, { Texture = ID.Splash, Color = WET, LightEmission = 0.3, Rate = 26, Lifetime = range(0.3, 0.45), Speed = range(0, 2), Orientation = WORLD, Size = seq(3.5, 5.5), Transparency = seq(0.15, 0.25, 1), Brightness = 1.5, ZOffset = 1.5 }))
+	end
+	Kit.light(at + up(8), MAIN, 40, 2.5, life)
 	local foam = Kit.spot(at + up(0.8), Vector3.new(R * 1.6, 0.6, R * 1.6), life + 1)
 	Kit.emitter(foam, Kit.with(Kit.BOOK, { Texture = ID.Splash, Color = FOAM, LightEmission = 0.25, Rate = 18, Lifetime = range(0.4, 0.6), Speed = range(0), Orientation = WORLD, Size = seq(3, 5), Brightness = 1.4 }))
 	Kit.emitter(foam, { Texture = ID.Glow, Color = WET, Rate = 60, Lifetime = range(0.4, 0.9), Speed = range(6, 16), EmissionDirection = Enum.NormalId.Top, Acceleration = up(-36), Size = seq(0.6, 0), Brightness = 2, LightEmission = 0.5 })
@@ -198,16 +209,28 @@ function Water.cast.skill(c)
 		local on = smooth(0, 0.3, s) * (1 - smooth(life - 0.25, life, s))
 		for i, rope in ropes do
 			local points = {}
-			for j = 0, 7 do
-				local k = j / 7
+			for j = 0, 9 do
+				local k = j / 9
 				local a = i / 6 * TAU + k * 3.6 + s * 6.5
-				local wall = 5.2 * (1 - k) ^ 1.6 * (0.8 + 0.2 * math.sin(s * 5 + i * 2)) -- the water stands up at the edge: a bowl with a hole in its middle
-				points[j + 1] = at + around(a, R * (1 - 0.9 * k) * on, 0.7 + wall * on + 0.7 * math.sin(k * 6 + s * 8) * (1 - k))
+				points[j + 1] = at + around(a, R * (1 - 0.9 * k) * on, high(k) * on + 0.8 * math.sin(k * 6 + s * 8 + i) * (1 - k))
 			end
 			rope.set(points, on)
 		end
+		for i, wall in walls do
+			local k, points = HOOPS[i], {}
+			for j = 0, 10 do
+				local a = j / 10 * TAU + s * (3 + 5 * k)
+				points[j + 1] = at + around(a, R * (1 - 0.9 * k) * on, high(k) * on + 0.7 * math.sin(a * 3 + s * 6) * (1 - k))
+			end
+			points[11] = points[1]
+			wall.set(points, on)
+		end
+		local right = workspace.CurrentCamera.CFrame.RightVector * Kit.FLAT
+		for i, spot in ends do spot.CFrame = C(at + right.Unit * (i * 2 - 3) * R * 0.98 * on + up(high(0) * on)) end
 	end, function()
-		for _, e in foam:GetChildren() do (e :: any).Enabled = false end
+		for _, part in { foam, table.unpack(ends) } do
+			for _, e in part:GetChildren() do (e :: any).Enabled = false end
+		end
 	end)
 	task.delay(p.time, function()
 		column(at, 34, 9, 1.1)
@@ -276,8 +299,8 @@ function Water.cast.five(c)
 	Kit.light(ball, MAIN, 26, 3, 1e6)
 	local hoops = {}
 	for i = 1, 3 do hoops[i] = Kit.hoop(life + 0.05, if i == 2 then PALE else MAIN, 2.6) end
-	local band = Kit.rope(10, from, { texture = ID.Stream, width = function(k) return 0.5 + 1.9 * math.sin(math.pi * k) end, color = WET, life = life + 0.05, repeats = 1, speed = 2.6, glow = 0.4, clear = 0.05, bright = 1.9 }) -- water that keeps running round it
-	local sip = Kit.rope(8, from, { texture = ID.Stream, width = function(k) return 0.3 + 0.8 * math.sin(math.pi * k) end, color = colors(rgb(190, 255, 235), MAIN), life = life + 0.05, repeats = 1, speed = 3.5, glow = 0.6, clear = 0.15, bright = 1.8 }) -- the hero drinks from it
+	local band = Kit.rope(10, from, { texture = ID.Stream, width = function(k) return 0.5 + 1.9 * math.sin(math.pi * k) end, along = { DEEP, MAIN, PALE }, life = life + 0.05, repeats = 1, speed = 2.6, glow = 0.3, clear = 0.15, bright = 1.4 }) -- water that keeps running round it
+	local sip = Kit.rope(8, from, { texture = ID.Stream, width = function(k) return 0.3 + 0.8 * math.sin(math.pi * k) end, along = { MAIN, rgb(190, 255, 235) }, life = life + 0.05, repeats = 1, speed = 3.5, glow = 0.5, clear = 0.15, bright = 1.5 }) -- the hero drinks from it
 	local floor = Kit.ground(place + up(1), Kit.people())
 	Kit.floor(floor, ID.Swirl, 3, 17, 0.3, life, MAIN, { bright = 1.7, spin = -1.3, close = 0.25 })
 	Kit.floor(floor, ID.Puddle, 3, 20, 0.3, life + 0.4, DEEP, { bright = 1.2, close = 0.5, clear = 0.2 })

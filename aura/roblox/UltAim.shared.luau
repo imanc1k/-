@@ -87,7 +87,7 @@ local function pointed(s: Session): Vector3
 	return s.root.Position + (right.Unit * (drag.X / pixels) - look.Unit * (drag.Y / pixels)) * s.range * math.min((pixels - DEAD) / (REACH - DEAD), 1)
 end
 
--- For everything that is cast at once: a place on the floor within `range`. `touch`: played with fingers, there is no cursor.
+-- For everything that is cast at once: a place on the floor within `range`. `touch`: there is no cursor (fingers), or it lies on a button and points at nothing.
 function Aim.quick(character: Model, range: number, touch: boolean): Vector3?
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not root then return nil end
