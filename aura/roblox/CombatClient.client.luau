@@ -393,12 +393,12 @@ local function dash(character: Model, kind: string, way: Vector3?)
 	force.RelativeTo = Enum.ActuatorRelativeTo.World
 	force.ForceLimitMode = Enum.ForceLimitMode.PerAxis
 	force.MaxAxesForce = Vector3.new(90000, if air then 90000 else 0, 90000) -- in the air he flies straight
-	force.VectorVelocity = to * Moves.dashSpeed(0)
+	force.VectorVelocity = Movement.beside(root, to * Moves.dashSpeed(0))
 	force.Parent = root
 	Power.during(Moves.dash.time, function(t)
 		if not force.Parent then return end
 		if character:GetAttribute("Stunned") or root.Anchored then force:Destroy() return end
-		force.VectorVelocity = to * Moves.dashSpeed(t)
+		force.VectorVelocity = Movement.beside(root, to * Moves.dashSpeed(t))
 	end, function()
 		if not force.Parent then return end -- hit on the way, or the next dash has begun
 		force:Destroy()

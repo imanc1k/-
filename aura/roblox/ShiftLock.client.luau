@@ -12,7 +12,6 @@ local remote = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local SHOULDER = Vector3.new(1.9, 0.5, 0) -- the camera looks over the right shoulder
 local on = false
-pcall(function() player.DevEnableMouseLock = false end) -- two of them would work against each other
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "LockGui"
