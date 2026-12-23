@@ -629,8 +629,12 @@ local function join(player: Player)
 		task.wait(0.2) -- after the engine has put it on the common spawn
 		if player.Character == character then home(p, character) end
 	end)
+	local entered = false
 	player:GetAttributeChangedSignal("Hero"):Connect(function()
 		if p.base then paint(p.base) end
+		if entered or not player:GetAttribute("Hero") then return end
+		entered = true -- the first hero is picked at the entrance: from there everybody comes to the own base
+		if p.base and player.Character then home(p, player.Character) end
 	end)
 	for name, dummy in { Kills = false, Trained = true } do -- counted by the fight: players and training dummies
 		local before = 0

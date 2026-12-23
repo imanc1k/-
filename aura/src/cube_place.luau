@@ -87,6 +87,7 @@ local function clientScript(name: string): any
 	for _, d in game:GetDescendants() do if d.ClassName == "LocalScript" and d.Name == name then return d end end
 	error("no " .. name)
 end
+if mode and mode ~= "play" then clientScript("EntryClient"):Destroy() end -- these begin by themselves
 if mode == "titan" then
 	local server = scripts:FindFirstChild("TitanServer")
 	patch(server, "local rng = Random%.new%(%)", 'local rng = Random.new()\nlocal SHOW = { "smash", "stomp", "laser", "meteors", "hole", "thorns", "laser", "meteors" }')

@@ -338,6 +338,8 @@ function M:Clone()
 	return top
 end
 function M:GetAttribute(name) return self._attr[name] end
+function M:GetAttributes() return table.clone(self._attr) end
+function M:HasAppearanceLoaded() return true end
 function M:SetAttribute(name, v)
 	if v ~= nil and (type(v) == "table" or type(v) == "function") then error("attributes cannot hold a " .. typeof_(v), 0) end
 	if self._attr[name] == v then return end
@@ -392,6 +394,7 @@ function M:ViewportPointToRay(x, y)
 	local cf, size, t = at(self), self.ViewportSize, math.tan(math.rad(self.FieldOfView) / 2)
 	return R.Ray.new(cf.Position, cf:VectorToWorldSpace(V3.new((2 * x / size.X - 1) * t * size.X / size.Y, (1 - 2 * y / size.Y) * t, -1).Unit))
 end
+function M:ScreenPointToRay(x, y) return self:ViewportPointToRay(x, y) end -- the simulator has no row at the top
 function M:FireServer(...) -- remotes: a little later, like the real ones
 	assert(self._class.name == "RemoteEvent", "FireServer on " .. self._class.name)
 	task_.delay(0.04, function(...) fire(self, "OnServerEvent", Sim.player, ...) end, ...)
@@ -479,6 +482,11 @@ own.CollectionService = {
 		if tagged[tag][o] then return end
 		tagged[tag][o] = true
 		if tagSignals.added[tag] and isIn(o, game_) then tagSignals.added[tag]:Fire(o) end
+	end,
+	GetTags = function(_, o)
+		local list = {}
+		for tag, items in tagged do if items[o] then table.insert(list, tag) end end
+		return list
 	end,
 	RemoveTag = function(_, o, tag)
 		if not tagged[tag] or not tagged[tag][o] then return end

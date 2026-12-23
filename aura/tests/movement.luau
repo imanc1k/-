@@ -145,6 +145,7 @@ Sim.advance(1)
 -- The film of a boss
 local other, otherBody = Sim.join("Other", CF.new(60, 3.5, 60), nil, 2)
 local victim = otherBody()
+for _, p in { player, other } do p:SetAttribute("Entering", nil) end -- as if both had picked a hero at the entrance: before that nobody is hurt
 local health = victim:FindFirstChildOfClass("Humanoid")
 Sim.advance(1.5)
 local function blow()

@@ -29,6 +29,7 @@ local walking = Sim.new("ModuleScript") -- the engine puts it there
 walking.Name = "PlayerModule"
 walking.Parent = player:FindFirstChild("PlayerScripts")
 Sim.start("server", "CombatServer.server.luau")
+player:SetAttribute("Entering", nil) -- as if a hero had been picked at the entrance: before that nobody is hurt
 Sim.start("client", "CombatClient.client.luau")
 local hero = spawnBody()
 local root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
