@@ -646,6 +646,7 @@ local function cast(slot: string, aim: Vector3?)
 	if now < busyUntil or now < (ready[slot] or 0) then return end
 	if slot == "ult" and (player:GetAttribute("Ult") or 0) < Moves.ult.need then return end
 	local number, rest = Heroes.move(kind, slot)
+	if player:GetAttribute("Rush") then rest = 0 end
 	local p = if Heroes.list[kind] then Heroes.list[kind].powers[slot] else {}
 	local reach = if p.hit then (if p.range > 0 then p.range else p.length or 0) else OLD_REACH[slot] or 0
 	if not aim and reach > 0 then aim = Aim.quick(character, reach, touch or hud.over()) end
@@ -680,10 +681,13 @@ local function tryDash()
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local now = os.clock()
 	if humanoid.Sit or now < busyUntil or now < (ready.dash or 0) then return end
-	ready.dash, total.dash = now + Moves.dash.cooldown, Moves.dash.cooldown
+	local rest = if player:GetAttribute("Rush") then 0 else Moves.dash.cooldown
+	ready.dash, total.dash = now + rest, rest
 	dash(character, modeOf(character))
 	remote:FireServer("dash")
 end
+
+player:GetAttributeChangedSignal("Rush"):Connect(function() table.clear(ready) end) -- a present of the owner of the game (AdminServer): nothing has to rest
 
 local function punch(on: boolean)
 	holding = on
@@ -781,6 +785,9 @@ task.spawn(function()
 	while not player:GetAttribute("Base") do task.wait(0.3) end
 	task.wait(1.2)
 	if not player:GetAttribute("Hero") then hud.open(true) end
+	player:GetAttributeChangedSignal("Hero"):Connect(function()
+		if not player:GetAttribute("Hero") then hud.open(true) end -- everything begins again
+	end)
 end)
 
 local KEYS: { [Enum.KeyCode]: string } = {}

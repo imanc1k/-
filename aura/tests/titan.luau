@@ -111,10 +111,10 @@ if film then
 end
 
 -- The entrance ---------------------------------------------------------------------------------------------------
-Sim.advance(2.5)
+Sim.advance(3)
 check("one event at a time: the dragon has to wait", workspace:GetAttribute("Event") == "eclipse")
 check("the dummies have left the arena", people() < before, `{before} -> {people()}`)
-Sim.advance(3.2)
+Sim.advance(2.7)
 check("everybody watches", workspace:GetAttribute("Cutscene") == true and hud("BossScene").Enabled and workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable)
 Sim.advance(1.2)
 check("the sky is red", sky() and lighting.Brightness < light, lighting.Brightness)
@@ -223,6 +223,36 @@ end
 check("nobody beat him: he sinks back", left and boss() == nil and not sky())
 Sim.advance(12)
 check("nothing is left behind", workspace:FindFirstChild("TitanShown") == nil and not sky(), `{count()} parts, {workspace:FindFirstChild("TitanShown")}, {sky()}`)
+errors()
+
+-- Called and sent away by the owner of the game (AdminServer) ------------------------------------------------------
+Data.STAY = 1e6
+Sim.advance(3)
+check("he does not come by himself", workspace:GetAttribute("Event") == nil)
+workspace:SetAttribute("Call", "eclipse")
+Sim.advance(1)
+check("he comes when he is called", workspace:GetAttribute("Event") == "eclipse" and workspace:GetAttribute("Call") == nil)
+workspace:SetAttribute("Dismiss", true)
+Sim.advance(Data.WARNING + 1)
+check("called off before he is here", workspace:GetAttribute("Event") == nil and workspace:GetAttribute("Dismiss") == nil and boss() == nil and not sky())
+workspace:SetAttribute("Call", "eclipse")
+for _ = 1, 60 do
+	heal()
+	Sim.advance(0.5)
+	if boss() then break end
+end
+heal()
+Sim.advance(4)
+check("he fights", boss() ~= nil and workspace:GetAttribute("Event") == "eclipse")
+workspace:SetAttribute("Dismiss", true)
+for _ = 1, 60 do
+	heal()
+	Sim.advance(0.5)
+	if workspace:GetAttribute("Event") == nil then break end
+end
+check("sent away: he sinks back", boss() == nil and workspace:GetAttribute("Event") == nil and workspace:GetAttribute("Dismiss") == nil and not sky())
+Sim.advance(6)
+check("the dummies are back again", people() == before, people())
 errors()
 local worst = {}
 for name, t in times do table.insert(worst, `{name} {math.round(t * 1000)} ms`) end

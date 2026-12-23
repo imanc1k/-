@@ -107,7 +107,7 @@ local MISSING = { -- what the database has no default for
 	GuiState = Enum.GuiState.Idle, TextFits = true, TextBounds = V2.new(100, 20), CurrentCamera = false, LocalPlayer = false, Character = false, UserId = 1, Health = 100, Material = Enum.Material.Plastic, KeyCode = Enum.KeyCode.World0, UserInputState = Enum.UserInputState.Begin,
 }
 local EVENTS = {}
-for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave MenuOpened MenuClosed", "%w+") do EVENTS[name] = true end
+for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave MenuOpened MenuClosed FocusLost Focused", "%w+") do EVENTS[name] = true end
 
 local mt, M, get, set = {}, {}, {}, {}
 local game_, workspace_
@@ -268,6 +268,7 @@ mt.__index = function(o, k)
 end
 mt.__newindex = function(o, k, v)
 	if string.byte(k) == 95 then rawset(o, k, v) return end
+	if k == "OnInvoke" and o._class.name == "BindableFunction" then rawset(o, "_invoke", v) return end
 	if set[k] and (o._class.props[k] or k == "Parent" or (o._class.is.Attachment and string.sub(k, 1, 5) == "World")) then
 		set[k](o, v)
 	else
@@ -392,9 +393,13 @@ function M:FireAllClients(...)
 	table.insert(Sim.sent, { Sim.now, self.Name, ... })
 	task_.delay(0.04, function(...) fire(self, "OnClientEvent", ...) end, ...)
 end
-function M:FireClient(player, ...) if player == Sim.player then self:FireAllClients(...) end end
+function M:FireClient(player, ...)
+	if player == Sim.player then self:FireAllClients(...) else table.insert(Sim.others, { Sim.now, self.Name, player, ... }) end
+end
+function M:Invoke(...) return self._invoke(...) end
+function M:RequestStreamAroundAsync() task_.wait(0.1) end
 function M:Fire(...) fire(self, "Event", ...) end
-Sim.sent = {}
+Sim.sent, Sim.others = {}, {} -- what the server says to everybody and to the player of this screen, what it says to others
 
 -- Services -----------------------------------------------------------------------------------------------------------------------
 game_ = new("DataModel")
@@ -501,7 +506,7 @@ own.DataStoreService = { GetDataStore = function(_, _name)
 	end }
 end }
 function M:BindToClose(f) table.insert(Sim.closing, f) end
-game_._p.JobId = "here"
+game_._p.JobId, game_._p.CreatorId, game_._p.CreatorType = "here", 1, Enum.CreatorType.User -- the game belongs to player 1
 local players = service("Players")
 function M:GetPlayers() local list = {} for _, p in players._kids do if p._class.name == "Player" then table.insert(list, p) end end return list end
 function M:GetPlayerFromCharacter(c) for _, p in players:GetPlayers() do if p.Character == c then return p end end return nil end
@@ -715,9 +720,9 @@ function M:CreateHumanoidModelFromDescription(d)
 	for _, side in { "Left", "Right" } do for _, x in { "UpperArm", "LowerArm", "Hand" } do colors[side .. x] = d[side .. "ArmColor"] end end
 	return Sim.body("Dummy", colors)
 end
-function Sim.join(name: string, cf: CFrame, colors: any?): (any, any)
+function Sim.join(name: string, cf: CFrame, colors: any?, id: number?): (any, any)
 	local player = new("Player")
-	player.Name = name
+	player.Name, player.DisplayName, player.UserId = name, name, id or 1
 	new("PlayerGui", player).Name = "PlayerGui"
 	new("PlayerScripts", player).Name = "PlayerScripts"
 	Sim.player = Sim.player or player

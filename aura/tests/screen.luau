@@ -51,11 +51,26 @@ settle(3)
 
 -- Everything visible with its place ---------------------------------------------------------------------------------------
 local SMALL = math.min(screen.w, screen.h) <= 500
+local LETTER = 0.74 -- of the height, on average: nearly everything is written in capitals
+local function shown(o: any): string return if o:IsA("TextBox") and o.Text == "" then o.PlaceholderText else o.Text end
 local function words(o: any, r: any): (number, number, number, number) -- about where the letters are: Gotham Black, wrapped at the edge of the label
 	local size = o.TextSize * r.k
-	local wide = utf8.len(o.Text) * size * 0.68
-	local lines = 1
-	if o.TextWrapped and wide > r.w then lines, wide = math.ceil(wide / r.w * 1.08), r.w end
+	local wide, lines = 0, 0
+	for _, line in string.split(shown(o), "\n") do
+		local long = 0
+		lines += 1
+		for word in string.gmatch(line, "%S+") do
+			local more = utf8.len(word) * size * LETTER
+			if o.TextWrapped and long > 0 and long + size * 0.3 + more > r.w then
+				lines += 1
+				long = more
+			else
+				long += more + (if long > 0 then size * 0.3 else 0)
+			end
+			wide = math.max(wide, long)
+		end
+	end
+	if o.TextTruncate ~= R.Enum.TextTruncate.None then wide = math.min(wide, r.w) end
 	local high = lines * size * 1.05
 	local x = if o.TextXAlignment == R.Enum.TextXAlignment.Left then r.x elseif o.TextXAlignment == R.Enum.TextXAlignment.Right then r.x + r.w - wide else r.x + (r.w - wide) / 2
 	local y = if o.TextYAlignment == R.Enum.TextYAlignment.Top then r.y elseif o.TextYAlignment == R.Enum.TextYAlignment.Bottom then r.y + r.h - high else r.y + (r.h - high) / 2
@@ -64,11 +79,11 @@ end
 local function over(ax, ay, aw, ah, bx, by, bw, bh): boolean return ax < bx + bw - 0.5 and bx < ax + aw - 0.5 and ay < by + bh - 0.5 and by < ay + ah - 0.5 end
 local function look(moment: string, body: boolean)
 	local buttons, texts, hidden = {}, {}, 0
-	local modal = home:FindFirstChild("HeroMenu").Enabled
+	local modal = if home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" else nil
 	for _, o in home:GetDescendants() do
 		if not o:IsA("GuiObject") or not Layout.visible(o) then continue end
 		local g = o:FindFirstAncestorOfClass("ScreenGui")
-		if modal ~= (g.Name == "HeroMenu") then continue end
+		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu") then continue end
 		local r = Layout.rect(o)
 		if o:IsA("GuiButton") and r.w * r.h > 0.4 * screen.w * screen.h then continue end -- the dark curtain behind the menu
 		local window = o:FindFirstAncestorOfClass("ScrollingFrame")
@@ -77,12 +92,13 @@ local function look(moment: string, body: boolean)
 			if o:IsA("GuiButton") or (o:IsA("TextLabel") and o.Text ~= "") then hidden += 1 end
 			continue
 		end
-		if o:IsA("GuiButton") then
+		if o:IsA("GuiButton") or o:IsA("TextBox") then
 			local corner = o:FindFirstChildOfClass("UICorner")
 			table.insert(buttons, { o = o, r = r, round = corner ~= nil and corner.CornerRadius.Scale >= 0.5 })
 		end
-		if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.Text ~= "" and o.TextTransparency < 0.9 then
+		if (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) and shown(o) ~= "" and o.TextTransparency < 0.9 then
 			local x, y, w, h = words(o, r)
+			if o:IsA("TextButton") then check(`{moment}: "{o.Text}" fits into its button`, w <= r.w - 6 and h <= r.h - 2, `{w // 1}x{h // 1} in {r.w // 1}x{r.h // 1}`) end
 			table.insert(texts, { o = o, x = x, y = y, w = w, h = h, r = r })
 		end
 	end
@@ -114,7 +130,7 @@ local function look(moment: string, body: boolean)
 		for j = i + 1, #texts do
 			local b = texts[j]
 			if b.o:IsDescendantOf(a.o) or a.o:FindFirstAncestorOfClass("ScrollingFrame") ~= b.o:FindFirstAncestorOfClass("ScrollingFrame") then continue end
-			check(`{moment}: "{a.o.Text}" and "{b.o.Text}" do not cover each other`, not over(a.x, a.y, a.w, a.h, b.x, b.y, b.w, b.h))
+			check(`{moment}: "{shown(a.o)}" and "{shown(b.o)}" do not cover each other`, not over(a.x, a.y, a.w, a.h, b.x, b.y, b.w, b.h))
 		end
 		if a.o:IsA("TextLabel") then
 			for _, b in buttons do
@@ -146,14 +162,14 @@ local function dump(name: string)
 				for _, key in fill.Transparency.Keypoints do table.insert(fade, { key.Time, key.Value }) end
 				if #fade > 2 then item.fade = fade end
 			end
-			local isText = c:IsA("TextLabel") or c:IsA("TextButton")
+			local isText = c:IsA("TextLabel") or c:IsA("TextButton") or c:IsA("TextBox")
 			for _, line in c:GetChildren() do
 				if not line:IsA("UIStroke") then continue end
 				local s = { hex(line.Color), line.Thickness * r.k, line.Transparency }
 				if isText and line.ApplyStrokeMode == R.Enum.ApplyStrokeMode.Contextual then item.ink = s else item.edge = s end
 			end
 			if isText then
-				item.text, item.size, item.color, item.faint = c.Text, c.TextSize * r.k, hex(c.TextColor3), c.TextTransparency
+				item.text, item.size, item.color, item.faint = shown(c), c.TextSize * r.k, hex(if c:IsA("TextBox") and c.Text == "" then c.PlaceholderColor3 else c.TextColor3), c.TextTransparency
 				item.ax, item.ay, item.wrap = c.TextXAlignment.Name, c.TextYAlignment.Name, c.TextWrapped
 				if c.TextStrokeTransparency < 1 then item.ink = { hex(c.TextStrokeColor3), 1, c.TextStrokeTransparency } end
 			end
@@ -200,6 +216,30 @@ Bar.say("Небо раскалывается. Беги к арене!", 4, R.Col
 settle(1)
 moment("boss", true)
 settle(6)
+
+-- The owner of the game has one more button and one more window
+Sim.start("server", "AdminServer.server.luau")
+Sim.start("client", "AdminClient.client.luau")
+local friend, friendBody = Sim.join("Tvoy_Luchshiy_Drug_1", CF.new(9, 3.5, 0), nil, 2)
+friendBody()
+settle(2)
+friend:SetAttribute("Coins", 987654321012)
+moment("owner playing", true)
+tycoon:FireAllClients("bought", "ult")
+settle(1)
+moment("owner message", true)
+settle(5)
+home:FindFirstChild("AdminButton"):FindFirstChild("AdminButton").Activated:Fire()
+settle(1)
+moment("owner menu")
+local admin = home:FindFirstChild("AdminMenu")
+admin:FindFirstChild("restart", true).Activated:Fire()
+moment("owner menu, sure?")
+storage:FindFirstChild("Admin"):FireAllClients("Tvoy_Luchshiy_Drug_1: сейчас нет в игре, подожди пару секунд", false)
+admin:FindFirstChild("Player", true).Activated:Fire()
+settle(0.5)
+moment("owner menu for a friend")
+
 if process.args[2] then fs.writeFile(process.args[2], serde.encode("json", { screen = screen, moments = moments })) end
 for _, e in Sim.errors do print("ERROR", e) fails += 1 end
 print(process.args[1] or "pro", if fails == 0 then "ALL PASSED" else fails .. " FAILED")

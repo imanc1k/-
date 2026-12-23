@@ -50,6 +50,7 @@ local function hurt(humanoid: Humanoid, damage: number)
 		humanoid:TakeDamage(damage)
 		return
 	end
+	if humanoid.Parent and Players:GetPlayerFromCharacter(humanoid.Parent :: Model) then return end -- a player whom the owner of the game has made immortal: the bar stays full
 	local left, mark = humanoid.Health - damage, os.clock()
 	humanoid.Health = if left < 1 then humanoid.MaxHealth else left
 	lastHurt[humanoid] = mark
@@ -679,9 +680,10 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 	local state = states[player] or { kind = "normal", index = 0, last = 0, busyUntil = 0, ready = {} }
 	states[player] = state
 	if now < state.busyUntil then return end
+	local rush = player:GetAttribute("Rush") == true -- from the owner of the game: nothing has to rest, the ultimate stays charged
 
 	if action == "dash" then -- the player moves itself, the others only see it
-		if now < (state.ready.dash or 0) then return end
+		if now < (state.ready.dash or 0) and not rush then return end
 		state.ready.dash = now + Moves.dash.cooldown * 0.9
 		for _, other in Players:GetPlayers() do
 			if other ~= player then remote:FireClient(other, "dash", character, modeOf(character)) end
@@ -702,14 +704,14 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 
 	if type(action) == "string" and table.find(Heroes.SLOTS, action) then
 		if not player:GetAttribute("Has_" .. action) then return end -- bought in the tycoon
-		if now < (state.ready[action] or 0) then return end
+		if now < (state.ready[action] or 0) and not rush then return end
 		local kind = modeOf(character)
 		if not Heroes.has(kind, action) then return end
 		local number, cooldown = Heroes.move(kind, action)
 		local move = Moves.get(kind, number)
 		if action == "ult" then
 			if (player:GetAttribute("Ult") or 0) < Moves.ult.need then return end
-			player:SetAttribute("Ult", 0)
+			if not rush then player:SetAttribute("Ult", 0) end
 			shield(humanoid, move.lock) -- nothing interrupts an ultimate
 		end
 		state.ready[action] = now + cooldown * 0.95
@@ -741,6 +743,11 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any)
 end)
 
 local function watch(player: Player)
+	player:GetAttributeChangedSignal("Hero"):Connect(function() -- TycoonServer has taken the hero away: everything begins again
+		if player:GetAttribute("Hero") or not chosen[player] then return end
+		chosen[player] = nil
+		if player.Character then setHero(player, player.Character, nil) end
+	end)
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
 		if humanoid then
