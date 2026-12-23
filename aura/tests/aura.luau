@@ -21,7 +21,7 @@ Sim.start("client", "AuraClient.client.luau")
 local hero = spawnBody()
 Sim.idle = function() for _, d in hero:GetDescendants() do if d.ClassName == "Motor6D" then d.Transform = CF.identity end end end
 Sim.look = function() return CF.new(0, 12, 60) * CF.Angles(-0.3, 0, 0) end
-Sim.advance(2)
+Sim.advance(8) -- the specks that bring the pictures to the graphics card are gone (Kit.develop)
 
 local fails = 0
 local function check(what: string, ok: any, extra: any?)

@@ -5,7 +5,7 @@ local StarterGui = game:GetService("StarterGui")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
-local Scene = {}
+local Scene = { view = 70 } -- the field of view when nothing plays with it (see FX.view)
 
 local IN, OUT = 0.7, 0.8 -- seconds from the view of the player to the first shot and back again
 local SHUT = 0.24 -- to a new body at the base nobody flies back: the bars close like an eye and open there
@@ -124,7 +124,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 		RunService:UnbindFromRenderStep("UltScene")
 		if not workspace:GetAttribute("Cutscene") then
 			camera.CameraType = Enum.CameraType.Custom
-			camera.FieldOfView = 70
+			camera.FieldOfView = Scene.view
 			camera.CFrame = own()
 			Scene.follow()
 		end
@@ -169,7 +169,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 		elseif leaving then
 			local k = soft((age - leaving) / OUT)
 			if age - leaving >= OUT then finish() return end
-			camera.CFrame, camera.FieldOfView = last:Lerp(own(), k), lastView + (70 - lastView) * k
+			camera.CFrame, camera.FieldOfView = last:Lerp(own(), k), lastView + (Scene.view - lastView) * k
 		else
 			camera.CFrame, camera.FieldOfView = last, lastView
 		end

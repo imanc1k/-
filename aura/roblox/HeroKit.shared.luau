@@ -2,6 +2,7 @@
 -- Shapes come from src/hero_meshes.py and src/titan_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
@@ -32,6 +33,10 @@ task.spawn(function()
 	end
 	for _, item in shapes:GetChildren() do table.insert(list, item) end -- the first one must not be a grey lump
 	game:GetService("ContentProvider"):PreloadAsync(list)
+	local pictures = {}
+	for _, texture in ID do table.insert(pictures, texture) end
+	task.wait(1)
+	Kit.develop(pictures, 5)
 end)
 
 local UP, FLAT = Vector3.yAxis, Vector3.new(1, 0, 1)
@@ -273,6 +278,31 @@ function Kit.field(at: any, box: Vector3, rate: number, time: number, props: { [
 	local e = emitter(part, with({ Texture = ID.Glow, LightEmission = 1, Brightness = 3, Rate = rate, EmissionDirection = Enum.NormalId.Top, Lifetime = range(0.7, 1.4), Speed = range(5, 14), SpreadAngle = Vector2.new(12, 12), Size = seq(0.7, 0) }, props))
 	task.delay(time, function() e.Enabled = false end)
 	return e, part
+end
+
+-- A picture that a particle shows for the first time comes one or two seconds late, even when it is preloaded. So for a while every one of them flies in front of the camera
+-- as a speck that nobody can see.
+function Kit.develop(pictures: { string }, time: number)
+	local part = spot(C(0, -300, 0), 0.2, time + 1)
+	for _, texture in pictures do
+		emitter(part, { Texture = texture, Rate = 4, Lifetime = range(0.6), Speed = range(0), Size = seq(0.015), Transparency = seq(0.96), LockedToPart = true })
+	end
+	during(time, function()
+		local camera = workspace.CurrentCamera
+		if camera then part.CFrame = camera.CFrame * C(0, 0, -6) end
+	end, function() part:Destroy() end)
+end
+-- How much something as wide as `size` hides the own hero: 1 right in front of him, 0 beside or behind him.
+function Kit.covers(at: Vector3, size: number): number
+	local character, camera = Players.LocalPlayer.Character, workspace.CurrentCamera
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root or not camera then return 0 end
+	local from = camera.CFrame.Position
+	local way = root.Position - from
+	local along = (at - from):Dot(way) / math.max(way.Magnitude, 0.1)
+	if along < 0 or along > way.Magnitude + 3 then return 0 end
+	local beside = (from + way.Unit * along - at).Magnitude
+	return 1 - smooth(0.35, 0.75, beside / math.max(size, 0.1))
 end
 
 -- Floor pictures -------------------------------------------------------------------------------------------

@@ -156,6 +156,32 @@ end
 workspace:SetAttribute("Want", "smash")
 errors()
 
+-- The camera: further back and looking up while he is near. Roblox turns on from the view of the last frame, so nothing may add up ----------------------------
+local camera, Scene, plainLook = workspace.CurrentCamera, Sim.module("client", "UltScene"), Sim.look
+local function focus(): Vector3 return root.CFrame.Position + V3.new(0, 1.5, 0) end
+local function pitch(): number return math.deg(math.asin(camera.CFrame.LookVector.Y)) end
+local function far(): number return (camera.CFrame.Position - focus()).Magnitude end
+local function stay(time: number)
+	local till = Sim.now + time
+	while Sim.now < till do
+		heal()
+		root.CFrame, root.AssemblyLinearVelocity = CF.new(0, 3, 24), V3.zero
+		Sim.advance(1 / 60)
+	end
+end
+workspace:SetAttribute("Want", "stomp")
+camera.CFrame = CF.new(focus()) * CF.Angles(math.rad(-13 + 11), 0, 0) * CF.new(0, 0, 25) -- with what he adds
+Sim.look = function() return CF.new(focus()) * camera.CFrame.Rotation * CF.new(0, 0, 12.5) end
+Sim.module("client", "CombatFX").shakes = false
+stay(4)
+check("the camera stands back and looks up", math.abs(pitch() + 2) < 1 and math.abs(far() - 25) < 0.6 and math.abs(camera.FieldOfView - 78) < 1, string.format("%.1f degrees, %.1f studs, view %.0f", pitch(), far(), camera.FieldOfView))
+Scene.play(function(age) if age > 1.5 then return nil end return CF.new(0, 30, 60), 50 end)
+stay(1)
+check("a film takes the camera", camera.CameraType == R.Enum.CameraType.Scriptable and far() > 30)
+stay(4)
+check("after the film the view is the same", camera.CameraType == R.Enum.CameraType.Custom and math.abs(pitch() + 2) < 1 and math.abs(far() - 25) < 0.6, string.format("%.1f degrees, %.1f studs, view %.0f", pitch(), far(), camera.FieldOfView))
+errors()
+
 -- The rage --------------------------------------------------------------------------------------------------------
 root.CFrame = CF.new(0, 3, 60)
 boss():FindFirstChildOfClass("Humanoid").Health = Data.HEALTH * 0.3
@@ -173,6 +199,9 @@ for i = 1, 16 do
 	if not sky() and gone == 0 then gone = i / 2 end
 end
 check("beaten: he is gone", boss() == nil and workspace:FindFirstChild("TitanShown") == nil, `after {gone} s`)
+check("the camera is as before", math.abs(pitch() + 13) < 1 and math.abs(far() - 12.5) < 0.3 and math.abs(camera.FieldOfView - 70) < 1, string.format("%.1f degrees, %.1f studs, view %.0f", pitch(), far(), camera.FieldOfView))
+Sim.look = plainLook
+Sim.module("client", "CombatFX").shakes = true
 check("the old sky is back", not sky() and math.abs(lighting.Brightness - light) < 0.01 and workspace:GetAttribute("Eclipse") == nil)
 Sim.advance(4)
 check("the dummies are back", people() == before, people())

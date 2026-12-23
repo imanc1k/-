@@ -14,10 +14,11 @@ local V, C, A, rgb, TAU = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 local BACK, LINEAR = Enum.EasingStyle.Back, Enum.EasingStyle.Linear
 local S: number, HOME: Vector3 = Data.SIZE, Data.HOME
 local FLAT = V(1, 0, 1)
-local WHITE, PALE, HOT, MAIN, CORE, DEEP, ROCK = Color3.new(1, 1, 1), rgb(255, 205, 190), rgb(255, 120, 60), rgb(255, 38, 60), rgb(255, 48, 104), rgb(130, 0, 26), rgb(48, 26, 36)
+local WHITE, PALE, HOT, MAIN, CORE, DEEP, ROCK = Color3.new(1, 1, 1), rgb(255, 205, 190), rgb(255, 120, 60), rgb(255, 38, 60), rgb(255, 50, 176), rgb(130, 0, 26), rgb(48, 26, 36)
 local FIRE, EMBER, SOOT = colors(PALE, HOT, MAIN, DEEP), colors(PALE, MAIN, DEEP), colors(rgb(120, 22, 34), rgb(24, 4, 12))
 local SEAL, BOOM = "rbxassetid://__SEALTITAN__", "rbxassetid://__BOOMFIRE__" -- his circle; an explosion that cools down from yellow to black
 local BURN = colors(WHITE, rgb(255, 190, 180), rgb(255, 120, 130))
+local COLD, BLAZE = rgb(62, 0, 66), rgb(255, 208, 238) -- the light in his cracks when he is calm and when he strikes. Violet: everything round him is red
 
 local function clock(): number return workspace:GetServerTimeNow() end
 local function eye(): Vector3 local c = workspace.CurrentCamera return if c then c.CFrame.Position else HOME end
@@ -31,7 +32,7 @@ end
 
 -- His body -------------------------------------------------------------------------------------------------
 type Titan = {
-	folder: Folder, plates: { [string]: BasePart }, cores: { [string]: BasePart }, place: Vector3, look: Vector3, bones: { [string]: CFrame }, from: { [string]: CFrame }?, blend: number, clip: string?, start: number, birth: number,
+	folder: Model, plates: { [string]: BasePart }, cores: { [string]: BasePart }, place: Vector3, look: Vector3, bones: { [string]: CFrame }, from: { [string]: CFrame }?, blend: number, clip: string?, start: number, birth: number,
 	side: number, walk: number, step: number, lamp: PointLight, spots: { any }, glow: number, flash: number, health: number, gone: boolean,
 }
 local titan: Titan? = nil
@@ -42,9 +43,12 @@ local FLAMES = { -- bone, place in its frame, width, how many, how big
 local function shapeOf(bone: string): string return "Titan" .. string.gsub(bone, "[RL]$", "") end
 local function awake(place: Vector3, look: Vector3): Titan
 	if titan then return titan end
-	local folder = Instance.new("Folder")
+	local folder = Instance.new("Model")
 	folder.Name = "TitanShown"
 	folder.Parent = workspace
+	local edge = Instance.new("Highlight")
+	edge.FillTransparency, edge.OutlineColor, edge.OutlineTransparency, edge.DepthMode = 1, rgb(255, 150, 226), 0.3, Enum.HighlightDepthMode.Occluded
+	edge.Parent = folder
 	local t: Titan = {
 		folder = folder, plates = {}, cores = {}, place = place, look = look, bones = {}, from = nil, blend = 0, clip = nil, start = 0, birth = os.clock(), side = 1, walk = 0, step = 0, lamp = nil :: any, spots = {}, glow = -1, flash = 0,
 		health = 0, gone = false,
@@ -61,7 +65,7 @@ local function awake(place: Vector3, look: Vector3): Titan
 		local spot = Kit.spot(C(0, -300, 0), V(f[3], 0.05, f[3]) * S, 1e6)
 		spot.Parent = folder
 		local e = Kit.emitter(spot, Kit.with(Kit.BOOK, {
-			Texture = ID.Flame, Color = colors(rgb(255, 150, 160), MAIN, rgb(120, 0, 40)), LightEmission = 0.75, Brightness = 2, Rate = (f[4] :: number) * math.min(FX.quality, 1.2), Lifetime = range(0.55, 0.95), Speed = range(5, 11),
+			Texture = ID.Flame, Color = colors(rgb(255, 176, 232), rgb(255, 50, 160), rgb(104, 0, 96)), LightEmission = 0.75, Brightness = 2, Rate = (f[4] :: number) * math.min(FX.quality, 1.2), Lifetime = range(0.55, 0.95), Speed = range(5, 11),
 			EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(16, 16), Rotation = range(-14, 14), Size = seq(f[5] * 0.7, f[5], f[5] * 0.5), Transparency = seq(0.35, 0.25, 1), ZOffset = -2,
 		}))
 		table.insert(t.spots, { part = spot, bone = f[1], at = f[2], flame = e })
@@ -77,7 +81,7 @@ local function awake(place: Vector3, look: Vector3): Titan
 	local front = Kit.spot(C(0, -300, 0), 0.2, 1e6)
 	front.Parent = folder
 	local lamp = Instance.new("PointLight")
-	lamp.Color, lamp.Range, lamp.Brightness = rgb(255, 70, 90), 40, 0.6
+	lamp.Color, lamp.Range, lamp.Brightness = rgb(255, 80, 180), 40, 0.6
 	lamp.Parent = front
 	t.lamp = lamp
 	table.insert(t.spots, { part = front, bone = "Torso", at = V(0, 0.9, -1.35) })
@@ -161,8 +165,7 @@ local function move(t: Titan, dt: number)
 	local glow = c.glow + 0.16 * math.sin(os.clock() * 2.6) + (if angry then 0.5 else 0) + t.flash * 2.2
 	if math.abs(glow - t.glow) > 0.03 then
 		t.glow = glow
-		-- dark embers while he is calm, so that the black rock stands out of the red sky; white-hot when he strikes
-		local color = if glow < 1.7 then rgb(56, 2, 16):Lerp(CORE, math.clamp(glow / 1.7, 0, 1) ^ 1.15) else CORE:Lerp(rgb(255, 196, 190), math.clamp((glow - 1.7) / 2.3, 0, 1))
+		local color = if glow < 1.7 then COLD:Lerp(CORE, math.clamp(glow / 1.7, 0, 1) ^ 1.15) else CORE:Lerp(BLAZE, math.clamp((glow - 1.7) / 2.3, 0, 1))
 		for _, core in t.cores do core.Color = color end
 		t.lamp.Brightness = 0.3 + 0.3 * glow
 	end
@@ -252,10 +255,12 @@ local function danger(at: Vector3, radius: number, time: number) -- here it will
 	Kit.floor(at, ID.Ring, 1.5, radius * 2.2, time, time, WARN, { bright = 1.6, high = 0.27, style = LINEAR })
 end
 local function blast(at: Vector3, size: number, strong: boolean?)
-	Kit.flip(at + up(size * 0.26), BOOM, size, 0.75, BURN, { LightEmission = 0.3, Brightness = 1.6 }, if strong then 2 else 1)
+	local hides = Kit.covers(at + up(size * 0.26), size) -- in front of the own hero it is smaller and thin
+	local wide = size * (1 - 0.35 * hides)
+	Kit.flip(at + up(wide * 0.26), BOOM, wide, 0.75, BURN, { LightEmission = 0.3, Brightness = 1.6, Transparency = seq(0.62 * hides) }, if strong and hides < 0.3 then 2 else 1)
 	Kit.sparks(at + up(1), if strong then 34 else 14, size * 2.6, 1.1, 0.9, FIRE, { Acceleration = up(-40) })
 	Kit.ring(at + up(0.3), size * 0.3, size * 1.7, 0.4, PALE, MAIN)
-	dust(at, if strong then 14 else 6, size * 0.5, size * 1.4)
+	dust(at, math.ceil((if strong then 14 else 6) * (1 - 0.7 * hides)), size * 0.5, size * 1.4)
 end
 
 local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
@@ -372,7 +377,8 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 	hole = function(t, start, body)
 		local a = Data.ATTACKS.hole
 		local floor = body * V(0, 0, -a.ahead)
-		local at = floor + up(14.5) -- the hero has to be seen below it
+		local at = floor + up(15) -- the hero has to be seen below it
+		local fit = math.clamp((eye() - at).Magnitude / 42, 0.5, 1) -- it hangs over the one he aims at: for him it is smaller, from far away it looks as big
 		local spot = Kit.spot(mouth(t), 0.4, a.time + 1)
 		local ball = Instance.new("Part")
 		ball.Shape, ball.Anchored, ball.CanCollide, ball.CanQuery, ball.CanTouch, ball.CastShadow = Enum.PartType.Ball, true, false, false, false, false
@@ -381,13 +387,20 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 		local function face(size: number, life: number, spin: number, texture: string, color: Color3, z: number, clear: number) -- always turned to the camera
 			Kit.burst(spot, 1, { Texture = texture, Color = colors(color), LightEmission = if texture == ID.Hole then 0.05 else 1, Brightness = 2, Lifetime = range(life), Speed = range(0), LockedToPart = true, RotSpeed = range(spin), Rotation = range(0, 360), Size = seq(size), Transparency = seq(1, clear, clear, clear, clear, clear, 1), ZOffset = z })
 		end
-		face(14, a.wind, 260, ID.Hole, WHITE, 3, 0)
+		face(14, a.wind - 0.1, 260, ID.Hole, WHITE, 3, 0)
+		after(start, a.wind - 0.42, function() -- grows while he throws it: the picture of the ring must never come later than the ball
+			if not spot.Parent then return end
+			local life = 0.42 + a.pull + 0.1
+			local size, clear = {}, {}
+			for _, key in { { 0, 9 }, { 0.42 / life, 26 }, { 0.6 / life, 31 }, { 1, 32 } } do table.insert(size, NumberSequenceKeypoint.new(key[1], key[2] * fit)) end
+			for _, key in { { 0, 1 }, { 0.12 / life, 0 }, { 0.95, 0 }, { 1, 1 } } do table.insert(clear, NumberSequenceKeypoint.new(key[1], key[2])) end
+			Kit.burst(spot, 1, { Texture = ID.Hole, Color = colors(WHITE), LightEmission = 0.05, Brightness = 2, Lifetime = range(life), Speed = range(0), LockedToPart = true, RotSpeed = range(190), Rotation = range(0, 360), Size = NumberSequence.new(size), Transparency = NumberSequence.new(clear), ZOffset = 6 }) -- its black disc is a third of it and hides the edge of the ball
+		end)
 		local pull = Kit.emitter(spot, { Texture = ID.Glow, Color = EMBER, LightEmission = 1, Brightness = 4, Rate = 70 * FX.quality, Lifetime = range(0.55), Speed = range(-30, -20), SpreadAngle = Vector2.new(180, 180), Size = seq(0.2, 1.2), Transparency = seq(1, 0), Squash = seq(1.8), Orientation = Enum.ParticleOrientation.VelocityParallel })
 		local stones = {}
 		danger(floor, a.radius, start + a.wind + a.pull - clock())
 		after(start, a.wind, function()
-			face(31, a.pull + 0.1, 190, ID.Hole, WHITE, 6, 0) -- the black disc in this picture is a third of it and hides the edge of the ball
-			face(44, a.pull + 0.1, -70, ID.Swirl, rgb(150, 10, 30), 0, 0.5)
+			face(44 * fit, a.pull + 0.1, -70, ID.Swirl, rgb(150, 10, 30), 0, 0.5)
 			Kit.floor(floor, ID.Swirl, 16, a.reach * 2, 0.4, a.pull, rgb(180, 10, 30), { bright = 1.5, spin = -0.55, close = 0.18, high = 0.15, clear = 0.35 })
 			pull.Rate, pull.Speed, pull.Lifetime, pull.Size = 90 * FX.quality, range(-46, -34), range(0.75), seq(0.3, 2.2)
 			for i = 1, math.floor(9 * math.clamp(FX.quality, 0.5, 1.2)) do
@@ -405,7 +418,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 			local here = palms:Lerp(at, k) + up(5 * 4 * k * (1 - k) * 0.4)
 			spot.Position = here
 			ball.Position = here
-			local size = 3.8 * Kit.smooth(0.25, 1.2, time) + 5 * k + 0.4 * math.sin(os.clock() * 30) * k
+			local size = 3.8 * Kit.smooth(0.25, 1.2, time) * (1 - k) + (8.8 * fit + 0.4 * math.sin(os.clock() * 30)) * k
 			if time > a.wind + a.pull - 0.14 then size *= 0.35 end
 			ball.Size = Vector3.one * math.max(size, 0.1)
 			if k >= 1 then
@@ -414,6 +427,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 					local q = math.clamp((p - s.late) / (1 - s.late), 0, 1) ^ 1.7
 					s.angle += 0.045 + 0.1 * q
 					s.part.CFrame = C(at + around(s.angle, s.far * (1 - q), s.high * (1 - q) - 6 * (1 - math.min(p * 6, 1)))) * A(s.angle * 3, s.angle * 2, 0)
+					s.part.LocalTransparencyModifier = 1 - Kit.smooth(9, 17, (s.part.Position - eye()).Magnitude) -- one that flies past the camera would hide everything
 				end
 				if time < a.wind + a.pull - 0.2 then boom(at, 0.5, 0.2) end
 			end
@@ -471,7 +485,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 					task.delay(i * 4.4 / a.speed, function()
 						local p = from + way * (Data.BODY * 0.6 + i * 4.4)
 						for n = -1, 1 do
-							local big = (if n == 0 then 12 else 7) * rng:NextNumber(0.85, 1.2) * (1 - 0.25 * i / steps)
+							local big = (if n == 0 then 12 else 7) * rng:NextNumber(0.85, 1.2) * (1 - 0.25 * i / steps) * math.clamp((p - eye()).Magnitude / 28, 0.25, 1) -- not a wall in front of the camera
 							Kit.grow("Thorn", CFrame.lookAlong(p + side * n * 2.6, way) * A(-0.42 + rng:NextNumber(-0.15, 0.15), 0, -0.35 * n), big, 0.13, 0.75 + 0.02 * i)
 						end
 						if i % 2 == 0 then
@@ -510,7 +524,7 @@ local function meteor(place: Vector3, wind: number) -- falls out of the burning 
 	task.delay(math.max(wind - fall, 0), function()
 		local from = place + (Data.SKY + V(rng:NextNumber(-0.25, 0.25), 0.55, 0)).Unit * 150
 		local size = rng:NextNumber(5.5, 8)
-		local rock = Kit.mesh("Boulder", C(from), size, fall + 0.2, { Color = rgb(120, 80, 86) })
+		local rock = Kit.mesh("Boulder", C(from), size, fall + 0.2, { Color = rgb(74, 44, 50) })
 		local seen = (place - eye()).Magnitude < 130
 		local flame = Kit.spot(from, size * 0.4, fall + 1.2)
 		local e = Kit.emitter(flame, Kit.with(Kit.BOOK, { Texture = BOOM, Color = BURN, LightEmission = 0.3, Brightness = 1.6, Rate = (if seen then 34 else 14) * math.min(FX.quality, 1.2), Lifetime = range(0.35, 0.6), Speed = range(0, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(size * 1.7, size * 0.8), Transparency = seq(0.1, 1) }))
@@ -594,6 +608,8 @@ local function warm(time: number) -- shows him under the ground first: without t
 		Kit.mesh(name .. "Core", C(HOME - up(90)), S * 0.5, time)
 	end
 	for i, texture in { SEAL, ID.Eclipse, ID.Rift, ID.Hole, ID.Swirl, ID.Pool, BOOM, ID.Flame } do Kit.floor(HOME - V(i * 8, 80, 0), texture, 6, 6, 0.1, time, WHITE) end
+	Kit.warm("titan")
+	Kit.develop({ BOOM, ID.Flame, ID.Smoke, ID.Hole, ID.Swirl, ID.Ring, ID.Impact, ID.Glow, ID.Dust, ID.Bolt, ID.BoltB }, time)
 end
 local finished: Instance? = nil -- the server keeps its model a moment longer than we show him
 local NOTES: { [string]: (any, any, any, any, any) -> () } = {
@@ -630,6 +646,49 @@ remote.OnClientEvent:Connect(function(what: string, ...)
 	if act then act(...) end
 end)
 if workspace:GetAttribute("Eclipse") then Sky.open(false) end -- joined in the middle of it
+
+-- He does not fit on the screen: while he is near, the camera of the player stands further back, looks up a little and sees more.
+local STAND, TILT, WIDER = 25, math.rad(11), 8 -- studs from the hero, angle, degrees of view
+local lift, seen = 0, false -- how much of it, is he near
+local added, taken = nil :: CFrame?, nil :: CFrame? -- what lies on top of Roblox's own view, what was taken off in this frame
+local free, looked = RaycastParams.new(), 0
+RunService:BindToRenderStep("TitanBefore", Enum.RenderPriority.Camera.Value - 1, function() -- Roblox turns on from its own last view, not from ours
+	local camera = workspace.CurrentCamera
+	taken = nil
+	if not added or camera.CameraType ~= Enum.CameraType.Custom then return end -- a film ends with the view it began with: it is taken off after that
+	camera.CFrame *= added:Inverse()
+	added, taken = nil, added
+end)
+RunService:BindToRenderStep("TitanView", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
+	local camera = workspace.CurrentCamera
+	local t = titan
+	local close = t ~= nil and not Ui.running() and (camera.CFrame.Position - t.place).Magnitude < (if seen then 105 else 85)
+	if close ~= seen then
+		seen = close
+		FX.view(if close then WIDER else 0)
+	end
+	lift += ((if close then 1 else 0) - lift) * (1 - math.exp(-dt * 2.4))
+	if camera.CameraType ~= Enum.CameraType.Custom then -- a film has begun with the view of the frame before
+		added = added or taken
+		return
+	end
+	if lift < 0.004 or added then return end
+	local view = camera.CFrame
+	local far = (view.Position - camera.Focus.Position).Magnitude
+	if far < 2 then return end -- through the eyes of the hero
+	local back = math.max(STAND - far, 0) * lift
+	if back > 0.3 then
+		if os.clock() > looked + 1 then
+			looked, free.FilterDescendantsInstances = os.clock(), Kit.people()
+		end
+		local wall = workspace:Raycast(view.Position, -view.LookVector * (back + 1.5), free)
+		if wall then back = math.clamp(wall.Distance - 1.5, 0, back) end
+	end
+	local pitch = math.asin(math.clamp(view.LookVector.Y, -1, 1))
+	local turn = TILT * lift * Kit.smooth(-0.9, -0.45, pitch) * (1 - Kit.smooth(0.15, 0.5, pitch)) -- whoever looks down on the floor or up at the sky wants to
+	added = C(0, 0, back) * A(turn, 0, 0)
+	camera.CFrame = view * (added :: CFrame)
+end)
 
 local bar = Ui.bar("ВЛАДЫКА ЗАТМЕНИЯ", rgb(255, 206, 200), rgb(235, 40, 62), rgb(255, 120, 40))
 RunService.RenderStepped:Connect(function(dt: number)

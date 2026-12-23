@@ -111,7 +111,7 @@ function Ui.watch(start: number, length: number, shot: (number) -> (CFrame, numb
 	task.wait(0.32)
 	RunService:UnbindFromRenderStep("BossScene")
 	camera.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
-	camera.FieldOfView = 70 -- not the old one: an effect may have widened it just then
+	camera.FieldOfView = Scene.view -- not the old one: an effect may have widened it just then
 	if offset and root and root.Parent then camera.CFrame = root.CFrame * offset end
 	Scene.follow()
 	curtains(false)
@@ -127,14 +127,19 @@ end
 
 -- Health bars and messages ------------------------------------------------------------------------------------
 local hud = make("ScreenGui", home, { Name = "BossHud", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets }) -- the bar stands between Roblox's own buttons at the top
+local band = make("Frame", hud, { BackgroundColor3 = Color3.fromRGB(10, 3, 10), BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5) }) -- dark, fades to both sides: the sky behind the words may be red
+make("UIGradient", band, { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.28, 0), NumberSequenceKeypoint.new(0.72, 0), NumberSequenceKeypoint.new(1, 1) }) })
 local note = make("TextLabel", hud, {
-	BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.new(0.9, 0, 0, 40), Font = Enum.Font.GothamBlack, TextSize = 26, TextWrapped = true,
-	TextTransparency = 1, TextStrokeTransparency = 1,
+	BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Font = Enum.Font.GothamBlack, TextWrapped = true, TextTransparency = 1, ZIndex = 2,
 })
+local noteEdge = make("UIStroke", note, { Color = Color3.fromRGB(24, 0, 12), Thickness = 2.5, Transparency = 1 })
 local function place() -- on a phone the messages come at the lower edge, between the thumbs: nothing in front of the hero
 	local small = math.min(hud.AbsoluteSize.X, hud.AbsoluteSize.Y) <= 500
-	note.AnchorPoint, note.TextSize = Vector2.new(0.5, if small then 1 else 0.5), if small then 16 else 26
-	note.Position, note.Size = if small then UDim2.new(0.5, -40, 1, -6) else UDim2.fromScale(0.5, 0.32), if small then UDim2.new(1, -470, 0, 40) else UDim2.new(0.9, 0, 0, 40)
+	note.AnchorPoint, note.TextSize = Vector2.new(0.5, if small then 1 else 0.5), if small then 16 else 28
+	note.Position, note.Size = if small then UDim2.new(0.5, -40, 1, -6) else UDim2.new(0.5, 0, 0, math.max(hud.AbsoluteSize.Y * 0.24, 188)), if small then UDim2.new(1, -470, 0, 40) else UDim2.new(0.9, 0, 0, 40)
+	band.AnchorPoint, band.Position = note.AnchorPoint, note.Position
+	band.Size = if small then UDim2.new(1, -320, 0, 34) else UDim2.new(0, 900, 0, 52)
+	noteEdge.Thickness = if small then 1.5 else 2.5
 end
 hud:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 place()
@@ -142,10 +147,15 @@ local noteMark = 0
 function Ui.say(text: string, time: number, color: Color3)
 	noteMark += 1
 	local mark = noteMark
-	note.Text, note.TextColor3 = text, color
-	tween(note, 0.25, { TextTransparency = 0, TextStrokeTransparency = 0.3 })
+	note.Text, note.TextColor3 = text, color:Lerp(Color3.new(1, 1, 1), 0.5)
+	local function show(time_: number, clear: number, dark: number)
+		tween(note, time_, { TextTransparency = clear })
+		tween(noteEdge, time_, { Transparency = clear })
+		tween(band, time_, { BackgroundTransparency = dark })
+	end
+	show(0.25, 0, 0.3)
 	task.delay(time, function()
-		if mark == noteMark then tween(note, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+		if mark == noteMark then show(0.4, 1, 1) end
 	end)
 end
 local shownBars: { Frame } = {}

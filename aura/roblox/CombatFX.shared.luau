@@ -4,6 +4,7 @@ local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 
 local ID = {
 	Slash = "rbxassetid://__SLASH__",
@@ -792,12 +793,12 @@ RunService:BindToRenderStep("CombatShake", Enum.RenderPriority.Camera.Value + 1,
 	camera.CFrame *= CFrame.new(math.noise(t, 1) * p, math.noise(t, 9) * p, 0) * CFrame.Angles(0, 0, math.noise(t, 17) * p * 0.03)
 end)
 
-local baseFov, wide = 70, 0
+local wide = 0
 function FX.punchFov(amount: number, time: number)
 	local camera = workspace.CurrentCamera
 	if not camera or not FX.shakes then return end
-	camera.FieldOfView = baseFov + wide - amount
-	tween(camera, time, { FieldOfView = baseFov + wide }, Enum.EasingStyle.Quint)
+	camera.FieldOfView = Scene.view + wide - amount
+	tween(camera, time, { FieldOfView = Scene.view + wide }, Enum.EasingStyle.Quint)
 end
 
 local widenings = 0
@@ -805,12 +806,17 @@ function FX.widen(amount: number, time: number) -- shows more of the sky for a w
 	widenings += 1
 	local mine = widenings
 	wide = amount
-	tween(workspace.CurrentCamera, 0.45, { FieldOfView = baseFov + wide })
+	tween(workspace.CurrentCamera, 0.45, { FieldOfView = Scene.view + wide })
 	task.delay(time, function()
 		if widenings ~= mine then return end
 		wide = 0
-		tween(workspace.CurrentCamera, 0.6, { FieldOfView = baseFov })
+		tween(workspace.CurrentCamera, 0.6, { FieldOfView = Scene.view })
 	end)
+end
+function FX.view(more: number) -- a wider view for as long as something very big stands there; 0 gives the usual one back
+	Scene.view = 70 + more
+	local camera = workspace.CurrentCamera
+	if camera and camera.CameraType ~= Enum.CameraType.Scriptable then tween(camera, 1, { FieldOfView = Scene.view + wide }) end
 end
 
 function FX.screenFlash() -- one soft pulse, no strobing

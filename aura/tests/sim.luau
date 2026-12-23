@@ -444,6 +444,14 @@ own.Debris = { AddItem = function(_, item, life)
 	if #dying > 1000 then table.remove(dying, 1).item:Destroy() end -- like the real one: the oldest thing goes at once
 end }
 local steps = {}
+local function look() -- what the PlayerModule does
+	if not Sim.look then return end
+	camera.CFrame = Sim.look()
+	local character = Sim.player and Sim.player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then camera.Focus = CF.new(root.CFrame.Position + V3.new(0, 1.5, 0)) end
+end
+table.insert(steps, { name = "PlayerModule", priority = 199.5, f = look })
 local run = { RenderStepped = signal(), Heartbeat = signal(), PreSimulation = signal(), PostSimulation = signal(), PreRender = signal(), PreAnimation = signal(), Stepped = signal() }
 Sim.run = run
 own.RunService = setmetatable({
@@ -839,7 +847,7 @@ function Sim.advance(time: number, seen: (() -> ())?)
 		stepBodies(Sim.step)
 		run.Heartbeat:Fire(Sim.step)
 		stepTweens()
-		if Sim.look then camera.CFrame = Sim.look() end
+		look()
 		run.RenderStepped:Fire(Sim.step)
 		for _, s in table.clone(steps) do task_.spawn(s.f, Sim.step) end
 		stepEffects(Sim.step)

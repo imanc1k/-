@@ -86,6 +86,7 @@ local function eclipse(folder: Folder): { [string]: any }
 end
 
 type Rock = { part: BasePart, at: Vector3, spin: Vector3, scale: number, slow: number, seed: number }
+local BLACK = { TextureID = "", Color = rgb(22, 7, 14) } -- only their outline against the burning sky: with the red picture of the shape they looked like toys
 local function rocks(folder: Folder, sudden: boolean): { Rock }
 	local list: { Rock } = {}
 	for i = 1, math.floor(16 * math.clamp(FX.quality, 0.5, 1.2)) do -- broken towers at the horizon
@@ -95,7 +96,7 @@ local function rocks(folder: Folder, sudden: boolean): { Rock }
 		if math.abs(at.X - HOME.X) < 80 and at.Z < HOME.Z then continue end -- in front of the cave and of the eclipse
 		local foot = C(at) * A(rng:NextNumber(-0.22, 0.22), rng:NextNumber(0, 6), rng:NextNumber(-0.22, 0.22))
 		local size = V(scale * 1.5, scale, scale * 1.7)
-		local part = Kit.mesh("Shard", foot * C(0, -scale * 1.1, 0), size, 1e6)
+		local part = Kit.mesh("Shard", foot * C(0, -scale * 1.1, 0), size, 1e6, BLACK)
 		part.Parent = folder
 		task.delay(if sudden then rng:NextNumber(0.4, 1.6) else 0, function()
 			if part.Parent then Kit.move(part, if sudden then rng:NextNumber(0.8, 1.5) else 0.1, foot * C(0, scale * 0.36, 0), size, BACK) end
@@ -105,7 +106,7 @@ local function rocks(folder: Folder, sudden: boolean): { Rock }
 		local angle, far = i * 2.4 + rng:NextNumber(-0.3, 0.3), rng:NextNumber(46, 112)
 		local scale = rng:NextNumber(4, 12) * (if far > 80 then 1.4 else 1)
 		local at = HOME + Kit.around(angle, far, rng:NextNumber(20, 82))
-		local part = Kit.mesh("Shard", C(at), V(1.4, 1, 1.5) * scale, 1e6)
+		local part = Kit.mesh("Shard", C(at), V(1.4, 1, 1.5) * scale, 1e6, BLACK)
 		part.Parent = folder
 		table.insert(list, { part = part, at = at, spin = V(rng:NextNumber(-0.25, 0.25), rng:NextNumber(-0.4, 0.4), rng:NextNumber(-0.25, 0.25)), scale = scale, slow = rng:NextNumber(0.4, 0.9), seed = rng:NextNumber(0, 6) })
 	end

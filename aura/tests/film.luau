@@ -109,7 +109,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 				local glow = parent:FindFirstChildOfClass("Highlight") or edges[parent]
 				local fill = if glow and glow.Enabled then 1 - glow.FillTransparency else 0
 				local color = if fill > 0 then o.Color:Lerp(glow.FillColor, fill) else o.Color
-				local p = { if class == "MeshPart" then (if parent.ClassName == "Model" then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
+				local p = { if class == "MeshPart" then (if parent.ClassName == "Model" and parent:FindFirstChildOfClass("Humanoid") then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
 				add(p, o.Size.X, o.Size.Y, o.Size.Z)
 				frameOf(p, o.CFrame)
 				add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 else MATERIAL[o.Material] or 0)
