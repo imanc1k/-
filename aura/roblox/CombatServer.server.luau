@@ -11,6 +11,7 @@ local COMBO_RESET = Moves.COMBO_RESET
 local rng = Random.new()
 local TOLERANCE = 0.8 -- network jitter allowance on the lock time
 local STUN = 0.55
+local CREDIT = 20 -- seconds: who hit last gets the reward, unless it was long ago
 local REACH = { 7, 7.5, 8 } -- hit box of the plain fighter
 
 local remote = Instance.new("RemoteEvent")
@@ -25,7 +26,7 @@ local states: { [Player]: State } = {}
 local stunToken: { [Humanoid]: number } = {}
 
 -- Powers: fire burns, ice slows and freezes, the atom leaves charges.
-type Status = { burnTicks: number, poisonTicks: number, cold: number?, slow: number?, slowMark: number, bound: number?, frozen: number?, immuneUntil: number, charges: number, chargedAt: number, by: Player? }
+type Status = { burnTicks: number, poisonTicks: number, cold: number?, slow: number?, slowMark: number, bound: number?, frozen: number?, immuneUntil: number, charges: number, chargedAt: number, by: Player?, byAt: number }
 local statuses: { [Humanoid]: Status } = {}
 
 local function setSpeed(humanoid: Humanoid)
@@ -73,11 +74,11 @@ end
 local function statusOf(target: Model, humanoid: Humanoid): Status
 	local old = statuses[humanoid]
 	if old then return old end
-	local new: Status = { burnTicks = 0, poisonTicks = 0, cold = nil, slow = nil, slowMark = 0, bound = nil, frozen = nil, immuneUntil = 0, charges = 0, chargedAt = 0, by = nil }
+	local new: Status = { burnTicks = 0, poisonTicks = 0, cold = nil, slow = nil, slowMark = 0, bound = nil, frozen = nil, immuneUntil = 0, charges = 0, chargedAt = 0, by = nil, byAt = 0 }
 	statuses[humanoid] = new
 	humanoid.Died:Once(function()
 		local winner = new.by
-		if winner and not target:GetAttribute("Boss") then -- the tycoon pays for it
+		if winner and os.clock() - new.byAt < CREDIT and not target:GetAttribute("Boss") then -- the tycoon pays for it
 			local count = if Players:GetPlayerFromCharacter(target) then "Kills" else "Trained"
 			winner:SetAttribute(count, (winner:GetAttribute(count) or 0) + 1)
 		end
@@ -233,7 +234,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
 
 	local s = statusOf(target, humanoid)
-	s.by = Players:GetPlayerFromCharacter(attacker)
+	s.by, s.byAt = Players:GetPlayerFromCharacter(attacker), os.clock()
 	local damage = hit.damage
 	local broken = s.frozen ~= nil
 	if broken then -- any hit breaks the ice
@@ -328,6 +329,8 @@ leap = function(attacker, target, targetRoot)
 		if way < far then best, far = { other, humanoid }, way end
 	end)
 	if not best then return end
+	local s = statusOf(best[1], best[2])
+	s.by, s.byAt = Players:GetPlayerFromCharacter(attacker), os.clock()
 	hurt(best[2], 3)
 	fillUlt(attacker, 3)
 	remote:FireAllClients("arc", target, best[1], 3)
