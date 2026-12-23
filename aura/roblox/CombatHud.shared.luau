@@ -15,7 +15,7 @@ local player = Players.LocalPlayer
 local INK, PANEL, WHITE = Color3.fromRGB(10, 12, 20), Color3.fromRGB(20, 23, 36), Color3.new(1, 1, 1)
 local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 70), Color3.fromRGB(80, 220, 110), Color3.fromRGB(235, 95, 85)
 local BOLD, BLACK = Enum.Font.GothamBold, Enum.Font.GothamBlack
-local GREETING = "ВЫБЕРИ ГЕРОЯ"
+local GREETING = "ВЫБЕРИ СТИХИЮ"
 local Hud = {}
 
 -- Small parts ---------------------------------------------------------------------------------------------------
@@ -294,7 +294,7 @@ function Hud.build(api: any): any
 	local heroes = disk(top, "H")
 	heroes.button.Name = "HeroButton"
 	heroes.button.Position, heroes.button.Size = UDim2.fromOffset(250, 38), UDim2.fromOffset(58, 58)
-	heroes.name.Text = "ГЕРОИ"
+	heroes.name.Text = "СТИХИИ"
 	own = heroes
 	layout()
 	local gear = disk(top, "")
@@ -380,7 +380,7 @@ function Hud.build(api: any): any
 	function refresh()
 		local coins, current = player:GetAttribute("Coins") or 0, player:GetAttribute("Hero")
 		purse.Text = `{Data.text(coins)} монет`
-		heading.Text = if current then "ГЕРОИ" else GREETING
+		heading.Text = if current then "СТИХИИ" else GREETING
 		close.Visible = current ~= nil
 		for kind, card in cards do
 			local hero = Heroes.list[kind]

@@ -184,7 +184,7 @@ local function refresh()
 			local hero = Heroes.list[kind]
 			if hero.price > 0 and not player:GetAttribute("Own_" .. kind) and (not next or hero.price < next.price) then next = hero end
 		end
-		goalLabel.Text = if next then `Цель: герой {next.name} — {Data.text(next.price)}` else "Всё построено, все герои твои!"
+		goalLabel.Text = if next then `Цель: стихия {next.name} — {Data.text(next.price)}` else "Всё построено, все стихии твои!"
 		goalLabel.TextColor3 = if next and coins >= next.price then Color3.fromRGB(150, 255, 170) else Color3.new(1, 1, 1)
 		if collect and bank > income * 30 then goalAt = collect.Position end
 		path.Color = ColorSequence.new(GOLD)
@@ -326,7 +326,7 @@ end
 local HELP = { boost = "Доход базы вырос в полтора раза!", heart = "Доход базы вырос в 2 раза!" }
 local function opened(slot: string): string -- the name of the power of the hero who is played now
 	local hero = Heroes.list[player:GetAttribute("Hero") or ""]
-	local name = if hero then hero.powers[slot].name elseif Heroes.has("normal", slot) then nil else "способность героя"
+	local name = if hero then hero.powers[slot].name elseif Heroes.has("normal", slot) then nil else "способность стихии"
 	if slot == "ult" then return `Открыта УЛЬТА{if hero then " " .. name else ""}! Бей врагов, чтобы её зарядить` end
 	return `Открыто: {name or "новая способность"}! Жми кнопку или {Heroes.KEYS[slot]}`
 end
@@ -339,7 +339,7 @@ local events: { [string]: (any) -> () } = {
 	end,
 	hero = function(kind) -- bought
 		local hero = Heroes.list[kind]
-		say(`{hero.name} теперь твой герой!`, hero.pale, 3)
+		say(`{hero.name} теперь твоя стихия!`, hero.pale, 3)
 		FX.shake(0.5, 0.5)
 		local root = rootOf()
 		if not root then return end
@@ -357,7 +357,7 @@ local events: { [string]: (any) -> () } = {
 		FX.burst(at, math.clamp(math.floor(sum / 5), 6, 24), { Texture = GLOW, Color = ColorSequence.new(GOLD), Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -20, 0), Size = NumberSequence.new(0.7, 0), Brightness = 2.5 })
 	end,
 	gift = function(g) -- from the owner of the game (AdminServer)
-		local words = { coins = `дарит тебе {Data.text(g.sum or 0)} монет!`, heroes = "открывает тебе всех героев!", base = "достраивает всю твою базу!", all = "открывает тебе всех героев и всю базу!" }
+		local words = { coins = `дарит тебе {Data.text(g.sum or 0)} монет!`, heroes = "открывает тебе все стихии!", base = "достраивает всю твою базу!", all = "открывает тебе всех героев и всю базу!" }
 		say(`{g.from} {words[g.what]}`, Color3.fromRGB(255, 225, 130), 3.5)
 		local root = rootOf()
 		if not root then return end
