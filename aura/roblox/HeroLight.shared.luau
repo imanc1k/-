@@ -255,18 +255,7 @@ function Light.cast.four(c)
 		Kit.sparks(floor + up(2), 6, 22, 0.8, 0.5, GOLD)
 		Kit.ring(floor + up(0.4), 2, 12, 0.35, WHITE, MAIN)
 	end)
-	if c.own then
-		local root = c.root
-		local params = RaycastParams.new()
-		params.FilterDescendantsInstances = Kit.people()
-		local wall = workspace:Raycast(from, c.look * (p.length + 2), params)
-		local far = if wall then math.max((wall.Position - from).Magnitude - 2.5, 0) else p.length
-		Kit.during(time, function(t)
-			if not root.Parent or root.Anchored then return end
-			root.CFrame = CFrame.lookAlong(from + c.look * far * (1 - (1 - t) ^ 1.6) + up(1.2 * math.sin(t * math.pi)), c.look)
-			root.AssemblyLinearVelocity = Vector3.zero
-		end, function() end)
-	end
+	Kit.rush(c, p.length, time, 1.2)
 	glint(from, 10)
 	FX.afterimage(c.character, MAIN)
 	task.delay(time * 0.5, function() if c.character.Parent then FX.afterimage(c.character, MAIN) end end)

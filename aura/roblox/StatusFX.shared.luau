@@ -1,4 +1,4 @@
--- What the powers leave on a victim: flames, frost, a block of ice, atom charges. Client-side visuals only.
+-- What the powers leave on a victim: flames, frost, a block of ice, atom charges, poison. Client-side visuals only.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -12,13 +12,15 @@ local ID = {
 	Flake = "rbxassetid://__ICEFLAKE__",
 	Shards = "rbxassetid://__RAYSPLASH__",
 	Ring = "rbxassetid://__RINGWHITE__",
+	Bubble = "rbxassetid://__BUBBLE__",
+	Smoke = "rbxassetid://__SMOKE__",
 }
 local PALE, CYAN, DEEP = Color3.fromRGB(205, 242, 255), Color3.fromRGB(110, 200, 255), Color3.fromRGB(45, 130, 245)
 local LANCE = { Lance_0 = Color3.fromRGB(20, 75, 170), Lance_1 = Color3.fromRGB(45, 130, 205), Lance_2 = Color3.fromRGB(105, 180, 225) } -- neon: brighter ones glow white
 local rng = Random.new()
 local Status = {}
 
-type Worn = { folder: Folder, root: BasePart, holder: Part, burn: { Instance }, cold: { Instance }, ice: { BasePart }, charges: { Part } }
+type Worn = { folder: Folder, root: BasePart, holder: Part, burn: { Instance }, cold: { Instance }, venom: { Instance }, ice: { BasePart }, charges: { Part } }
 local worn: { [Model]: Worn } = {}
 
 local function part(size: Vector3, color: Color3, transparency: number, parent: Instance): Part
@@ -67,7 +69,7 @@ local function wear(target: Model): Worn?
 	folder.Parent = workspace
 	local holder = part(Vector3.new(2, 4.4, 1.6), PALE, 1, folder)
 	holder.CFrame = root.CFrame
-	local new: Worn = { folder = folder, root = root, holder = holder, burn = {}, cold = {}, ice = {}, charges = {} }
+	local new: Worn = { folder = folder, root = root, holder = holder, burn = {}, cold = {}, venom = {}, ice = {}, charges = {} }
 	worn[target] = new
 	return new
 end
@@ -128,6 +130,24 @@ local function cold(target: Model, w: Worn, on: boolean)
 			Acceleration = Vector3.new(0, -3, 0), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-90, 90), Size = NumberSequence.new(0.7, 0.2), Transparency = NumberSequence.new(0, 1),
 		}),
 		tint(target, w.folder, CYAN, 0.55),
+	}
+end
+
+local function venom(target: Model, w: Worn, on: boolean)
+	if not on then clear(w.venom) return end
+	if #w.venom > 0 then return end
+	local green, violet = Color3.fromRGB(150, 235, 45), Color3.fromRGB(110, 30, 160)
+	w.venom = {
+		emitter(w.holder, { -- bubbles come out of the body
+			Texture = ID.Bubble, Color = ColorSequence.new(Color3.fromRGB(220, 255, 140), green), LightEmission = 0.5, Brightness = 1.8, Rate = 11, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 3),
+			SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, 3, 0), Size = NumberSequence.new(0.2, 0.5), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0.1), NumberSequenceKeypoint.new(1, 1) }),
+		}),
+		emitter(w.holder, {
+			Texture = ID.Smoke, Color = ColorSequence.new(green, violet), LightEmission = 0.25, Rate = 6, Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(0.5, 2), Acceleration = Vector3.new(0, 2, 0),
+			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(1, 2.2),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.5, 0.75), NumberSequenceKeypoint.new(1, 1) }),
+		}),
+		tint(target, w.folder, green, 0.72),
 	}
 end
 
@@ -219,6 +239,8 @@ function Status.set(target: Model, kind: string, value: any)
 		burn(target, w, value)
 	elseif kind == "cold" then
 		cold(target, w, value)
+	elseif kind == "poison" then
+		venom(target, w, value)
 	elseif kind == "frozen" then
 		frozen(w, value)
 	elseif kind == "charge" then
@@ -227,7 +249,7 @@ function Status.set(target: Model, kind: string, value: any)
 		charge(w, 0)
 		Atom.blast(w.root.Position - Vector3.new(0, 2.9, 0), 0.7 + 0.2 * value)
 	end
-	if #w.burn + #w.cold + #w.ice + #w.charges == 0 then -- nothing left to show
+	if #w.burn + #w.cold + #w.venom + #w.ice + #w.charges == 0 then -- nothing left to show
 		worn[target] = nil
 		task.delay(1.3, function() w.folder:Destroy() end)
 	end

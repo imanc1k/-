@@ -178,6 +178,7 @@ function Kit.upright(at: Vector3, top: Vector3, look: Vector3): CFrame
 	return CFrame.fromMatrix(at, side, top, side:Cross(top))
 end
 function Kit.yaw(look: Vector3): number return math.atan2(-look.X, -look.Z) end
+function Kit.yawed(look: Vector3): CFrame return A(0, Kit.yaw(look), 0) end
 -- A shape that shoots out of the floor, stays and sinks again. `foot`: where it stands, its top is where it grows to.
 function Kit.grow(name: string, foot: CFrame, scale: any, time: number, stay: number, props: { [string]: any }?): MeshPart
 	local tall = (shapes:FindFirstChild(name) :: BasePart).Size.Y * (if typeof(scale) == "Vector3" then scale.Y else scale)
@@ -513,6 +514,23 @@ function Kit.shake(at: Vector3, power: number, time: number)
 end
 function Kit.sound(at: any, name: string, volume: number, speed: number)
 	FX.sound(if typeof(at) == "Instance" then at else spot(at, 0.2, 4), name, volume, speed)
+end
+
+-- A hero shoots straight ahead and stops at walls. Only his own client moves him, everybody else sees where he is. Gives back how far he gets.
+function Kit.rush(c: any, length: number, time: number, high: number?): number
+	local root, from = c.root, c.from.Position
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = Kit.people()
+	local wall = workspace:Raycast(from, c.look * (length + 2), params)
+	local far = if wall then math.max((wall.Position - from).Magnitude - 2.5, 0) else length
+	if c.own then
+		during(time, function(t)
+			if not root.Parent or root.Anchored then return end
+			root.CFrame = CFrame.lookAlong(from + c.look * far * (1 - (1 - t) ^ 1.6) + up((high or 0) * math.sin(t * math.pi)), c.look)
+			root.AssemblyLinearVelocity = Vector3.zero
+		end, function() end)
+	end
+	return far
 end
 
 -- Auras: `build` makes everything that belongs to the hero, `keep` marks it for removal, the returned function runs every frame. ----------------------

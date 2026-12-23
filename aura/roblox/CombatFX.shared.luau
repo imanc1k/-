@@ -242,7 +242,7 @@ function FX.flash(target: Model)
 	Debris:AddItem(h, 0.2)
 end
 
-function FX.damageNumber(position: Vector3, damage: number, heavy: boolean, color: Color3?)
+function FX.damageNumber(position: Vector3, damage: number | string, heavy: boolean, color: Color3?)
 	local holder = anchor(CFrame.new(position + Vector3.new(rng:NextNumber(-1, 1), 2.2, rng:NextNumber(-1, 1))), Vector3.one * 0.1, 1)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(4, 2)

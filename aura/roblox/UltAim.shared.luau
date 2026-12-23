@@ -1,8 +1,10 @@
--- Aiming the ultimate. Touch: hold the button and drag, a tap picks the nearest enemy. Keyboard: hold the key and point with the mouse.
+-- Aiming. The ultimate: on touch hold the button and drag, a tap picks the nearest enemy; on a keyboard hold the key and point with the mouse.
+-- Everything else goes at once (Aim.quick): to what lies under the cursor, on touch to the nearest enemy.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
+local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 
 local AIM, RING, FLOW = "rbxassetid://__AIM__", "rbxassetid://__RINGWHITE__", "rbxassetid://__FLOW__"
 local REACH = 95 -- pixels of dragging for the full range
@@ -28,9 +30,10 @@ local function floorAt(at: Vector3, character: Model): Vector3
 	return if hit then hit.Position else at - Vector3.new(0, 2.9, 0)
 end
 
-local function nearest(s: Session): Vector3 -- closest enemy, those in front of the camera first
+type Seeker = { character: Model, root: BasePart, range: number } -- what is needed to look for somebody
+local function nearest(s: Seeker): (Vector3, BasePart?) -- closest enemy, those in front of the camera first
 	local look = workspace.CurrentCamera.CFrame.LookVector * FLAT
-	local best, score = nil :: Vector3?, math.huge
+	local best, score = nil :: BasePart?, math.huge
 	for _, item in workspace:GetChildren() do
 		local humanoid = item:IsA("Model") and item ~= s.character and item:FindFirstChildOfClass("Humanoid")
 		local root = humanoid and item:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -38,15 +41,15 @@ local function nearest(s: Session): Vector3 -- closest enemy, those in front of 
 		local way = (root.Position - s.root.Position) * FLAT
 		if way.Magnitude > s.range then continue end
 		local value = way.Magnitude * (if way:Dot(look) >= 0 then 1 else 2.5)
-		if value < score then best, score = root.Position, value end
+		if value < score then best, score = root, value end
 	end
-	if best then return best end
+	if best then return best.Position, best end
 	local ahead = if look.Magnitude > 0.05 then look.Unit else s.root.CFrame.LookVector * FLAT
-	return s.root.Position + ahead * 22
+	return s.root.Position + ahead * math.min(22, s.range), nil
 end
 
 -- The cursor lies on somebody's body: they are meant, not the floor far behind them.
-local function under(s: Session, ray: Ray): Vector3?
+local function under(s: Seeker, ray: Ray): Vector3?
 	local best, score = nil :: Vector3?, 1
 	for _, item in workspace:GetChildren() do
 		local humanoid = item:IsA("Model") and item ~= s.character and item:FindFirstChildOfClass("Humanoid")
@@ -61,32 +64,36 @@ local function under(s: Session, ray: Ray): Vector3?
 	return best
 end
 
+local function cursor(s: Seeker): Vector3 -- where the mouse points: a body or the floor
+	local mouse = UserInputService:GetMouseLocation()
+	local ray = workspace.CurrentCamera:ViewportPointToRay(mouse.X, mouse.Y)
+	local body = under(s, ray)
+	if body then return body end
+	local down = s.root.Position.Y - 2.9 - ray.Origin.Y
+	local offset = if ray.Direction.Y > -0.02 or down > 0 then ray.Direction * FLAT * 1000 else (ray.Origin + ray.Direction * (down / ray.Direction.Y) - s.root.Position) * FLAT
+	return s.root.Position + (if offset.Magnitude > s.range then offset.Unit * s.range else offset)
+end
+
 local function pointed(s: Session): Vector3
+	if not s.input then return cursor(s) end
 	local camera = workspace.CurrentCamera
-	local offset: Vector3
-	if s.input then
-		local drag = s.now - s.from
-		local pixels = math.sqrt(drag.X ^ 2 + drag.Y ^ 2)
-		if pixels > DEAD then s.moved = true end
-		s.cancelled = s.moved and pixels <= DEAD -- dragged out and back again
-		if not s.moved or s.cancelled then return nearest(s) end
-		local look, right = camera.CFrame.LookVector * FLAT, camera.CFrame.RightVector * FLAT
-		if look.Magnitude < 0.05 then look = camera.CFrame.UpVector * FLAT end
-		offset = (right.Unit * (drag.X / pixels) - look.Unit * (drag.Y / pixels)) * s.range * math.min((pixels - DEAD) / (REACH - DEAD), 1)
-	else
-		local mouse = UserInputService:GetMouseLocation()
-		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
-		local body = under(s, ray)
-		if body then return body end
-		local down = s.root.Position.Y - 2.9 - ray.Origin.Y
-		if ray.Direction.Y > -0.02 or down > 0 then
-			offset = ray.Direction * FLAT * 1000
-		else
-			offset = (ray.Origin + ray.Direction * (down / ray.Direction.Y) - s.root.Position) * FLAT
-		end
-	end
-	if offset.Magnitude > s.range then offset = offset.Unit * s.range end
-	return s.root.Position + offset
+	local drag = s.now - s.from
+	local pixels = math.sqrt(drag.X ^ 2 + drag.Y ^ 2)
+	if pixels > DEAD then s.moved = true end
+	s.cancelled = s.moved and pixels <= DEAD -- dragged out and back again
+	if not s.moved or s.cancelled then return (nearest(s)) end
+	local look, right = camera.CFrame.LookVector * FLAT, camera.CFrame.RightVector * FLAT
+	if look.Magnitude < 0.05 then look = camera.CFrame.UpVector * FLAT end
+	return s.root.Position + (right.Unit * (drag.X / pixels) - look.Unit * (drag.Y / pixels)) * s.range * math.min((pixels - DEAD) / (REACH - DEAD), 1)
+end
+
+-- For everything that is cast at once: a place on the floor within `range`. `touch`: played with fingers, there is no cursor.
+function Aim.quick(character: Model, range: number, touch: boolean): Vector3?
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then return nil end
+	local s: Seeker = { character = character, root = root, range = range }
+	local place = if touch then nearest(s) else cursor(s)
+	return floorAt(place, character)
 end
 
 local function finish(s: Session, target: Vector3?)
@@ -124,7 +131,7 @@ end
 function Aim.start(character: Model, kind: string, color: Color3, input: InputObject?, done: (Vector3?) -> ())
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if session or not root then return end
-	local radius, range = Moves.powers[kind].ult.radius, Moves.ult.range
+	local radius, range = (Moves.powers[kind] or Heroes.list[kind].powers).ult.radius, Moves.ult.range
 	local marker = plate(AIM, color, radius * 2.15, 0)
 	local ring = plate(RING, color, range * 2.3, 0.6)
 	local hand, spot = Instance.new("Attachment"), Instance.new("Attachment")

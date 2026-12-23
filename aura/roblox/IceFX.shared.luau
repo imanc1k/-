@@ -1,10 +1,10 @@
--- Ice mode: orbs at the hands, swirling clouds under the player, snow. Client-side visuals only.
+-- Ice mode: a spinning ball of ice needles over each hand, swirling clouds under the player, snow. Client-side visuals only.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local Kit = require(game:GetService("ReplicatedStorage"):WaitForChild("HeroKit")) :: any
 
 local ID = {
-	Orb = "rbxassetid://__ICEORB__",
 	Spark = "rbxassetid://__ICESPARK__",
 	Flare = "rbxassetid://__ICEFLARE__",
 	Floor = "rbxassetid://__ICEFLOOR__",
@@ -16,7 +16,8 @@ local ID = {
 	Glow = "rbxassetid://__GLOWWHITE__",
 }
 local CYAN, DEEP = Color3.fromRGB(120, 220, 255), Color3.fromRGB(45, 110, 255)
-local ORB_SIZE, FLOOR_SIZE = 3.1, 17
+local WHITE, PALE = Color3.new(1, 1, 1), Color3.fromRGB(214, 246, 255)
+local ORB_SIZE, FLOOR_SIZE, BITS = 2.3, 17, 3 -- width of a ball, of the frost on the floor, splinters that circle round a ball
 
 local Ice = {}
 local rng = Random.new()
@@ -74,7 +75,7 @@ local function plate(parent: Instance, id: string, size: number, brightness: num
 	return part, image(gui, id, 0)
 end
 
-type Orb = { core: Part, hand: BasePart, r6: boolean, side: number, gui: BillboardGui, spark: ImageLabel }
+type Orb = { core: Part, hand: BasePart, r6: boolean, side: number, ball: MeshPart, heart: Part, bits: { MeshPart }, trails: { Trail }, effects: { ParticleEmitter }, turn: CFrame, back: number }
 type State = {
 	root: BasePart, folder: Folder, orbs: { Orb }, floor: Part, floorImage: ImageLabel, low: Part, high: Part,
 	emitters: { ParticleEmitter }, lights: { PointLight }, start: number, settled: boolean, params: RaycastParams, ground: number,
@@ -133,28 +134,36 @@ function Ice.start(character: Model, instant: boolean)
 		local hand = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 		if not hand or not hand:IsA("BasePart") then continue end
 		local core = anchor(hand.CFrame, Vector3.one * 0.2, folder)
-		local gui = Instance.new("BillboardGui")
-		gui.Adornee = core
-		gui.Size = UDim2.fromScale(0, 0)
-		gui.LightInfluence = 0
-		gui.Brightness = 1.8
-		gui.Parent = core
-		image(gui, ID.Orb, 0)
-		local spark = image(gui, ID.Spark, 0.1)
-		spark.AnchorPoint = Vector2.new(0.5, 0.5)
-		spark.Position = UDim2.fromScale(0.5, 0.5)
-		spark.Size = UDim2.fromScale(0.6, 0.6)
+		local ball = Kit.mesh("FrostBall", hand.CFrame, 0.05, 1e6)
+		ball.Parent = folder
+		local heart = Kit.sphere(hand.Position, 0.1, PALE, 0.15, 1e6) -- shines out between the needles
+		heart.Parent = folder
+		local bits, trails = {}, {}
+		for i = 1, BITS do
+			local bit = Kit.mesh(if i % 2 == 0 then "IceSpireA" else "IceSpireB", hand.CFrame, 0.05, 1e6)
+			bit.Parent = folder
+			table.insert(bits, bit)
+			local trail = Kit.streak(bit, 0.2, 0.22, WHITE, CYAN)
+			trail.Enabled = false
+			table.insert(trails, trail)
+		end
 		local light = Instance.new("PointLight")
 		light.Color = CYAN
 		light.Range = 13
-		light.Brightness = 1.6
+		light.Brightness = 2
 		light.Parent = core
 		table.insert(lights, light)
-		table.insert(emitters, emitter(core, { -- cold blue flames licking off the orb
-			Texture = ID.Glow, Enabled = false, Color = ColorSequence.new(CYAN, DEEP), Rate = 14, Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(1, 3),
-			SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 5, 0), Size = NumberSequence.new(1.1, 0), Transparency = NumberSequence.new(0.5, 1), ZOffset = -1.5,
-		}))
-		table.insert(orbs, { core = core, hand = hand, r6 = hand.Name == names[2], side = side, gui = gui, spark = spark })
+		local effects = {
+			Kit.emitter(core, Kit.with(Kit.BOOK, { -- cold flames lick off the ball
+				Texture = Kit.ID.Flame, Color = Kit.colors(PALE, CYAN, DEEP), LightEmission = 0.7, Brightness = 2.2, Rate = 15, Enabled = false, Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(0.3, 1.4),
+				SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, 7, 0), Rotation = NumberRange.new(-25, 25), Size = Kit.seq(2.7, 2.1, 0.6), Transparency = Kit.seq(0.35, 0.5, 1), ZOffset = -0.8,
+			})),
+			Kit.emitter(core, { Texture = ID.Glow, Color = ColorSequence.new(CYAN, DEEP), Rate = 9, Enabled = false, Lifetime = NumberRange.new(0.35), Speed = NumberRange.new(0), LockedToPart = true, Size = Kit.seq(2.6, 3.4), Transparency = Kit.seq(1, 0.72, 1), LightEmission = 1, ZOffset = -1.6 }),
+			Kit.emitter(core, { Texture = ID.Spark, Rate = 10, Enabled = false, Lifetime = NumberRange.new(0.4, 0.9), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180), Acceleration = Vector3.new(0, -4, 0), Size = Kit.seq(0.9, 0), Brightness = 2.5, LightEmission = 0.8 }),
+			Kit.emitter(core, Kit.with(Kit.BOOK, { Texture = Kit.ID.Smoke, Color = Kit.colors(PALE, CYAN), LightEmission = 0.3, Rate = 5, Enabled = false, Lifetime = NumberRange.new(0.8, 1.2), Speed = NumberRange.new(0.2, 0.8), Acceleration = Vector3.new(0, -3.5, 0), Rotation = NumberRange.new(0, 360), Size = Kit.seq(1, 2.4), Transparency = Kit.seq(0.72, 0.8, 1), ZOffset = -0.5 })), -- cold air sinks
+		}
+		for _, e in effects do table.insert(emitters, e) end
+		table.insert(orbs, { core = core, hand = hand, r6 = hand.Name == names[2], side = side, ball = ball, heart = heart, bits = bits, trails = trails, effects = effects, turn = CFrame.identity, back = 0 })
 	end
 
 	local state: State = {
@@ -177,7 +186,8 @@ function Ice.stop(character: Model)
 	for _, light in state.lights do TweenService:Create(light, TweenInfo.new(0.4), { Brightness = 0 }):Play() end
 	TweenService:Create(state.floorImage, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
 	for _, orb in state.orbs do -- the orbs shatter
-		TweenService:Create(orb.gui, TweenInfo.new(0.18), { Size = UDim2.fromScale(0, 0) }):Play()
+		for _, item in { orb.ball, orb.heart, table.unpack(orb.bits) } :: { BasePart } do TweenService:Create(item, TweenInfo.new(0.18), { Size = Vector3.one * 0.05 }):Play() end
+		for _, trail in orb.trails do trail.Enabled = false end
 		burst(orb.core, 10, {
 			Texture = ID.Spark, Lifetime = NumberRange.new(0.3, 0.7), Speed = NumberRange.new(5, 14), SpreadAngle = Vector2.new(180, 180),
 			Drag = 3, Size = NumberSequence.new(1, 0), Brightness = 2,
@@ -190,7 +200,23 @@ function Ice.isOn(character: Model?): boolean
 	return character ~= nil and active[character] ~= nil
 end
 
-RunService.RenderStepped:Connect(function()
+local function middle(orb: Orb): Vector3 -- the ball floats just below the fist
+	return orb.hand.Position - orb.hand.CFrame.UpVector * (if orb.r6 then 1.9 else 1.1)
+end
+
+-- The balls leave the hands (side 1: right, -1: left) and grow again after `time`. Gives back where it was.
+function Ice.throw(character: Model, side: number, time: number): Vector3?
+	local state = active[character]
+	if not state then return nil end
+	for _, orb in state.orbs do
+		if orb.side ~= side then continue end
+		orb.back = os.clock() + time
+		return middle(orb)
+	end
+	return nil
+end
+
+RunService.RenderStepped:Connect(function(dt)
 	local now = os.clock()
 	for character, state in active do
 		if not character:IsDescendantOf(workspace) then
@@ -205,14 +231,22 @@ RunService.RenderStepped:Connect(function()
 		state.low.CFrame = CFrame.new(below + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, now * 0.25, 0)
 		state.high.CFrame = CFrame.new(position + Vector3.new(0, 8.5, 0))
 		local age = now - state.start - 0.5 -- orbs grow during the flip
-		local grow = math.clamp(age / 0.35, 0, 1)
 		for _, orb in state.orbs do
-			local cf = orb.hand.CFrame
-			orb.core.CFrame = CFrame.new(cf.Position - cf.UpVector * (if orb.r6 then 1.9 else 1.1))
-			local size = ORB_SIZE * (1 - (1 - grow) ^ 3) * (1 + 0.04 * math.sin(now * 4 + orb.side))
-			orb.gui.Size = UDim2.fromScale(size, size)
-			orb.spark.Rotation = now * 25 * orb.side
-			orb.spark.ImageTransparency = 0.25 + 0.25 * math.sin(now * 6 + orb.side * 2)
+			local grow = math.clamp((if orb.back > now then 0 elseif orb.back > 0 then math.min(now - orb.back, age) else age) / 0.35, 0, 1)
+			local size = ORB_SIZE * (1 - (1 - grow) ^ 3) * (1 + 0.05 * math.sin(now * 4 + orb.side))
+			local center = middle(orb)
+			orb.core.CFrame = CFrame.new(center)
+			orb.turn *= CFrame.Angles(dt * 2.1, dt * 3.4 * orb.side, dt * 0.8)
+			Kit.put(orb.ball, CFrame.new(center) * orb.turn.Rotation, math.max(size, 0.05))
+			orb.heart.CFrame, orb.heart.Size = CFrame.new(center), Vector3.one * math.max(size * (0.6 + 0.05 * math.sin(now * 9)), 0.05)
+			for i, bit in orb.bits do -- splinters race round it
+				local angle = now * 4.2 * orb.side + i / BITS * 2 * math.pi
+				local tilt = CFrame.new(center) * CFrame.Angles(0.5 * math.sin(now * 1.3 + i * 2), 0, 0.45 * orb.side)
+				local spot = tilt * Vector3.new(math.cos(angle) * size * 0.78, 0, math.sin(angle) * size * 0.78)
+				Kit.put(bit, Kit.upright(spot, spot - center, Vector3.yAxis), math.max(0.62 * grow, 0.05))
+				orb.trails[i].Enabled = grow > 0.9
+			end
+			for _, e in orb.effects do e.Enabled = state.settled and grow > 0.5 end
 		end
 	end
 end)

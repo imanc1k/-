@@ -319,6 +319,54 @@ function Dragon.dive(ground: Vector3, top: Vector3, time: number)
 	end, time, function(t) return 3.2 + 0.8 * t end, 12, 0.8)
 end
 
+-- A dragon looms over the shoulder, turns with its owner and opens its jaws. Gives back its mouth: a part that looks where the flames go.
+function Dragon.loom(root: BasePart, time: number, size: number): Part
+	local head = take(false)
+	local body: { Shape } = {}
+	for _ = 1, 6 do table.insert(body, take(true)) end
+	local mouth = Instance.new("Part")
+	mouth.Anchored, mouth.CanCollide, mouth.CanQuery, mouth.CanTouch = true, false, false, false
+	mouth.Transparency = 1
+	mouth.Size = Vector3.one * 0.4
+	mouth.CFrame = root.CFrame
+	mouth.Parent = workspace
+	Debris:AddItem(mouth, time + 1.6)
+	local neck = Instance.new("Attachment")
+	neck.Parent = mouth
+	local flames, sparks = fire(neck, 26, 0.8 * size, 0.45, -0.5), embers(neck, 22)
+	local start, aim = os.clock(), root.CFrame.LookVector
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function(dt)
+		local age = os.clock() - start
+		if age >= time or not root.Parent then
+			connection:Disconnect()
+			give(head, false)
+			for _, segment in body do give(segment, true) end
+			flames.Enabled, sparks.Enabled = false, false
+			return
+		end
+		local grow = math.clamp(age / 0.28, 0, 1) * math.clamp((time - age) / 0.22, 0, 1)
+		grow = grow * grow * (3 - 2 * grow)
+		aim = aim:Lerp(root.CFrame.LookVector, 1 - math.exp(-dt * 14)) -- a little behind its owner, so the neck swings
+		local frame = root.CFrame
+		local at = frame * Vector3.new(2.7, 1.6 + 2.8 * grow + 0.2 * math.sin(age * 5), 1.6 - 1.6 * grow)
+		local look = CFrame.lookAlong(at, (aim + Vector3.new(0, -0.09, 0)).Unit) * CFrame.Angles(0.03 * math.sin(age * 31), 0.03 * math.cos(age * 27), 0)
+		pose(head, look, math.max(size * grow, 0.05), 40 * grow + 4 * math.sin(age * 38))
+		mouth.CFrame = look * CFrame.new(0, -0.15 * size, -0.9 * size)
+		neck.Position = Vector3.new(0, 0.35, 2.4) * size
+		local tail = frame * Vector3.new(0.2, 0.6, 1.4)
+		local bend = -look.LookVector * 2.6 * size + Vector3.new(0, 1.4 * size, 0)
+		local last = look.Position
+		for i, segment in body do -- the neck comes out of the back of the hero
+			local k = i / #body
+			local p = look.Position:Lerp(tail, k) + bend * (2 * k * (1 - k))
+			pose(segment, CFrame.lookAlong(p, (last - p).Unit) * CFrame.Angles(0, 0, age * 5 + i), math.max(size * grow * (1.2 - 0.55 * k), 0.05), 0)
+			last = p
+		end
+	end)
+	return mouth
+end
+
 function Dragon.roar(character: Model) -- both heads snap open with a puff of fire
 	local state = worn[character]
 	if not state then return end
