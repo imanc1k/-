@@ -73,6 +73,12 @@ local function dim(d: Disk, left: number) -- how much of the button still lies i
 	d.veil.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(k, 1), NumberSequenceKeypoint.new(k + 0.002, 0), NumberSequenceKeypoint.new(1, 0) })
 end
 
+-- Phones and tablets: three rows round Roblox's jump button, right of the hero. x and y of the middle from the lower right corner, width.
+local TOUCH = {
+	small = { punch = { 143, 58, 82 }, dash = { 218, 48, 54 }, wave = { 236, 134, 58 }, rain = { 172, 134, 58 }, skill = { 108, 134, 58 }, four = { 44, 134, 58 }, five = { 104, 199, 58 }, ult = { 176, 207, 72 } },
+	large = { punch = { 228, 140, 100 }, dash = { 322, 126, 68 }, wave = { 306, 255, 74 }, rain = { 224, 255, 74 }, skill = { 142, 255, 74 }, four = { 60, 255, 74 }, five = { 142, 337, 74 }, ult = { 234, 346, 92 } },
+}
+
 -- api: attack(down), dash(), cast(slot), aim(input), release(), pick(kind), buy(kind), mode(), aiming(), ready, total, touch(boolean), set(name, value)
 function Hud.build(api: any): any
 	local home = player:WaitForChild("PlayerGui")
@@ -136,25 +142,25 @@ function Hud.build(api: any): any
 
 	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	api.touch(touch)
+	local own: Disk? = nil -- the button of the list of heroes
 	local function layout()
 		local size = gui.AbsoluteSize
-		for _, d in { punch, dash } do d.key.Visible = not touch end
+		for _, d in { punch, dash, own } do d.key.Visible = not touch end
 		for _, d in slots do d.key.Visible = not touch end
 		local function put(d: Disk, x: number, y: number, width: number) -- middle of the button, measured from the lower right corner
 			d.button.Position, d.button.Size = UDim2.new(1, -x, 1, -y), UDim2.fromOffset(width, width)
 			d.count.TextSize, d.name.TextSize = width * 0.36, math.max(width * 0.155, 10)
 		end
-		if touch then -- two rows round the jump button of the phone; on a tablet that button is larger and stands further in
+		if touch then -- on a tablet Roblox's jump button is larger and stands further in
 			local small = math.min(size.X, size.Y) <= 500
-			local x0, y0, k = if small then 60 else 110, if small then 55 else 150, if small then 1 else 1.25
-			put(punch, x0 + 97 * k, y0 + 5, 84 * k)
-			put(dash, x0 + 178 * k, y0 - 7 * k, 62 * k)
-			put(slots.ult, x0 + 254 * k, y0, 74 * k)
-			for i, slot in { "wave", "rain", "skill", "four", "five" } do
-				put(slots[slot], x0 - 8 + (i - 1) * 69 * k + 30, y0 + 94 * k, 62 * k)
+			for name, spot in if small then TOUCH.small else TOUCH.large do
+				put(if name == "punch" then punch elseif name == "dash" then dash else slots[name], table.unpack(spot))
 			end
-			tip.Position = UDim2.new(0.5, 0, 0.3, 0)
+			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(1, 0), Enum.TextXAlignment.Right, Enum.TextYAlignment.Top -- above the buttons, right of the coins
+			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, -370, 0, 60), if small then 15 else 18
 		else
+			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(0.5, 1), Enum.TextXAlignment.Center, Enum.TextYAlignment.Bottom
+			tip.Size, tip.TextSize = UDim2.fromOffset(460, 40), 16
 			local step = math.min(84, (size.X - 40) / 8)
 			for i, d in { punch, dash, slots.wave, slots.rain, slots.skill, slots.four, slots.five, slots.ult } do
 				put(d, 0, 54, if i == 1 or i == 8 then step * 0.93 else step * 0.86)
@@ -236,10 +242,12 @@ function Hud.build(api: any): any
 
 	-- The two small buttons next to the coins --------------------------------------------------------------------------
 	local top = make("ScreenGui", home, { Name = "HeroButtons", ResetOnSpawn = false })
-	local own = disk(top, "H")
-	own.button.Name = "HeroButton"
-	own.button.Position, own.button.Size = UDim2.fromOffset(250, 38), UDim2.fromOffset(58, 58)
-	own.name.Text = "ГЕРОИ"
+	local heroes = disk(top, "H")
+	heroes.button.Name = "HeroButton"
+	heroes.button.Position, heroes.button.Size = UDim2.fromOffset(250, 38), UDim2.fromOffset(58, 58)
+	heroes.name.Text = "ГЕРОИ"
+	own = heroes
+	layout()
 	local gear = disk(top, "")
 	gear.button.Name = "SettingsButton"
 	gear.key.Visible = false
@@ -263,6 +271,15 @@ function Hud.build(api: any): any
 	local close = make("TextButton", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(38, 34), BackgroundColor3 = Color3.fromRGB(150, 45, 50), Text = "X", Font = BLACK, TextSize = 18, TextColor3 = WHITE })
 	round(close, 10)
 
+	local probe = make("ScreenGui", home, { Name = "TopbarProbe", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets }) -- the part of Roblox's row at the top that its own buttons leave free
+	local function header() -- the heading stands beside those buttons, not under them
+		local at, free = window.AbsolutePosition, probe.AbsolutePosition
+		local under = at.Y + 6 < free.Y + probe.AbsoluteSize.Y
+		heading.Position = UDim2.fromOffset(if under then math.max((free.X - at.X) / growth.Scale + 10, 18) else 18, 0)
+	end
+	window:GetPropertyChangedSignal("AbsolutePosition"):Connect(header)
+	probe:GetPropertyChangedSignal("AbsolutePosition"):Connect(header)
+
 	local grid = make("Frame", window, { Position = UDim2.fromOffset(12, 46), Size = UDim2.new(0.6, -18, 1, -58), BackgroundTransparency = 1 })
 	make("UIGridLayout", grid, { CellSize = UDim2.new(0.2, -7, 0.5, -5), CellPadding = UDim2.fromOffset(7, 8), SortOrder = Enum.SortOrder.LayoutOrder })
 	local side = make("Frame", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 46), Size = UDim2.new(0.4, -10, 1, -58), BackgroundColor3 = PANEL, BackgroundTransparency = 0.2, ClipsDescendants = true })
@@ -271,10 +288,13 @@ function Hud.build(api: any): any
 	local title = text(side, "", 24, WHITE, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 28), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
 	local about = text(side, "", 13, Color3.fromRGB(205, 212, 232), { Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 34), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 	local list = make("ScrollingFrame", side, { Position = UDim2.fromOffset(8, 72), Size = UDim2.new(1, -12, 1, -128), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })
-	make("UIListLayout", list, { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
+	local lines = make("UIListLayout", list, { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder })
+	local tiles = make("UIGridLayout", nil, { CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder })
 	local rows = {}
+	local asked: string? = nil -- on a phone: the power whose words are shown
+	local refresh: () -> ()
 	for i, slot in Heroes.SLOTS do
-		local row = make("Frame", list, { Size = UDim2.new(1, -8, 0, 42), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.72, LayoutOrder = i })
+		local row = make("TextButton", list, { Name = slot, Size = UDim2.new(1, -8, 0, 42), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.72, LayoutOrder = i, Text = "", AutoButtonColor = false })
 		round(row, 10)
 		local plate = make("Frame", row, { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = WHITE })
 		round(plate, 9)
@@ -282,21 +302,41 @@ function Hud.build(api: any): any
 		local icon = make("Frame", plate, { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ClipsDescendants = true })
 		local name = text(row, "", 13, WHITE, { Position = UDim2.fromOffset(46, 3), Size = UDim2.new(1, -86, 0, 15), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
 		local words = text(row, "", 11, Color3.fromRGB(190, 198, 220), { Position = UDim2.fromOffset(46, 18), Size = UDim2.new(1, -50, 0, 23), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
-		text(row, if slot == "ult" then "УЛЬТА" else "", 10, GOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 3), Size = UDim2.fromOffset(50, 14), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
-		rows[slot] = { icon = icon, paint = paint, name = name, words = words, row = row, plate = plate }
+		local mark = text(row, if slot == "ult" then "УЛЬТА" else "", 10, GOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 3), Size = UDim2.fromOffset(50, 14), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
+		rows[slot] = { icon = icon, paint = paint, name = name, words = words, row = row, plate = plate, mark = mark, edge = stroke(plate, WHITE, 0) }
+		row.Activated:Connect(function()
+			asked = slot
+			refresh()
+		end)
 	end
-	local tall = 0
-	local function fit() -- the six rows fill the height there is: a big screen gets big pictures, a phone can scroll
-		local high = math.clamp(math.floor((list.AbsoluteSize.Y / growth.Scale - 27) / #Heroes.SLOTS), 42, 64)
-		if high == tall then return end
-		tall = high
+	local tall, compact = 0, false
+	local function fit() -- the six powers fill the height there is: lines with words, on the low screen of a phone six pictures whose words come when one is touched
+		local size = list.AbsoluteSize / growth.Scale
+		if size.Y <= 0 then return end
+		local small = size.Y < 230
+		local high = if small then math.floor((size.Y - 7) / 2) else math.clamp(math.floor((size.Y - 27) / #Heroes.SLOTS), 38, 64)
+		if small == compact and high == tall then return end
+		tall, compact = high, small
+		lines.Parent, tiles.Parent = if small then nil else list, if small then list else nil
+		list.ScrollingEnabled, list.ScrollBarThickness = not small, if small then 0 else 4
+		tiles.CellSize = UDim2.fromOffset(math.floor((size.X - 13) / 3), high)
 		local k = high / 42
-		for _, row in rows do
-			row.row.Size, row.plate.Size = UDim2.new(1, -8, 0, high), UDim2.fromOffset(high - 6, high - 6)
+		for slot, row in rows do
+			row.words.Visible, row.mark.Visible = not small, not small
+			row.name.TextXAlignment = if small then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+			row.name.TextColor3 = if small and slot == "ult" then GOLD else WHITE
+			if small then
+				local w = math.min(high - 17, (size.X - 13) / 3 - 6)
+				row.plate.Size, row.plate.Position = UDim2.fromOffset(w, w), UDim2.new(0.5, -w / 2, 0, 3)
+				row.name.TextSize, row.name.Position, row.name.Size = 11, UDim2.new(0, 0, 1, -14), UDim2.new(1, 0, 0, 13)
+				continue
+			end
+			row.row.Size, row.plate.Size, row.plate.Position = UDim2.new(1, -8, 0, high), UDim2.fromOffset(high - 6, high - 6), UDim2.fromOffset(3, 3)
 			row.name.TextSize, row.words.TextSize = math.floor(13 * k ^ 0.6 + 0.5), math.floor(11 * k ^ 0.6 + 0.5)
 			row.name.Position, row.name.Size = UDim2.fromOffset(high + 4, 3 * k), UDim2.new(1, -high - 44, 0, 15 * k)
 			row.words.Position, row.words.Size = UDim2.fromOffset(high + 4, 18 * k), UDim2.new(1, -high - 8, 0, high - 18 * k - 1)
 		end
+		refresh()
 	end
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	local go = make("TextButton", side, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.new(1, -20, 0, 42), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 18, TextColor3 = WHITE, Text = "" })
@@ -306,7 +346,7 @@ function Hud.build(api: any): any
 	local looking = "dragon"
 	local cards: { [string]: any } = {}
 	local function owned(kind: string): boolean return Heroes.list[kind].price <= 0 or player:GetAttribute("Own_" .. kind) == true end
-	local function refresh()
+	function refresh()
 		local coins, current = player:GetAttribute("Coins") or 0, player:GetAttribute("Hero")
 		purse.Text = `{Data.text(coins)} монет`
 		heading.Text = if current then "ГЕРОИ" else GREETING
@@ -324,8 +364,10 @@ function Hud.build(api: any): any
 		title.Text, title.TextColor3 = hero.name, hero.main:Lerp(WHITE, 0.25)
 		about.Text = (if hero.trait then `{hero.trait}. ` else "") .. hero.about
 		sideEdge.Color = hero.main
+		if compact and asked then about.Text = `{hero.powers[asked].name}: {hero.powers[asked].about}` end
 		for slot, row in rows do
 			local p = hero.powers[slot]
+			row.edge.Color, row.edge.Thickness = hero.main:Lerp(WHITE, 0.4), if compact and asked == slot then 2.5 else 0
 			Icons.icon(row.icon, looking, slot)
 			row.paint.Color = ColorSequence.new(hero.deep, hero.dark)
 			row.name.Text = p.name .. (if touch then "" else `  [{Heroes.KEYS[slot]}]`)
@@ -357,14 +399,16 @@ function Hud.build(api: any): any
 		local price = text(card, "", 12, GOLD, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 15), Font = BLACK, ZIndex = 3 })
 		cards[kind] = { edge = edge, veil = veil, price = price }
 		card.Activated:Connect(function()
-			looking = kind
+			looking, asked = kind, nil
 			refresh()
 		end)
 	end
+	fit()
+	header()
 	local function open(on: boolean)
 		if on == menu.Enabled then return end
 		if on then
-			looking = player:GetAttribute("Hero") or looking
+			looking, asked = player:GetAttribute("Hero") or looking, nil
 			refresh()
 			growth.Scale = 0.86
 			tween(growth, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -376,7 +420,7 @@ function Hud.build(api: any): any
 	end
 	hud.open = open
 	function hud.look(kind: string) -- the menu shows this hero
-		looking = kind
+		looking, asked = kind, nil
 		if menu.Enabled then refresh() end
 	end
 	go.Activated:Connect(function()
@@ -393,13 +437,13 @@ function Hud.build(api: any): any
 		end
 	end)
 	close.Activated:Connect(function() open(false) end)
-	own.button.Activated:Connect(function() open(not menu.Enabled) end)
+	heroes.button.Activated:Connect(function() open(not menu.Enabled) end)
 	local function heroChanged()
 		local kind = player:GetAttribute("Hero")
-		own.fill.Color = if kind then ColorSequence.new(Heroes.list[kind].deep, Heroes.list[kind].dark) else ColorSequence.new(Color3.fromRGB(90, 70, 30), Color3.fromRGB(30, 24, 12))
-		own.edge.Color = if kind then Heroes.list[kind].main else GOLD
+		heroes.fill.Color = if kind then ColorSequence.new(Heroes.list[kind].deep, Heroes.list[kind].dark) else ColorSequence.new(Color3.fromRGB(90, 70, 30), Color3.fromRGB(30, 24, 12))
+		heroes.edge.Color = if kind then Heroes.list[kind].main else GOLD
 		if kind then
-			Icons.badge(own.icon, kind)
+			Icons.badge(heroes.icon, kind)
 			open(false)
 		end
 		if menu.Enabled then refresh() end

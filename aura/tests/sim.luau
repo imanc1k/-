@@ -103,7 +103,7 @@ local function class(name: string): Class
 end
 local MISSING = { -- what the database has no default for
 	AssemblyLinearVelocity = V3.zero, AssemblyAngularVelocity = V3.zero, Transform = CF.identity, MoveDirection = V3.zero, FloorMaterial = Enum.Material.Plastic, AbsoluteSize = V2.new(200, 60),
-	AbsolutePosition = V2.new(0, 0), ViewportSize = V2.new(1280, 720), LocalTransparencyModifier = 0, TouchEnabled = false, KeyboardEnabled = true, MouseEnabled = true, TimeLength = 1, IsLoaded = true, IsPlaying = false,
+	AbsolutePosition = V2.new(0, 0), ViewportSize = V2.new(1280, 720), LocalTransparencyModifier = 0, CameraOffset = V3.zero, TouchEnabled = false, KeyboardEnabled = true, MouseEnabled = true, TimeLength = 1, IsLoaded = true, IsPlaying = false,
 	TextFits = true, TextBounds = V2.new(100, 20), CurrentCamera = false, LocalPlayer = false, Character = false, UserId = 1, Health = 100, Material = Enum.Material.Plastic, KeyCode = Enum.KeyCode.World0, UserInputState = Enum.UserInputState.Begin,
 }
 local EVENTS = {}
@@ -128,6 +128,7 @@ local function typeof_(x: any): string
 	return if type(x) == "table" and rawget(x, "_type") then x._type else typeof(x)
 end
 Sim.new, Sim.isInstance = new, isInstance
+Sim.getters = get -- layout.luau adds the real sizes of the things on the screen
 
 local NUMBERS = { Float32 = true, Float64 = true, Int32 = true, Int64 = true }
 local function bad(v: any): boolean -- not a number, or far too far away

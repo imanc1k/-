@@ -1,0 +1,205 @@
+-- What the player sees and presses, on phones, a tablet and computers: nothing lies on top of something else, nothing covers the hero, everything can be read. From aura/:
+--   lune run tests/screen.luau SCREEN [DUMP.json]      (the names of the screens are in layout.luau, PLACE as in abilities.luau)
+-- With DUMP the pictures of five moments are described in a file, for drawing them without Studio.
+local process, R, fs, serde = require("@lune/process"), require("@lune/roblox"), require("@lune/fs"), require("@lune/serde")
+local Sim, Layout = require("./sim"), require("./layout")
+local V3, CF = R.Vector3, R.CFrame
+local screen = Layout.SCREENS[process.args[1] or "pro"]
+local place = R.deserializePlace(fs.readFile(process.env.PLACE or "/tmp/place/ready.rbxl"))
+local storage = Sim.game:GetService("ReplicatedStorage")
+for _, name in { "IceLance", "DragonHead", "Shapes" } do Sim.import(place:GetService("ReplicatedStorage"):FindFirstChild(name), storage) end
+for _, name in { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep" } do
+	local mesh = Sim.new("MeshPart")
+	mesh.Name = name
+	mesh.Parent = storage
+end
+Sim.modules()
+Sim.floor = 0.5
+Layout.install(Sim, screen)
+
+local fails = 0
+local function check(what: string, ok: any, extra: any?)
+	if ok then return end
+	print("FAIL", what, extra or "")
+	fails += 1
+end
+if process.args[2] then -- the pictures are drawn elsewhere
+	local Icons = Sim.module("client", "HeroIcons")
+	Icons.icon = function(frame, kind, slot) frame:SetAttribute("Icon", `{kind}_{slot}`) end
+	Icons.other = function(frame, name) frame:SetAttribute("Icon", `other_{name}`) end
+	Icons.badge = function(frame, kind) frame:SetAttribute("Icon", `{kind}_ult`) end
+	Icons.face = function(frame, kind) frame:SetAttribute("Icon", `face_{kind}`) end
+end
+
+local Heroes, Data = Sim.module("server", "HeroData"), Sim.module("server", "TycoonData")
+Sim.start("server", "CombatServer.server.luau")
+Sim.start("server", "TycoonServer.server.luau")
+local player, spawnBody = Sim.join("Hero", CF.new(0, 3.5, 0))
+local hero = spawnBody()
+local root = hero:FindFirstChild("HumanoidRootPart")
+Sim.start("client", "CombatClient.client.luau")
+Sim.start("client", "TycoonClient.client.luau")
+Sim.start("client", "ShiftLock.client.luau")
+Sim.look = function() return CF.new(root.CFrame.Position + V3.new(0, 1.5, 0)) * CF.Angles(-0.2, 0, 0) * CF.new(0, 0, 12.5) end
+local home = player:FindFirstChild("PlayerGui")
+local function settle(time: number)
+	Sim.advance(time / 2)
+	Layout.changed(home)
+	Sim.advance(time / 2)
+end
+settle(3)
+
+-- Everything visible with its place ---------------------------------------------------------------------------------------
+local SMALL = math.min(screen.w, screen.h) <= 500
+local function words(o: any, r: any): (number, number, number, number) -- about where the letters are: Gotham Black, wrapped at the edge of the label
+	local size = o.TextSize * r.k
+	local wide = utf8.len(o.Text) * size * 0.68
+	local lines = 1
+	if o.TextWrapped and wide > r.w then lines, wide = math.ceil(wide / r.w * 1.08), r.w end
+	local high = lines * size * 1.05
+	local x = if o.TextXAlignment == R.Enum.TextXAlignment.Left then r.x elseif o.TextXAlignment == R.Enum.TextXAlignment.Right then r.x + r.w - wide else r.x + (r.w - wide) / 2
+	local y = if o.TextYAlignment == R.Enum.TextYAlignment.Top then r.y elseif o.TextYAlignment == R.Enum.TextYAlignment.Bottom then r.y + r.h - high else r.y + (r.h - high) / 2
+	return x, y, wide, high
+end
+local function over(ax, ay, aw, ah, bx, by, bw, bh): boolean return ax < bx + bw - 0.5 and bx < ax + aw - 0.5 and ay < by + bh - 0.5 and by < ay + ah - 0.5 end
+local function look(moment: string, body: boolean)
+	local buttons, texts, hidden = {}, {}, 0
+	local modal = home:FindFirstChild("HeroMenu").Enabled
+	for _, o in home:GetDescendants() do
+		if not o:IsA("GuiObject") or not Layout.visible(o) then continue end
+		local g = o:FindFirstAncestorOfClass("ScreenGui")
+		if modal ~= (g.Name == "HeroMenu") then continue end
+		local r = Layout.rect(o)
+		if o:IsA("GuiButton") and r.w * r.h > 0.4 * screen.w * screen.h then continue end -- the dark curtain behind the menu
+		local window = o:FindFirstAncestorOfClass("ScrollingFrame")
+		local w = window and Layout.rect(window)
+		if w and (r.y + r.h > w.y + w.h + 1 or r.y < w.y - 1) then -- has to be scrolled to
+			if o:IsA("GuiButton") or (o:IsA("TextLabel") and o.Text ~= "") then hidden += 1 end
+			continue
+		end
+		if o:IsA("GuiButton") then
+			local corner = o:FindFirstChildOfClass("UICorner")
+			table.insert(buttons, { o = o, r = r, round = corner ~= nil and corner.CornerRadius.Scale >= 0.5 })
+		end
+		if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.Text ~= "" and o.TextTransparency < 0.9 then
+			local x, y, w, h = words(o, r)
+			table.insert(texts, { o = o, x = x, y = y, w = w, h = h, r = r })
+		end
+	end
+	local jump = screen.jump
+	local jx, jy = if jump then screen.w - screen.right - jump[1] else 0, if jump then screen.h - jump[2] else 0
+	for i, a in buttons do
+		local r = a.r
+		check(`{moment}: {a.o:GetFullName()} is on the screen`, (r.x >= screen.left - 1 and r.x + r.w <= screen.w - screen.right + 1 and r.y >= screen.top - 1 and r.y + r.h <= screen.h + 1), `{r.x // 1} {r.y // 1} {r.w // 1} {r.h // 1}`)
+		if screen.touch then check(`{moment}: {a.o.Name} is big enough for a finger`, math.min(r.w, r.h) >= 32, r.w // 1) end
+		if not modal then
+			check(`{moment}: {a.o.Name} is clear of Roblox's own buttons`, not over(r.x, r.y, r.w, r.h, screen.left, screen.top, screen.icons, screen.bar - 4))
+			if jump then check(`{moment}: {a.o.Name} is clear of the jump button`, math.sqrt((r.x + r.w / 2 - jx) ^ 2 + (r.y + r.h / 2 - jy) ^ 2) >= jump[3] + r.w / 2 + 2) end
+			if body then -- the player's own hero, seen from the usual distance
+				local x, y, w, h = screen.w / 2 - 0.1 * screen.h, screen.h * 0.44, 0.2 * screen.h, 0.4 * screen.h
+				check(`{moment}: {a.o.Name} does not cover the hero`, not over(r.x, r.y, r.w, r.h, x, y, w, h), `{(r.x + r.w - x) // 1} over`)
+			end
+		end
+		for j = i + 1, #buttons do
+			local b = buttons[j].r
+			local clear = if a.round and buttons[j].round
+				then math.sqrt((r.x + r.w / 2 - b.x - b.w / 2) ^ 2 + (r.y + r.h / 2 - b.y - b.h / 2) ^ 2) >= (r.w + b.w) / 2 + 2
+				else not over(r.x, r.y, r.w, r.h, b.x, b.y, b.w, b.h)
+			check(`{moment}: {a.o.Name} and {buttons[j].o.Name} do not touch`, clear)
+		end
+	end
+	check(`{moment}: everything is there without scrolling`, hidden == 0, `{hidden} hidden`)
+	for i, a in texts do
+		check(`{moment}: "{a.o.Text}" is clear of Roblox's own buttons`, not over(a.x, a.y, a.w, a.h, screen.left + 14, screen.top + 10, screen.icons - 14, screen.bar - 14))
+		for j = i + 1, #texts do
+			local b = texts[j]
+			if b.o:IsDescendantOf(a.o) or a.o:FindFirstAncestorOfClass("ScrollingFrame") ~= b.o:FindFirstAncestorOfClass("ScrollingFrame") then continue end
+			check(`{moment}: "{a.o.Text}" and "{b.o.Text}" do not cover each other`, not over(a.x, a.y, a.w, a.h, b.x, b.y, b.w, b.h))
+		end
+		if a.o:IsA("TextLabel") then
+			for _, b in buttons do
+				if a.o:IsDescendantOf(b.o) then continue end
+				check(`{moment}: "{a.o.Text}" does not lie on the button {b.o.Name}`, not over(a.x, a.y, a.w, a.h, b.r.x, b.r.y, b.r.w, b.r.h))
+			end
+		end
+	end
+end
+
+-- For drawing -----------------------------------------------------------------------------------------------------------------
+local moments = {}
+local function hex(c: any): string return string.format("#%02x%02x%02x", c.R * 255 // 1, c.G * 255 // 1, c.B * 255 // 1) end
+local function dump(name: string)
+	if not process.args[2] then return end
+	local list, order = {}, 0
+	local function walk(o: any, g: any, clip: any)
+		for _, c in o:GetChildren() do
+			if not c:IsA("GuiObject") or not c.Visible then continue end
+			order += 1
+			local r = Layout.rect(c)
+			local item: any = { x = r.x, y = r.y, w = r.w, h = r.h, k = r.k, z = c.ZIndex, d = g.DisplayOrder, n = order, back = hex(c.BackgroundColor3), clear = c.BackgroundTransparency, clip = clip, icon = c:GetAttribute("Icon"), turn = c.Rotation, name = c.Name }
+			local corner, fill = c:FindFirstChildOfClass("UICorner"), c:FindFirstChildOfClass("UIGradient")
+			if corner then item.round = corner.CornerRadius.Scale * math.min(r.w, r.h) + corner.CornerRadius.Offset * r.k end
+			if fill then
+				local keys = fill.Color.Keypoints
+				item.from, item.to, item.angle = hex(keys[1].Value), hex(keys[#keys].Value), fill.Rotation
+				local fade = {}
+				for _, key in fill.Transparency.Keypoints do table.insert(fade, { key.Time, key.Value }) end
+				if #fade > 2 then item.fade = fade end
+			end
+			local isText = c:IsA("TextLabel") or c:IsA("TextButton")
+			for _, line in c:GetChildren() do
+				if not line:IsA("UIStroke") then continue end
+				local s = { hex(line.Color), line.Thickness * r.k, line.Transparency }
+				if isText and line.ApplyStrokeMode == R.Enum.ApplyStrokeMode.Contextual then item.ink = s else item.edge = s end
+			end
+			if isText then
+				item.text, item.size, item.color, item.faint = c.Text, c.TextSize * r.k, hex(c.TextColor3), c.TextTransparency
+				item.ax, item.ay, item.wrap = c.TextXAlignment.Name, c.TextYAlignment.Name, c.TextWrapped
+				if c.TextStrokeTransparency < 1 then item.ink = { hex(c.TextStrokeColor3), 1, c.TextStrokeTransparency } end
+			end
+			table.insert(list, item)
+			local inner = clip
+			if c.ClipsDescendants then
+				inner = { math.max(r.x, if clip then clip[1] else -1e4), math.max(r.y, if clip then clip[2] else -1e4), math.min(r.x + r.w, if clip then clip[3] else 1e4), math.min(r.y + r.h, if clip then clip[4] else 1e4) }
+			end
+			walk(c, g, inner)
+		end
+	end
+	for _, g in home:GetChildren() do if g:IsA("ScreenGui") and g.Enabled then walk(g, g, nil) end end
+	table.insert(moments, { name = name, list = list })
+end
+local function moment(name: string, body: boolean?)
+	Layout.changed(home)
+	look(name, body == true)
+	dump(name)
+end
+
+-- The moments ------------------------------------------------------------------------------------------------------------------
+moment("first visit")
+local combat, tycoon = storage:FindFirstChild("Combat"), storage:FindFirstChild("Tycoon")
+for _, kind in Heroes.order do player:SetAttribute("Own_" .. kind, true) end
+player:SetAttribute("Coins", 1234567)
+settle(1)
+moment("choosing")
+player:SetAttribute("Hero", process.env.HERO or "ice")
+for _, slot in Heroes.SLOTS do player:SetAttribute("Has_" .. slot, true) end
+player:SetAttribute("Ult", 100)
+settle(3)
+moment("playing", true)
+tycoon:FireAllClients("bought", "ult")
+settle(1)
+moment("message", true)
+settle(5)
+local Bar = Sim.module("client", "BossUi")
+local set = Bar.bar("ВЛАДЫКА ЗАТМЕНИЯ", R.Color3.new(1, 0.8, 0.9), R.Color3.new(1, 0.2, 0.5), R.Color3.new(1, 0.1, 0.1))
+local other = Bar.bar("ГРОЗОВОЙ ДРАКОН", R.Color3.new(0.8, 0.9, 1), R.Color3.new(0.4, 0.6, 1), R.Color3.new(0.7, 0.4, 1))
+other(0.4, false)
+set(0.7, false)
+other(nil)
+Bar.say("Небо раскалывается. Беги к арене!", 4, R.Color3.new(1, 0.7, 0.8))
+settle(1)
+moment("boss", true)
+settle(6)
+if process.args[2] then fs.writeFile(process.args[2], serde.encode("json", { screen = screen, moments = moments })) end
+for _, e in Sim.errors do print("ERROR", e) fails += 1 end
+print(process.args[1] or "pro", if fails == 0 then "ALL PASSED" else fails .. " FAILED")

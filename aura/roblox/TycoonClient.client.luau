@@ -69,16 +69,33 @@ toast.AnchorPoint = Vector2.new(0.5, 0.5)
 toast.TextXAlignment = Enum.TextXAlignment.Center
 toast.TextTransparency, toast.TextStrokeTransparency = 1, 1
 
+toast.TextWrapped = true
+local low = false -- the screen of a phone: messages take the place of the goal under the coins, nothing in front of the hero
+local function place()
+	low = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) <= 500
+	toast.AnchorPoint = if low then Vector2.zero else Vector2.new(0.5, 0.5)
+	toast.Position, toast.Size = if low then UDim2.fromOffset(18, 74) else UDim2.fromScale(0.5, 0.24), if low then UDim2.fromOffset(250, 56) else UDim2.fromOffset(760, 64)
+	toast.TextXAlignment = if low then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+	toast.TextYAlignment = if low then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+place()
+
 local toastMark = 0
 local function say(text: string, color: Color3, time: number?)
 	toastMark += 1
 	local mark = toastMark
+	local size = if low then 16 else 26
+	goalLabel.Visible = not low
 	toast.Text, toast.TextColor3 = text, color
 	toast.TextTransparency, toast.TextStrokeTransparency = 0, 0.3
-	toast.TextSize = 34
-	tween(toast, 0.25, { TextSize = 26 }, Enum.EasingStyle.Back)
+	toast.TextSize = size * 1.3
+	tween(toast, 0.25, { TextSize = size }, Enum.EasingStyle.Back)
 	task.delay(time or 1.6, function()
-		if toastMark == mark then tween(toast, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+		if toastMark ~= mark then return end
+		tween(toast, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		task.wait(0.4)
+		if toastMark == mark then goalLabel.Visible = true end
 	end)
 end
 
