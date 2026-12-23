@@ -1,5 +1,5 @@
 -- Writes down what the pretend world looks like, frame by frame, for film.mjs: solid parts, pictures, particles, ribbons and lights.
-local fs, serde, R = require("@lune/fs"), require("@lune/serde"), require("@lune/roblox")
+local fs, serde, process, R = require("@lune/fs"), require("@lune/serde"), require("@lune/process"), require("@lune/roblox")
 local V3, CF, Enum = R.Vector3, R.CFrame, R.Enum
 
 local function r3(x: number): number return math.round(x * 1000) / 1000 end
@@ -34,7 +34,7 @@ local function side(part: any, face: any): (CFrame, number, number)
 	return part.CFrame * turn * CF.new(0, 0, long(turn.LookVector) / 2), long(turn.RightVector), long(turn.UpVector)
 end
 
-return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -> (), hero: any, length: { [string]: number })
+return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -> (), hero: any, length: number)
 	local _, out, kind, name, fps, view = table.unpack(args)
 	local rate = tonumber(fps) or 30
 	local root = hero:FindFirstChild("HumanoidRootPart")
@@ -194,7 +194,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 	end
 	Sim.advance(0.3, seen)
 	press(name)
-	Sim.advance(({ wave = 2.6, rain = 4.6, skill = 4.2, ult = if kind == "atom" then 13.8 else 7.4 })[name], seen)
+	Sim.advance(tonumber(process.env.SECONDS) or (if kind == "atom" and name == "ult" then 13.8 else length - 2), seen)
 	fs.writeFile(out, serde.encode("json", { fps = rate, frames = frames }))
 	print(#frames, "frames")
 end

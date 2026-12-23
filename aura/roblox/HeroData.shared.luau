@@ -6,7 +6,7 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local Heroes = {}
 Heroes.SLOTS = { "wave", "rain", "skill", "four", "five", "ult" }
 Heroes.KEYS = { wave = "R", rain = "T", skill = "G", four = "Z", five = "B", ult = "X" }
-Heroes.order = { "dragon", "ice", "atom", "demon", "bolt", "water", "earth", "wind", "light", "poison" }
+Heroes.order = { "dragon", "ice", "atom", "wind", "water", "poison", "earth", "bolt", "light", "demon" } -- as in the menu: the dearer the later
 
 local function rgb(r: number, g: number, b: number): Color3 return Color3.fromRGB(r, g, b) end
 
@@ -57,7 +57,7 @@ Heroes.list = {
 		},
 	},
 	demon = {
-		tag = "DemonMode", name = "ДЕМОН", price = 1, about = "Каждый удар возвращает тебе немного здоровья.",
+		tag = "DemonMode", name = "ДЕМОН", price = 900000, title = "РУКИ БЕЗДНЫ", about = "Каждый удар возвращает тебе немного здоровья.",
 		pale = rgb(255, 170, 190), main = rgb(255, 40, 90), deep = rgb(150, 0, 45), dark = rgb(26, 2, 14), trait = "Вампир",
 		powers = {
 			wave = P("КОГТИ", "Когти бездны разрывают землю перед тобой", 7, { "sweep", 0.7, 0.26, 0.6 }, { 26, 46, 34, true }, nil, { length = 46, width = 13, time = 0.42 }),
@@ -69,7 +69,7 @@ Heroes.list = {
 		},
 	},
 	bolt = {
-		tag = "BoltMode", name = "МОЛНИЯ", price = 1, about = "Самый быстрый. От ударов молния бьёт и по соседям.",
+		tag = "BoltMode", name = "МОЛНИЯ", price = 350000, title = "КОПЬЁ ГРОМОВЕРЖЦА", about = "Самый быстрый. От ударов молния бьёт и по соседям.",
 		pale = rgb(255, 252, 214), main = rgb(255, 214, 50), deep = rgb(110, 80, 255), dark = rgb(20, 14, 70), trait = "Скорость",
 		powers = {
 			wave = P("ЦЕПЬ", "Молния прыгает от врага к врагу", 6, { "point", 0.6, 0.18, 0.5 }, { 20, 26, 20 }, nil, { range = 48, jump = 24, most = 5, gap = 0.07 }),
@@ -81,7 +81,7 @@ Heroes.list = {
 		},
 	},
 	water = {
-		tag = "WaterMode", name = "ВОДА", price = 1, about = "Топит, смывает и лечит себя.",
+		tag = "WaterMode", name = "ВОДА", price = 60000, title = "ЛЕВИАФАН", about = "Топит, смывает и лечит себя.",
 		pale = rgb(214, 252, 255), main = rgb(40, 190, 255), deep = rgb(0, 90, 200), dark = rgb(2, 26, 70), trait = "Живая вода",
 		powers = {
 			wave = P("ЦУНАМИ", "Огромная волна смывает всех на пути", 8, { "palm", 1, 0.42, 0.9 }, { 24, 95, 34, true }, nil, { length = 62, width = 24, time = 1.35 }),
@@ -93,19 +93,19 @@ Heroes.list = {
 		},
 	},
 	earth = {
-		tag = "EarthMode", name = "ЗЕМЛЯ", price = 1, about = "Медленный, но крепкий: урон по тебе меньше.",
+		tag = "EarthMode", name = "ЗЕМЛЯ", price = 150000, title = "ЛАДОНИ ТИТАНА", about = "Медленный, но крепкий: урон по тебе меньше.",
 		pale = rgb(255, 226, 160), main = rgb(214, 140, 60), deep = rgb(120, 66, 24), dark = rgb(44, 26, 14), trait = "Каменная кожа",
 		powers = {
 			wave = P("СТОЛБЫ", "Каменные столбы вырастают один за другим", 7, { "stomp", 0.85, 0.34, 0.75 }, { 26, 26, 74, true }, nil, { length = 50, width = 11, time = 0.6 }),
 			rain = P("ВАЛУНЫ", "Три валуна вылетают из земли и летят во врага", 11, { "command", 1.3, 0.5, 1 }, { 12, 34, 30, true }, nil, { range = 52, radius = 9, count = 3, gap = 0.28, time = 0.55 }),
 			skill = P("РАЗЛОМ", "Землетрясение вокруг места удара", 14, { "kneel", 1.2, 0.42, 1 }, { 4, 6, 16 }, { 14, 40, 64, true }, { range = 36, radius = 20, time = 2.2, ticks = 6 }),
-			four = P("БРОНЯ", "Камни закрывают тебя: урон втрое меньше", 18, { "ward", 0.9, 0.34, 0.6 }, { 14, 70, 34, true }, nil, { time = 7, radius = 12, armor = 0.35 }),
+			four = P("БРОНЯ", "Камни закрывают тебя: урон втрое меньше", 18, { "ward", 0.9, 0.34, 0.6 }, { 14, 70, 34, true }, nil, { time = 7, radius = 14, armor = 0.35 }),
 			five = P("КУЛАК", "Каменный кулак бьёт врага из-под земли", 10, { "rise", 0.9, 0.3, 0.75 }, { 28, 16, 100, true }, nil, { range = 46, radius = 9, time = 0.16 }),
 			ult = P("ЛАДОНИ", "Две каменные ладони хлопают вместе с врагом", 1, { "clap", 2.6, 0.3, 2.4 }, { 5, 10, 0 }, { 84, 70, 60, true }, { range = 60, radius = 15, time = 1.56, grab = 0.62, most = 6 }),
 		},
 	},
 	wind = {
-		tag = "WindMode", name = "ВЕТЕР", price = 1, about = "Прыгает выше и раскидывает врагов дальше всех.",
+		tag = "WindMode", name = "ВЕТЕР", price = 30000, title = "ВЕЛИКИЙ ТАЙФУН", about = "Прыгает выше и раскидывает врагов дальше всех.",
 		pale = rgb(240, 255, 248), main = rgb(140, 245, 200), deep = rgb(40, 170, 150), dark = rgb(8, 50, 48), trait = "Лёгкий шаг",
 		powers = {
 			wave = P("ЛЕЗВИЯ", "Три лезвия из воздуха летят вперёд", 6, { "crescent", 0.8, 0.24, 0.6 }, { 10, 30, 14 }, nil, { length = 64, width = 9, time = 0.5, count = 3, gap = 0.14 }),
@@ -117,7 +117,7 @@ Heroes.list = {
 		},
 	},
 	light = {
-		tag = "LightMode", name = "СВЕТ", price = 1, about = "Понемногу лечится сам. Крылья и нимб.",
+		tag = "LightMode", name = "СВЕТ", price = 550000, title = "МЕЧ РАССВЕТА", about = "Понемногу лечится сам. Крылья и нимб.",
 		pale = rgb(255, 253, 235), main = rgb(255, 215, 110), deep = rgb(255, 150, 30), dark = rgb(90, 50, 10), trait = "Благодать",
 		powers = {
 			wave = P("КОПЬЯ", "Семь копий света летят веером", 6, { "throw", 0.7, 0.28, 0.6 }, { 7, 16, 8 }, nil, { length = 62, width = 7, time = 0.4, count = 7, angle = 34, most = 4 }),
@@ -129,7 +129,7 @@ Heroes.list = {
 		},
 	},
 	poison = {
-		tag = "PoisonMode", name = "ЯД", price = 1, about = "Каждый удар отравляет: урон идёт сам.",
+		tag = "PoisonMode", name = "ЯД", price = 100000, title = "ТРЁХГОЛОВАЯ ГИДРА", about = "Каждый удар отравляет: урон идёт сам.",
 		pale = rgb(220, 255, 140), main = rgb(130, 230, 30), deep = rgb(110, 30, 160), dark = rgb(20, 34, 8), trait = "Отрава",
 		powers = {
 			wave = P("ПЛЕВОК", "Кислотная бомба и едкая лужа", 6, { "throw", 0.7, 0.28, 0.6 }, { 14, 30, 26 }, { 2, 0, 0 }, { range = 50, radius = 10, time = 0.5, stay = 3.6, ticks = 6, softLast = true }),

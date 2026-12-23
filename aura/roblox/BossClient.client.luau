@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local StarterGui = game:GetService("StarterGui")
 local Data = require(ReplicatedStorage:WaitForChild("BossData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Boss") :: RemoteEvent
 local player = Players.LocalPlayer
 local home = player:WaitForChild("PlayerGui")
@@ -325,6 +326,7 @@ local function watch(start: number)
 	camera.CameraType = if oldType == Enum.CameraType.Scriptable then Enum.CameraType.Custom else oldType
 	camera.FieldOfView = 70 -- not the old one: an effect may have widened it just then
 	if offset and root and root.Parent then camera.CFrame = root.CFrame * offset end
+	Scene.follow()
 	curtains(false)
 	hold(false)
 	title.TextTransparency, edge.Transparency = 1, 1

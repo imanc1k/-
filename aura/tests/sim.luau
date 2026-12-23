@@ -107,7 +107,7 @@ local MISSING = { -- what the database has no default for
 	TextFits = true, TextBounds = V2.new(100, 20), CurrentCamera = false, LocalPlayer = false, Character = false, UserId = 1, Health = 100, Material = Enum.Material.Plastic, KeyCode = Enum.KeyCode.World0, UserInputState = Enum.UserInputState.Begin,
 }
 local EVENTS = {}
-for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave", "%a+") do EVENTS[name] = true end
+for name in string.gmatch("Touched TouchEnded Died Destroying ChildAdded ChildRemoved DescendantAdded DescendantRemoving AncestryChanged Changed Activated InputBegan InputEnded InputChanged MouseButton1Click MouseButton1Down MouseButton1Up CharacterAdded CharacterRemoving PlayerAdded PlayerRemoving OnServerEvent OnClientEvent Event HealthChanged StateChanged Ended RenderStepped Heartbeat PreSimulation PreRender PreAnimation PostSimulation Stepped Triggered WindowFocusReleased WindowFocused LastInputTypeChanged MouseEnter MouseLeave MenuOpened MenuClosed", "%w+") do EVENTS[name] = true end
 
 local mt, M, get, set = {}, {}, {}, {}
 local game_, workspace_

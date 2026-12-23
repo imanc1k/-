@@ -46,10 +46,11 @@ rim.Color = Color3.new(0, 0, 0)
 rim.Transparency = 0.4
 rim.Parent = dot
 
-local function layout() -- just above the jump button
+local function layout() -- at the right edge, above the row of abilities
 	local size = gui.AbsoluteSize
 	local small = math.min(size.X, size.Y) <= 500
-	button.Position = if small then UDim2.new(1, -30, 1, -108) else UDim2.new(1, -50, 1, -225)
+	button.Size = if small then UDim2.fromOffset(52, 52) else UDim2.fromOffset(60, 60)
+	button.Position = if small then UDim2.new(1, -16, 1, -190) else UDim2.new(1, -50, 1, -300)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 layout()

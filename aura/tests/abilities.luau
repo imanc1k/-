@@ -2,33 +2,39 @@
 -- no errors, enemies are hurt, everything the effects made is gone afterwards. Run from aura/:
 --   lune run tests/abilities.luau [hero]                           all checks
 --   lune run tests/abilities.luau film OUT.json atom ult [fps] [view]   writes one ability down for film.mjs
--- PLACE: a place file that holds the models IceLance and DragonHead (made by tool/inject and src/boss_place.luau).
+-- PLACE: a place file that holds the models IceLance, DragonHead and Shapes (made by tool/inject, src/boss_place.luau and src/cube_place.luau).
 local process, R, fs = require("@lune/process"), require("@lune/roblox"), require("@lune/fs")
 local Sim = require("./sim")
 local V3, CF = R.Vector3, R.CFrame
 local place = R.deserializePlace(fs.readFile(process.env.PLACE or "/tmp/place/ready.rbxl"))
 local storage = Sim.game:GetService("ReplicatedStorage")
-for _, name in { "IceLance", "DragonHead" } do Sim.import(place:GetService("ReplicatedStorage"):FindFirstChild(name), storage) end
+for _, name in { "IceLance", "DragonHead", "Shapes" } do Sim.import(place:GetService("ReplicatedStorage"):FindFirstChild(name), storage) end
 for _, name in { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep", "RockA", "RockB", "RockC" } do -- film.mjs draws the real shapes
 	local mesh = Sim.new("MeshPart")
 	mesh.Name = name
 	mesh.Parent = storage
 end
 for _, item in place:GetService("Lighting"):GetChildren() do if item.ClassName == "BloomEffect" then Sim.import(item, Sim.game:GetService("Lighting")) end end
+local shop = Sim.new("RemoteEvent") -- of the tycoon, which does not run here
+shop.Name = "Tycoon"
+shop.Parent = storage
 Sim.modules()
 
-local TAG = { dragon = "DragonArms", ice = "IceMode", atom = "AtomMode" }
-local MOVE = { wave = "WAVE", rain = "RAIN", skill = "SKILL", ult = "ULT" }
-local CLOTHES = { dragon = R.Color3.fromRGB(70, 30, 26), ice = R.Color3.fromRGB(38, 62, 92), atom = R.Color3.fromRGB(54, 34, 78), normal = R.Color3.fromRGB(66, 70, 84) }
+local CLOTHES = { dragon = R.Color3.fromRGB(70, 30, 26), ice = R.Color3.fromRGB(38, 62, 92), atom = R.Color3.fromRGB(54, 34, 78), normal = R.Color3.fromRGB(66, 70, 84), demon = R.Color3.fromRGB(44, 16, 26), bolt = R.Color3.fromRGB(40, 40, 78),
+	water = R.Color3.fromRGB(24, 62, 104), earth = R.Color3.fromRGB(84, 62, 44), wind = R.Color3.fromRGB(196, 214, 208), light = R.Color3.fromRGB(226, 214, 186), poison = R.Color3.fromRGB(42, 58, 34) }
 local film = process.args[1] == "film"
 local wanted = if film then process.args[3] else nil
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3, 6), { Head = R.Color3.fromRGB(232, 190, 150), All = CLOTHES[wanted or "normal"] })
 Sim.start("server", "CombatServer.server.luau")
 Sim.start("client", "CombatClient.client.luau")
-local Moves = Sim.module("client", "CombatMoves")
+local Moves, Heroes = Sim.module("client", "CombatMoves"), Sim.module("client", "HeroData")
 local hero = spawnBody()
 local root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
-for _, name in MOVE do player:SetAttribute("Has_" .. string.lower(name), true) end
+for _, slot in Heroes.SLOTS do player:SetAttribute("Has_" .. slot, true) end
+for kind in Heroes.list do player:SetAttribute("Own_" .. kind, true) end
+if not film then -- the cursor lies where the hero looks
+	Sim.look = function() return CF.new(root.CFrame.Position + V3.new(0, 3, 0)) * CF.Angles(math.rad(-13), 0, 0) * CF.new(0, 0, 25) end
+end
 Sim.idle = function() for _, d in hero:GetDescendants() do if d.ClassName == "Motor6D" then d.Transform = CF.identity end end end
 Sim.advance(1.5)
 
@@ -42,15 +48,13 @@ Sim.errors = {}
 
 local dummies = {}
 for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero then table.insert(dummies, m) end end
-local function reset(kind: string, name: string?) -- the hero in front of the plain dummy, the dome of ice needs him near
+local function reset(kind: string, name: string?) -- the hero in front of the plain dummy; what works around him needs him near
 	local tags = Sim.game:GetService("CollectionService")
-	if kind ~= "normal" and not tags:HasTag(hero, TAG[kind]) then
-		for _, tag in TAG do tags:RemoveTag(hero, tag) end
-		tags:AddTag(hero, TAG[kind])
-	elseif kind == "normal" then
-		for _, tag in TAG do tags:RemoveTag(hero, tag) end
-	end
-	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if kind == "ice" and name == "skill" then -12 else 6), V3.zero, 100
+	for other, h in Heroes.list do if other ~= kind then tags:RemoveTag(hero, h.tag) end end
+	if kind ~= "normal" and not tags:HasTag(hero, Heroes.list[kind].tag) then tags:AddTag(hero, Heroes.list[kind].tag) end
+	local p = if name and kind ~= "normal" then Heroes.list[kind].powers[name] else nil
+	local near = p and p.hit and p.range == 0 and not p.length or kind == "ice" and name == "skill"
+	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if near then -14 else 6), V3.zero, 100
 	player:SetAttribute("Ult", Moves.ult.need)
 end
 local function count(): number -- what the effects have in the world right now
@@ -63,16 +67,14 @@ local function particles(): number
 	for _, e in Sim.effects() do if e.ClassName == "ParticleEmitter" then n += #e._list end end
 	return n
 end
-local BUTTON = { wave = "ВОЛНА", rain = "ДОЖДЬ" }
 local function press(name: string) -- the button on the screen; the ultimate goes past the aiming
 	local gui = player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui")
-	local buttons = {}
-	for _, b in gui:GetChildren() do if b.ClassName == "TextButton" then table.insert(buttons, b) end end
+	local button = gui:FindFirstChild(if name == "ult" then "Ult" else name)
 	if name == "ult" then
 		local input = Sim.new("InputObject")
 		input.UserInputType = R.Enum.UserInputType.Touch
 		input.Position = V3.new(600, 500, 0)
-		buttons[6].InputBegan:Fire(input)
+		button.InputBegan:Fire(input)
 		Sim.advance(0.1)
 		local drag = process.env.DRAG -- "x,y" in pixels: aims somewhere else than at the nearest enemy
 		if drag then
@@ -82,10 +84,14 @@ local function press(name: string) -- the button on the screen; the ultimate goe
 		end
 		Sim.game:GetService("UserInputService").InputEnded:Fire(input)
 	else
-		buttons[if name == "wave" then 2 elseif name == "rain" then 3 else 5].Activated:Fire()
+		button.Activated:Fire()
 	end
 end
-local LENGTH = { wave = 6, rain = 9.5, skill = 8, ult = 16 }
+local function lengthOf(kind: string, name: string): number
+	local p = kind ~= "normal" and Heroes.list[kind].powers[name]
+	if p and p.hit then return p.impact + (p.time or 0) + (p.stay or 0) + (p.after or 0) + (p.trail or 0) + 3.4 end
+	return ({ wave = 6, rain = 9.5, skill = 8, ult = 16 } :: any)[name]
+end
 local function hurtSince(from: number): (number, number)
 	local hits, total = 0, 0
 	for i = from, #Sim.sent do
@@ -105,7 +111,7 @@ if film then
 			end
 		end
 		Sim.advance(3)
-	end, press, hero, LENGTH)
+	end, press, hero, lengthOf(wanted :: string, process.args[4]))
 	for _, e in Sim.errors do print("ERROR", e) end
 	return
 end
@@ -240,28 +246,40 @@ local function story()
 	Sim.errors = {}
 end
 
-for _, kind in if process.args[1] then { process.args[1] } else { "dragon", "ice", "atom", "normal" } do
+for _, kind in if process.args[1] then { process.args[1] } else { "normal", table.unpack(Heroes.order) } do
 	reset(kind)
+	root.CFrame = CF.new(0, 3, 40)
 	Sim.advance(4) -- the mode has settled
 	local before = count()
-	for _, name in { "wave", "rain", "skill", "ult" } do
-		if kind == "normal" and (name == "skill" or name == "ult") then continue end
+	local function names(): { [string]: number }
+		local list = {}
+		for _, d in Sim.workspace:GetDescendants() do if d:IsA("BasePart") then local k = d:GetFullName() list[k] = (list[k] or 0) + 1 end end
+		return list
+	end
+	local old = names()
+	for _, name in Heroes.SLOTS do
+		if not Heroes.has(kind, name) or (process.args[2] and process.args[2] ~= name) then continue end
 		reset(kind, name)
+		Sim.advance(0.1) -- the camera comes along
 		local sent, most, dots, swung = #Sim.sent + 1, 0, 0, #Sim.errors
 		press(name)
-		Sim.advance(LENGTH[name], function()
+		Sim.advance(lengthOf(kind, name), function()
 			most = math.max(most, count() - before)
 			dots = math.max(dots, particles())
 		end)
 		local hits, total = hurtSince(sent)
 		check(`{kind} {name}: hits`, hits > 0, `{hits} hits, {total} damage, at most {most} parts and {dots} particles`)
 		check(`{kind} {name}: no errors`, #Sim.errors == swung)
+		root.CFrame = CF.new(0, 3, 40) -- away from the dummies: they strike whoever stands near
 		Sim.advance(6)
 		check(`{kind} {name}: all gone`, math.abs(count() - before) <= 2, `{count() - before} parts left`)
+		if process.env.LEFT then -- what is there now and was not before
+			for k, n in names() do if n > (old[k] or 0) then print("   left", n - (old[k] or 0), k) end end
+		end
 		for _, e in Sim.errors do print("ERROR", e) end
 		Sim.errors = {}
 	end
-	if kind == "atom" then story() end
+	if kind == "atom" and not process.args[2] then story() end
 end
 for text, n in Sim.warnings do print("warning", n, text) end
 print(if fails == 0 then "ALL PASSED" else fails .. " FAILED")

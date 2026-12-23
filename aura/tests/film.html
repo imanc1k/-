@@ -114,7 +114,8 @@ function draw(index) {
     const [kind, sx, sy, sz, x, y, z, a, b, c, d, e1, f1, g, h, i, r, gr, bl, alpha, mat] = p, m = meshes[kind] || meshes.block, col = [lin(r), lin(gr), lin(bl)], boost = mat == 1 ? 1.5 : 1
     for (let k = 0; k < m.p.length; k += 3) {
       const u = m.p[k] * sx, v = m.p[k + 1] * sy, w = m.p[k + 2] * sz, nx = m.n[k] / sx, ny = m.n[k + 1] / sy, nz = m.n[k + 2] / sz
-      out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, col[0] * boost, col[1] * boost, col[2] * boost, alpha, layer === undefined ? (mat == 1 ? 1 : 0) : 0, 0, layer ?? 0, emission || 0, 0, 0, 0, 0, 0)
+      const own = m.c ? [lin(m.c[k]), lin(m.c[k + 1]), lin(m.c[k + 2])] : col // a picture hides the colour of the part
+      out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, own[0] * boost, own[1] * boost, own[2] * boost, alpha, layer === undefined ? (mat == 1 ? 1 : 0) : 0, 0, layer ?? 0, emission || 0, 0, 0, 0, 0, 0)
     }
   }
   const s = FLOOR / 2; for (const [x, z] of [[-s,-s],[-s,s],[s,s],[-s,-s],[s,s],[s,-s]]) solid.push(x, 0, z, 0, 1, 0, .04, .043, .066, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0)

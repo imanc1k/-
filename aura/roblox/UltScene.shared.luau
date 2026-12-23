@@ -8,7 +8,7 @@ local player = Players.LocalPlayer
 local Scene = {}
 
 local IN, OUT = 0.7, 0.8 -- seconds from the view of the player to the first shot and back again
-local SHUT, FAR = 0.24, 60 -- further away than FAR studs (a new body at the base) nobody flies back: the bars close like an eye and open there
+local SHUT = 0.24 -- to a new body at the base nobody flies back: the bars close like an eye and open there
 local running = false
 function Scene.running(): boolean return running end
 
@@ -26,6 +26,12 @@ end
 local function soft(x: number): number
 	local t = math.clamp(x, 0, 1)
 	return t * t * (3 - 2 * t)
+end
+
+function Scene.follow() -- the camera belongs to the body the player has now: the engine forgets to switch it while a film is running
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then workspace.CurrentCamera.CameraSubject = humanoid end
 end
 
 -- Hides the name and the health bar over somebody until the function it returns is called. Several may ask for it at the same time.
@@ -120,6 +126,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 			camera.CameraType = Enum.CameraType.Custom
 			camera.FieldOfView = 70
 			camera.CFrame = own()
+			Scene.follow()
 		end
 		local function giveBack()
 			for _, other in hidden do other.Enabled = true end
@@ -151,7 +158,7 @@ function Scene.play(shot: (number) -> (CFrame?, number?), done: (() -> ())?)
 				last, lastView = from:Lerp(cf, k), view + ((fov or 70) - view) * k
 			else
 				leaving = age
-				blink = (own().Position - last.Position).Magnitude > FAR
+				blink = player.Character ~= character
 				if blink then slide(0.51, SHUT) end
 			end
 		end

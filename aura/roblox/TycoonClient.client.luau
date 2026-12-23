@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
@@ -160,7 +161,16 @@ local function refresh()
 	local sum = board and board:FindFirstChild("Price", true) :: TextLabel?
 	if sum then sum.Text = Data.text(bank) end
 	if not best then
-		if pads and income > 0 then goalLabel.Text = "База построена полностью!" end
+		if not pads or income == 0 then return end
+		local next: any = nil -- the base is complete: heroes are left
+		for _, kind in Heroes.order do
+			local hero = Heroes.list[kind]
+			if hero.price > 0 and not player:GetAttribute("Own_" .. kind) and (not next or hero.price < next.price) then next = hero end
+		end
+		goalLabel.Text = if next then `Цель: герой {next.name} — {Data.text(next.price)}` else "Всё построено, все герои твои!"
+		goalLabel.TextColor3 = if next and coins >= next.price then Color3.fromRGB(150, 255, 170) else Color3.new(1, 1, 1)
+		if collect and bank > income * 30 then goalAt = collect.Position end
+		path.Color = ColorSequence.new(GOLD)
 		return
 	end
 	goalLabel.Text = if coins >= price then `Можно строить: {Data.byId[best.Name].name}` else `Цель: {Data.byId[best.Name].name} — {Data.text(price)}`
@@ -229,8 +239,8 @@ RunService.RenderStepped:Connect(function(dt: number)
 		if not builds or (origin.Position - eye).Magnitude > 110 then continue end
 		for _, m in builds:GetChildren() do
 			local item = Data.byId[m.Name]
-			if not item or not item.income or now < (nextOrb[m] or 0) then continue end
-			nextOrb[m] = now + 1.3
+			if not item or not item.income or string.sub(m.Name, 1, 3) ~= "gen" or now < (nextOrb[m] or 0) then continue end
+			nextOrb[m] = now + (if builds:FindFirstChild("boost") then 0.8 else 1.3)
 			local crystal = m:FindFirstChildOfClass("Part")
 			for _, p in m:GetChildren() do
 				if p:GetAttribute("Tone") == 2 then crystal = p break end
@@ -295,18 +305,30 @@ for i = 1, Data.BASES do
 	end)
 end
 
-local HELP = {
-	wave = "Открыта ВОЛНА! Жми кнопку или R",
-	rain = "Открыт ДОЖДЬ! Жми кнопку или T",
-	skill = "Открыт НАВЫК! Выбери героя сверху",
-	ult = "Открыта УЛЬТА! Бей врагов, чтобы её зарядить",
-	heart = "Доход базы вырос в 2 раза!",
-}
+local HELP = { boost = "Доход базы вырос в полтора раза!", heart = "Доход базы вырос в 2 раза!" }
+local function opened(slot: string): string -- the name of the power of the hero who is played now
+	local hero = Heroes.list[player:GetAttribute("Hero") or ""]
+	local name = if hero then hero.powers[slot].name elseif Heroes.has("normal", slot) then nil else "способность героя"
+	if slot == "ult" then return `Открыта УЛЬТА{if hero then " " .. name else ""}! Бей врагов, чтобы её зарядить` end
+	return `Открыто: {name or "новая способность"}! Жми кнопку или {Heroes.KEYS[slot]}`
+end
 local events: { [string]: (any) -> () } = {
 	bought = function(id)
 		local item = Data.byId[id]
-		say(HELP[id] or (if item.income then `{item.name}: +{item.income} в секунду` else `Построено: {item.name}`), Color3.fromRGB(255, 225, 130), if HELP[id] then 3.2 else 1.8)
+		local help = if item.unlock then opened(item.unlock) else HELP[id]
+		say(help or (if item.income then `{item.name}: +{item.income} в секунду` else `Построено: {item.name}`), Color3.fromRGB(255, 225, 130), if help then 3.2 else 1.8)
 		FX.shake(0.4, 0.35)
+	end,
+	hero = function(kind) -- bought
+		local hero = Heroes.list[kind]
+		say(`{hero.name} теперь твой герой!`, hero.pale, 3)
+		FX.shake(0.5, 0.5)
+		local root = rootOf()
+		if not root then return end
+		local at = FX.anchor(root.CFrame, Vector3.new(4, 1, 4), 2.5)
+		FX.sound(at, "Thunder", 0.5, 1.6)
+		FX.burst(at, 3, { Texture = RING, Color = ColorSequence.new(hero.main), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Speed = NumberRange.new(0.05), Lifetime = NumberRange.new(0.5, 0.9), Size = NumberSequence.new(1, 12), Transparency = NumberSequence.new(0, 1), Brightness = 2.5 })
+		FX.burst(at, 50, { Texture = GLOW, Color = ColorSequence.new(hero.pale, hero.main), Lifetime = NumberRange.new(0.8, 1.6), Speed = NumberRange.new(14, 34), SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, -24, 0), Size = NumberSequence.new(0.5, 0), Brightness = 3 })
 	end,
 	collect = function(sum)
 		say(`+{Data.text(sum)}`, GOLD, 0.9)

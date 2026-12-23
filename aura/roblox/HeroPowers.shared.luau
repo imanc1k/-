@@ -451,6 +451,7 @@ function Powers.bind(api: any): (Cast) -> ()
 		end,
 		four = function(c, p)
 			send(c)
+			area(c, c.root.Position - UP * 3, p.radius * 0.75, c.hit) -- the stones shoot up
 			api.armor(c.humanoid, p.armor, p.time)
 			task.wait(p.time)
 			if alive(c) then area(c, c.root.Position - UP * 3, p.radius, c.hit) end

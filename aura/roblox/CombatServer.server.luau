@@ -77,7 +77,10 @@ local function statusOf(target: Model, humanoid: Humanoid): Status
 	statuses[humanoid] = new
 	humanoid.Died:Once(function()
 		local winner = new.by
-		if winner and not target:GetAttribute("Boss") then winner:SetAttribute("Kills", (winner:GetAttribute("Kills") or 0) + 1) end -- the tycoon pays for it
+		if winner and not target:GetAttribute("Boss") then -- the tycoon pays for it
+			local count = if Players:GetPlayerFromCharacter(target) then "Kills" else "Trained"
+			winner:SetAttribute(count, (winner:GetAttribute(count) or 0) + 1)
+		end
 		thaw(target, humanoid, false)
 		if new.charges > 0 then remote:FireAllClients("status", target, "charge", 0) end
 		if new.cold then remote:FireAllClients("status", target, "cold", false) end
