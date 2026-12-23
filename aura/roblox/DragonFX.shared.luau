@@ -297,7 +297,7 @@ local function fly(at: (number) -> Vector3, time: number, sizeAt: (number) -> nu
 	end)
 end
 
-Dragon.fly = fly
+Dragon.fly, Dragon.fire, Dragon.embers = fly, fire, embers
 
 local function launch(root: BasePart, index: number, side: number, phase: number)
 	local path = PATHS[index]
@@ -311,22 +311,6 @@ local function launch(root: BasePart, index: number, side: number, phase: number
 		local climb = if index == 3 then reach ^ 1.6 else math.sin(t * math.pi / 2)
 		return origin + forward * path.forward * reach + up * path.up * climb + right * math.cos(angle) * radius + up * math.sin(angle) * radius * 0.8
 	end, path.time, function() return path.size end, path.body, 0.62)
-end
-
--- The dragon at the front of the fire wave: it swells as it snakes down the path, in step with the damage.
-function Dragon.wave(origin: CFrame, wave: { [string]: number })
-	fly(function(t)
-		return origin * Vector3.new(math.sin(t * 9) * (1 + 3.5 * t), 1.5 + 7 * t + math.sin(t * 12) * (0.5 + 1.5 * t), -5 - (wave.length - 4) * t)
-	end, wave.steps * wave.stepTime + 0.15, function(t) return 2 + 3.4 * t end, 12, 0.72)
-end
-
--- The last blow of the fire rain: a dragon breaks out of the magic circle and spirals into the ground.
-function Dragon.dive(ground: Vector3, top: Vector3, time: number)
-	local phase = rng:NextNumber(0, 2 * math.pi)
-	fly(function(t)
-		local angle, radius = phase - t * 6.5, 10 * math.sin(math.min(t, 1) * math.pi)
-		return top:Lerp(ground, t ^ 1.7) + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
-	end, time, function(t) return 3.2 + 0.8 * t end, 12, 0.8)
 end
 
 local SCALE_RED, SCALE_GOLD = Color3.fromRGB(214, 46, 14), Color3.fromRGB(255, 150, 48)
