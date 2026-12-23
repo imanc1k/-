@@ -1,4 +1,4 @@
--- Ice mode: a spinning ball of ice needles over each hand, swirling clouds under the player, snow. Client-side visuals only.
+-- Ice mode: armour of ice, a spinning ball of ice needles over each hand, swirling clouds under the player, snow. Client-side visuals only.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Later = require(game:GetService("ReplicatedStorage"):WaitForChild("Later")) :: any
@@ -17,7 +17,7 @@ local ID = {
 }
 local CYAN, DEEP = Color3.fromRGB(120, 220, 255), Color3.fromRGB(45, 110, 255)
 local WHITE, PALE, BLUE, FROST = Color3.new(1, 1, 1), Color3.fromRGB(214, 246, 255), Color3.fromRGB(38, 104, 205), Color3.fromRGB(156, 214, 255)
-local ORB_SIZE, FLOOR_SIZE, BITS = 2.6, 17, 3 -- width of a ball, of the frost on the floor, splinters that circle round a ball
+local ORB_SIZE, FLOOR_SIZE, BITS = 2.6, 11, 3 -- width of a ball, of the frost on the floor, splinters that circle round a ball
 
 local Ice = {}
 local rng = Random.new()
@@ -79,6 +79,7 @@ type Orb = { core: Part, hand: BasePart, r6: boolean, side: number, ball: MeshPa
 type State = {
 	root: BasePart, folder: Folder, orbs: { Orb }, floor: Part, floorImage: ImageLabel, low: Part, high: Part,
 	emitters: { ParticleEmitter }, lights: { PointLight }, start: number, settled: boolean, params: RaycastParams, ground: number,
+	armour: { { part: MeshPart, limb: BasePart, at: CFrame, size: number } }, step: Vector3, left: number, hidden: boolean,
 }
 local active: { [Model]: State } = {}
 
@@ -168,9 +169,26 @@ function Ice.start(character: Model, instant: boolean)
 		table.insert(orbs, { core = core, hand = hand, r6 = hand.Name == names[2], side = side, ball = ball, core2 = inner, heart = heart, bits = bits, trails = trails, effects = effects, turn = CFrame.identity, back = 0, off = nil, quick = 0 })
 	end
 
+	local armour = {} -- on both shoulders, on the right arm and round the head; the face stays free
+	local function wear(name: string, limbs: { string }, at: CFrame, low: CFrame, size: number)
+		local limb = character:FindFirstChild(limbs[1])
+		local r15 = limb ~= nil
+		limb = limb or character:FindFirstChild(limbs[2])
+		if not limb or not limb:IsA("BasePart") then return end
+		local part = Kit.mesh(name, limb.CFrame, 0.05, 1e6)
+		part.Parent = folder
+		table.insert(armour, { part = part, limb = limb, at = if r15 then at else low, size = size })
+	end
+	local chest = { "UpperTorso", "Torso" }
+	wear("IcePauldron", chest, CFrame.new(1.2, 0.55, 0) * CFrame.Angles(0, math.pi, 0), CFrame.new(1.2, 0.8, 0) * CFrame.Angles(0, math.pi, 0), 1.25)
+	wear("IcePauldron", chest, CFrame.new(-1.2, 0.55, 0), CFrame.new(-1.2, 0.8, 0), 1.25)
+	wear("IceGauntlet", { "RightLowerArm", "Right Arm" }, CFrame.Angles(0, math.pi, 0), CFrame.new(0, -0.35, 0) * CFrame.Angles(0, math.pi, 0), 1.15)
+	wear("IceCrown", { "Head", "Head" }, CFrame.new(0, 0.3, 0), CFrame.new(0, 0.3, 0), 1.25)
+
 	local state: State = {
 		root = root, folder = folder, orbs = orbs, floor = floor, floorImage = floorImage, low = low, high = high, emitters = emitters,
 		lights = lights, start = if instant then -10 else os.clock(), settled = false, params = params, ground = root.Position.Y - 3,
+		armour = armour, step = root.Position, left = 1, hidden = false,
 	}
 	active[character] = state
 	if instant then settle(state) end
@@ -187,6 +205,7 @@ function Ice.stop(character: Model)
 	for _, e in state.emitters do e.Enabled = false end
 	for _, light in state.lights do TweenService:Create(light, TweenInfo.new(0.4), { Brightness = 0 }):Play() end
 	TweenService:Create(state.floorImage, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
+	for _, a in state.armour do TweenService:Create(a.part, TweenInfo.new(0.18), { Size = Vector3.one * 0.05 }):Play() end
 	for _, orb in state.orbs do -- the orbs shatter
 		for _, item in { orb.ball, orb.core2, orb.heart, table.unpack(orb.bits) } :: { BasePart } do TweenService:Create(item, TweenInfo.new(0.18), { Size = Vector3.one * 0.05 }):Play() end
 		for _, trail in orb.trails do trail.Enabled = false end
@@ -218,6 +237,25 @@ function Ice.throw(character: Model, side: number, time: number): Vector3?
 	return nil
 end
 
+function Ice.hide(character: Model, on: boolean) -- while he is in a mirror
+	local state = active[character]
+	if not state then return end
+	state.hidden = on
+	for _, item in state.folder:GetDescendants() do
+		if item:IsA("BasePart") then item.LocalTransparencyModifier = if on then 1 else 0 end
+	end
+end
+
+local function footprint(state: State, below: Vector3) -- frost stays where he has stepped, left and right in turn
+	local way = (state.root.Position - state.step) * Vector3.new(1, 0, 1)
+	if way.Magnitude < (if Kit.FX.quality < 0.6 then 4 else 2.3) then return end
+	state.step = state.root.Position
+	if way.Magnitude > 12 or state.root.Position.Y - below.Y > 4 or Kit.FX.unseen(below) then return end
+	state.left = -state.left
+	local side = Vector3.new(-way.Unit.Z, 0, way.Unit.X) * 0.7 * state.left
+	Kit.floor(below + side, ID.Frost, 1.6, 3.6, 0.15, 2.2, WHITE, { bright = 1.3, high = 0.05 + rng:NextNumber(0, 0.03) })
+end
+
 RunService.RenderStepped:Connect(function(dt)
 	local now = os.clock()
 	for character, state in active do
@@ -233,6 +271,11 @@ RunService.RenderStepped:Connect(function(dt)
 		state.low.CFrame = CFrame.new(below + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, now * 0.25, 0)
 		state.high.CFrame = CFrame.new(position + Vector3.new(0, 8.5, 0))
 		local age = now - state.start - 0.5 -- orbs grow during the flip
+		local worn = 1 - (1 - math.clamp((age + 0.1) / 0.4, 0, 1)) ^ 3
+		for _, a in state.armour do
+			if a.limb.Parent then Kit.put(a.part, a.limb.CFrame * a.at, math.max(a.size * worn, 0.05)) end
+		end
+		if state.settled and not state.hidden then footprint(state, below) end
 		for _, orb in state.orbs do
 			local grow = math.clamp((if orb.back > now then 0 elseif orb.back > 0 then math.min(now - orb.back, age) else age) / 0.35, 0, 1)
 			local size = ORB_SIZE * (1 - (1 - grow) ^ 3) * (1 + 0.05 * math.sin(now * 4 + orb.side))
@@ -250,9 +293,9 @@ RunService.RenderStepped:Connect(function(dt)
 				local tilt = CFrame.new(center) * CFrame.Angles(0.5 * math.sin(now * 1.3 + i * 2), 0, 0.45 * orb.side)
 				local spot = tilt * Vector3.new(math.cos(angle) * size * 0.78, 0, math.sin(angle) * size * 0.78)
 				Kit.put(bit, Kit.upright(spot, spot - center, Vector3.yAxis), math.max(0.62 * grow, 0.05))
-				orb.trails[i].Enabled = grow > 0.9 and now > orb.quick
+				orb.trails[i].Enabled = grow > 0.9 and now > orb.quick and not state.hidden
 			end
-			for _, e in orb.effects do e.Enabled = state.settled and grow > 0.5 end
+			for _, e in orb.effects do e.Enabled = state.settled and grow > 0.5 and not state.hidden end
 		end
 	end
 end)

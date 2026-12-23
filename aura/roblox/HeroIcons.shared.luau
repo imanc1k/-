@@ -69,12 +69,12 @@ Icons.list = {
 		ult = { P("dragon", 1.02, "W"), P("Glow", 1.7, "M", { clear = 0.15 }), P("Fire", 0.8, nil, { x = 0.1, y = -0.16, frame = 2, wide = 1.1 }), P("Fire", 0.7, nil, { x = 0.27, y = 0.04, frame = 9, turn = 24 }), P("Fire", 0.66, nil, { x = -0.2, y = -0.2, frame = 12, turn = -20, flip = true }), S({ { "LeviTop", at(-0.01, 0.07, 0, 12, 128, -14), 0.92, rgb(255, 112, 22) }, { "LeviJaw", at(-0.01, 0.01, 0, -20, 128, -14), 0.92, rgb(196, 46, 6) } }, 1.3), P("Star", 0.42, GOLD, { x = -0.03, y = 0.16 }) },
 	},
 	ice = {
-		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("Frost", 1, "P", { y = -0.22, wide = 1.1 }), S({ { "IceSpireA", at(-0.34, -0.36, 0, 0, 0, -14), 0.42, "M" }, { "IceSpireB", at(-0.12, -0.36, 0, 0, 40, -18), 0.6 }, { "IceSpireA", at(0.14, -0.36, 0, 0, 80, -22), 0.8, "M" } }, 1) },
-		rain = { P("Glow", 2, "M", { clear = 0.5 }), P("Stream", 0.9, "M", { x = -0.26, y = 0.1, wide = 0.2, clear = 0.4 }), P("Stream", 0.9, "M", { x = 0.26, y = 0.14, wide = 0.2, clear = 0.4 }), S({ { "IceSpireA", at(-0.27, 0.24, 0, 0, 20, 180), 0.62, "M" }, { "IceSpireB", at(0.02, 0.44, 0.02, 0, 60, 180), 0.86 }, { "IceSpireA", at(0.29, 0.3, 0, 0, 100, 180), 0.6, "M" } }, 1) },
-		skill = { P("Glow", 2, "M", { clear = 0.4 }), P("Orb", 0.96), P("Flake", 0.6, "W") },
-		four = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "FrostBall", at(-0.2, -0.13, 0.1, 20, 30), 0.56, FROST }, { "FrostBall", at(-0.2, -0.13, 0.1, 70, 10), 0.52, "M" }, { "FrostBall", at(0.19, 0.17, -0.1, 50, 80), 0.5, FROST }, { "FrostBall", at(0.19, 0.17, -0.1, 10, 40), 0.46, "M" } }, 1.15), P("Glow", 0.5, "P", { x = -0.2, y = -0.13, clear = 0.3 }), P("Glow", 0.42, "P", { x = 0.19, y = 0.17, clear = 0.4 }), P("Star", 0.6, "W", { x = -0.2, y = -0.13 }) },
-		five = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "IceSpireB", at(-0.32, -0.42, -0.2, 0, 10, -34), 0.62, "M" }, { "IceSpireA", at(-0.16, -0.42, 0, 0, 40, -34), 0.92 }, { "IceSpireB", at(0.02, -0.42, 0.1, 0, 80, -34), 0.74 }, { "IceSpireA", at(0.18, -0.42, 0.14, 0, 120, -34), 0.5, "M" }, { "IceSpireB", at(-0.36, -0.42, 0.2, 0, 70, -34), 0.36 } }, 1.15), P("Frost", 0.8, "P", { y = -0.34, wide = 1.2, clear = 0.2 }) },
-		ult = { P("ice", 1.02, "W"), P("Glow", 1.5, "M", { clear = 0.35 }), S({ { "IceSpireB", at(0, 0.47, 0, 0, 30, 180), 0.92 } }, 1), P("Impact", 0.6, "P", { y = -0.34 }) },
+		wave = { P("Glow", 2, "M", { clear = 0.45 }), P("Frost", 0.9, "P", { y = -0.32, wide = 1.2 }), S({ { "IceWave", at(0, -0.36, 0, 6, 128, 0), 0.5 } }, 1.15), P("Flake", 0.3, "W", { x = -0.32, y = 0.3 }) },
+		rain = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "IceSpear", at(-0.3, -0.05, 0, 90, 50, 0), 0.66 }, { "IceSpear", at(-0.17, 0.06, 0, 90, 25, 0), 0.76 }, { "IceSpear", at(0.17, 0.06, 0, 90, -25, 0), 0.76 }, { "IceSpear", at(0.3, -0.05, 0, 90, -50, 0), 0.66 }, { "IceSpear", at(0, 0.08, 0.1, 90, 0, 0), 0.94 } }, 1.1), P("Star", 0.4, "W", { y = 0.38 }) },
+		skill = { P("Glow", 2, "M", { clear = 0.4 }), S({ { "IceMirrorGlass", at(0, -0.42, 0, 0, 200, 0), 0.82, "M" }, { "IceMirror", at(0, -0.42, 0, 0, 200, 0), 0.82 } }, 1.1), P("Star", 0.6, "W", { x = 0.1, y = 0.2 }) },
+		four = { P("Glow", 2, "M", { clear = 0.45 }), P("Frost", 0.8, "P", { y = -0.34, wide = 1.3 }), S({ { "IceBall", at(0, 0.02, 0, 20, 30, 0), 0.8 } }, 1.1), P("Star", 0.5, "W", { x = -0.16, y = 0.2 }) },
+		five = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "IceBlade", at(-0.32, -0.34, 0, 0, 20, -42), 0.98 }, { "IceBladeCore", at(-0.32, -0.34, 0, 0, 20, -42), 0.98, "W" } }, 1.15), P("Star", 0.55, "W", { x = 0.3, y = 0.32 }) },
+		ult = { P("ice", 1.02, "W"), P("Glow", 1.6, "M", { clear = 0.3 }), S({ { "IceBurst", at(0, -0.36, 0, 12, 20, 0), 0.86 } }, 1.1), P("Star", 0.8, "W", { y = 0.1 }) },
 	},
 	atom = {
 		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Slash", 1.05, "D", { turn = 90, x = 0.02 }), P("Slash", 0.84, "M", { turn = 90, x = -0.02 }), P("Slash", 0.62, "P", { turn = 90, x = -0.06 }), P("Star", 0.9, "W", { x = -0.24 }) },
@@ -180,7 +180,7 @@ Icons.faces = {
 	ice = {
 		P("ice", 1.5, "M", { clear = 0.4 }), P("Glow", 2.6, "M", { clear = 0.35 }), P("Flake", 1, "P", { y = 0.16, clear = 0.45 }), P("Frost", 0.5, "P", { y = -0.58, wide = 2.4 }),
 		S(with(man(TURNED, rgb(150, 215, 255), rgb(46, 104, 200), rgb(26, 58, 140), WHITE, { 62, 14 }, { 62, 14 }), {
-			{ "FrostBall", at(-0.36, 0.02, 0.36, 20, 30), 0.3, FROST }, { "FrostBall", at(-0.36, 0.02, 0.36, 70, 10), 0.28, "M" }, { "FrostBall", at(0.3, 0.02, 0.36, 50, 80), 0.3, FROST }, { "FrostBall", at(0.3, 0.02, 0.36, 10, 40), 0.28, "M" }, { "IceSpireA", at(-0.16, 0.12, -0.14, 0, 0, 34), 0.42, "M" }, { "IceSpireB", at(0.16, 0.12, -0.14, 0, 50, -34), 0.42, "M" }, { "IceSpireA", at(0, 0.42, -0.04, 0, 90, 4), 0.24, "M" },
+			{ "FrostBall", at(-0.36, 0.02, 0.36, 20, 30), 0.3, FROST }, { "FrostBall", at(-0.36, 0.02, 0.36, 70, 10), 0.28, "M" }, { "FrostBall", at(0.3, 0.02, 0.36, 50, 80), 0.3, FROST }, { "FrostBall", at(0.3, 0.02, 0.36, 10, 40), 0.28, "M" }, { "IcePauldron", at(-0.17, 0.12, 0), 0.2 }, { "IcePauldron", at(0.17, 0.12, 0, 0, 180, 0), 0.2 }, { "IceCrown", at(0, 0.4, 0), 0.17 },
 		}), 1.15), P("Star", 0.7, "W", { x = -0.4, y = 0.02 }), P("Star", 0.7, "W", { x = 0.36, y = 0.02 }),
 	},
 	atom = {
@@ -252,7 +252,7 @@ local function solid(item: { any }, colors: { [string]: Color3 }): BasePart
 	end
 	shapes = shapes or ReplicatedStorage:WaitForChild("Shapes")
 	Kit = Kit or require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
-	local part = ((shapes :: Instance):FindFirstChild(name) :: MeshPart):Clone()
+	local part = Kit.shape(name):Clone()
 	part.Anchored, part.Material, part.Color = true, Enum.Material.SmoothPlastic, paint(color or "M", colors) -- a shape with a picture shows this colour until its picture has come
 	if color then part.TextureID = "" end
 	part.CFrame, part.Size = Kit.place(name, where, scale * BIG)

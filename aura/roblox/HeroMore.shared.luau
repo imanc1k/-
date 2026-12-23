@@ -1,144 +1,23 @@
--- Two more powers for each of the first three heroes: fire doubles and the dragon he steers, ice balls and ice ridge, decay ray and leap through space.
+-- Two more powers for each of the first three heroes: fire doubles and the dragon he steers, decay ray and leap through space.
 -- Client-side visuals only, called by HeroFX like the newer heroes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
 local Clones = require(ReplicatedStorage:WaitForChild("CloneFX")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("RideFX")) :: any
-local Ice = require(ReplicatedStorage:WaitForChild("IceFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 local FX, ID = Kit.FX, Kit.ID
 local up, around, smooth, rng, range, seq, colors = Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
 local C, A, TAU = CFrame.new, CFrame.Angles, 2 * math.pi
 local rgb = Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
-local FROST = "rbxassetid://__ICEFROST__"
 
-local More = { dragon = { cast = {}, cue = {} }, ice = { cast = {}, cue = {} }, atom = { cast = {}, cue = {} } }
+local More = { dragon = { cast = {}, cue = {} }, atom = { cast = {}, cue = {} } }
 
 -- Fire ------------------------------------------------------------------------------------------------------
 More.dragon.cast.four = Clones.cast -- two burning doubles step out of him
 function More.dragon.cue.four(c, what: string, data: any) Clones[what](c, data) end
 
 More.dragon.cast.five, More.dragon.cue.five = Ride.cast, Ride.cue -- the dragon the player steers
-
--- Ice ---------------------------------------------------------------------------------------------------------
-local SNOW, CYAN, DEEP = rgb(225, 248, 255), rgb(110, 205, 255), rgb(30, 100, 235)
-local COLD, GLASS = colors(WHITE, SNOW, CYAN), colors(SNOW, CYAN, DEEP)
-local MIST = { LightEmission = 0.35, LightInfluence = 0, Transparency = seq(0.45, 0.62, 1) }
-
-local function tint(): { [string]: any }? -- every third spike is of deep blue ice without a picture
-	return if rng:NextNumber() < 0.34 then { TextureID = "", Color = rgb(24, 84, 190):Lerp(CYAN, rng:NextNumber(0, 0.35)) } else nil
-end
-local function flakes(at: Vector3, count: number, speed: number, size: number)
-	Kit.burst(Kit.spot(at, 1, 1.6), count, {
-		Texture = ID.Flake, Color = colors(WHITE), LightEmission = 0.7, Lifetime = range(0.6, 1.3), Speed = range(speed * 0.3, speed), SpreadAngle = Vector2.new(180, 180), Drag = 3, Acceleration = Vector3.new(0, -5, 0),
-		Rotation = range(0, 360), RotSpeed = range(-150, 150), Size = seq(size * 2, size * 0.4), Brightness = 2.4,
-	})
-end
--- A star of spikes breaks out where a ball lands.
-local function starburst(at: Vector3, size: number, stay: number, count: number)
-	Kit.floor(at, FROST, size * 0.5, size * 2.3, 0.2, stay + 1.4, WHITE, { bright = 1.5 })
-	local turn = rng:NextNumber(0, TAU)
-	for i = 1, count do
-		local angle = turn + (i + rng:NextNumber(-0.25, 0.25)) / count * TAU
-		local tall = size * rng:NextNumber(0.55, 0.85)
-		local foot = CFrame.lookAlong(at + around(angle, size * 0.16) - up(0.4), around(angle, 1)) * A(-rng:NextNumber(0.55, 0.95), 0, 0)
-		Kit.grow(if i % 2 == 0 then "IceSpireA" else "IceSpireB", foot, Vector3.new(tall * 1.15, tall, tall * 1.15), 0.11, stay + rng:NextNumber(0, 0.2), tint())
-	end
-	local tall = size * 1.05
-	Kit.grow("IceSpireA", C(at - up(0.4)) * A(rng:NextNumber(-0.12, 0.12), turn, rng:NextNumber(-0.12, 0.12)), Vector3.new(tall * 1.1, tall, tall * 1.1), 0.13, stay + 0.1)
-	Kit.glow(at + up(2), size * 0.6, size * 1.2, 0.3, GLASS)
-	Kit.star(at + up(2), size * 0.9, 0.2, COLD)
-	Kit.flip(at + up(size * 0.28), ID.Splash, size * 1.9, 0.5, COLD, { LightEmission = 0.5 })
-	Kit.ring(at + up(0.4), 2, size * 2.6, 0.4, SNOW, DEEP)
-	Kit.smoke(at + up(1), math.ceil(size * 0.7), size * 0.55, 15, 1, GLASS, MIST)
-	flakes(at + up(2), 18, 30, 0.6)
-	Kit.debris(at, 7, size * 0.16, 34, 0.9, SNOW, { name = "IceSpireB" })
-	Kit.light(at + up(3), CYAN, 18 + size, 6, 0.45)
-	Kit.shake(at, 1.5, 0.3)
-	Kit.sound(at, "HitSound", 0.9, 1.5)
-	task.delay(stay + 0.1, flakes, at + up(size * 0.3), 10, 14, 0.5)
-end
-
--- Both balls leave the hands one after the other.
-function More.ice.cast.four(c)
-	local p = c.p
-	local aside = Vector3.new(-c.look.Z, 0, c.look.X)
-	for i = 1, 2 do
-		local side = if i == 1 then 1 else -1
-		task.delay((i - 1) * p.gap, function()
-			local start = Ice.throw(c.character, side, 0.7) or (if c.root.Parent then c.root.CFrame * Vector3.new(side * 1.6, -0.4, -0.6) else c.from.Position)
-			local goal = c.at + aside * side * 1.6
-			local life = p.time + 0.05
-			local ball, blue = Kit.mesh("FrostBall", C(start), 2.6, life, { TextureID = "", Color = rgb(156, 214, 255) }), Kit.mesh("FrostBall", C(start), 2.6, life, { TextureID = "", Color = rgb(38, 104, 205) })
-			local tail = Kit.spot(start, 0.4, life + 1)
-			Kit.streak(tail, 2, 0.3, WHITE, CYAN)
-			Kit.streak(tail, 0.6, 0.42, SNOW, DEEP)
-			local fumes = Kit.emitter(tail, Kit.with(Kit.BOOK, { Texture = ID.Flame, Color = colors(CYAN, DEEP), LightEmission = 0.7, Brightness = 1.6, Rate = 55, Lifetime = range(0.25, 0.45), Speed = range(0.5, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(4.2, 2.6, 0.5), Transparency = seq(0.5, 0.6, 1), ZOffset = -1.5 }))
-			local snow = Kit.emitter(tail, { Texture = ID.Flake, Color = colors(WHITE), Rate = 40, Lifetime = range(0.5, 0.9), Speed = range(2, 6), SpreadAngle = Vector2.new(180, 180), RotSpeed = range(-150, 150), Size = seq(1.2, 0.3), Brightness = 2.4, LightEmission = 0.7 })
-			local lamp = Instance.new("PointLight")
-			lamp.Color, lamp.Range, lamp.Brightness, lamp.Parent = CYAN, 20, 0.8, tail
-			local high = 2.5 + (goal - start).Magnitude * 0.14
-			Kit.during(p.time, function(t)
-				local at = start:Lerp(goal, t) + up(4 * high * t * (1 - t))
-				local size = 2.6 + 2.4 * smooth(0, 0.5, t)
-				tail.CFrame = C(at)
-				Kit.put(ball, C(at) * Kit.yawed(c.look) * A(-t * 17, 0, side * t * 5), size)
-				Kit.put(blue, C(at) * Kit.yawed(c.look) * A(-t * 13, side * t * 7, 1), size * 0.98)
-			end, function()
-				ball:Destroy()
-				blue:Destroy()
-				fumes.Enabled, snow.Enabled, lamp.Enabled = false, false, false
-				starburst(goal, if i == 1 then 8 else 10.5, 1.2, if i == 1 then 7 else 10)
-			end)
-			Kit.sound(c.root, "Whoosh", 0.8, 1.2 + 0.2 * i)
-		end)
-	end
-end
-
--- A ridge of huge spikes that all lean the same way, taller and taller.
-function More.ice.cast.five(c)
-	local p = c.p
-	local rows = 11
-	local aside = Vector3.new(-c.look.Z, 0, c.look.X)
-	local fine = FX.quality >= 0.9
-	Kit.path(c.from, p.length, rows, p.time, function(i, floor, cf)
-		local k = i / rows
-		local tall = (7 + 15 * k ^ 0.85) * rng:NextNumber(0.9, 1.12)
-		local bend = if i % 2 == 0 then 1 else -1
-		local function spire(offset: number, h: number, forward: number, out: number, late: number)
-			local foot = CFrame.lookAlong(floor + aside * offset - up(h * 0.05), c.look) * A(0, 0, -out) * A(-forward, rng:NextNumber(-0.5, 0.5), 0)
-			task.delay(late, function() Kit.grow(if rng:NextNumber() < 0.5 then "IceSpireA" else "IceSpireB", foot, Vector3.new(h * 1.2, h, h * 1.2), 0.13, p.stay + k * 0.35 - late, tint()) end)
-		end
-		spire(bend * rng:NextNumber(0.4, 1.8), tall, rng:NextNumber(0.42, 0.62), bend * 0.1, 0)
-		spire(-bend * rng:NextNumber(3, 4.6), tall * 0.66, rng:NextNumber(0.3, 0.6), -bend * rng:NextNumber(0.2, 0.42), 0.04)
-		spire(bend * rng:NextNumber(4.4, 6), tall * 0.45, rng:NextNumber(0.2, 0.6), bend * rng:NextNumber(0.35, 0.6), 0.07)
-		if fine then
-			spire(-bend * rng:NextNumber(5.6, 7.2), tall * 0.3, 0.3, -bend * rng:NextNumber(0.5, 0.8), 0.1)
-			Kit.debris(floor, 2, 0.8 + k, 34, 0.8, SNOW, { name = "IceSpireB" })
-		end
-		Kit.floor(floor, FROST, 6, 17, 0.18, p.stay + 1.2, WHITE, { bright = 1.45, high = 0.09 + i * 0.004 })
-		Kit.smoke(floor + up(1), 3, 5 + 2 * k, 15, 0.9, GLASS, MIST)
-		flakes(floor + up(tall * 0.5), 6, 26, 0.7)
-		if i % 2 == 1 then Kit.ring(floor + up(0.4), 3, 18, 0.35, SNOW, DEEP) end
-		local tip = floor + up(tall * 0.8) + c.look * tall * 0.45
-		task.delay(0.1, Kit.star, tip, 5, 0.22, COLD)
-		task.delay(rng:NextNumber(0.6, p.stay), Kit.star, tip, 4, 0.3, COLD) -- light runs over the ice
-		Kit.light(floor + up(4), CYAN, 26, 5, 0.5)
-		Kit.shake(floor, 1.3, 0.25)
-		if i % 2 == 0 then Kit.sound(cf.Position, "HitSound", 0.7, rng:NextNumber(1.2, 1.7)) end
-		task.delay(p.stay + k * 0.35 + 0.12, function() -- it bursts and sinks
-			flakes(floor + up(tall * 0.35), 5, 18, 0.6)
-			Kit.smoke(floor + up(2), 2, 6, 9, 0.9, GLASS, MIST)
-			Kit.debris(floor + up(tall * 0.3), 2, 1 + k, 16, 0.8, SNOW, { name = "IceSpireA" })
-		end)
-	end)
-	local middle = CFrame.lookAlong(Kit.ground(c.from.Position + c.look * p.length * 0.5) + up(0.8), c.look)
-	Kit.field(middle, Vector3.new(11, 0.6, p.length), 22, p.stay, Kit.with(Kit.BOOK, { -- cold air rolls off it
-		Texture = ID.Smoke, Color = GLASS, LightEmission = 0.3, LightInfluence = 0, Lifetime = range(1, 1.6), Speed = range(1, 3), SpreadAngle = Vector2.new(80, 80), Rotation = range(0, 360), Size = seq(3, 7), Transparency = seq(1, 0.74, 1), Brightness = 1,
-	}))
-	Kit.sound(c.root, "Thunder", 1, 1.4)
-end
 
 -- Atom ----------------------------------------------------------------------------------------------------------
 local LILAC, VIOLET, INK = rgb(240, 200, 255), rgb(190, 70, 255), rgb(85, 25, 225)

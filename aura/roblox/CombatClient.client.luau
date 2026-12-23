@@ -172,7 +172,8 @@ RunService.PreSimulation:Connect(function(dt)
 	for character, p in playing do
 		if p.freeze > 0 then p.freeze -= dt else p.time += dt end
 		local t = p.time / Moves.get(p.kind, p.index).duration
-		if t > 0.66 and character:GetAttribute("Riding") and p.index == RIDE then -- he keeps his arms out while he steers the dragon
+		local busy = character:GetAttribute("Riding") and p.index == RIDE or character:GetAttribute("Surfing") and p.kind == "ice" and p.index == Moves.WAVE
+		if t > 0.66 and busy then -- he keeps his arms out while he steers the dragon or stands on the wave
 			t = 0.66
 			p.time = t * Moves.get(p.kind, p.index).duration
 		end
@@ -294,10 +295,16 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		return
 	end
+	local cold = kind == "ice" and Heroes.slot(index) -- the ice hero gathers his powers in a way of his own, without circles
+	if cold then
+		HeroFX.modules.ice.charge(character, root, cold, move.impact)
+		if cold == "four" or cold == "five" then return end
+	end
 	local names = LIMBS[move.limb]
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 	local dragon = kind == "dragon"
-	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[kind]) end
+	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[if kind == "spear" then "ice" else kind]) end
+	if cold or kind == "spear" then return end
 	if index == Moves.WAVE then -- every ability opens its magic circle; the one of the rain comes with "sky"
 		if dragon then Circle.birth(root, kind, move.impact) else Circle.wave(root, kind, move.impact) end
 	elseif index == Moves.SKILL then
@@ -575,10 +582,8 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 			task.delay(p.time, FX.shake, if c == "ult" then 3.4 else 1.8, if c == "ult" then 0.9 else 0.45)
 		end
 		if c == "ult" and a and a == player.Character then
-			if not HeroFX.film(a, b, d) then
-				FX.widen(14, p.time)
-				task.delay(p.time, FX.punchFov, 16, 0.8)
-			end
+			FX.widen(14, p.time)
+			task.delay(p.time, FX.punchFov, 16, 0.8)
 			task.delay(p.time, FX.screenFlash)
 		end
 	elseif kind == "cast" then -- the powers of HeroData. a: caster, b: hero, c: which button, d: what the server knows about it
@@ -662,7 +667,7 @@ local function body(): (Model?, BasePart?) -- the own hero, if he can do anythin
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or character:GetAttribute("Riding") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
+	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or character:GetAttribute("Riding") or character:GetAttribute("Surfing") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
 	return character, root
 end
 
@@ -714,8 +719,13 @@ end
 local OLD_REACH = { wave = 60, rain = 0, skill = 0 } -- the older powers: how far away an enemy is looked for to turn to him
 
 local guided = 0
+local told: { [string]: number } = {} -- how often a hint has been shown
 local function cast(slot: string, aim: Vector3?)
 	if slot == "five" and player.Character and player.Character:GetAttribute("Riding") then -- the second press: his dragon blows up
+		remote:FireServer(slot)
+		return
+	end
+	if slot == "wave" and player.Character and player.Character:GetAttribute("Surfing") then -- the wave breaks now
 		remote:FireServer(slot)
 		return
 	end
@@ -734,12 +744,20 @@ local function cast(slot: string, aim: Vector3?)
 		remote:FireServer(slot)
 		return
 	end
+	if slot == "rain" and kind == "ice" and character:GetAttribute("Spears") then -- every press sends one of the spears off
+		busyUntil = now + Moves.get("spear", 1).lock
+		aim = aim or Aim.quick(character, Heroes.list.ice.powers.rain.sight, touch or hud.over())
+		if aim then face(root, aim - root.Position) end
+		swing(character, 1, "spear")
+		remote:FireServer(slot, aim)
+		return
+	end
 	if now < (ready[slot] or 0) then return end
 	if slot == "ult" and (player:GetAttribute("Ult") or 0) < Moves.ult.need then return end
 	local number, rest = Heroes.move(kind, slot)
 	if player:GetAttribute("Rush") then rest = 0 end
 	local p = if Heroes.list[kind] then Heroes.list[kind].powers[slot] else {}
-	local reach = if p.hit then (if p.range > 0 then p.range else p.length or 0) else OLD_REACH[slot] or 0
+	local reach = if p.hit then (if p.range > 0 then p.range else p.length or p.reach or 0) else OLD_REACH[slot] or 0
 	if not aim and reach > 0 then aim = Aim.quick(character, reach, touch or hud.over()) end
 	local lock = Moves.get(kind, number).lock
 	busyUntil = now + lock
@@ -752,6 +770,11 @@ local function cast(slot: string, aim: Vector3?)
 	if slot == "five" and kind == "dragon" and guided < 2 then -- the first times: how the dragon is led
 		guided += 1
 		hud.say(if touch then "Веди дракона пальцем. Ещё нажатие: взрыв" else `Веди дракона мышью. Ещё раз {Heroes.KEYS.five}: взрыв`, Color3.fromRGB(255, 190, 90))
+	end
+	if kind == "ice" and (slot == "wave" or slot == "rain") and (told[slot] or 0) < 2 then
+		told[slot] = (told[slot] or 0) + 1
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
+		hud.say(if slot == "wave" then `Поворачивай волну ходьбой. {key}: удар` else `{key}: бросок копья. Их шесть`, Color3.fromRGB(150, 225, 255))
 	end
 	if p.length and p.ticks and p.time and p.soft then steer(character, root, p.length, p.impact, p.time) end
 end

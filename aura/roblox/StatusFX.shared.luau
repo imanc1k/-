@@ -3,9 +3,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Kit = require(ReplicatedStorage:WaitForChild("HeroKit")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
-local lance = ReplicatedStorage:WaitForChild("IceLance")
 
 local ID = {
 	Fire = "rbxassetid://__DRAGONFIRE__",
@@ -17,7 +17,6 @@ local ID = {
 	Smoke = "rbxassetid://__SMOKE__",
 }
 local PALE, CYAN, DEEP = Color3.fromRGB(205, 242, 255), Color3.fromRGB(110, 200, 255), Color3.fromRGB(45, 130, 245)
-local LANCE = { Lance_0 = Color3.fromRGB(20, 75, 170), Lance_1 = Color3.fromRGB(45, 130, 205), Lance_2 = Color3.fromRGB(105, 180, 225) } -- neon: brighter ones glow white
 local rng = Random.new()
 local Status = {}
 
@@ -160,26 +159,6 @@ local function venom(target: Model, w: Worn, on: boolean)
 	}
 end
 
--- One crystal standing on `base`, pointing along its up axis.
-local function crystal(w: Worn, base: CFrame, length: number)
-	for _, source in lance:GetChildren() do
-		if not source:IsA("BasePart") then continue end
-		local p = source:Clone()
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Material = Enum.Material.Neon
-		p.Color = LANCE[source.Name] or CYAN
-		p.Transparency = 0.08
-		p.Size = source.Size * length
-		p.CFrame = base * CFrame.Angles(math.pi, 0, 0) * CFrame.new(0, -0.3 * length, 0) * (source.CFrame.Rotation + source.CFrame.Position * length)
-		p.Parent = w.folder
-		table.insert(w.ice, p)
-	end
-end
-
 local function shards(at: Vector3, big: boolean)
 	local p = FX.anchor(CFrame.new(at), Vector3.one * 0.2, 1.6)
 	FX.burst(p, if big then 2 else 1, {
@@ -217,15 +196,16 @@ local function frozen(w: Worn, value: any)
 		return
 	end
 	clear(w.ice)
-	local turn = CFrame.new(at) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
-	local block = part(Vector3.new(3, 1, 3), Color3.fromRGB(125, 205, 255), 0.5, w.folder)
-	block.Material = Enum.Material.Ice
-	block.CFrame = turn * CFrame.new(0, -2.5, 0)
-	TweenService:Create(block, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(4.6, 6.4, 4.2), CFrame = turn * CFrame.new(0, 0.1, 0) * CFrame.Angles(0.04, 0, 0.05) }):Play()
+	local foot = CFrame.new(at - Vector3.new(0, 3.2, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+	local block = Kit.mesh("IceTomb", foot * CFrame.new(0, -2.5, 0), Vector3.new(5, 3, 5), 30, { Transparency = 0.36 })
+	Kit.move(block, 0.14, foot, Vector3.new(6.2, 7, 6.2))
+	block.Parent = w.folder
 	table.insert(w.ice, block)
-	for i = 1, 7 do
-		local lean = rng:NextNumber(0.25, 0.6)
-		crystal(w, turn * CFrame.Angles(0, i / 7 * 2 * math.pi, 0) * CFrame.new(0, -3, 2) * CFrame.Angles(lean, 0, 0), rng:NextNumber(3, 5.2))
+	for i = 1, 3 do
+		local tall = rng:NextNumber(2.6, 4)
+		local spire = Kit.mesh(if i == 2 then "IceSpireA" else "IceSpireB", foot * CFrame.Angles(0, i / 3 * 2 * math.pi, 0) * CFrame.new(0, 0, -1.7) * CFrame.Angles(-rng:NextNumber(0.4, 0.7), 0, 0), tall, 30)
+		spire.Parent = w.folder
+		table.insert(w.ice, spire)
 	end
 	shards(at - Vector3.new(0, 1, 0), false)
 	FX.sound(w.holder, "Thunder", 0.5, 1.8)

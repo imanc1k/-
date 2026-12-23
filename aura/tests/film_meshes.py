@@ -8,7 +8,7 @@ from PIL import Image
 KIND = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8}
 WIDTH = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
 models, out = Path(__file__).parent.parent / 'models', {}
-for file in ('ice_lance', 'dragon_head', 'cube_frame', 'vortex', 'rocks', 'heroes', 'titan', 'wyrm'):
+for file in ('ice_lance', 'dragon_head', 'cube_frame', 'vortex', 'rocks', 'heroes', 'titan', 'wyrm', 'ice'):
     data = (models / f'{file}.glb').read_bytes()
     size = struct.unpack('<I', data[12:16])[0]
     head, body = json.loads(data[20:20 + size]), data[28 + size:]
@@ -39,7 +39,7 @@ for file in ('ice_lance', 'dragon_head', 'cube_frame', 'vortex', 'rocks', 'heroe
             flat /= np.maximum(np.linalg.norm(flat, axis=1, keepdims=True), 1e-9)
             points.append(p)
             normals.append(np.repeat(flat, 3, 0) if own is None else read(own)[index])
-            if file in ('heroes', 'titan', 'wyrm'): colors.append(painted(part))
+            if file in ('heroes', 'titan', 'wyrm', 'ice'): colors.append(painted(part))
         p, n = np.concatenate(points), np.concatenate(normals)
         low, high = p.min(0), p.max(0)
         p = (p - (low + high) / 2) / np.maximum(high - low, 1e-6)

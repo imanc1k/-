@@ -5,7 +5,7 @@ local Players = game:GetService("Players")
 local function module(name: string): any return require(ReplicatedStorage:WaitForChild(name)) :: any end
 local Heroes, Circle, Kit, More = module("HeroData"), module("MagicCircle"), module("HeroKit"), module("HeroMore")
 local MODULES: { [string]: any } = {
-	dragon = More.dragon, ice = More.ice, atom = More.atom,
+	dragon = More.dragon, ice = module("FrostFX"), atom = More.atom,
 	demon = module("HeroDemon"), bolt = module("HeroBolt"), water = module("HeroWater"), earth = module("HeroEarth"), wind = module("HeroWind"), light = module("HeroLight"), poison = module("HeroPoison"),
 }
 local Fx = { modules = MODULES, warm = Kit.warm }
@@ -29,7 +29,7 @@ function Fx.cast(character: Model, kind: string, slot: string, data: { [string]:
 		mine[slot] = nil -- its next steps are left out too
 		return
 	end
-	if p.range > 0 and p.radius then Circle.place(data.at, kind, slot, p) end
+	if p.range > 0 and p.radius and kind ~= "ice" then Circle.place(data.at, kind, slot, p) end
 	draw(c)
 end
 function Fx.cue(character: Model, kind: string, slot: string, ...)
@@ -38,17 +38,7 @@ function Fx.cue(character: Model, kind: string, slot: string, ...)
 	if c and draw then draw(c, ...) end
 end
 
--- Ice has its ultimate in UltFX, fire has one in DiveFX with a film of its own; here the camera is led round them like round the others (see Kit.film).
-local FILMS: { [string]: { { number } } } = {
-	ice = { { 0, 18, 46, 6, 12, 78 }, { 0.9, 32, 50, 5, 25, 82 }, { 1.7, 42, 50, 5, 12, 80 }, { 3.1, 58, 54, 11, 9, 74 } },
-}
-function Fx.film(character: Model, kind: string, place: CFrame): boolean
-	local look = place.LookVector * Kit.FLAT
-	if not FILMS[kind] then return false end
-	return Kit.film({ own = character == Players.LocalPlayer.Character, character = character, at = place.Position, look = if look.Magnitude > 0.01 then look.Unit else -Vector3.zAxis }, FILMS[kind])
-end
 
--- Life coming back: a green number and a few lights that rise along the body.
 function Fx.heal(character: Model, amount: number)
 	local root = Kit.rootOf(character)
 	if not root then return end

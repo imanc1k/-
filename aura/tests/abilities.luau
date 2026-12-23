@@ -54,7 +54,7 @@ local function reset(kind: string, name: string?) -- the hero in front of the pl
 	for other, h in Heroes.list do if other ~= kind then tags:RemoveTag(hero, h.tag) end end
 	if kind ~= "normal" and not tags:HasTag(hero, Heroes.list[kind].tag) then tags:AddTag(hero, Heroes.list[kind].tag) end
 	local p = if name and kind ~= "normal" then Heroes.list[kind].powers[name] else nil
-	local near = p and p.hit and p.range == 0 and not p.length or kind == "ice" and name == "skill"
+	local near = p and p.hit and p.range == 0 and not p.length
 	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if near then -14 else 6), V3.zero, 100
 	player:SetAttribute("Ult", Moves.ult.need)
 	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:GetAttribute("Peaceful") == false then m:SetAttribute("Stunned", true) end end -- a blow of a dummy would break off the cast
@@ -133,7 +133,7 @@ if film then
 				end
 			end)
 		end
-		if process.env.AGAIN then Sim.task.delay(tonumber(process.env.AGAIN), press, name) end -- presses a second time after so many seconds
+		for _, after in string.split(process.env.AGAIN or "", ",") do if after ~= "" then Sim.task.delay(tonumber(after), press, name) end end -- presses again after so many seconds
 	end, hero, lengthOf(wanted :: string, process.args[4]))
 	for _, e in Sim.errors do print("ERROR", e) end
 	return
@@ -512,6 +512,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		Sim.advance(0.1) -- the camera comes along
 		local sent, most, dots, swung = #Sim.sent + 1, 0, 0, #Sim.errors
 		press(name)
+		if kind == "ice" and name == "rain" then for i = 1, 6 do Sim.task.delay(0.8 + i * 0.4, press, name) end end -- each press sends one spear off
 		Sim.advance(lengthOf(kind, name), function()
 			most = math.max(most, count() - before)
 			dots = math.max(dots, particles())
@@ -534,6 +535,93 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 	if kind == "dragon" and (not process.args[2] or process.args[2] == "ult") then dive() end
 	if (kind == "dragon" or kind == "demon") and (not process.args[2] or process.args[2] == "ult") then finger(kind) end
 end
+
+-- The powers of the ice hero that go on after the press: the wave, the spears, the mirrors, the ball, the snap of his fingers.
+local function ice()
+	local list = Heroes.list.ice.powers
+	local function call(slot: string, z: number)
+		reset("ice")
+		Sim.advance(list[slot].cd + 1)
+		reset("ice")
+		root.CFrame, humanoid.Health = CF.new(0, 3, z), 100
+		for _, m in Sim.workspace:GetChildren() do -- nobody is weak from the test before
+			local h = m ~= hero and m:FindFirstChildOfClass("Humanoid")
+			if h then h.Health = h.MaxHealth end
+		end
+		press(slot)
+		Sim.advance(Moves.get("ice", Heroes.index(slot)).impact + 0.1)
+		return #Sim.sent
+	end
+	local function hits(from: number, slot: string): (number, number)
+		local first, last = 0, 0
+		for i = from, #Sim.sent do
+			local s = Sim.sent[i]
+			if s[3] == "hit" and s[4].index == Heroes.index(slot) then first += 1 elseif s[3] == "hit" and s[4].index == Heroes.index(slot) + 1 then last += 1 end
+		end
+		return first, last
+	end
+	local function loose(what: string)
+		check(`{what}: the hero is free again`, not root.Anchored and not hero:GetAttribute("Held"))
+		for _, m in dummies do if m:GetAttribute("Held") then check(`{what}: nobody is left held`, false, m.Name) end end
+	end
+	local from = call("wave", 26)
+	local start = root.Position
+	check("surf: he rides", hero:GetAttribute("Surfing") == true)
+	Sim.advance(0.8)
+	check("surf: forward and high", start.Z - root.Position.Z > 15 and root.Position.Y > 5, root.Position)
+	press("wave")
+	Sim.advance(0.15)
+	check("surf: the second press ends it", hero:GetAttribute("Surfing") == nil)
+	Sim.advance(1.5)
+	local a, b = hits(from, "wave")
+	check("surf: hits", a + b > 0, `{a} {b}`)
+	check("surf: back on the floor", root.Position.Y < 4.5, root.Position)
+	loose("surf")
+	from = call("rain", 14)
+	check("spears: six", hero:GetAttribute("Spears") == 6, hero:GetAttribute("Spears"))
+	Sim.advance(0.5)
+	for i = 1, 6 do
+		press("rain")
+		Sim.advance(0.5)
+		if i == 5 then check("spears: one is left", hero:GetAttribute("Spears") == 1, hero:GetAttribute("Spears")) end
+	end
+	a, b = hits(from, "rain")
+	check("spears: five and a big one", a >= 5 and b >= 1 and hero:GetAttribute("Spears") == nil, `{a} {b}`)
+	from = call("skill", 14)
+	Sim.advance(0.7)
+	check("mirrors: he is held by his own power", hero:GetAttribute("Held") ~= nil and root.Anchored)
+	Sim.advance(4)
+	a, b = hits(from, "skill")
+	check("mirrors: four strikes and the burst", a >= 4 and b >= 1, `{a} {b}`)
+	loose("mirrors")
+	from = call("four", 30)
+	Sim.advance(3)
+	a, b = hits(from, "four")
+	check("ball: takes along and bursts", a >= 1 and b >= 1, `{a} {b}`)
+	loose("ball")
+	from = call("five", -10)
+	Sim.advance(3)
+	a, b = hits(from, "five")
+	check("sword: two cuts and the ground", a >= 2 and b >= 1, `{a} {b}`)
+	from = call("ult", 20)
+	Sim.advance(1.2)
+	local statues = {}
+	for _, m in dummies do if m:GetAttribute("Held") then table.insert(statues, m) end end
+	check("snap: statues", #statues > 0)
+	Sim.advance(Moves.SNAP.snap - 0.6)
+	for _, m in statues do
+		if m.Name == "Бессмертный" then continue end
+		local h = m:FindFirstChildOfClass("Humanoid")
+		check(`snap: {m.Name} is dead or cannot die`, not h or h.Health <= 0 or h.Health >= h.MaxHealth * 0.5, h and h.Health)
+	end
+	Sim.advance(3)
+	loose("snap")
+	check("snap: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("ice: no script errors", #Sim.errors == 0)
+	Sim.errors = {}
+end
+if (process.args[1] or "ice") == "ice" and not process.args[2] then ice() end
 
 -- With the mouse: the cursor shows the way, unless it lies on a button (whoever clicks the button does not mean the floor behind it).
 local function cursor()

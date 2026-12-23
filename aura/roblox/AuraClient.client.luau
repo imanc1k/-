@@ -27,10 +27,7 @@ local STYLES: { [string]: Style } = {
 		sparks = { Rate = 22, Size = NumberSequence.new(0.5, 0.1), Speed = NumberRange.new(4, 9) },
 	},
 }
-local LANCE = { Lance_0 = Color3.fromRGB(9, 38, 104), Lance_1 = Color3.fromRGB(18, 72, 140), Lance_2 = Color3.fromRGB(52, 112, 158) } -- dark, because neon shines about twice as bright as its colour
 local CELL = 256 -- the bodies are 4x4 flipbooks of 16 looping frames
-
-local rng = Random.new()
 
 local function ghost(size: Vector3, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -100,7 +97,7 @@ local function startAura(character: Model, tag: string)
 		return { part = part, a = a, b = b, offset = offset, alpha = alpha, width = style.width * scale, height = style.height * scale, side = side or 0 }
 	end
 	-- Fire burns low at both sides: the way ahead above the head stays free to look at.
-	local cards = if tag == FIRE_TAG then { card(-1.2, 0.95, 0.45, -2), card(-1.4, 0.95, 0.5, 2) } else { card(-1.3, 0.95, 1), card(1.5, 0.2, 0.86) }
+	local cards = if tag == FIRE_TAG then { card(-1.2, 0.95, 0.45, -2), card(-1.4, 0.95, 0.5, 2) } else if tag == ICE_TAG then { card(-1.3, 0.95, 1) } else { card(-1.3, 0.95, 1), card(1.5, 0.2, 0.86) }
 
 	local sigil: Part?, sigilImage: ImageLabel? = nil, nil
 	if style.sigil then
@@ -185,34 +182,6 @@ local function startAura(character: Model, tag: string)
 		table.insert(winds, part)
 	end
 
-	-- Ice also grows a crown of spikes out of the floor.
-	type Crystal = { pieces: { { part: BasePart, offset: CFrame, size: Vector3 } }, place: CFrame, length: number, delay: number, grown: number }
-	local crystals: { Crystal } = {}
-	if tag == ICE_TAG then
-		local lance = ReplicatedStorage:WaitForChild("IceLance")
-		for i = 1, 8 do
-			local pieces = {}
-			for _, source in lance:GetChildren() do
-				if not source:IsA("BasePart") then continue end
-				local part = source:Clone()
-				part.Anchored = true
-				part.CanCollide = false
-				part.CanQuery = false
-				part.CanTouch = false
-				part.CastShadow = false
-				part.Material = Enum.Material.Neon
-				part.Color = LANCE[source.Name] or style.light
-				part.Transparency = 0.06
-				part.Parent = folder
-				table.insert(pieces, { part = part, offset = source.CFrame, size = source.Size })
-			end
-			-- the model's tip points down, so the last turn puts it upright
-			local place = CFrame.Angles(0, i / 8 * 2 * math.pi + rng:NextNumber(-0.15, 0.15), 0) * CFrame.new(0, 0, rng:NextNumber(3, 3.6))
-				* CFrame.Angles(rng:NextNumber(0.4, 0.75), 0, 0) * CFrame.Angles(math.pi, 0, 0)
-			table.insert(crystals, { pieces = pieces, place = place, length = if i % 2 == 0 then rng:NextNumber(1.7, 2.3) else rng:NextNumber(2.8, 3.6), delay = i * 0.03, grown = 0 })
-		end
-	end
-
 	local started = os.clock()
 	local fading: number? = nil
 	local lean = 0
@@ -273,17 +242,6 @@ local function startAura(character: Model, tag: string)
 			local radius = 2.9 - 0.18 * rise
 			wind.CFrame = CFrame.new(floor + Vector3.new(math.cos(angle) * radius, rise, math.sin(angle) * radius))
 		end
-		for _, c in crystals do
-			local size = math.clamp((age - c.delay) / 0.3, 0.02, 1)
-			size = 1 - (1 - size) ^ 3
-			local length = c.length * size
-			local cf = CFrame.new(floor) * c.place * CFrame.new(0, -0.3 * length, 0) -- the blunt end stays in the floor
-			for _, p in c.pieces do
-				if c.grown ~= size then p.part.Size = p.size * length end
-				p.part.CFrame = cf * (p.offset.Rotation + p.offset.Position * length)
-			end
-			c.grown = size
-		end
 	end)
 	base.CFrame = CFrame.new(root.Position + Vector3.new(0, feet + 0.2, 0))
 	ring:Emit(1)
@@ -301,9 +259,6 @@ local function startAura(character: Model, tag: string)
 			local small = edge and edge:FindFirstChildOfClass("ParticleEmitter")
 			if small then small.Enabled = false end
 			TweenService:Create(rim, TweenInfo.new(0.35), { FillTransparency = 1, OutlineTransparency = 1 }):Play()
-			for _, c in crystals do
-				for _, p in c.pieces do TweenService:Create(p.part, TweenInfo.new(0.35), { Transparency = 1 }):Play() end
-			end
 			for _, wind in winds do
 				local trail = wind:FindFirstChildOfClass("Trail")
 				if trail then trail.Enabled = false end
