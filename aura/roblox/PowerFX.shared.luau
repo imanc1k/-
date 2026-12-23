@@ -8,14 +8,12 @@ local Rain = require(ReplicatedStorage:WaitForChild("RainFX")) :: any
 local Atom = require(ReplicatedStorage:WaitForChild("AtomFX")) :: any
 
 local ID = {
-	Fire = "rbxassetid://__DRAGONFIRE__",
 	Glow = "rbxassetid://__GLOWWHITE__",
 	Ring = "rbxassetid://__RINGWHITE__",
 	Flake = "rbxassetid://__ICEFLAKE__",
 	Frost = "rbxassetid://__ICEFROST__",
 	Dust = "rbxassetid://__DUST__",
 }
-local EMBER, FLAME, DARK = Color3.fromRGB(255, 190, 70), Color3.fromRGB(255, 95, 20), Color3.fromRGB(190, 26, 3)
 local PALE, CYAN, DEEP = Color3.fromRGB(205, 242, 255), Color3.fromRGB(110, 200, 255), Color3.fromRGB(45, 130, 245)
 local LILAC, PINK, VIOLET = Color3.fromRGB(240, 215, 255), Color3.fromRGB(225, 85, 255), Color3.fromRGB(110, 35, 245)
 local FEET = Vector3.new(0, 2.9, 0)
@@ -158,58 +156,6 @@ function Power.land(root: BasePart, speed: number) -- a hard landing
 end
 
 -- Fire ---------------------------------------------------------------------------------
-local function flameEmitter(parent: Instance, rate: number, size: number): ParticleEmitter
-	return emitter(parent, {
-		Texture = ID.Fire, Color = ColorSequence.new(Color3.fromRGB(255, 160, 60), Color3.fromRGB(255, 80, 25)), LightEmission = 0.15, Brightness = 1.7, Rate = rate,
-		FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = NumberRange.new(20, 28), FlipbookStartRandom = true,
-		Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(0.3, 0.5), Speed = NumberRange.new(0.5, 2), Rotation = NumberRange.new(-25, 25),
-		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.6), NumberSequenceKeypoint.new(0.3, size), NumberSequenceKeypoint.new(1, size * 0.3) }),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1) }),
-	})
-end
-
-local function tornado(origin: CFrame)
-	local data = Moves.powers.dragon.skill
-	local LAYERS, HEIGHT = 11, 14
-	local layers = {}
-	for i = 1, LAYERS do
-		local h = (i - 1) / (LAYERS - 1)
-		local p = FX.anchor(origin, Vector3.one * (0.8 + 2 * h), data.time + 1.2)
-		table.insert(layers, { part = p, h = h, fire = flameEmitter(p, 26, 2.8 + 3.2 * h) })
-	end
-	local lines = {}
-	for i = 1, 4 do
-		local p = FX.anchor(origin, Vector3.one * 0.2, data.time + 1.2)
-		table.insert(lines, { part = p, trail = streak(p, 0.5, 0.4, EMBER, DARK), phase = i * math.pi / 2, h = i / 4.5 })
-	end
-	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = FLAME, 26, 0.9
-	light.Parent = layers[3].part
-	FX.sound(layers[1].part, "Whoosh", 1, 0.4)
-	local mark = 0
-	during(data.time, function(t)
-		local now = os.clock()
-		local grow = math.min(t * 6, 1)
-		local foot = origin * Vector3.new(math.sin(t * 9) * 1.4, -2.9, -(data.ahead + data.length * t))
-		local function at(h: number, angle: number): Vector3
-			local radius = (0.8 + 4.6 * h ^ 1.3) * grow
-			local sway = math.sin(now * 5 + h * 3) * h * 1.2
-			return foot + Vector3.new(math.cos(angle) * radius + sway, 0.8 + h * HEIGHT * grow, math.sin(angle) * radius)
-		end
-		for i, l in layers do l.part.CFrame = CFrame.new(at(l.h, now * 13 + i * 2.4)) end
-		for _, l in lines do l.part.CFrame = CFrame.new(at(l.h, now * 15 + l.phase)) end
-		if t > mark then -- scorched trail
-			mark = t + 0.17
-			Rain.land(foot, 0.75, "rbxassetid://__FIRECRACK__", { EMBER, FLAME, DARK }, 2)
-		end
-	end, function()
-		for _, l in layers do l.fire.Enabled = false end
-		for _, l in lines do l.trail.Enabled = false end
-		tween(light, 0.3, { Brightness = 0 })
-		Rain.fireLanding(origin * Vector3.new(0, -2.9, -(data.ahead + data.length)), 1.9)
-	end)
-end
-
 -- Ice ----------------------------------------------------------------------------------
 local function dome(root: BasePart)
 	local data = Moves.powers.ice.skill
@@ -323,9 +269,7 @@ end
 
 function Power.play(character: Model?, kind: string, origin: CFrame)
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if kind == "dragon" then
-		tornado(origin)
-	elseif kind == "atom" then
+	if kind == "atom" then
 		blackHole(origin)
 	elseif kind == "ice" and root then
 		dome(root)

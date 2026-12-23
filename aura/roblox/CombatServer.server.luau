@@ -561,14 +561,14 @@ end
 
 local POWERS: { [string]: { [string]: (Model, BasePart, CFrame, any) -> () } } = {
 	dragon = {
-		skill = function(character, _, origin, p) -- a tornado rolls forward and carries everyone along
-			for i = 1, p.ticks do
-				local center = origin * Vector3.new(0, 0, -(p.ahead + p.length * i / p.ticks))
+		skill = function(character, _, origin, p) -- a column of fire comes down after `fall` seconds, burns and blows up
+			local center = origin.Position
+			task.wait(p.fall)
+			for _ = 1, p.ticks do
 				area(character, center, p.radius, Moves.SKILL, "dragon", inward(center, 5))
-				task.wait(p.time / p.ticks)
+				task.wait((p.time - p.fall) / p.ticks)
 			end
-			local last = origin * Vector3.new(0, 0, -(p.ahead + p.length))
-			area(character, last, p.radius * 1.4, Moves.SKILL_END, "dragon", outward(last))
+			area(character, center, p.blast, Moves.SKILL_END, "dragon", outward(center))
 		end,
 		ult = function(character, _, origin, p)
 			for _ = 1, p.ticks do
@@ -642,6 +642,15 @@ local function aimed(character: Model, root: BasePart, aim: any, range: number):
 	return floorAt(root.Position + offset)
 end
 
+local function ahead(character: Model, root: BasePart, look: Vector3, p: any): Vector3 -- the nearest enemy he looks at, or a place in front of him
+	local best, place = p.reach + 1, floorAt(root.Position + look * p.ahead)
+	eachTarget(CFrame.new(root.Position), Vector3.new(p.reach * 2, 24, p.reach * 2), { [character] = true }, function(_, _, other)
+		local way = (other.Position - root.Position) * Vector3.new(1, 0, 1)
+		if way.Magnitude < best and way.Magnitude > 1 and way.Unit:Dot(look) > 0.8 then best, place = way.Magnitude, floorAt(other.Position) end
+	end)
+	return place
+end
+
 local function releasePower(what: string): (Player, Model, string, any) -> ()
 	return function(_, character, kind, aim)
 		local root = readyRoot(character)
@@ -650,6 +659,7 @@ local function releasePower(what: string): (Player, Model, string, any) -> ()
 		if look.Magnitude < 0.01 then return end
 		local origin = CFrame.lookAlong(root.Position, look.Unit)
 		local data = Moves.powers[kind][what]
+		if data.reach then origin = CFrame.lookAlong(ahead(character, root, look.Unit, data), look.Unit) end
 		if what == "ult" then origin = CFrame.lookAlong(aimed(character, root, aim, Moves.ult.range), look.Unit) end
 		remote:FireAllClients("power", character, kind, what, origin)
 		POWERS[kind][what](character, root, origin, data)

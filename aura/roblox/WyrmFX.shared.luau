@@ -92,7 +92,7 @@ local function way(origin: CFrame, length: number, floor: number): (number) -> V
 	end
 end
 
-local function bite(ground: Vector3, look: Vector3) -- he goes into the ground
+function Wyrm.bite(ground: Vector3) -- he goes into the ground; the fire ray ends like this too
 	Kit.crack(ground, 46, 5, rgb(255, 96, 18))
 	Kit.star(ground + up(3), 17, 0.16, colors(PALE, GOLD))
 	Kit.glow(ground + up(4), 10, 24, 0.35, colors(GOLD, MAIN), { Transparency = seq(0.35, 1) })
@@ -221,7 +221,7 @@ function Wyrm.wave(origin: CFrame, character: Model?, wave: { [string]: number }
 		local d = s * speed
 		if not bitten and s >= time then
 			bitten = true
-			bite(ending, origin.LookVector)
+			Wyrm.bite(ending)
 		end
 		local gone = d > total + SIZE * 0.6
 		-- he is thin while he squeezes out of the hands and swells on the first studs
@@ -345,7 +345,7 @@ function Wyrm.meteor(ground: Vector3, top: Vector3, scale: number, fall: number,
 		if lamp then lamp.Enabled = false end
 		if final then
 			crater(ground, 15, 4)
-			bite(ground, way)
+			Wyrm.bite(ground)
 			Kit.debris(ground, 14, 3, 60, 2.2, rgb(74, 58, 54), { name = "Boulder", props = { Material = Enum.Material.Slate, TextureID = "", Color = rgb(74, 58, 54) }, spread = 0.9 })
 			for i = 1, 2 do task.delay(0.1 + i * 0.12, Kit.ring, ground + up(1), 10, 70 + i * 16, 0.7, MAIN, DEEP) end
 		else
