@@ -139,6 +139,27 @@ root.CFrame = CF.new(60, 3.5, 32) near = math.huge key("Q")
 Sim.advance(0.6, function() near = math.min(near, (place_() - postBody:FindFirstChild("HumanoidRootPart").CFrame.Position).Magnitude) end)
 check("a dash does not run into him either", near > 1.8, near)
 stick = V3.zero
+Sim.advance(1)
+for _, aside in { 0, 1.5 } do -- the whole series of blows, also when he does not look quite at him
+	postBody:PivotTo(CF.new(60 + aside, 3.5, 20))
+	root.CFrame = CF.new(60, 3.5, 23.5)
+	local behind, hits = false, 0
+	local health = postBody:FindFirstChildOfClass("Humanoid")
+	health.Health = 100
+	Sim.game:GetService("Players"):GetPlayerFromCharacter(postBody):SetAttribute("Entering", nil) -- has chosen his hero
+	local seen = 100
+	Sim.advance(2.5)
+	input.InputBegan:Fire({ KeyCode = Enum.KeyCode.World0, UserInputType = Enum.UserInputType.MouseButton1 }, false)
+	Sim.advance(2.2, function()
+		if health.Health < seen - 0.5 then hits += 1 end
+		seen = health.Health
+		local to = postBody:FindFirstChild("HumanoidRootPart").CFrame.Position - place_()
+		if root.CFrame.LookVector:Dot(to) < 0 then behind = true end
+	end)
+	input.InputEnded:Fire({ KeyCode = Enum.KeyCode.World0, UserInputType = Enum.UserInputType.MouseButton1 }, false)
+	check("a series of blows hits and does not run past him", hits >= 4 and not behind, `{hits} hits`)
+	Sim.advance(3)
+end
 postBody:Destroy()
 Sim.advance(1)
 

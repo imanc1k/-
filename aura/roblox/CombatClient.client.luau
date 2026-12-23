@@ -356,9 +356,12 @@ local function lunge(character: Model, index: number, kind: string) -- short ste
 		force.RelativeTo = Enum.ActuatorRelativeTo.World
 		force.ForceLimitMode = Enum.ForceLimitMode.PerAxis
 		force.MaxAxesForce = Vector3.new(60000, 0, 60000)
-		force.VectorVelocity = root.CFrame.LookVector * move.dash
+		local way = root.CFrame.LookVector * Vector3.new(1, 0, 1) * move.dash
+		force.VectorVelocity = Movement.beside(root, way, true)
 		force.Parent = root
-		Later:AddItem(force, 0.12)
+		Power.during(0.12, function() -- stops in front of the target, else he runs through it and the next blow misses
+			if force.Parent then force.VectorVelocity = Movement.beside(root, way, true) end
+		end, function() force:Destroy() end)
 	end)
 end
 
@@ -626,8 +629,8 @@ local function body(): (Model?, BasePart?) -- the own hero, if he can do anythin
 end
 
 local function attack()
-	local character = body()
-	if not character then return end
+	local character, root = body()
+	if not character or not root then return end
 	local now = os.clock()
 	if now < busyUntil then return end
 	local since = now - last
@@ -637,6 +640,8 @@ local function attack()
 	lastKind = kind
 	index = if since > Moves.COMBO_RESET or index == Moves.COMBO then 1 else index + 1
 	last = now
+	local target = if player:GetAttribute("ShiftLock") or root.Anchored then nil else Movement.front(root, 9)
+	if target then root.CFrame = CFrame.lookAlong(root.Position, ((target.Position - root.Position) * Vector3.new(1, 0, 1)).Unit) end
 	swing(character, index, kind) -- play at once, the server confirms the hit
 	remote:FireServer()
 	lunge(character, index, kind)
