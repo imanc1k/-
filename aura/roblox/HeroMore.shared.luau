@@ -186,7 +186,7 @@ function More.ice.cast.four(c)
 			local start = Ice.throw(c.character, side, 0.7) or (if c.root.Parent then c.root.CFrame * Vector3.new(side * 1.6, -0.4, -0.6) else c.from.Position)
 			local goal = c.at + aside * side * 1.6
 			local life = p.time + 0.05
-			local ball, blue = Kit.mesh("FrostBall", C(start), 2.6, life), Kit.mesh("FrostBall", C(start), 2.6, life, { TextureID = "", Color = rgb(38, 104, 205) })
+			local ball, blue = Kit.mesh("FrostBall", C(start), 2.6, life, { TextureID = "", Color = rgb(156, 214, 255) }), Kit.mesh("FrostBall", C(start), 2.6, life, { TextureID = "", Color = rgb(38, 104, 205) })
 			local tail = Kit.spot(start, 0.4, life + 1)
 			Kit.streak(tail, 2, 0.3, WHITE, CYAN)
 			Kit.streak(tail, 0.6, 0.42, SNOW, DEEP)

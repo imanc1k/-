@@ -283,8 +283,22 @@ function Hud.build(api: any): any
 		local name = text(row, "", 13, WHITE, { Position = UDim2.fromOffset(46, 3), Size = UDim2.new(1, -86, 0, 15), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
 		local words = text(row, "", 11, Color3.fromRGB(190, 198, 220), { Position = UDim2.fromOffset(46, 18), Size = UDim2.new(1, -50, 0, 23), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 		text(row, if slot == "ult" then "УЛЬТА" else "", 10, GOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 3), Size = UDim2.fromOffset(50, 14), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
-		rows[slot] = { icon = icon, paint = paint, name = name, words = words }
+		rows[slot] = { icon = icon, paint = paint, name = name, words = words, row = row, plate = plate }
 	end
+	local tall = 0
+	local function fit() -- the six rows fill the height there is: a big screen gets big pictures, a phone can scroll
+		local high = math.clamp(math.floor((list.AbsoluteSize.Y / growth.Scale - 27) / #Heroes.SLOTS), 42, 64)
+		if high == tall then return end
+		tall = high
+		local k = high / 42
+		for _, row in rows do
+			row.row.Size, row.plate.Size = UDim2.new(1, -8, 0, high), UDim2.fromOffset(high - 6, high - 6)
+			row.name.TextSize, row.words.TextSize = math.floor(13 * k ^ 0.6 + 0.5), math.floor(11 * k ^ 0.6 + 0.5)
+			row.name.Position, row.name.Size = UDim2.fromOffset(high + 4, 3 * k), UDim2.new(1, -high - 44, 0, 15 * k)
+			row.words.Position, row.words.Size = UDim2.fromOffset(high + 4, 18 * k), UDim2.new(1, -high - 8, 0, high - 18 * k - 1)
+		end
+	end
+	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	local go = make("TextButton", side, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.new(1, -20, 0, 42), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 18, TextColor3 = WHITE, Text = "" })
 	round(go, 12)
 	make("UIStroke", go, { Color = INK, Thickness = 1.5, Transparency = 0.3 })

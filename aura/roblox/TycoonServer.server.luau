@@ -269,7 +269,7 @@ local function board(parent: BasePart, text: string, sub: string, width: number,
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Board"
 	gui.Adornee = spot
-	gui.Size = UDim2.fromScale(width, width * 0.42)
+	gui.Size = UDim2.fromScale(width, width * 0.48)
 	gui.MaxDistance = 110
 	gui.LightInfluence = 0
 	local card = Instance.new("Frame")
@@ -293,19 +293,19 @@ local function board(parent: BasePart, text: string, sub: string, width: number,
 		l.BackgroundTransparency = 1
 		l.Position, l.Size = UDim2.fromScale(x, y), UDim2.fromScale(w, h)
 		l.Font = Enum.Font.GothamBlack
-		l.TextScaled = true
+		l.TextScaled, l.TextWrapped = true, true -- long names take two lines instead of getting tiny
 		l.Text = line
 		l.TextColor3 = color
 		l.Parent = card
 		return l
 	end
-	label("Title", text, 0.05, 0.07, 0.9, 0.34, Color3.new(1, 1, 1))
-	label("Price", sub, if coin then 0.25 else 0.05, 0.42, if coin then 0.7 else 0.9, 0.52, Color3.fromRGB(255, 215, 90))
+	label("Title", text, 0.05, 0.06, 0.9, 0.42, Color3.new(1, 1, 1))
+	label("Price", sub, if coin then 0.25 else 0.05, 0.5, if coin then 0.7 else 0.9, 0.44, Color3.fromRGB(255, 215, 90))
 	if coin then
 		local disc = Instance.new("Frame")
 		disc.Name = "Coin"
 		disc.AnchorPoint = Vector2.new(0.5, 0.5)
-		disc.Position, disc.Size = UDim2.fromScale(0.15, 0.68), UDim2.fromScale(0.16, 0.38)
+		disc.Position, disc.Size = UDim2.fromScale(0.15, 0.72), UDim2.fromScale(0.16, 0.333)
 		disc.BackgroundColor3 = Color3.fromRGB(255, 200, 50)
 		disc.BorderSizePixel = 0
 		disc.Parent = card
@@ -367,11 +367,11 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	local pad = drum(m, o, 0.3, 7, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(235, 180, 40), Enum.Material.Neon)
 	pad.Name = "Collect"
 	pad.CastShadow = false
-	board(pad, "ЗАБРАТЬ МОНЕТЫ", "0", 9, 4.6, true)
-	local sign = block(m, o, V(1, 1, 1), C(0, 17, -H), DARK)
+	board(pad, "ЗАБРАТЬ", "0", 9, 4.6, true)
+	local sign = block(m, o, V(1, 1, 1), C(0, 18, -H), DARK)
 	sign.Name = "Sign"
 	sign.Transparency, sign.CanCollide = 1, false
-	board(sign, "БАЗА", player.DisplayName, 16, 3, false)
+	board(sign, "БАЗА", player.DisplayName, 9.5, 3, false)
 	m.Parent = base.model
 end
 

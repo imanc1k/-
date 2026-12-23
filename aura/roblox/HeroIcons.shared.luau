@@ -58,6 +58,7 @@ local function join(...: { Layer }): { Layer }
 end
 
 local EMBER, GOLD = rgb(255, 170, 70), rgb(255, 226, 140)
+local FROST = rgb(206, 236, 255) -- shapes with long thin needles get colours of their own: their picture, the common colour table, runs together when it is drawn small
 Icons.list = {
 	dragon = {
 		wave = { P("Glow", 2, "M", { clear = 0.35 }), P("IconFire", 1.04) },
@@ -65,13 +66,13 @@ Icons.list = {
 		skill = { P("Glow", 2, "M", { clear = 0.4 }), P("Twister", 1.04, "M", { frame = 2, y = 0.02 }), P("Twister", 1.04, "P", { frame = 7, y = 0.02 }), P("Twister", 1.04, "W", { frame = 2, y = 0.02, clear = 0.5 }), P("Fire", 0.5, nil, { x = -0.24, y = -0.22, frame = 3 }), P("Fire", 0.5, nil, { x = 0.24, y = -0.22, frame = 9, flip = true }) },
 		four = { P("Glow", 2.2, "M", { clear = 0.3 }), P("Fire", 1.15, nil, { x = 0.12, y = 0.12, turn = 45, frame = 10, wide = 0.95 }), P("BoomFire", 0.8, nil, { x = -0.16, y = -0.16, frame = 6 }), P("Star", 1.1, GOLD, { x = -0.2, y = -0.2 }) },
 		five = { P("Glow", 2, "M", { clear = 0.4 }), P("Fire", 0.72, nil, { x = 0.26, y = -0.24, turn = 122, frame = 2 }), P("Fire", 0.72, nil, { x = 0.28, y = 0.06, turn = 64, frame = 12 }), P("Fire", 0.8, nil, { x = 0.27, y = -0.09, turn = 93, frame = 7 }), S({ { "LeviTop", at(-0.2, 0.05, 0, 14, 122), 0.62, rgb(255, 118, 24) }, { "LeviJaw", at(-0.2, -0.02, 0, -26, 122), 0.62, rgb(214, 58, 8) } }, 1.3), P("Star", 0.34, GOLD, { x = -0.09, y = 0.13 }) },
-		ult = { P("dragon", 1.02, "W"), P("Glow", 1.6, "M", { clear = 0.2 }), P("SigilFire", 0.92), P("IconFire", 0.62) },
+		ult = { P("dragon", 1.02, "W"), P("Glow", 1.7, "M", { clear = 0.15 }), P("Fire", 0.8, nil, { x = 0.1, y = -0.16, frame = 2, wide = 1.1 }), P("Fire", 0.7, nil, { x = 0.27, y = 0.04, frame = 9, turn = 24 }), P("Fire", 0.66, nil, { x = -0.2, y = -0.2, frame = 12, turn = -20, flip = true }), S({ { "LeviTop", at(-0.01, 0.07, 0, 12, 128, -14), 0.92, rgb(255, 112, 22) }, { "LeviJaw", at(-0.01, 0.01, 0, -20, 128, -14), 0.92, rgb(196, 46, 6) } }, 1.3), P("Star", 0.42, GOLD, { x = -0.03, y = 0.16 }) },
 	},
 	ice = {
 		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("Frost", 1, "P", { y = -0.22, wide = 1.1 }), S({ { "IceSpireA", at(-0.34, -0.36, 0, 0, 0, -14), 0.42, "M" }, { "IceSpireB", at(-0.12, -0.36, 0, 0, 40, -18), 0.6 }, { "IceSpireA", at(0.14, -0.36, 0, 0, 80, -22), 0.8, "M" } }, 1) },
 		rain = { P("Glow", 2, "M", { clear = 0.5 }), P("Stream", 0.9, "M", { x = -0.26, y = 0.1, wide = 0.2, clear = 0.4 }), P("Stream", 0.9, "M", { x = 0.26, y = 0.14, wide = 0.2, clear = 0.4 }), S({ { "IceSpireA", at(-0.27, 0.24, 0, 0, 20, 180), 0.62, "M" }, { "IceSpireB", at(0.02, 0.44, 0.02, 0, 60, 180), 0.86 }, { "IceSpireA", at(0.29, 0.3, 0, 0, 100, 180), 0.6, "M" } }, 1) },
 		skill = { P("Glow", 2, "M", { clear = 0.4 }), P("Orb", 0.96), P("Flake", 0.6, "W") },
-		four = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "FrostBall", at(-0.2, -0.13, 0.1, 20, 30), 0.56 }, { "FrostBall", at(0.19, 0.17, -0.1, 50, 80), 0.5 } }, 1.2), P("Star", 0.7, "W", { x = -0.2, y = -0.13 }) },
+		four = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "FrostBall", at(-0.2, -0.13, 0.1, 20, 30), 0.56, FROST }, { "FrostBall", at(-0.2, -0.13, 0.1, 70, 10), 0.52, "M" }, { "FrostBall", at(0.19, 0.17, -0.1, 50, 80), 0.5, FROST }, { "FrostBall", at(0.19, 0.17, -0.1, 10, 40), 0.46, "M" } }, 1.15), P("Glow", 0.5, "P", { x = -0.2, y = -0.13, clear = 0.3 }), P("Glow", 0.42, "P", { x = 0.19, y = 0.17, clear = 0.4 }), P("Star", 0.6, "W", { x = -0.2, y = -0.13 }) },
 		five = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "IceSpireB", at(-0.32, -0.42, -0.2, 0, 10, -34), 0.62, "M" }, { "IceSpireA", at(-0.16, -0.42, 0, 0, 40, -34), 0.92 }, { "IceSpireB", at(0.02, -0.42, 0.1, 0, 80, -34), 0.74 }, { "IceSpireA", at(0.18, -0.42, 0.14, 0, 120, -34), 0.5, "M" }, { "IceSpireB", at(-0.36, -0.42, 0.2, 0, 70, -34), 0.36 } }, 1.15), P("Frost", 0.8, "P", { y = -0.34, wide = 1.2, clear = 0.2 }) },
 		ult = { P("ice", 1.02, "W"), P("Glow", 1.5, "M", { clear = 0.35 }), S({ { "IceSpireB", at(0, 0.47, 0, 0, 30, 180), 0.92 } }, 1), P("Impact", 0.6, "P", { y = -0.34 }) },
 	},
@@ -141,7 +142,7 @@ Icons.list = {
 	},
 	other = {
 		punch = { P("Impact", 1.1, GOLD), S({ { "StoneFist", at(0, 0.04, 0, 62, 180, 0), 0.7, rgb(240, 196, 158) } }, 1.2) },
-		dash = { P("Glow", 1.8, "M", { clear = 0.4 }), P("Stream", 0.62, "P", { turn = 90, x = -0.22, y = 0.14, wide = 0.14 }), P("Stream", 0.62, "P", { turn = 90, x = -0.26, y = -0.14, wide = 0.14 }), P("Slash", 0.86, "D", { turn = 90, x = -0.2 }), P("Slash", 0.86, "M", { turn = 90, x = -0.04 }), P("Slash", 0.86, "W", { turn = 90, x = 0.12 }) },
+		dash = { P("Glow", 1.8, "M", { clear = 0.4 }), P("Stream", 0.46, "P", { turn = 90, x = -0.17, y = 0.14, wide = 0.18 }), P("Stream", 0.46, "P", { turn = 90, x = -0.19, y = -0.14, wide = 0.18 }), P("Slash", 0.86, "D", { turn = 90, x = -0.2 }), P("Slash", 0.86, "M", { turn = 90, x = -0.04 }), P("Slash", 0.86, "W", { turn = 90, x = 0.12 }) },
 		gear = { B(0, 0, 0.2, 0.84, "W", { round = 0.2 }), B(0, 0, 0.2, 0.84, "W", { round = 0.2, turn = 45 }), B(0, 0, 0.2, 0.84, "W", { round = 0.2, turn = 90 }), B(0, 0, 0.2, 0.84, "W", { round = 0.2, turn = 135 }), B(0, 0, 0.62, 0.62, "W", { round = 0.5 }), B(0, 0, 0.26, 0.26, rgb(40, 46, 66), { round = 0.5 }) },
 	},
 } :: { [string]: { [string]: { Layer } } }
@@ -174,7 +175,7 @@ Icons.faces = {
 	ice = {
 		P("ice", 1.5, "M", { clear = 0.4 }), P("Glow", 2.6, "M", { clear = 0.35 }), P("Flake", 1, "P", { y = 0.16, clear = 0.45 }), P("Frost", 0.5, "P", { y = -0.58, wide = 2.4 }),
 		S(with(man(TURNED, rgb(150, 215, 255), rgb(46, 104, 200), rgb(26, 58, 140), WHITE, { 62, 14 }, { 62, 14 }), {
-			{ "FrostBall", at(-0.36, 0.02, 0.36, 20, 30), 0.3 }, { "FrostBall", at(0.3, 0.02, 0.36, 50, 80), 0.3 }, { "IceSpireA", at(-0.16, 0.12, -0.14, 0, 0, 34), 0.42, "M" }, { "IceSpireB", at(0.16, 0.12, -0.14, 0, 50, -34), 0.42, "M" }, { "IceSpireA", at(0, 0.42, -0.04, 0, 90, 4), 0.24, "M" },
+			{ "FrostBall", at(-0.36, 0.02, 0.36, 20, 30), 0.3, FROST }, { "FrostBall", at(-0.36, 0.02, 0.36, 70, 10), 0.28, "M" }, { "FrostBall", at(0.3, 0.02, 0.36, 50, 80), 0.3, FROST }, { "FrostBall", at(0.3, 0.02, 0.36, 10, 40), 0.28, "M" }, { "IceSpireA", at(-0.16, 0.12, -0.14, 0, 0, 34), 0.42, "M" }, { "IceSpireB", at(0.16, 0.12, -0.14, 0, 50, -34), 0.42, "M" }, { "IceSpireA", at(0, 0.42, -0.04, 0, 90, 4), 0.24, "M" },
 		}), 1.15), P("Star", 0.7, "W", { x = -0.4, y = 0.02 }), P("Star", 0.7, "W", { x = 0.36, y = 0.02 }),
 	},
 	atom = {

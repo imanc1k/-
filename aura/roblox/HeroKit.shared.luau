@@ -30,6 +30,7 @@ task.spawn(function()
 		d.Texture = texture
 		table.insert(list, d)
 	end
+	for _, item in shapes:GetChildren() do table.insert(list, item) end -- the first one must not be a grey lump
 	game:GetService("ContentProvider"):PreloadAsync(list)
 end)
 
@@ -618,7 +619,7 @@ function Kit.aura(kind: string, build: (Model, BasePart, { [string]: BasePart },
 		rim.DepthMode, rim.FillColor, rim.OutlineColor, rim.FillTransparency, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, hero.main, hero.pale, 1, 1
 		rim.Adornee, rim.Parent = character, workspace
 		local pale = hero.main.R * 0.3 + hero.main.G * 0.6 + hero.main.B * 0.1 -- light colours need less of both
-		tween(rim, 0.6, { FillTransparency = 0.78 + 0.12 * pale, OutlineTransparency = 0.3 })
+		tween(rim, 0.6, { FillTransparency = 0.72 + 0.14 * pale, OutlineTransparency = 0.3 })
 		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.2), 14, 0.7 - 0.45 * pale, lamp
 		table.insert(a.items, rim)
 		table.insert(a.items, lamp)

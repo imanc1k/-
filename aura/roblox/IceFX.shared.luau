@@ -16,7 +16,7 @@ local ID = {
 	Glow = "rbxassetid://__GLOWWHITE__",
 }
 local CYAN, DEEP = Color3.fromRGB(120, 220, 255), Color3.fromRGB(45, 110, 255)
-local WHITE, PALE, BLUE = Color3.new(1, 1, 1), Color3.fromRGB(214, 246, 255), Color3.fromRGB(38, 104, 205)
+local WHITE, PALE, BLUE, FROST = Color3.new(1, 1, 1), Color3.fromRGB(214, 246, 255), Color3.fromRGB(38, 104, 205), Color3.fromRGB(156, 214, 255)
 local ORB_SIZE, FLOOR_SIZE, BITS = 2.6, 17, 3 -- width of a ball, of the frost on the floor, splinters that circle round a ball
 
 local Ice = {}
@@ -134,7 +134,7 @@ function Ice.start(character: Model, instant: boolean)
 		local hand = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 		if not hand or not hand:IsA("BasePart") then continue end
 		local core = anchor(hand.CFrame, Vector3.one * 0.2, folder)
-		local ball = Kit.mesh("FrostBall", hand.CFrame, 0.05, 1e6) -- two balls of needles in one, a pale and a blue one, turn against each other
+		local ball = Kit.mesh("FrostBall", hand.CFrame, 0.05, 1e6, { TextureID = "", Color = FROST }) -- two balls of needles in one, a pale and a blue one, turn against each other
 		local inner = Kit.mesh("FrostBall", hand.CFrame, 0.05, 1e6, { TextureID = "", Color = BLUE })
 		ball.Parent, inner.Parent = folder, folder
 		local heart = Kit.sphere(hand.Position, 0.1, CYAN, 0.2, 1e6) -- shines out between the needles
