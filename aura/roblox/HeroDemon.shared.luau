@@ -191,16 +191,16 @@ function Demon.cast.skill(c)
 	for i = 1, count do
 		local target = Kit.rootOf(list[i])
 		local side = i - (count + 1) / 2
-		local place = C(side * 2.1, 2.6 + (i % 2) * 1.5, 1.2)
+		local place = C(side * 5.4, 6.2 - side * side * 1.4, 0.6) -- in an arc over the shoulders: right behind the hero the gates would hide the chains
 		local gate, images = Kit.picture(ID.Pool, 1.5, total + 0.2)
-		local rope = Kit.rope(5, c.from.Position, { texture = ID.Chain, width = 1.25, life = total + 0.1, repeats = 2, lit = 0.1, bright = 1.7 })
-		local fist = Kit.mesh("DemonGrip", C(0, -500, 0), 3.2, total + 0.1)
+		local rope = Kit.rope(5, c.from.Position, { texture = ID.Chain, width = 1.9, life = total + 0.1, repeats = 2, lit = 0.15, bright = 2.1 })
+		local fist = Kit.mesh("DemonGrip", C(0, -500, 0), 4.4, total + 0.1)
 		local miss = ahead * Vector3.new(side * 7, -0.5, -p.range * 0.82)
 		Kit.during(total, function(t)
 			local s = t * total
 			local seat = CFrame.lookAlong(if c.root.Parent then c.root.Position else c.from.Position, c.look) * place
 			local open = smooth(0, 0.1, s) * (1 - smooth(total - 0.2, total, s))
-			gate.CFrame, gate.Size = seat * A(0, 0, -s * 5), Vector3.new(3.4 * open + 0.05, 3.4 * open + 0.05, 0.05)
+			gate.CFrame, gate.Size = seat * A(0, 0, -s * 5), Vector3.new(4.2 * open + 0.05, 4.2 * open + 0.05, 0.05)
 			for _, image in images do image.ImageTransparency = 1 - open end
 			local goal = if target and target.Parent then target.Position + up(0.3) else miss
 			local k = 1 - (1 - math.min(s / p.fly, 1)) ^ 2
@@ -213,7 +213,7 @@ function Demon.cast.skill(c)
 				points[j + 1] = seat.Position:Lerp(tip, q) + Vector3.new(0, math.sin(q * 9 - s * 34) * loose * q * (1 - q) * 3, 0) + seat.RightVector * math.cos(q * 8 - s * 30 + i) * loose * q * (1 - q) * 2.4
 			end
 			rope.set(points, 1 - smooth(total - 0.14, total, s))
-			Kit.put(fist, Kit.upright(tip, tip - seat.Position, -Kit.UP), 3.2 * open)
+			Kit.put(fist, Kit.upright(tip, tip - seat.Position, -Kit.UP), 4.4 * open)
 		end, function() end)
 		task.delay(p.fly, function() -- it bites
 			local at = if target and target.Parent then target.Position else miss

@@ -521,6 +521,15 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 		return p
 	end
 
+	local stones: Instance = workspace -- dark stones are black holes at night, so a line of light runs round those of fire and atom
+	if (fire or atom) and FX.quality >= 0.6 then
+		local group, rim = Instance.new("Model"), Instance.new("Highlight")
+		rim.DepthMode, rim.FillColor, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, near, if atom then 0.6 else 0.86, far, 0.15
+		rim.Parent, group.Parent = group, workspace
+		Later:AddItem(group, 5)
+		stones = group
+	end
+
 	task.spawn(function()
 		for i = 1, steps do
 			local k = i / steps
@@ -571,7 +580,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 
 			-- jagged rock walls, taller towards the far end
 			if floor then
-				local rockColor = if ice then Color3.fromRGB(125, 195, 240) elseif fire then Color3.fromRGB(38, 22, 20) elseif atom then Color3.fromRGB(34, 22, 52) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
+				local rockColor = if ice then Color3.fromRGB(125, 195, 240) elseif fire then Color3.fromRGB(226, 146, 96) elseif atom then Color3.fromRGB(98, 62, 150) else floor.Instance.Color:Lerp(Color3.fromRGB(48, 30, 20), 0.75)
 				if (ice or fire or atom) and i % 2 == 0 then -- frozen or burning trail
 					local frost = anchor(base * CFrame.new(0, 0.05 + i * 0.003, 0) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0), Vector3.new(half, 0.05, half), 4)
 					local d = Instance.new("Decal")
@@ -593,6 +602,8 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 						local rock = if ice then neon(if n == 1 then "WedgePart" else "CornerWedgePart", deep, block, rockColor, 3.4) else FX.rock(deep, block, rockColor, 3.4, 1)
 						if not ice then
 							rock.CastShadow = true
+							if fire then rock.Material = Enum.Material.CrackedLava end
+							rock.Parent = stones
 						else
 							rock.Transparency = 0.12
 							if n == 1 then rock.Color = near:Lerp(far, rng:NextNumber(0.15, 0.6)) else rock.Material = Enum.Material.Ice end
@@ -602,7 +613,7 @@ function FX.wave(origin: CFrame, wave: { [string]: number }, ignore: { Instance 
 					end
 					-- loose pebbles, simulated on this device only
 					local pebble = neon("Part", base * CFrame.new(side * (half + 1), 1.5, 0), Vector3.one * rng:NextNumber(0.35, 0.9), rockColor, 2.6)
-					pebble.Material = if ice then Enum.Material.Ice else Enum.Material.Slate
+					pebble.Material = if ice then Enum.Material.Ice elseif fire then Enum.Material.CrackedLava else Enum.Material.Slate
 					pebble.Anchored = false
 					pebble.CanCollide = true
 					pebble.AssemblyLinearVelocity = origin:VectorToWorldSpace(Vector3.new(side * rng:NextNumber(10, 26), rng:NextNumber(16, 38), -rng:NextNumber(5, 25)))
