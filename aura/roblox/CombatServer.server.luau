@@ -653,7 +653,7 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles, ride, dive, frost, nucleus = Powers.bind({
+local playPower, burstDoubles, ride, dive, frost, nucleus, gale = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
 	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
@@ -715,6 +715,10 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 	end
 	if character and character:GetAttribute("Surfing") then -- on the wave he can only let it break
 		if action == "wave" then frost.jump(character) end
+		return
+	end
+	if character and character:GetAttribute("Winging") then -- in the air he can only dive
+		if action == "four" then gale.dive(character, aim) end
 		return
 	end
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")

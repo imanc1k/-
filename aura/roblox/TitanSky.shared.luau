@@ -119,6 +119,7 @@ function Sky.open(sudden: boolean)
 	local folder = Instance.new("Folder")
 	folder.Name = "EclipseSky"
 	folder.Parent = workspace
+	if Kit.night then Kit.night() end -- the wind hero may have borrowed the light (SkyFX)
 	before = {}
 	for key, value in LOOK do
 		(before :: any)[key] = (Lighting :: any)[key];

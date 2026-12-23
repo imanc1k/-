@@ -6,6 +6,7 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local Clones = require(ReplicatedStorage:WaitForChild("HeroClones")) :: any
 local Nucleus = require(ReplicatedStorage:WaitForChild("HeroAtom")) :: any
 local Frost = require(ReplicatedStorage:WaitForChild("HeroFrost")) :: any
+local Gale = require(ReplicatedStorage:WaitForChild("HeroGale")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
 local Powers = {}
@@ -16,8 +17,8 @@ type Cast = { player: Player?, character: Model, humanoid: Humanoid, root: BaseP
 type Found = { target: Model, humanoid: Humanoid, root: BasePart, far: number }
 
 -- api: remote, applyHit, eachTarget, thaw, stun, shield, drop (ends a shield), kill, slow, bind (feet), armor, heal, floorAt
--- Gives back: play a power, send the fire doubles of somebody off (false if there are none), his dragon: steer and burst, the ultimate of fire, and the ice hero: jump off the wave and throw a spear.
-function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> (), any, any)
+-- Gives back: play a power, send the fire doubles of somebody off (false if there are none), his dragon: steer and burst, the ultimate of fire, the ice hero: jump off the wave and throw a spear, and the wind hero: dive.
+function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> (), any, any, any)
 	local remote = api.remote
 
 	local function send(c: Cast, data: { [string]: any }?)
@@ -131,13 +132,14 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 
 	local tools = table.clone(api)
 	tools.send, tools.cue, tools.area, tools.near, tools.hit, tools.hold, tools.letGo = send, cue, area, near, hit, hold, letGo
-	local doubles, ride, frost, nucleus = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools)
+	local doubles, ride, frost, nucleus, gale = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools)
 	POWERS.dragon = {
 		four = doubles.cast,
 		five = ride.cast,
 	}
 	POWERS.ice = frost.cast
 	POWERS.atom = nucleus.cast
+	POWERS.wind = gale.cast
 	POWERS.demon = {
 		wave = function(c, p)
 			send(c)
@@ -454,59 +456,6 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 			area(c, c.at, p.radius, c.last)
 		end,
 	}
-	POWERS.wind = {
-		wave = function(c, p)
-			send(c)
-			for i = 1, p.count do
-				local cf = c.origin * CFrame.Angles(0, math.rad((i - (p.count + 1) / 2) * 7), 0)
-				task.delay((i - 1) * p.gap, run, c, cf, p.length, p.width, p.time, c.hit)
-			end
-		end,
-		rain = function(c, p)
-			send(c)
-			for _ = 1, p.ticks do
-				area(c, c.at, p.radius, c.hit, inward(c.at, 9))
-				task.wait(p.time / p.ticks)
-			end
-			area(c, c.at, p.radius, c.last)
-		end,
-		skill = function(c, p)
-			send(c)
-			for i = 1, p.ticks do
-				task.wait(p.time / p.ticks)
-				if not alive(c) then return end
-				area(c, c.root.Position - UP * 3, p.radius, if i == p.ticks then c.last else c.hit)
-			end
-		end,
-		four = function(c, p)
-			send(c)
-			task.wait(p.time + 0.06)
-			if alive(c) then area(c, if (c.root.Position - c.at).Magnitude < 24 then c.root.Position - UP * 3 else c.at, p.radius, c.hit) end
-		end,
-		five = function(c, p)
-			send(c)
-			run(c, c.origin, p.length, p.width, p.time, c.hit)
-		end,
-		ult = function(c, p)
-			send(c)
-			task.wait(0.5)
-			local caught = near(c, c.at, p.radius, p.most, true)
-			local rest = p.time - 0.5
-			hold(c, caught, rest, "dangle", function(t, i)
-				local way = (t.root.Position - c.at) * FLAT
-				return { orbit = c.at, time = rest, angle = math.atan2(way.Z, way.X), turns = 4.4 + (i % 3) * 0.5, low = 2.5, high = 20 + (i % 3) * 5, wide = math.max(way.Magnitude, 7), near = 11 + (i % 3) * 2 }
-			end)
-			for _ = 1, p.ticks do
-				area(c, c.at, p.radius, c.hit, inward(c.at, 14))
-				task.wait(rest / p.ticks)
-			end
-			for _, t in caught do
-				local place = Heroes.along((t :: any).path, (t :: any).from, rest).Position
-				letGo(c, t, c.last, outward(c.at)(place), place)
-			end
-			area(c, c.at, p.radius, c.last)
-		end,
-	}
 	POWERS.light = {
 		wave = function(c, p)
 			send(c)
@@ -691,7 +640,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 		c.hit = Heroes.index(c.slot)
 		c.last = c.hit + 1
 		POWERS[c.kind][c.slot](c, c.p)
-	end, doubles.burst, ride, dive, frost, nucleus
+	end, doubles.burst, ride, dive, frost, nucleus, gale
 end
 
 return Powers

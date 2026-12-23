@@ -117,12 +117,12 @@ Icons.list = {
 		ult = { P("earth", 1.02, "W"), P("Glow", 1.5, GOLD, { clear = 0.2 }), S({ { "StonePalm", at(-0.25, -0.24, 0, 0, 142, 0), 0.66 }, { "StonePalmL", at(0.25, -0.24, 0, 0, -142, 0), 0.66 } }, 1.25), P("Impact", 0.52, GOLD, { y = 0.02 }) },
 	},
 	wind = {
-		wave = { P("Glow", 2, "M", { clear = 0.55 }), P("Slash", 0.92, "M", { turn = 48, x = 0.02, y = 0.02 }), P("Slash", 0.92, "P", { turn = 48, x = -0.14, y = -0.14 }), P("Slash", 0.92, "W", { turn = 48, x = -0.3, y = -0.3 }) },
-		rain = { P("Glow", 2, "M", { clear = 0.5 }), P("Aim", 1.02, "M"), P("Swirl", 0.72, "P"), P("Star", 0.5, "W") },
-		skill = { P("Glow", 2, "M", { clear = 0.5 }), P("Slash", 0.9, "M", { turn = 0 }), P("Slash", 0.9, "M", { turn = 120 }), P("Slash", 0.9, "M", { turn = 240 }), P("Slash", 0.56, "P", { turn = 60 }), P("Slash", 0.56, "P", { turn = 180 }), P("Slash", 0.56, "P", { turn = 300 }), P("Star", 0.6, "W") },
-		four = { P("Glow", 2, "M", { clear = 0.5 }), P("Dust", 0.7, "M", { y = -0.32, wide = 1.4, clear = 0.2 }), P("Slash", 0.78, "D", { y = -0.24, wide = 1 }), P("Slash", 0.78, "M", { y = -0.08, wide = 1 }), P("Slash", 0.78, "W", { y = 0.08, wide = 1 }), P("Feather", 0.42, "W", { y = 0.1 }) },
-		five = { P("Glow", 2, "M", { clear = 0.5 }), P("Stream", 1, "D", { turn = 90, wide = 0.4, clear = 0.2 }), P("Ring", 0.92, "D", { x = -0.26, wide = 0.42 }), P("Ring", 0.74, "M", { x = -0.04, wide = 0.42 }), P("Dust", 0.62, "P", { x = 0.22 }), P("Swirl", 0.52, "W", { x = 0.22 }) },
-		ult = { P("wind", 1.02, "W"), P("Glow", 1.6, "M", { clear = 0.35 }), P("Twister", 1.04, "M", { frame = 3 }), P("Twister", 1.04, "W", { frame = 9, clear = 0.35 }) },
+		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("Slash", 1.05, "D", { turn = 30, y = -0.1 }), S({ { "HawkBody", at(0, -0.02, 0, 58, 0, 0), 0.42 }, { "HawkWingL", at(0.06, 0.05, 0, 58, 0, 16), 0.5 }, { "HawkWing", at(-0.06, 0.05, 0, 58, 0, -16), 0.5 } }, 1.3) },
+		rain = { P("Glow", 1.7, "K", { clear = 0.1 }), P("Ring", 1.02, "P"), P("Ring", 0.66, "M", { clear = 0.3 }), S({ { "Boulder", at(-0.24, 0.16, 0, 20, 30), 0.2 }, { "Boulder", at(0.22, 0.2, 0, 60, 90), 0.16 }, { "Boulder", at(0.26, -0.2, 0, 100, 10), 0.22 }, { "Boulder", at(-0.2, -0.24, 0, 30, 60), 0.15 } }, 1.2), P("Star", 0.42, "W") },
+		skill = { P("Glow", 2, "M", { clear = 0.5 }), P("Slash", 0.9, "M", { turn = 35 }), P("Slash", 0.9, "P", { turn = 155 }), P("Slash", 0.9, "W", { turn = 275 }), P("Impact", 0.5, "W") },
+		four = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "HawkWingL", at(0.05, -0.1, 0, 78, 0, 26), 0.62 }, { "HawkWing", at(-0.05, -0.1, 0, 78, 0, -26), 0.62 } }, 1.35), P("Glow", 0.4, "W", { clear = 0.2 }) },
+		five = { P("Glow", 2, "M", { clear = 0.5 }), P("Ring", 0.96, "D", { x = 0.2, wide = 0.4 }), P("Ring", 0.7, "M", { x = 0.02, wide = 0.4 }), P("Ring", 0.42, "P", { x = -0.14, wide = 0.4 }), P("Star", 0.6, "W", { x = -0.28 }) },
+		ult = { P("Glow", 2, rgb(255, 206, 130), { clear = 0.2, y = -0.2 }), P("Glow", 0.62, "W", { y = -0.2 }), S({ { "CloudBankA", at(-0.27, -0.3, 0, 0, 10), 0.3 }, { "CloudBankB", at(0.29, -0.3, 0, 0, 40), 0.28 } }, 1.3), P("Stream", 0.5, "W", { y = 0.3, wide = 0.12 }) },
 	},
 	light = {
 		wave = { P("Glow", 2, "M", { clear = 0.4 }), S({ { "LightSpear", at(-0.27, 0.0, -0.1, 90, 0, 34), V(0.9, 0.9, 0.7) }, { "LightSpear", at(0.27, 0.0, -0.1, 90, 0, -34), V(0.9, 0.9, 0.7) }, { "LightSpear", at(-0.14, 0.04, 0, 90, 0, 17), V(1, 1, 0.82) }, { "LightSpear", at(0.14, 0.04, 0, 90, 0, -17), V(1, 1, 0.82) }, { "LightSpear", at(0, 0.1, 0.1, 90, 0, 0), V(1.1, 1.1, 0.92) } }, 1.3), P("Star", 0.8, "W", { y = -0.4 }) },
@@ -189,7 +189,7 @@ Icons.faces = {
 		P("Cube", 0.36, "W", { y = 0.66, turn = 18 }), P("Star", 0.9, "P", { y = 0.66 }), P("Glow", 0.7, "M", { y = 0, clear = 0.2 }),
 	},
 	wind = {
-		P("wind", 1.5, "M", { clear = 0.35 }), P("Glow", 2.4, "M", { clear = 0.45 }), P("Twister", 1.7, "M", { frame = 3, clear = 0.2, wide = 0.75 }), P("Dust", 0.5, "W", { y = -0.6, wide = 2.2, clear = 0.1 }),
+		P("wind", 1.5, "M", { clear = 0.35 }), P("Glow", 2.4, "M", { clear = 0.45 }), S({ { "HawkWingL", at(0.06, 0.1, 0.2, 78, 0, 22), 0.7 }, { "HawkWing", at(-0.06, 0.1, 0.2, 78, 0, -22), 0.7 } }, 1.5), P("Dust", 0.5, "W", { y = -0.6, wide = 2.2, clear = 0.1 }),
 		S(man(C(0, 0.06, 0) * A(0, rad(-16), rad(-4)), rgb(200, 250, 226), rgb(52, 150, 122), rgb(26, 92, 80), "K", { 20, 58 }, { 20, 58 }), 1.05),
 		P("Slash", 0.9, "W", { turn = 200, y = -0.1 }), P("Slash", 1, "P", { turn = 20, y = 0.1 }), P("Dust", 0.4, "W", { y = -0.66, wide = 2.6, clear = 0.4 }),
 	},

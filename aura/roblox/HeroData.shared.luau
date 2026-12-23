@@ -120,15 +120,22 @@ Heroes.list = {
 		},
 	},
 	wind = {
-		tag = "WindMode", name = "ВЕТЕР", price = 30000, title = "ВЕЛИКИЙ ТАЙФУН", about = "Прыгает выше и раскидывает врагов дальше всех.",
-		pale = rgb(240, 255, 248), main = rgb(140, 245, 200), deep = rgb(40, 170, 150), dark = rgb(8, 50, 48), trait = "Лёгкий шаг",
+		tag = "WindMode", name = "ВЕТЕР", price = 30000, title = "ВЫШЕ ОБЛАКОВ", about = "Парит над землёй в плаще бури. Плащ умеет быть ястребом и крыльями.",
+		pale = rgb(236, 250, 244), main = rgb(120, 206, 190), deep = rgb(34, 116, 120), dark = rgb(10, 40, 48), trait = "Лёгкий шаг",
 		powers = {
-			wave = P("ЛЕЗВИЯ", "Три лезвия из воздуха летят вперёд", 6, { "crescent", 0.8, 0.24, 0.6 }, { 10, 30, 14 }, nil, { length = 64, width = 9, time = 0.5, count = 3, gap = 0.14 }),
-			rain = P("ВАКУУМ", "Втягивает врагов в точку и разрывает", 12, { "pull", 1.3, 0.3, 1.1 }, { 4, 46, 6 }, { 18, 110, 50, true }, { range = 48, radius = 19, time = 1.1, ticks = 4 }),
-			skill = P("ТАНЕЦ", "Крутишься, а вокруг летают лезвия", 11, { "spin", 1.7, 0.14, 1.5 }, { 5, 8, 8 }, { 10, 90, 44, true }, { radius = 12, time = 1.4, ticks = 6 }),
-			four = P("ПРЫЖОК", "Взлетаешь и падаешь на врагов", 8, { "leap", 1.25, 0.12, 1.1 }, { 22, 70, 50, true }, nil, { range = 44, radius = 13, time = 0.8, height = 26 }),
-			five = P("ПУШКА", "Сжатый воздух уносит врага далеко-далеко", 9, { "palm", 0.95, 0.4, 0.8 }, { 18, 190, 40, true }, nil, { length = 72, width = 9, time = 0.42 }),
-			ult = P("ТАЙФУН", "Огромный смерч поднимает всех в воздух", 1, { "command", 1.6, 0.6, 1.4 }, { 5, 30, 14 }, { 58, 130, 80, true }, { range = 60, radius = 24, time = 4.4, ticks = 8, most = 8 }),
+			-- out, turn, back: the hawk flies there, turns over, flies home
+			wave = P("ЯСТРЕБ", "Плащ срывается с плеч и летит на врагов огромным ястребом", 9, { "loose", 0.95, 0.36, 0.6 }, { 16, 54, 34, true }, { 14, 26, 22 }, { length = 62, width = 19, out = 0.72, turn = 0.34, back = 0.6 }),
+			-- draw: until the air is gone, time: how long nobody can move, clap: the last part of it, in which they fly together
+			rain = P("БЕЗ ВОЗДУХА", "Воздух исчезает, враги замирают, потом их сбивает в кучу", 14, { "clench", 1.5, 0.42, 0.8 }, { 6, 0, 0 }, { 28, 56, 44, true }, { range = 48, radius = 13, draw = 0.22, time = 1.5, clap = 0.16, most = 8 }),
+			skill = P("КОМБО", "Подбрасываешь врага и бьёшь его в небе со всех сторон", 13, { "uppercut", 0.8, 0.3, 0.6 }, { 5, 0, 0 }, { 20, 44, 26, true }, { range = 32, radius = 10, high = 17,
+				rise = Moves.DANCE.rise, gap = Moves.DANCE.gap, count = Moves.DANCE.count, wind = Moves.DANCE.wind, drop = Moves.DANCE.drop }),
+			-- time: how long he flies, high: above the floor, leash: how far, sight: how far away he finds somebody for the dive, wind: turns over before it, fall: studs a second down
+			four = P("КРЫЛЬЯ", "Плащ становится крыльями: лети куда хочешь. Ещё нажатие: удар вниз", 16, { "spread", 0.95, 0.32, 0.45 }, { 8, 34, 20 }, { 30, 64, 48, true }, { time = 5, speed = 56, width = 13, high = 30, leash = 150, sight = 48, wind = 0.16, fall = 120, radius = 11 }),
+			-- arm: so far in front of him he stops, far: how far the enemy flies
+			five = P("ПАЛЕЦ", "Одно касание, тишина, и врага уносит через всю арену", 14, { "point", 0.8, 0.26, 1.7 }, { 14, 60, 40, true }, { 42, 90, 50, true }, { range = 30, radius = 9, arm = 4.1, far = 66,
+				step = Moves.FINGER.step, still = Moves.FINGER.still, fly = Moves.FINGER.fly }),
+			-- the times are in Moves.SKY
+			ult = P("НЕБО", "Уносит всех выше облаков и разрубает небо. Кто упал, тот погиб", 1, { "sky", 0.95, 0.4, 0.4 + Moves.SKY.rest }, { 6, 0, 0 }, { 88, 60, 60 }, { range = 52, radius = 22, most = 10, time = Moves.SKY.land }),
 		},
 	},
 	light = {
@@ -243,6 +250,7 @@ function Heroes.along(path: any, from: CFrame, t: number): CFrame
 	return last
 end
 function Heroes.roll(k: number): number return k * k * 0.45 + k * 0.55 end -- how much of its way the ball of the ice hero has made after a part `k` of its time
+function Heroes.soar(k: number): number return 1 - (1 - k) ^ 1.7 end -- the same for the hawk of the wind hero
 function Heroes.has(kind: string, slot: string): boolean -- the plain fighter only has the two oldest powers
 	return Heroes.list[kind] ~= nil or slot == "wave" or slot == "rain"
 end
@@ -255,6 +263,7 @@ function Heroes.again(character: Model?, kind: string, slot: string): string?
 		if slot == "wave" and character:GetAttribute("Surfing") then return "УДАР" end
 		if slot == "rain" and character:GetAttribute("Spears") then return `КОПЬЁ {character:GetAttribute("Spears")}` end
 	end
+	if kind == "wind" and slot == "four" and character:GetAttribute("Winging") then return "ПИКЕ" end
 	return nil
 end
 function Heroes.waits(character: Model?, kind: string, slot: string): boolean -- no clock brings it back: his enemy or he himself has to die first (HeroAtom)
