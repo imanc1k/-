@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local DataStoreService = game:GetService("DataStoreService")
+local ServerStorage = game:GetService("ServerStorage")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 
@@ -19,6 +20,7 @@ local THEMES: { [string]: { Color3 } } = { -- by the chosen hero: glow, bright g
 	light = { Color3.fromRGB(235, 170, 55), Color3.fromRGB(255, 230, 150), Color3.fromRGB(178, 126, 48) },
 	poison = { Color3.fromRGB(95, 185, 20), Color3.fromRGB(170, 245, 70), Color3.fromRGB(80, 30, 116) },
 }
+local MOST = 1e12 -- more coins nobody can have
 local AUTOSAVE, LOCK = 60, 100 -- seconds; a save younger than LOCK that belongs to another server is still in use
 
 local remote = Instance.new("RemoteEvent")
@@ -547,6 +549,71 @@ remote.OnServerEvent:Connect(function(player: Player, what: any, value: any)
 	if not p or not p.ready then return end
 	if what == "hero" then sell(p, value) elseif what == "settings" then configure(p, value) end
 end)
+
+-- What the owner of the game can do for somebody (AdminServer asks). -------------------------------------------------
+local function complete(p: Profile) -- everything that can be built
+	local new = {}
+	for _, item in Data.ITEMS do
+		if p.owned[item.id] then continue end
+		p.owned[item.id] = true
+		table.insert(new, item)
+	end
+	unlock(p)
+	show(p)
+	local base = p.base
+	if not base then return end -- still waits for a plot: settle builds it
+	pads(base, p.owned)
+	task.spawn(function() -- one thing jumps out of the ground after the other
+		for _, item in new do
+			if p.base ~= base or not p.owned[item.id] then return end
+			build(base, item, true)
+			paint(base)
+			task.wait(0.15)
+		end
+	end)
+end
+local function restart(p: Profile) -- everything from the beginning, as for somebody who has never been here
+	p.coins, p.bank = 0, 0
+	table.clear(p.owned)
+	for kind in p.heroes do p.player:SetAttribute("Own_" .. kind, nil) end
+	table.clear(p.heroes)
+	unlock(p)
+	show(p)
+	p.player:SetAttribute("Hero", nil) -- CombatServer takes the powers away
+	local base = p.base
+	if not base then return end
+	base.builds:ClearAllChildren()
+	base.pads:ClearAllChildren()
+	pads(base, p.owned)
+	paint(base)
+	if p.player.Character then home(p, p.player.Character) end
+end
+local GRANTS: { [string]: (Profile, any) -> () } = {
+	coins = function(p, sum)
+		p.coins = math.min(p.coins + sum, MOST)
+		show(p)
+	end,
+	base = complete,
+	heroes = function(p) for _, kind in Heroes.order do if Heroes.list[kind].price > 0 then own(p, kind) end end end,
+	all = function(p)
+		complete(p)
+		for _, kind in Heroes.order do if Heroes.list[kind].price > 0 then own(p, kind) end end
+	end,
+	restart = restart,
+	home = function(p) if p.player.Character then home(p, p.player.Character) end end,
+}
+local desk = Instance.new("BindableFunction")
+desk.Name = "TycoonAdmin"
+desk.OnInvoke = function(player: Player, what: string, value: any, from: Player): string? -- gives back what went wrong
+	local p = profiles[player]
+	if not p or not p.ready then return "сохранение ещё загружается" end
+	GRANTS[what](p, value)
+	if what == "home" then return nil end
+	if from ~= player then remote:FireClient(player, "gift", { what = what, sum = value, from = from.DisplayName }) end
+	if what ~= "coins" then task.spawn(save, p, false) end -- coins may come ten times in a row, they wait for the next round
+	return nil
+end
+desk.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end

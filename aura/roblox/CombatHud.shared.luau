@@ -73,6 +73,33 @@ local function dim(d: Disk, left: number) -- how much of the button still lies i
 	d.veil.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(k, 1), NumberSequenceKeypoint.new(k + 0.002, 0), NumberSequenceKeypoint.new(1, 0) })
 end
 
+-- A window over everything: dark behind it, heading, X. The hero menu and the menu of the owner (AdminClient) are such windows.
+local function sheet(home: Instance, name: string, order: number, words: string, most: Vector2): any
+	local gui = make("ScreenGui", home, { Name = name, ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = order, Enabled = false, ClipToDeviceSafeArea = false })
+	make("TextButton", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 400, 1, 400), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Text = "", AutoButtonColor = false }) -- nothing behind it can be pressed; as far as the round corners of a phone
+	local window = make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(0.94, 0, 0.88, 0), BackgroundColor3 = WHITE })
+	make("UISizeConstraint", window, { MaxSize = most })
+	round(window, 18)
+	shade(window, Color3.fromRGB(30, 34, 54), Color3.fromRGB(12, 14, 24))
+	stroke(window, Color3.fromRGB(95, 108, 150), 2)
+	local growth = make("UIScale", window, {})
+	local heading = text(window, words, 22, WHITE, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(0.5, 0, 0, 44), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
+	local close = make("TextButton", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(38, 34), BackgroundColor3 = Color3.fromRGB(150, 45, 50), Text = "X", Font = BLACK, TextSize = 18, TextColor3 = WHITE })
+	round(close, 10)
+
+	local probe = home:FindFirstChild("TopbarProbe") or make("ScreenGui", home, { Name = "TopbarProbe", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets }) -- the part of Roblox's row at the top that its own buttons leave free
+	local function header() -- the heading stands beside those buttons, not under them
+		local at, free = window.AbsolutePosition, probe.AbsolutePosition
+		local under = at.Y + 6 < free.Y + probe.AbsoluteSize.Y
+		heading.Position = UDim2.fromOffset(if under then math.max((free.X - at.X) / growth.Scale + 10, 18) else 18, 0)
+	end
+	window:GetPropertyChangedSignal("AbsolutePosition"):Connect(header)
+	probe:GetPropertyChangedSignal("AbsolutePosition"):Connect(header)
+	header()
+	return { gui = gui, window = window, growth = growth, heading = heading, close = close }
+end
+Hud.parts = { make = make, tween = tween, round = round, stroke = stroke, text = text, shade = shade, press = press, disk = disk, sheet = sheet }
+
 -- Phones and tablets: three rows round Roblox's jump button, right of the hero. x and y of the middle from the lower right corner, width.
 local TOUCH = {
 	small = { punch = { 143, 58, 82 }, dash = { 218, 48, 54 }, wave = { 236, 134, 58 }, rain = { 172, 134, 58 }, skill = { 108, 134, 58 }, four = { 44, 134, 58 }, five = { 104, 199, 58 }, ult = { 176, 207, 72 } },
@@ -164,7 +191,7 @@ function Hud.build(api: any): any
 				put(if name == "punch" then punch elseif name == "dash" then dash else slots[name], table.unpack(spot))
 			end
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(1, 0), Enum.TextXAlignment.Right, Enum.TextYAlignment.Top -- above the buttons, right of the coins
-			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, -370, 0, 60), if small then 15 else 18
+			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, if player:GetAttribute("Admin") then -414 else -370, 0, 60), if small then 15 else 18 -- the owner has one button more there
 		else
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(0.5, 1), Enum.TextXAlignment.Center, Enum.TextYAlignment.Bottom
 			tip.Size, tip.TextSize = UDim2.fromOffset(460, 40), 16
@@ -177,6 +204,7 @@ function Hud.build(api: any): any
 		end
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+	player:GetAttributeChangedSignal("Admin"):Connect(layout)
 	UserInputService.LastInputTypeChanged:Connect(function(kind)
 		local now: boolean? = if kind == Enum.UserInputType.Touch then true elseif kind == Enum.UserInputType.Keyboard or string.find(kind.Name, "Mouse") then false else nil
 		if now == nil or now == touch then return end
@@ -270,27 +298,9 @@ function Hud.build(api: any): any
 	Icons.other(gear.icon, "gear")
 
 	-- The list of heroes --------------------------------------------------------------------------------------------------
-	local menu = make("ScreenGui", home, { Name = "HeroMenu", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 20, Enabled = false })
-	make("TextButton", menu, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Text = "", AutoButtonColor = false }) -- nothing behind it can be pressed
-	local window = make("Frame", menu, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(0.94, 0, 0.88, 0), BackgroundColor3 = WHITE })
-	make("UISizeConstraint", window, { MaxSize = Vector2.new(1020, 580) })
-	round(window, 18)
-	shade(window, Color3.fromRGB(30, 34, 54), Color3.fromRGB(12, 14, 24))
-	stroke(window, Color3.fromRGB(95, 108, 150), 2)
-	local growth = make("UIScale", window, {})
-	local heading = text(window, GREETING, 22, WHITE, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(0.5, 0, 0, 44), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
+	local frame = sheet(home, "HeroMenu", 20, GREETING, Vector2.new(1020, 580))
+	local menu, window, growth, heading, close = frame.gui, frame.window, frame.growth, frame.heading, frame.close
 	local purse = text(window, "", 18, GOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -62, 0, 0), Size = UDim2.new(0.4, 0, 0, 44), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
-	local close = make("TextButton", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(38, 34), BackgroundColor3 = Color3.fromRGB(150, 45, 50), Text = "X", Font = BLACK, TextSize = 18, TextColor3 = WHITE })
-	round(close, 10)
-
-	local probe = make("ScreenGui", home, { Name = "TopbarProbe", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets }) -- the part of Roblox's row at the top that its own buttons leave free
-	local function header() -- the heading stands beside those buttons, not under them
-		local at, free = window.AbsolutePosition, probe.AbsolutePosition
-		local under = at.Y + 6 < free.Y + probe.AbsoluteSize.Y
-		heading.Position = UDim2.fromOffset(if under then math.max((free.X - at.X) / growth.Scale + 10, 18) else 18, 0)
-	end
-	window:GetPropertyChangedSignal("AbsolutePosition"):Connect(header)
-	probe:GetPropertyChangedSignal("AbsolutePosition"):Connect(header)
 
 	local grid = make("Frame", window, { Position = UDim2.fromOffset(12, 46), Size = UDim2.new(0.6, -18, 1, -58), BackgroundTransparency = 1 })
 	make("UIGridLayout", grid, { CellSize = UDim2.new(0.2, -7, 0.5, -5), CellPadding = UDim2.fromOffset(7, 8), SortOrder = Enum.SortOrder.LayoutOrder })
@@ -416,7 +426,6 @@ function Hud.build(api: any): any
 		end)
 	end
 	fit()
-	header()
 	local function open(on: boolean)
 		if on == menu.Enabled then return end
 		if on then
@@ -424,8 +433,8 @@ function Hud.build(api: any): any
 			refresh()
 			growth.Scale = 0.86
 			tween(growth, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
-			player:SetAttribute("Menu", true) -- the fight waits: no blows while choosing
-		else
+			player:SetAttribute("Menu", menu.Name) -- the fight waits: no blows while choosing
+		elseif player:GetAttribute("Menu") == menu.Name then
 			player:SetAttribute("Menu", nil)
 		end
 		menu.Enabled = on

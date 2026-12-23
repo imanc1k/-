@@ -236,6 +236,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		shown = if math.abs(target - shown) < 1 then target else shown + step
 	end
 	coinsLabel.Text = Data.text(shown + 0.5)
+	coinsLabel.TextSize = math.min(24, 240 // #coinsLabel.Text) -- a billion has to fit in as well
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local now = os.clock()
 	for _, m in movers do
@@ -354,6 +355,16 @@ local events: { [string]: (any) -> () } = {
 		local at = FX.anchor(root.CFrame, Vector3.new(3, 1, 3), 1.5)
 		FX.sound(at, "Whoosh", 0.4, 2.2)
 		FX.burst(at, math.clamp(math.floor(sum / 5), 6, 24), { Texture = GLOW, Color = ColorSequence.new(GOLD), Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -20, 0), Size = NumberSequence.new(0.7, 0), Brightness = 2.5 })
+	end,
+	gift = function(g) -- from the owner of the game (AdminServer)
+		local words = { coins = `дарит тебе {Data.text(g.sum or 0)} монет!`, heroes = "открывает тебе всех героев!", base = "достраивает всю твою базу!", all = "открывает тебе всех героев и всю базу!" }
+		say(`{g.from} {words[g.what]}`, Color3.fromRGB(255, 225, 130), 3.5)
+		local root = rootOf()
+		if not root then return end
+		local at = FX.anchor(root.CFrame, Vector3.new(4, 1, 4), 2.5)
+		FX.sound(at, "Whoosh", 0.7, 1.6)
+		FX.burst(at, 2, { Texture = RING, Color = ColorSequence.new(GOLD), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Speed = NumberRange.new(0.05), Lifetime = NumberRange.new(0.5, 0.9), Size = NumberSequence.new(1, 11), Transparency = NumberSequence.new(0, 1), Brightness = 2.2 })
+		FX.burst(at, 40, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), GOLD), Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(12, 28), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -24, 0), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
 	end,
 	reward = function(sum) say(`Победа! +{Data.text(sum)}`, GOLD, 1.2) end,
 	poor = function(missing) say(`Не хватает {Data.text(missing)}`, Color3.fromRGB(255, 130, 120), 1.2) end,

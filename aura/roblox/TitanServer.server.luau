@@ -180,7 +180,7 @@ local function fight(f: Fight): boolean -- true: beaten, false: nobody managed i
 	while f.humanoid.Health > 0 do
 		local list = fighters(f.place)
 		local now = os.clock()
-		if now - start > Data.STAY or now - lastSeen > Data.LONELY then return false end
+		if now - start > Data.STAY or now - lastSeen > Data.LONELY or workspace:GetAttribute("Dismiss") then return false end
 		local angry = f.humanoid.Health < f.humanoid.MaxHealth * Data.RAGE
 		if #list == 0 then
 			walk(f, 0.5, angry)
@@ -254,6 +254,7 @@ end
 local function eclipse()
 	remote:FireAllClients("soon", Data.WARNING)
 	task.wait(Data.WARNING)
+	if workspace:GetAttribute("Dismiss") then return end -- sent away before he was here
 	workspace:SetAttribute("Cutscene", true) -- nobody can be hurt while the screens show him
 	remote:FireAllClients("enter", workspace:GetServerTimeNow())
 	workspace:SetAttribute("Eclipse", workspace:GetServerTimeNow() + Data.DARK) -- from this moment the sky is red, also for those who join later
@@ -270,14 +271,20 @@ local function eclipse()
 	task.wait(time)
 end
 
+local function rest(time: number) -- until it is time again, or until the owner of the game calls (AdminServer)
+	local over = os.clock() + time
+	while os.clock() < over and workspace:GetAttribute("Call") ~= "eclipse" do task.wait(0.5) end
+end
 task.spawn(function()
 	while #Players:GetPlayers() == 0 do task.wait(1) end
-	task.wait(Data.FIRST)
+	rest(Data.FIRST)
 	while true do
 		while workspace:GetAttribute("Event") do task.wait(3) end -- the dragon of the cave is busy: one thing at a time
 		workspace:SetAttribute("Event", "eclipse")
+		if workspace:GetAttribute("Call") == "eclipse" then workspace:SetAttribute("Call", nil) end
 		eclipse()
+		workspace:SetAttribute("Dismiss", nil)
 		workspace:SetAttribute("Event", nil)
-		task.wait(Data.AGAIN)
+		rest(Data.AGAIN)
 	end
 end)

@@ -195,7 +195,7 @@ local function fight(f: Fight): boolean -- true: beaten, false: nobody managed i
 		task.wait(0.1)
 		local near = fighters(Data.RADIUS + 4)
 		local now = os.clock()
-		if now - start > Data.STAY and #near == 0 or now - start > Data.STAY * 2 then return false end
+		if now - start > Data.STAY and #near == 0 or now - start > Data.STAY * 2 or workspace:GetAttribute("Dismiss") then return false end
 		if #near == 0 then
 			if now - lastSeen > 20 and strong > 0 then -- left alone: it heals
 				strong = 1
@@ -239,6 +239,7 @@ end
 local function visit()
 	remote:FireAllClients("soon", Data.WARNING)
 	task.wait(Data.WARNING)
+	if workspace:GetAttribute("Dismiss") then return end -- sent away before it was here
 	for _, player in Players:GetPlayers() do -- the cave may be too far away to be loaded
 		task.spawn(function() pcall(function() player:RequestStreamAroundAsync(center, 4) end) end)
 	end
@@ -261,14 +262,20 @@ local function visit()
 	workspace:SetAttribute("BossState", nil)
 end
 
+local function rest(time: number) -- until it is time again, or until the owner of the game calls (AdminServer)
+	local over = os.clock() + time
+	while os.clock() < over and workspace:GetAttribute("Call") ~= "dragon" do task.wait(0.5) end
+end
 task.spawn(function()
 	while #Players:GetPlayers() == 0 do task.wait(1) end
-	task.wait(Data.FIRST)
+	rest(Data.FIRST)
 	while true do
 		while workspace:GetAttribute("Event") do task.wait(2) end -- the eclipse first: one thing at a time
 		workspace:SetAttribute("Event", "dragon")
+		if workspace:GetAttribute("Call") == "dragon" then workspace:SetAttribute("Call", nil) end
 		visit()
+		workspace:SetAttribute("Dismiss", nil)
 		workspace:SetAttribute("Event", nil)
-		task.wait(Data.AGAIN)
+		rest(Data.AGAIN)
 	end
 end)
