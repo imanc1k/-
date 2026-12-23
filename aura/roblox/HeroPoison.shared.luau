@@ -151,20 +151,26 @@ function Poison.cast.rain(c)
 		local root = Kit.rootOf(target)
 		if root then table.insert(goals, root) end
 	end
-	local count = math.max(#goals, 7)
+	local count = #goals + math.max(8 - #goals, 4)
 	for i = 1, count do
 		local root = goals[i]
 		local a = i / count * TAU + 0.4
-		local finish = if root then root.Position - up(2.6) else at + around(a, R * rng:NextNumber(0.6, 0.95), 0.4)
+		local finish = if root then root.Position - up(2.6) else at
+		local twist, tall = rng:NextNumber(0.3, 0.8) * (if i % 2 == 0 then 1 else -1), rng:NextNumber(7, 10)
 		local rope = Kit.rope(6, at, { texture = ID.Vine, width = function(k) return 2.6 - 1.1 * k end, life = life + 0.1, repeats = 1.4, lit = 0.5, bright = 1.2 })
 		local bend = around(a + 1.57, rng:NextNumber(2, 5) * (if i % 2 == 0 then 1 else -1))
 		Kit.during(life, function(t)
 			local s = t * life
 			local reach = smooth(0, 0.34, s)
 			local points = {}
+			local high = tall * (1 - 0.85 * smooth(p.time - 0.12, p.time + 0.08, s)) -- all of them lash down at the end
 			for j = 0, 6 do
 				local k = j / 6 * reach
-				points[j + 1] = at:Lerp(finish, k) + bend * (4 * k * (1 - k)) + up(0.5 + 1.8 * math.abs(math.sin(k * 8 + i)) * (1 - k * 0.6))
+				if root then -- jumps at somebody in a high bow
+					points[j + 1] = at:Lerp(finish, k) + bend * (4 * k * (1 - k)) + up(0.4 + 5 * math.sin(k * math.pi))
+				else -- rises like a claw and sways
+					points[j + 1] = at + around(a + twist * k + 0.1 * k * math.sin(s * 3 + i), R * (0.2 + 0.66 * k ^ 1.5), 0.2 + high * math.sin(k * 2.3))
+				end
 			end
 			rope.set(points, 1 - smooth(life - 0.3, life, s))
 		end, function() end)
@@ -242,10 +248,10 @@ function Poison.cast.five(c)
 	local p = c.p
 	local life = p.time + 0.5
 	local start = c.from.Position + up(2.4)
-	local hive = Kit.spot(start, 4.5, life + 1)
+	local hive = Kit.spot(start, 6, life + 1)
 	local swarm = Kit.emitter(hive, {
 		Texture = ID.Wasp, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2, FlipbookMode = Enum.ParticleFlipbookMode.Loop, FlipbookFramerate = range(30), FlipbookStartRandom = true, LightEmission = 0.15, LightInfluence = 0, Brightness = 1.5,
-		Rate = 80, Lifetime = range(0.25, 0.45), Speed = range(4, 13), SpreadAngle = Vector2.new(180, 180), Rotation = range(-40, 40), Size = seq(2.3), Transparency = seq(0.2, 0, 0, 0.5), ZOffset = 1,
+		Rate = 115, Lifetime = range(0.3, 0.5), Speed = range(4, 13), SpreadAngle = Vector2.new(180, 180), Rotation = range(-40, 40), Size = seq(3.1), Transparency = seq(0.2, 0, 0, 0.5), ZOffset = 1,
 	})
 	local haze = Kit.emitter(hive, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = FUME, LightEmission = 0.1, Rate = 14, Lifetime = range(0.5, 0.8), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(3, 5), Transparency = seq(0.7, 0.8, 1), ZOffset = -1 }))
 	local leaders = {}
@@ -260,7 +266,7 @@ function Poison.cast.five(c)
 		if way.Magnitude > 0.05 then w.at += way.Unit * math.min(way.Magnitude, w.speed * 1.2 * dt) end
 		local at = w.at + Vector3.new(math.sin(s * 5), 0.6 * math.sin(s * 7), math.cos(s * 4)) * 0.7
 		hive.CFrame = C(at)
-		for i, l in leaders do l.CFrame = C(at + Vector3.new(math.sin(s * (7 + i) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.7, math.cos(s * (6 + i * 0.8) + i)) * 2.9) end
+		for i, l in leaders do l.CFrame = C(at + Vector3.new(math.sin(s * (7 + i) + i), math.sin(s * (5 + i * 0.7) + i * 2) * 0.7, math.cos(s * (6 + i * 0.8) + i)) * 3.8) end
 	end, function() swarm.Enabled, haze.Enabled = false, false end)
 	for i = 0, math.floor(p.time / 0.4) do task.delay(i * 0.4, function() if hive.Parent then Kit.sound(hive, "Whoosh", 0.35, 2.6 + (i % 2) * 0.3) end end) end
 end

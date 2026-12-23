@@ -331,7 +331,7 @@ end
 if not process.args[2] then
 	reset("normal")
 	root.CFrame = CF.new(0, 3, 40)
-	Sim.advance(3)
+	Sim.advance(8) -- the aura of the hero before is gone
 	local other = Sim.body("Other", {})
 	other.Parent = Sim.workspace
 	local function draws(far: number): number

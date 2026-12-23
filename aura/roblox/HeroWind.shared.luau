@@ -186,9 +186,8 @@ function Wind.cast.rain(c)
 		Kit.mist(heart, 14, 6, 26, 0.7, SOFT)
 		Kit.glow(heart, 5, 13, 0.3, SOFT)
 		for i = 0, 2 do
-			local ring = Kit.mesh("Torus", C(heart) * A(i * 1.1, i * 0.8, 0), 2, 0.5, Kit.neon(LEAF, 0.2))
-			Kit.move(ring, 0.42, C(heart) * A(i * 1.1, i * 0.8, 0.4), Vector3.new(R * 2.3, 12, R * 2.3))
-			Kit.tween(ring, 0.42, { Transparency = 1 })
+			local hoop, turn = Kit.hoop(0.5, if i == 1 then WHITE else MAIN, 2.2), C(heart) * A(i * 1.1, i * 0.8, 0)
+			Kit.during(0.42, function(t) hoop(turn * A(0, 0, 0.4 * t), 2 + R * 2.2 * (1 - (1 - t) ^ 3), 0.1 + 0.9 * smooth(0.35, 1, t)) end, function() end)
 		end
 		Kit.sparks(heart, 44, 74, 1.1, 0.6, AIR)
 		gust(at, R)
@@ -203,7 +202,7 @@ function Wind.cast.skill(c)
 	local life = p.time
 	local blades = {}
 	for i = 1, 6 do
-		blades[i] = Kit.mesh("Crescent", c.from, 1, life + 0.1, Kit.neon(if i % 2 == 0 then LEAF else SEA, 0.15))
+		blades[i] = Kit.mesh("Crescent", c.from, 1, life + 0.1, Kit.neon(if i % 2 == 0 then LEAF else SEA, 0.5))
 	end
 	local whirl = Kit.spot(c.from, 0.2, life + 0.6)
 	local cloud = Kit.emitter(whirl, Kit.with(SPIN, { Color = colors(MAIN), Rate = 5, Lifetime = range(0.45), Size = seq(p.radius * 1.5), Transparency = seq(1, 0.62, 0.62, 1), Brightness = 1.6, LightEmission = 0.5, ZOffset = -2 }))
@@ -225,7 +224,7 @@ function Wind.cast.skill(c)
 			local a = i / 6 * TAU + s * (if i % 2 == 0 then 15 else 12.5)
 			local far = p.radius * (if i % 2 == 0 then 0.86 else 0.5) * wide
 			local spot = at + around(a, far, (i % 3) * 1.3 - 1)
-			Kit.put(blade, CFrame.lookAlong(spot, around(a + 1.25, 1)) * A(0, 0, (i % 3 - 1) * 0.5), (if i % 2 == 0 then 6.4 else 4.6) * wide)
+			Kit.put(blade, CFrame.lookAlong(spot, around(a + 1.25, 1)) * A(0, 0, (i % 3 - 1) * 0.5), (if i % 2 == 0 then 5.4 else 4) * wide)
 		end
 	end, function()
 		cloud.Enabled = false

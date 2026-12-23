@@ -269,25 +269,32 @@ function Demon.cast.five(c)
 	local p = c.p
 	local life = p.time + 0.9
 	local eye, top, low = Kit.mesh("AbyssEye", C(0, -500, 0), 0.1, life), Kit.mesh("EyeLid", C(0, -500, 0), 0.1, life), Kit.mesh("EyeLid", C(0, -500, 0), 0.1, life)
+	local other, up2, low2 = Kit.mesh("AbyssEye", C(0, -500, 0), 0.1, life), Kit.mesh("EyeLid", C(0, -500, 0), 0.1, life), Kit.mesh("EyeLid", C(0, -500, 0), 0.1, life) -- the same one looks back: the caster stands behind it
 	local halo, images = Kit.picture(ID.Hole, 1.6, life)
 	local dust = Kit.spot(c.from, 3, life)
 	Kit.emitter(dust, Kit.with(Kit.BOOK, { Texture = ID.Smoke, Color = SOOT, LightEmission = 0, LightInfluence = 0.2, Rate = 12, Lifetime = range(0.6, 1), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(2, 3.6), Transparency = seq(0.5, 0.75, 1), ZOffset = -2 }))
-	c.eye = { gaze = c.look, goal = c.look, at = c.from.Position + up(8), kick = 0 }
+	c.eye = { gaze = c.look, goal = c.look, side = c.look * Kit.FLAT, at = c.from.Position + c.look * Kit.FLAT * 11 + up(7), kick = 0 } -- it hangs in front of him: above his head nobody would see it
 	Kit.during(life, function(t, dt)
 		local s, e = t * life, c.eye
-		local size = 4.8 * smooth(0, 0.35, s) * (1 - smooth(p.time + 0.45, life, s))
+		local size = 6 * smooth(0, 0.35, s) * (1 - smooth(p.time + 0.45, life, s))
 		local open = smooth(0.18, 0.5, s) * (1 - smooth(p.time + 0.1, p.time + 0.4, s))
-		if c.root.Parent then e.at = c.root.Position + up(8.4 + 0.4 * math.sin(s * 2.6)) end
+		if c.root.Parent then
+			e.side = e.side:Lerp(c.root.CFrame.LookVector * Kit.FLAT, math.min(dt * 4, 1))
+			e.at = c.root.Position + e.side * 12 + up(7.6 + 0.4 * math.sin(s * 2.6))
+		end
 		e.gaze = e.gaze:Lerp(e.goal, math.min(dt * 12, 1))
 		e.kick = math.max(e.kick - dt * 5, 0)
 		local cf = CFrame.lookAlong(e.at - e.gaze.Unit * e.kick * 0.9, e.gaze.Unit)
-		Kit.put(eye, cf, size)
 		local lift = math.rad(4 + 50 * open)
-		Kit.put(top, cf * A(lift, 0, 0), size * 0.9)
-		Kit.put(low, cf * A(-lift, 0, 0) * A(0, 0, math.pi), size * 0.9)
+		for i, part in { eye, other } do
+			local side = cf * A(0, (i - 1) * math.pi, 0) * C(0, 0, -size * 0.03)
+			Kit.put(part, side, size)
+			Kit.put(if i == 1 then top else up2, side * A(lift, 0, 0), size * 0.9)
+			Kit.put(if i == 1 then low else low2, side * A(-lift, 0, 0) * A(0, 0, math.pi), size * 0.9)
+		end
 		dust.CFrame = cf
 		local wide = size * 2.9
-		halo.CFrame, halo.Size = cf * C(0, 0, size * 0.75) * A(0, 0, -s * 1.7), Vector3.new(wide + 0.05, wide + 0.05, 0.05)
+		halo.CFrame, halo.Size = cf * A(0, 0, -s * 1.7), Vector3.new(wide + 0.05, wide + 0.05, 0.05)
 		for _, image in images do image.ImageTransparency = 1 - open * 0.95 end
 	end, function() halo:Destroy() end)
 	Kit.light(dust, MAIN, 24, 1.6, life)
@@ -302,7 +309,7 @@ function Demon.cue.five(c, targets: { Model }, final: boolean)
 		local way = root.Position - e.at
 		if i == 1 and way.Magnitude > 0.1 then e.goal = way.Unit end
 		e.kick = if final then 1 else 0.45
-		local from = e.at + way.Unit * 2.4
+		local from = e.at + way.Unit * 3
 		Kit.ray(from, root.Position, if final then 3.2 else 1.5, MAIN, if final then 0.42 else 0.24)
 		Kit.star(from, if final then 7 else 4, 0.2, HOT)
 		Kit.star(root.Position, if final then 9 else 4.5, 0.22, HOT)

@@ -266,8 +266,8 @@ end
 -- The shield of dawn: a ball of glass cells that bursts into light.
 function Light.cast.five(c)
 	local p = c.p
-	local ball = Kit.mesh("ShieldBall", c.from, 0.1, p.time + 0.7, { Material = Enum.Material.ForceField, Color = MAIN, Transparency = 0 })
-	local rim = { Kit.mesh("Torus", c.from, 0.1, p.time + 0.2, Kit.neon(rgb(150, 112, 40))), Kit.mesh("Torus", c.from, 0.1, p.time + 0.2, Kit.neon(rgb(190, 160, 95))) }
+	local ball = Kit.mesh("ShieldBall", c.from, 0.1, p.time + 0.7, { Material = Enum.Material.ForceField, Color = MAIN, Transparency = 0, TextureID = "" }) -- without a picture only its edge glows, the hero stays in view
+	local rim = { Kit.hoop(p.time + 0.2, MAIN, 2.4), Kit.hoop(p.time + 0.2, PALE, 2.4) }
 	local plate = Kit.floor(Kit.ground(c.from.Position), SEAL, 2, 15, 0.35, p.time + 0.3, WHITE, { bright = 1.6, close = 0.25 })
 	local inside = Kit.spot(c.from, 5, p.time + 1.2)
 	Kit.emitter(inside, { Texture = ID.Star, Color = GOLD, Rate = 26, Lifetime = range(0.5, 1), Speed = range(1, 4), SpreadAngle = Vector2.new(180, 180), Size = seq(0, 0.9, 0), Brightness = 3, LightEmission = 1 })
@@ -278,13 +278,13 @@ function Light.cast.five(c)
 		local at = c.root.Position
 		local size = 11.5 * smooth(0, 0.22, s) * (1 + 0.025 * math.sin(s * 9)) + 1.6 * smooth(p.time - 0.3, p.time, s)
 		Kit.put(ball, C(at) * A(0.2, s * 0.8, 0), size)
-		Kit.put(rim[1], C(at) * A(s * 1.7, 0, 0.5), Vector3.new(size * 1.1, 6, size * 1.1))
-		Kit.put(rim[2], C(at) * A(1.2, s * -1.3, s * 1.1), Vector3.new(size * 1.18, 5, size * 1.18))
+		local clear = 0.05 + 0.95 * smooth(p.time - 0.2, p.time, s)
+		rim[1](C(at) * A(s * 1.7, 0, 0.5), size * 1.16, clear)
+		rim[2](C(at) * A(1.2, s * -1.3, s * 1.1), size * 1.26, clear)
 		plate.CFrame = C(at - up(2.8)) * A(0, s * 0.9, 0)
 		inside.CFrame = C(at)
 	end, function()
 		inside.ParticleEmitter.Enabled = false
-		for _, r in rim do r:Destroy() end
 		local at = if c.root.Parent then c.root.Position else ball.Position
 		Kit.move(ball, 0.34, C(at) * A(0.2, 4, 0), p.radius * 2.2)
 		Kit.tween(ball, 0.34, { Transparency = 1 })
@@ -302,29 +302,40 @@ end
 -- The sword comes slowly out of a circle in the sky, then it falls.
 function Light.cast.ult(c)
 	local p, at, R, S = c.p, c.at, c.p.radius, Blocks.STYLES.light
-	local SIZE, HANG = 62, p.time - 0.24
-	local life = p.time + 2.4
+	local SIZE, HANG, STAND = 62, p.time - 0.24, p.time + 1.5 -- it hangs in the sky, falls, stands in the floor and turns into light
+	local life = STAND + 0.9
 	local face = CFrame.lookAlong(at, c.look)
-	Blocks.dusk(at, S, p.time + 0.8)
-	Kit.film(c, { { 0, 18, 54, 5, 34, 80 }, { 1.1, 32, 50, 4, 28, 80 }, { 1.6, 38, 46, 5, 12, 76 }, { 2.9, 58, 50, 9, 10, 70 } })
+	Blocks.dusk(at, S, p.time + 1.6)
+	Kit.film(c, { { 0, 18, 56, 5, 36, 80 }, { 1, 30, 62, 4, 44, 82 }, { 1.6, 38, 62, 5, 26, 80 }, { 2.5, 50, 64, 9, 24, 76 }, { 3.4, 66, 58, 13, 18, 72 } })
 	Kit.floor(at, SEAL, 4, R * 2.6, 0.7, life, WHITE, { bright = 1.8, spin = 0.12, close = 0.5 })
 	for i = 0, 2 do task.delay(i * 0.36, function() Kit.ring(at + up(0.5), R * 3, 3, 0.36, MAIN, WHITE) end) end
 	local sword = Kit.mesh("HolySword", C(at + up(120)), SIZE, life)
+	local edge = Instance.new("Highlight") -- its outline can be read against the light behind it
+	edge.DepthMode, edge.FillTransparency, edge.OutlineColor, edge.OutlineTransparency = Enum.HighlightDepthMode.Occluded, 1, MAIN, 1
+	edge.Adornee, edge.Parent = sword, sword
 	local gleam = Kit.spot(at + up(90), Vector3.new(8, 50, 3), life + 1)
 	local shed = Kit.emitter(gleam, { Texture = ID.Star, Color = GOLD, Rate = 60, Lifetime = range(0.6, 1.2), Speed = range(1, 6), SpreadAngle = Vector2.new(180, 180), Size = seq(0, 2.4, 0), Brightness = 3, LightEmission = 1 })
 	local fall = Kit.emitter(gleam, Kit.with(FEATHERS, { Rate = 16, Speed = range(2, 8), SpreadAngle = Vector2.new(180, 180), Lifetime = range(2.4, 3.6), Size = seq(1.7) }))
-	Kit.light(gleam, MAIN, 60, 6, life)
+	Kit.light(gleam, MAIN, 60, 2.2, life)
 	local shaft, _, beams = Kit.ray(at + up(110), at, 9, MAIN, life, { keep = true, length = 50 }) -- light falls on the place first
+	local molten = false
 	Kit.during(life, function(t)
 		local s = t * life
 		local high = 44 - 9 * smooth(0, HANG, s)
 		if s > HANG then high = 35 * (1 - math.min((s - HANG) / 0.24, 1) ^ 2) - 5 * smooth(HANG, HANG + 0.24, s) end
-		local gone = smooth(p.time + 1.4, life, s)
-		local cf = (face + up(high + gone * 14)) * A(0, (1 - smooth(0, HANG, s)) * 2.4, 0)
-		Kit.put(sword, cf, SIZE * (0.4 + 0.6 * smooth(0, 0.5, s)))
-		sword.Transparency = math.max(1 - smooth(0, 0.3, s), gone)
+		local gone = smooth(STAND, life, s)
+		local cf = (face + up(high + gone * 9)) * A(0, (1 - smooth(0, HANG, s)) * 2.4, 0)
+		Kit.put(sword, cf, Vector3.new(1.35, 1, 1.5) * SIZE * (0.4 + 0.6 * smooth(0, 0.5, s)))
+		if gone > 0 and not molten then
+			molten = true
+			sword.TextureID, sword.Material, sword.Color = "", Enum.Material.Neon, MAIN
+			Kit.sparks(cf * C(0, 28, 0), 40, 26, 1.3, 1.1, GOLD, { box = Vector3.new(7, 50, 3) })
+			feathers((cf * C(0, 28, 0)).Position, 22, 18, 20)
+		end
+		sword.Transparency = if molten then 0.35 + 0.65 * gone else 1 - smooth(0, 0.3, s)
+		edge.OutlineTransparency = math.max(1 - smooth(0.2, 0.5, s), gone)
 		gleam.CFrame = cf * C(0, 28, 0)
-		local on = smooth(0, 0.4, s) * (1 - smooth(p.time + 0.9, p.time + 1.5, s))
+		local on = if s < p.time then smooth(0, 0.3, s) * (1 - 0.72 * smooth(0.4, 1, s)) else 0.9 * (1 - smooth(p.time, p.time + 0.55, s)) -- the way is shown first, then the sword is what counts
 		for i, b in beams do
 			local wide = ({ 15, 10, 4 })[i] * on * (if s > p.time then 1.5 else 1)
 			b.Width0, b.Width1 = wide * 1.5, wide
@@ -334,7 +345,7 @@ function Light.cast.ult(c)
 	task.delay(p.time, function()
 		Kit.star(at + up(5), 50, 0.32, SHINE)
 		Kit.glow(at + up(5), 20, 44, 0.45, GOLD)
-		Blocks.pillar(at, S, 120, 20, 1)
+		Blocks.pillar(at, S, 120, 20, 0.5)
 		Blocks.crater(at, S, R * 0.7, 13, 2)
 		Blocks.embers(at + up(2), S, 70, 86, 1.5)
 		Blocks.lamp(at + up(9), PALE, 12, 0.9)

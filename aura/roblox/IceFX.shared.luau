@@ -75,7 +75,7 @@ local function plate(parent: Instance, id: string, size: number, brightness: num
 	return part, image(gui, id, 0)
 end
 
-type Orb = { core: Part, hand: BasePart, r6: boolean, side: number, ball: MeshPart, core2: MeshPart, heart: Part, bits: { MeshPart }, trails: { Trail }, effects: { ParticleEmitter }, turn: CFrame, back: number }
+type Orb = { core: Part, hand: BasePart, r6: boolean, side: number, ball: MeshPart, core2: MeshPart, heart: Part, bits: { MeshPart }, trails: { Trail }, effects: { ParticleEmitter }, turn: CFrame, back: number, off: Vector3?, quick: number }
 type State = {
 	root: BasePart, folder: Folder, orbs: { Orb }, floor: Part, floorImage: ImageLabel, low: Part, high: Part,
 	emitters: { ParticleEmitter }, lights: { PointLight }, start: number, settled: boolean, params: RaycastParams, ground: number,
@@ -165,7 +165,7 @@ function Ice.start(character: Model, instant: boolean)
 			Kit.emitter(core, Kit.with(Kit.BOOK, { Texture = Kit.ID.Smoke, Color = Kit.colors(PALE, CYAN), LightEmission = 0.3, Rate = 5, Enabled = false, Lifetime = NumberRange.new(0.8, 1.2), Speed = NumberRange.new(0.2, 0.8), Acceleration = Vector3.new(0, -3.5, 0), Rotation = NumberRange.new(0, 360), Size = Kit.seq(1, 2.4), Transparency = Kit.seq(0.72, 0.8, 1), ZOffset = -0.5 })), -- cold air sinks
 		}
 		for _, e in effects do table.insert(emitters, e) end
-		table.insert(orbs, { core = core, hand = hand, r6 = hand.Name == names[2], side = side, ball = ball, core2 = inner, heart = heart, bits = bits, trails = trails, effects = effects, turn = CFrame.identity, back = 0 })
+		table.insert(orbs, { core = core, hand = hand, r6 = hand.Name == names[2], side = side, ball = ball, core2 = inner, heart = heart, bits = bits, trails = trails, effects = effects, turn = CFrame.identity, back = 0, off = nil, quick = 0 })
 	end
 
 	local state: State = {
@@ -237,6 +237,9 @@ RunService.RenderStepped:Connect(function(dt)
 			local grow = math.clamp((if orb.back > now then 0 elseif orb.back > 0 then math.min(now - orb.back, age) else age) / 0.35, 0, 1)
 			local size = ORB_SIZE * (1 - (1 - grow) ^ 3) * (1 + 0.05 * math.sin(now * 4 + orb.side))
 			local center = middle(orb)
+			local off = center - position
+			if orb.off and (off - orb.off).Magnitude > 13 * dt then orb.quick = now + 0.15 end -- a hand that strikes would pull their tails into long white lines
+			orb.off = off
 			orb.core.CFrame = CFrame.new(center)
 			orb.turn *= CFrame.Angles(dt * 2.1, dt * 3.4 * orb.side, dt * 0.8)
 			Kit.put(orb.ball, CFrame.new(center) * orb.turn.Rotation, math.max(size, 0.05))
@@ -247,7 +250,7 @@ RunService.RenderStepped:Connect(function(dt)
 				local tilt = CFrame.new(center) * CFrame.Angles(0.5 * math.sin(now * 1.3 + i * 2), 0, 0.45 * orb.side)
 				local spot = tilt * Vector3.new(math.cos(angle) * size * 0.78, 0, math.sin(angle) * size * 0.78)
 				Kit.put(bit, Kit.upright(spot, spot - center, Vector3.yAxis), math.max(0.62 * grow, 0.05))
-				orb.trails[i].Enabled = grow > 0.9
+				orb.trails[i].Enabled = grow > 0.9 and now > orb.quick
 			end
 			for _, e in orb.effects do e.Enabled = state.settled and grow > 0.5 end
 		end

@@ -87,7 +87,7 @@ function Kit.ring(at: Vector3, from: number, to: number, time: number, a: Color3
 -- What the shared parts of an ultimate need to know about the newer heroes.
 local FIRE, FROST = id("__BOOMFIRE__"), id("__BOOMICE__")
 local BOOMS: { [string]: { any } } = { -- coloured explosions have depth, a grey one that is only dyed looks flat
-	demon = { FIRE, Color3.fromRGB(255, 96, 150) }, earth = { FIRE, Color3.fromRGB(232, 188, 150) }, bolt = { FIRE, Color3.fromRGB(255, 236, 130) }, poison = { FROST, Color3.fromRGB(170, 255, 78) },
+	demon = { FIRE, Color3.fromRGB(255, 96, 150) }, earth = { FIRE, Color3.fromRGB(232, 188, 150) }, bolt = { FROST, Color3.fromRGB(205, 180, 255) }, poison = { FROST, Color3.fromRGB(170, 255, 78) },
 	water = { FROST, Color3.fromRGB(150, 230, 255) }, wind = { FROST, Color3.fromRGB(170, 255, 190) }, light = { FIRE, Color3.fromRGB(255, 240, 190) },
 }
 for kind, hero in Heroes.list do
@@ -460,6 +460,15 @@ function Kit.sweep(cf: CFrame, size: number, from: number, to: number, time: num
 		part.Size = Vector3.new(s, s, 0.05)
 		for _, image in images do image.ImageTransparency = math.clamp((t - 0.35) / 0.65, 0, 1) end
 	end, function() part:Destroy() end)
+end
+-- A thin soft hoop of light that lies round the Y axis of a frame: the picture keeps its edge from every side, a glowing Torus shape looks like a flat board.
+function Kit.hoop(life: number, color: Color3, bright: number?): (CFrame, number, number) -> ()
+	local part, images = Power.picture(ID.Ring, bright or 2, life)
+	for _, image in images do image.ImageColor3 = color end
+	return function(cf, width, clear)
+		part.CFrame, part.Size = cf * A(math.pi / 2, 0, 0), Vector3.new(width, width, 0.05)
+		for _, image in images do image.ImageTransparency = clear end
+	end
 end
 function Kit.slashes(root: BasePart, index: number, color: Color3, scale: number?) -- the blows of a combo
 	local cf, k = root.CFrame, scale or 1

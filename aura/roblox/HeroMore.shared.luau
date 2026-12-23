@@ -353,14 +353,13 @@ function More.atom.cast.five(c)
 	if c.own and c.root.Parent and not c.root.Anchored then c.root.CFrame, c.root.AssemblyLinearVelocity = CFrame.lookAlong(to, look), Vector3.zero end
 	-- there: three rings swing open round him
 	local hoops = {}
-	for i = 1, 3 do hoops[i] = Kit.mesh("Torus", C(to), 0.1, 0.6, Kit.neon(if i == 2 then LILAC else VIOLET)) end
+	for i = 1, 3 do hoops[i] = Kit.hoop(0.6, if i == 2 then LILAC else VIOLET, 2.6) end
 	Kit.during(0.5, function(t)
 		local open = 1 - (1 - t) ^ 3
 		for i, hoop in hoops do
-			Kit.put(hoop, C(to) * A(0, i * TAU / 3, 0) * A((1 - open) * 4 + 0.05, 0, (1 - open) * 2), 1 + (6 + 4 * i) * open)
-			hoop.Transparency = smooth(0.45, 1, t)
+			hoop(C(to) * A(0, i * TAU / 3, 0) * A((1 - open) * 4 + 0.35 * i, 0, (1 - open) * 2), 1 + (6 + 3.5 * i) * open, smooth(0.45, 1, t))
 		end
-	end, function() for _, hoop in hoops do hoop:Destroy() end end)
+	end, function() end)
 	Kit.star(to, 12, 0.24, PLASMA)
 	Kit.glow(to, 4, 11, 0.35, DECAY)
 	Kit.sparks(to, 26, 44, 1, 0.6, PLASMA)
