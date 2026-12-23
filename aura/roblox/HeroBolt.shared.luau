@@ -303,7 +303,7 @@ function Bolt.cast.ult(c)
 	local life = p.time + p.after + 0.9
 	Blocks.dusk(at, S, life)
 	Kit.film(c, { { 0, 24, 46, 5, 17, 78 }, { 0.5, 30, 44, 5, 13, 76 }, { 2.2, 62, 46, 9, 11, 72 } })
-	local spear = Kit.mesh("LightSpear", lean * C(0, 0, 130), Vector3.new(46, 60, 58), life)
+	local spear = Kit.rim(life, rgb(140, 96, 255), PALE, 0.6)(Kit.mesh("LightSpear", lean * C(0, 0, 130), Vector3.new(46, 60, 58), life, { TextureID = "", Color = rgb(168, 138, 255) })) -- the gold of its picture belongs to the light hero
 	local blade = Kit.mesh("Drop", C(0, -500, 0), 1, life, Kit.neon(MAIN, 0.5)) -- its glowing heart
 	Kit.streak(spear, 9, 0.35, PALE, DEEP)
 	Kit.light(spear, PALE, 60, 8, life)
