@@ -407,7 +407,7 @@ function Hud.build(api: any): any
 		if looking == current then
 			go.Text, go.BackgroundColor3 = "ТЫ УЖЕ ИГРАЕШЬ ЗА НЕГО", GREY
 		elseif current and owned(looking) then
-			go.Text, go.BackgroundColor3 = "ОТКРЫТА. ВЫБОР ПРИ ВХОДЕ", GREY -- picked once for the whole visit
+			go.Text, go.BackgroundColor3 = "ВЫБОР ПРИ ВХОДЕ", GREY -- picked once for the whole visit
 		elseif not current and Heroes.holder(looking, player) then
 			go.Text, go.BackgroundColor3 = `ЗАНЯТО: {(Heroes.holder(looking, player) :: Player).DisplayName}`, RED
 		elseif not current and not owned(looking) and Heroes.lent(player) == looking then
