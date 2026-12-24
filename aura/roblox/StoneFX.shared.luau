@@ -9,6 +9,7 @@ local WHITE, AMBER = Color3.new(1, 1, 1), rgb(255, 176, 84)
 local SAND, DUSK = colors(rgb(176, 154, 128), rgb(112, 96, 80)), colors(rgb(104, 88, 74), rgb(58, 49, 43))
 local FLAT, HIDDEN = Kit.FLAT, C(0, -500, 0)
 local STONE = { Material = Enum.Material.Rock }
+local EMBER = { Material = Enum.Material.Neon, Color = rgb(224, 122, 42), TextureID = "" } -- on the body: darker, it only smoulders
 local GLOWS = { Material = Enum.Material.Neon, Color = AMBER, TextureID = "" }
 local PUFFS = { ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD }
 local Stone = { cast = {}, cue = {} }
@@ -79,7 +80,7 @@ Stone.aura = Kit.aura("earth", function(character: Model, root: BasePart, limbs:
 	local upper = (character:FindFirstChild("RightUpperArm") or hand) :: BasePart
 	local old = hand.Name == "Right Arm" -- a body of six parts: the whole arm is one
 	local fist = keep(Kit.mesh("RockFist", HIDDEN, 0.1, 1e6, STONE))
-	local core = keep(Kit.mesh("RockLump", HIDDEN, 0.1, 1e6, GLOWS))
+	local core = keep(Kit.mesh("RockLump", HIDDEN, 0.1, 1e6, EMBER))
 	local plates = {}
 	local function add(limb: BasePart, name: string, n: number, y: number, size: number, off: number)
 		for i = 1, n do table.insert(plates, { part = keep(Kit.mesh(name, HIDDEN, 0.1, 1e6, STONE)), limb = limb, turn = (i + off) / n * TAU, y = y, size = size, late = #plates * 0.09 }) end
@@ -87,6 +88,45 @@ Stone.aura = Kit.aura("earth", function(character: Model, root: BasePart, limbs:
 	add(lower, "RockPlateA", 3, if old then -0.42 else -0.05, 0.92, 0)
 	add(lower, "RockPlateB", if rich then 3 else 0, if old then 0.12 else 0.42, 0.88, 0.5)
 	local cap = { part = keep(Kit.mesh("RockPlateA", HIDDEN, 0.1, 1e6, STONE)), limb = upper }
+	-- the rest of the body: breastplate, a crest of slabs on the back, the other shoulder, a belt, shin guards; every one hangs on its limb and comes off along `out`
+	local function limb(...: string): BasePart
+		for _, name in { ... } do
+			local found = character:FindFirstChild(name)
+			if found and found:IsA("BasePart") then return found end
+		end
+		return root
+	end
+	local chest, hips = limb("UpperTorso", "Torso"), limb("LowerTorso", "Torso")
+	local mid = if chest.Name == "Torso" then 0 else -0.2 -- the upper half of a body of fifteen parts sits higher
+	local wear, embers, moons = {}, {}, {}
+	local function put(on: BasePart, name: string, at: CFrame, size: any, out: Vector3, glows: boolean?)
+		local item = { part = keep(Kit.mesh(name, HIDDEN, 0.1, 1e6, if glows then EMBER else STONE)), limb = on, at = at, size = size, out = out, late = #wear * 0.13 }
+		table.insert(if glows then embers else wear, item)
+	end
+	for side = -1, 1, 2 do
+		put(chest, "RockPlateA", C(side * 0.5, 0.42 + mid, -0.12) * A(0.1, -side * 0.28, side * 0.16), V(0.6, 1.12, 0.62), V(side * 0.5, 0.2, -1))
+		put(chest, "RockSlab", C(side * 0.56, 0.72 + mid, 0.72) * A(0.5, 0, -side * 0.42), V(0.62, 1.35, 0.8), V(side * 0.6, 0.5, 1))
+	end
+	put(chest, "RockLump", C(0, 0.5 + mid, -0.52) * A(0, 0, 0.78), V(0.42, 0.42, 0.34), FLAT * 0, true)
+	put(chest, "RockSlab", C(0, 0.95 + mid, 0.78) * A(0.42, 0, 0), V(0.72, 1.75, 0.95), V(0, 0.6, 1))
+	put(chest, "RockSlab", C(0, 0.05 + mid, 0.72) * A(0.8, 0, 0), V(0.66, 1.1, 0.8), V(0, 0, 1))
+	put(chest, "RockLump", C(0, 0.5 + mid, 0.52), V(0.8, 1.1, 0.3), FLAT * 0, true)
+	local left = limb("LeftUpperArm", "Left Arm")
+	put(left, "RockPlateA", C(-0.1, if left.Name == "Left Arm" then 0.62 else 0.42, 0) * A(0, math.pi / 2, 0) * A(-0.62, 0, 0) * C(0, 0, 0.36), 0.88, V(-1, 0.4, 0))
+	if rich then
+		local wrist = limb("LeftLowerArm", "Left Arm")
+		put(wrist, "RockPlateB", C(0, if wrist.Name == "Left Arm" then -0.42 else -0.1, 0) * A(0, math.pi / 2, 0) * C(0, 0, 0.14), 0.8, V(-1, 0, 0))
+		local belt = if hips.Name == "Torso" then -0.86 else -0.02
+		put(hips, "RockPlateB", C(0, belt - 0.02, -0.08), V(0.62, 0.72, 0.64), V(0, 0, -1))
+		put(chest, "RockPlateB", C(0, -0.36 + mid, -0.1), V(0.62, 0.7, 0.58), V(0, -0.3, -1))
+		put(hips, "RockPlateB", C(0, belt, 0.08) * A(0, math.pi, 0), V(0.8, 0.66, 0.62), V(0, 0, 1))
+		for side = -1, 1, 2 do
+			put(hips, "RockPlateB", C(side * 0.55, belt, 0) * A(0, -side * 1.15, 0), V(0.56, 0.5, 0.66), V(side, 0, 0))
+			local shin = if side < 0 then limb("LeftLowerLeg", "Left Leg") else limb("RightLowerLeg", "Right Leg")
+			put(shin, "RockPlateA", C(0, if string.find(shin.Name, " ") then -0.42 else 0.02, 0.04) * A(0, -side * 0.25, 0), V(0.58, 1.2, 0.72), V(0, 0, -1))
+		end
+		for i = 1, 4 do moons[i] = keep(Kit.mesh("RockLump", HIDDEN, 0.1, 1e6, STONE)) end -- small stones that cannot fall near him
+	end
 	local trickle, feet = Kit.carrier(keep, 0.7), Kit.carrier(keep, V(2.4, 0.2, 2.4))
 	Kit.emitter(trickle, { Texture = ID.Dust, Color = SAND, LightEmission = 0, LightInfluence = 0.3, Rate = 9 * FX.quality, Lifetime = range(0.4, 0.8), Speed = range(0, 0.5), Acceleration = up(-9), Rotation = range(0, 360), Size = seq(0.5, 1), Transparency = seq(0.45, 0.7, 1) })
 	Kit.emitter(trickle, { Texture = ID.Glow, Color = colors(rgb(150, 126, 100)), LightEmission = 0, LightInfluence = 0.2, Rate = 16 * FX.quality, Lifetime = range(0.5, 0.7), Speed = range(0, 0.8), SpreadAngle = Vector2.new(180, 180), Acceleration = up(-22), Size = seq(0.16, 0.12) })
@@ -97,6 +137,8 @@ Stone.aura = Kit.aura("earth", function(character: Model, root: BasePart, limbs:
 		if state.under then
 			for _, item in { fist, core, cap.part } do Kit.hide(item) end
 			for _, plate in plates do Kit.hide(plate.part) end
+			for _, list in { wear, embers } do for _, item in list do Kit.hide(item.part) end end
+			for _, moon in moons do Kit.hide(moon) end
 			trickle.CFrame, walk.Rate = HIDDEN, 0
 			return
 		end
@@ -114,6 +156,17 @@ Stone.aura = Kit.aura("earth", function(character: Model, root: BasePart, limbs:
 		-- the shoulder: one great plate that points away from the body
 		local out = upper.CFrame
 		Kit.put(cap.part, out * C(0.12 + 0.2 * much + 2 * arrive, if old then 0.55 else 0.42, 0) * A(0, -math.pi / 2, 0) * A(-0.62, 0, 0) * C(0, 0, 0.42), 1.16 * grow + 0.01)
+		for _, item in wear do
+			local beat = (t + item.late * 2 + 1.2) % 4.6
+			local off = 0.07 * math.sin(math.clamp(beat / 0.6, 0, 1) * math.pi) ^ 2 + 0.26 * much + 3 * (1 - smooth(0, 0.7, t - item.late * 0.4))
+			Kit.put(item.part, item.limb.CFrame * C(item.out * off) * item.at, item.size * (0.3 + 0.7 * grow))
+		end
+		for i, item in embers do Kit.put(item.part, item.limb.CFrame * item.at, item.size * (grow * (0.86 + 0.1 * math.sin(t * 2.1 + i) + 0.2 * math.min(much, 1.2)))) end
+		for i, moon in moons do
+			local a = i / 4 * TAU + t * 0.55
+			local far = 2.5 + 0.35 * math.sin(i * 2.4) + 0.5 * much
+			Kit.put(moon, C(root.Position) * C(math.cos(a) * far, -0.7 + i * 0.42 + 0.22 * math.sin(t * 1.3 + i * 2), math.sin(a) * far) * A(t * 0.5 + i, t * 0.4 + i * 2, 0), (0.26 + 0.09 * (i % 3)) * grow + 0.01)
+		end
 		trickle.CFrame = C(Kit.palm(hand))
 		local floor = root.Position.Y - 2.88
 		feet.CFrame = C(root.Position.X, floor, root.Position.Z)
