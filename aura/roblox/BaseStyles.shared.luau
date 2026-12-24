@@ -448,11 +448,11 @@ Styles.poison = {
 		floor(m, o)
 		each(6, function(way) horn(m, o * way * A(0, PI / 6, 0), V(9.6, 0.5, 0), V(11, 6, 0), V(6.4, 8.6, 0), 4, 1.5, 1.1, 7, M.Wood) end)
 		rod(m, o, 1, 15, V(0, 8.8, 0), 4)
-		local flask = ball(m, o, 13, V(0, 14.6, 0), 6, M.Glass) -- a great bottle, half full
+		local flask = ball(m, o, 13, V(0, 14.6, 0), 6, M.SmoothPlastic) -- a great bottle, half full
 		flask.Transparency = 0.62
 		local juice = ball(m, o, 11.6, V(0, 14.2, 0), 1)
 		juice.Transparency = 0.1
-		local neck = rod(m, o, 5, 3.6, V(0, 22.6, 0), 6, M.Glass)
+		local neck = rod(m, o, 5, 3.6, V(0, 22.6, 0), 6, M.SmoothPlastic)
 		neck.Transparency = 0.4
 		rod(m, o, 0.9, 4.8, V(0, 25.2, 0), 3)
 		for i = 1, 5 do float(ball(m, o, 0.6 + i % 3 * 0.4, V(math.cos(i * 2) * 0.8, 20 + i * 1.1, math.sin(i * 2) * 0.8), 2), 0, 0.5) end
