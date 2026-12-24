@@ -1382,7 +1382,10 @@ local function earth()
 		disc.Parent = arena
 		table.insert(rugs, disc)
 	end
-	Sim.rugs = rugs
+	local plate = Sim.new("SpawnLocation") -- unseen, it lies over the discs in the middle of the arena
+	plate.Anchored, plate.Transparency, plate.Size, plate.CFrame = true, 1, V3.new(12, 0.4, 12), CF.new(rugs[1].Position + V3.new(0, 0.5, 0))
+	plate.Parent = Sim.workspace
+	Sim.rugs = { plate, rugs[1], rugs[2] }
 	call("ult", 14)
 	Sim.advance(S.down - 0.1)
 	check("canyon: the discs of the arena are gone too", rugs[1].LocalTransparencyModifier == 1 and rugs[2].LocalTransparencyModifier == 1)
@@ -1403,6 +1406,7 @@ local function earth()
 	check("canyon: the discs lie there again", rugs[1].LocalTransparencyModifier == 0 and rugs[2].LocalTransparencyModifier == 0)
 	arena:Destroy()
 	Sim.rugs = {}
+	plate:Destroy()
 	check("canyon: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
 	for _, e in Sim.errors do print("ERROR", e) end
 	check("earth: no script errors", #Sim.errors == 0)
