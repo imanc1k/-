@@ -171,8 +171,11 @@ function Venom.bind(api: any)
 			if ((floor - foot) * FLAT).Magnitude < 5 then floor = api.floorAt(foot + UP * 4 + look * 6) end -- nobody stands in the hero
 			local face = CFrame.lookAlong(Vector3.zero, flat(foot - floor, -look))
 			local stand = face + floor + UP * 3
-			t.place = floor + UP * 3
-			return { { 0.12, stand }, { after(s.root), stand }, { after(s.open) - 0.2, stand + UP * s.high, "out" }, { after(s.wither) + 0.1, stand + UP * s.high } }
+			local out = (floor - ground) * FLAT -- the great flower closes and carries them to its heart
+			local heart = api.floorAt(ground + UP * 4 + (if out.Magnitude > 4.5 then out.Unit * 4.5 else out))
+			local shut = face + heart + UP * (3 + s.high)
+			t.place = heart + UP * 3
+			return { { 0.12, stand }, { after(s.root), stand }, { after(s.open) - 0.2, stand + UP * s.high, "out" }, { after(s.open) + 0.6, stand + UP * s.high }, { after(s.wither) - 0.15, shut, "in" }, { after(s.wither) + 0.1, shut } }
 		end)
 		api.cue(c, "caught", told)
 		local stand = CFrame.lookAlong(foot + UP * 3, look)

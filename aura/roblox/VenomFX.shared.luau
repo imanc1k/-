@@ -20,26 +20,18 @@ function Venom.pool(at: Vector3, size: number, life: number, grow: number?): (Pa
 	return Kit.floor(at, ID.Mirror, size * 0.25, size, grow or 0.35, life, WHITE, { bright = 1.25, high = 0.09 + rng:NextNumber(0, 0.05), style = Enum.EasingStyle.Quint, close = 0.5 })
 end
 local pool = Venom.pool
--- Venom that is thrown up: a dark film with a violet edge behind it, heavy drops, a few green ones, haze.
+-- Drops of venom that are thrown up: heavy black ones, some that catch the violet light, a few green ones, haze. The body of a splash are the jets of `gush`.
 function Venom.splash(at: Vector3, size: number, more: { [string]: any }?)
 	local m = more or {}
-	local life = m.life or 0.75
-	for i, tone in { rgb(150, 70, 140), rgb(40, 16, 38) } do
-		if i == 1 and FX.quality < 0.6 then continue end
-		local s = size * (1.18 - i * 0.09)
-		Kit.flip(at + up(size * 0.44), ID.Spray, s, life * (0.86 + i * 0.07), colors(tone), {
-			Rotation = range(-7, 7), Orientation = WORLD, LightEmission = 0, LightInfluence = 0, Brightness = 1, Size = seq(s, s * 1.15), Transparency = seq(0.1, 0.3, 0.75), ZOffset = 0.3 + i * 0.4,
-		})
-	end
 	local box = Kit.spot(at + up(0.3), V(size * 0.3, 0.2, size * 0.3), 1.6)
 	local count = (m.drops or size * 1.5) * FX.quality
-	for i, tone in { colors(rgb(30, 16, 46), INK), colors(TOXIC) } do
-		FX.burst(box, math.ceil(count * (if i == 1 then 1 else 0.16)), {
+	for i, tone in { colors(rgb(30, 16, 46), INK), colors(TOXIC), colors(rgb(206, 160, 255), VIOLET) } do
+		FX.burst(box, math.ceil(count * (if i == 1 then 1.3 elseif i == 2 then 0.12 else 0.5)), {
 			Texture = ID.Glow, Color = tone, LightEmission = if i == 1 then 0 else 0.8, LightInfluence = 0, Lifetime = range(0.45, 1), Speed = range(size * 1.6, size * 4), SpreadAngle = Vector2.new(38, 38), EmissionDirection = Enum.NormalId.Top,
 			Acceleration = up(-66), Size = if i == 1 then seq(0.42, 0.34, 0.1) else seq(0.2, 0.16, 0.04), Brightness = if i == 1 then 1 else 2, Orientation = ALONG, Squash = seq(1.4),
 		})
 	end
-	Kit.mist(at + up(size * 0.25), math.ceil(3 * FX.quality), size * 0.9, size * 0.6, 1, HAZE, { LightEmission = 0, Transparency = seq(0.6, 0.78, 1) })
+	Kit.mist(at + up(size * 0.25), math.ceil(3 * FX.quality), size * 0.9, size * 0.6, 1, HAZE, { LightEmission = 0, Transparency = seq(0.45, 0.7, 1) })
 	if not m.dry then pool(at, size * 1.1, m.stay or 2) end
 end
 local splash = Venom.splash
@@ -78,6 +70,46 @@ function Venom.viper(at: Vector3, size: number, life: number, count: number?, mo
 	}, more))
 end
 local viper = Venom.viper
+-- Vipers that climb round somebody from the floor to his chest and stay there. Gives back what ends it.
+function Venom.coil(root: BasePart, count: number, size: number, time: number, begin: number?): () -> ()
+	local over, JOINTS = false, 16
+	for i = 1, if FX.quality < 0.6 then 1 else count do
+		local snake = viper(root.Position, size * (1.08 - 0.12 * i), time + 0.3, JOINTS)
+		local first, way = (begin or 0) + i / count * TAU, i % 2 * 2 - 1
+		during(time, function(t)
+			if not root.Parent then return end
+			local age = t * time
+			local climb = smooth(0, math.min(0.45, time * 0.5), age)
+			local points = {}
+			for j = 0, JOINTS do
+				local k = j / JOINTS * math.max(climb, 0.03)
+				points[j + 1] = root.Position + around(first + way * (k * TAU * 1.6 + age * 0.9), 1.6 - 0.3 * k + 1.8 * (1 - k) ^ 5, -2.7 + 3.9 * k)
+			end
+			local head = points[JOINTS + 1]
+			local tangent, inward = (head - points[JOINTS]).Unit, (root.Position + up(1) - head).Unit
+			snake.set(points, 10 + 34 * math.max(math.sin(age * 8 + i), 0) ^ 4, if over then 0.01 else smooth(0, 0.08, t) * (1 - smooth(0.95, 1, t)), tangent:Lerp(inward, 0.4))
+		end, function() snake.fade(0.05) end)
+	end
+	return function() over = true end
+end
+-- A wound that bursts: snakes of venom shoot out of it to all sides and dive into the floor.
+function Venom.hydra(at: Vector3, count: number, size: number, far: number)
+	if FX.quality < 0.6 then count = math.ceil(count / 2) end
+	local begin = rng:NextNumber(0, TAU)
+	for i = 1, count do
+		local out, high = around(begin + i / count * TAU, far * rng:NextNumber(0.8, 1.15)), far * rng:NextNumber(0.55, 0.9)
+		local snake = viper(at, size, 0.95, 10)
+		during(0.8, function(t)
+			local head, back = 1 - (1 - math.min(t * 1.5, 1)) ^ 1.8, math.max(t * 1.7 - 0.7, 0)
+			local points = {}
+			for j = 0, 10 do
+				local k = math.min(back, 0.97) + (math.max(head, math.min(back, 0.97) + 0.02) - math.min(back, 0.97)) * j / 10
+				points[j + 1] = at + out * k + up(high * 4 * k * (1 - k) - 1.6 * k)
+			end
+			snake.set(points, 70 * (1 - t), smooth(0, 0.08, t) * (1 - smooth(0.84, 1, t)))
+		end, function() snake.fade(0.05) end)
+	end
+end
 
 -- Veins under a skin: a net of light that lies on the limbs. Gives back what draws it: (how much of it, how bright)
 local LIMBS = {
@@ -156,18 +188,20 @@ Venom.aura = Kit.aura("poison", function(character: Model, root: BasePart, limbs
 		local drip, fume = Kit.carrier(keep, 0.3), Kit.carrier(keep, V(0.6, 0.1, 0.6))
 		Kit.emitter(drip, { Texture = ID.Glow, Color = colors(rgb(34, 16, 54), INK), LightEmission = 0, LightInfluence = 0, Rate = 9 * FX.quality, Lifetime = range(0.42, 0.5), Speed = range(0, 0.6), Acceleration = up(-24), Size = seq(0.3, 0.26, 0.16), Orientation = ALONG, Squash = seq(1.5) })
 		Kit.emitter(fume, { Texture = ID.Dust, Color = colors(rgb(92, 58, 128), rgb(26, 14, 40)), LightEmission = 0.05, LightInfluence = 0, Rate = 6 * FX.quality, Lifetime = range(0.6, 1), Speed = range(0.6, 1.4), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(20, 20), Rotation = range(0, 360), Size = seq(0.5, 1.7), Transparency = seq(0.5, 0.7, 1) })
+		-- and a black smoke with a violet heart runs along the arm
+		Kit.emitter(drip, { Texture = ID.Dust, Color = colors(rgb(128, 70, 190), rgb(20, 10, 32)), LightEmission = 0.15, LightInfluence = 0, Rate = 13 * FX.quality, Lifetime = range(0.5, 0.9), Speed = range(0.4, 1.4), SpreadAngle = Vector2.new(50, 50), Acceleration = up(1.6), Rotation = range(0, 360), Size = seq(0.8, 1.7), Transparency = seq(0.45, 0.65, 1), ZOffset = -0.4 })
 		hands[i] = { limb = limb, drip = drip, fume = fume }
 	end
 	-- the snake: it never stops sliding round his neck and shoulders
 	local JOINTS = if rich then 16 else 10
-	local snake = viper(root.Position, 0.74, 1e6, JOINTS)
+	local snake = viper(root.Position, 0.92, 1e6, JOINTS)
 	for _, item in { snake.rope.holder, snake.top, snake.jaw } do keep(item) end
 	local chest = limbs.chest :: BasePart
 	local last, foot = root.Position, 1
 	return function(dt, t)
 		state.swell += (state.goal - state.swell) * math.min(dt * 7, 1)
 		local grow, much = smooth(0, 0.7, t), state.swell
-		draw(grow, 1.15 + 0.45 * math.max(math.sin(t * 2.6), 0) ^ 4 + 1.6 * much)
+		draw(grow, 2 + 0.7 * math.max(math.sin(t * 2.6), 0) ^ 4 + 1.6 * much)
 		local floor = root.Position.Y - 2.85
 		for _, h in hands do
 			local at = Kit.palm(h.limb)
@@ -236,7 +270,7 @@ function Venom.strike(root: BasePart, index: number)
 	if look.Magnitude < 0.01 then return end
 	local at = root.Position + look.Unit * 5
 	if index < 4 then
-		splash(at - up(1), 4.4, { dry = true, life = 0.45 })
+		splash(at - up(1), 4.4, { dry = true })
 	else
 		local floor = Kit.ground(at)
 		gush(floor, 5, 6, 0.75)
@@ -257,7 +291,7 @@ function Venom.cast.wave(c: any)
 	local JOINTS, all = 14, p.fly + 0.42
 	local snake = viper(from, 3, all + 0.2, JOINTS)
 	Kit.sound(c.root, "VenomBite", 1, 1)
-	splash(from, 4.5, { dry = true, life = 0.4 })
+	splash(from, 4.5, { dry = true })
 	local bitten = false
 	local flow = Kit.spot(from, 0.8, all + 1)
 	Kit.emitter(flow, { Texture = ID.Glow, Color = colors(rgb(40, 20, 64), INK), LightEmission = 0, LightInfluence = 0, Rate = 130 * FX.quality, Lifetime = range(0.4, 0.8), Speed = range(1, 6), SpreadAngle = Vector2.new(180, 180), Acceleration = up(-30), Size = seq(0.5, 0.2), Orientation = ALONG, Squash = seq(1) })
@@ -281,11 +315,14 @@ function Venom.cast.wave(c: any)
 		flow.CFrame = C(points[JOINTS + 1])
 		if s >= p.fly and not bitten then
 			bitten = true
-			splash(goal - up(1.2), 7, { dry = true, life = 0.5 })
+			splash(goal - up(1.2), 7, { dry = true, drops = 18 })
+			gush(goal - up(1), 3.5, 3.5, 0.6)
 			Kit.star(goal, 5, 0.16, colors(PALE, VIOLET))
 			Kit.shake(goal, 1, 0.2)
 			if c.data.target then
-				c.ends = infest(c.data.target, p.wait + 0.2)
+				local sick = infest(c.data.target, p.wait + 0.2, { bright = 2.2 })
+				local free = Venom.coil(prey, 2, 1.5, p.wait + 0.15)
+				c.ends = function() sick() free() end
 			else
 				pool(Kit.ground(goal), 6, p.wait + 0.3)
 			end
@@ -299,7 +336,8 @@ function Venom.cue.wave(c: any, _: string, at: Vector3)
 	if c.ends then c.ends() end
 	local big = c.p.big
 	gush(at, big * 0.85, 11, 0.95)
-	splash(at, big * 1.7, { drops = 34, stay = 2.6 })
+	splash(at, big * 1.5, { drops = 40, stay = 2.6 })
+	Venom.hydra(at + up(1.5), 5, 2.2, big * 1.1)
 	Kit.ring(at + up(0.4), 2, big * 2, 0.35, VIOLET, INK)
 	Kit.glow(at + up(2.5), 3, 6, 0.25, colors(rgb(190, 110, 255)), { Brightness = 2 })
 	Kit.debris(at, 5, 0.8, 30, 1, rgb(44, 38, 54))
@@ -327,7 +365,7 @@ function Venom.cast.rain(c: any)
 			local size = rng:NextNumber(1.5, 2.3)
 			local life = all - 0.1
 			local snake = viper(base, size, life + 0.2, 9)
-			splash(base, 4.5, { dry = true, life = 0.5, drops = 5 })
+			splash(base, 4.5, { dry = true, drops = 5 })
 			local high, turn, pace = size * rng:NextNumber(1.9, 2.7), rng:NextNumber(0, TAU), rng:NextNumber(3, 5)
 			during(life, function(t)
 				local s = t * life
@@ -426,6 +464,7 @@ function Venom.cast.skill(c: any)
 	local skin = skinOf(c.character)
 	Kit.sound(c.root, "VenomShed", 1.1, 1)
 	splash(floor, 7, { drops = 16, stay = p.stay })
+	gush(floor, 4.5, 6, 0.8)
 	Kit.smoke(from, math.ceil(5 * FX.quality), 3.4, 7, 0.6, HAZE)
 	-- the hero: low, with two snakes beside him
 	local side = look:Cross(up(1))
@@ -509,6 +548,9 @@ function Venom.cast.four(c: any)
 	gush(floor - look * 2.5, 4, 5, 0.7)
 	splash(floor - look * 2.5, 7, { drops = 14 })
 	Kit.shake(floor, 0.9, 0.5)
+	local wet = Kit.spot(HIDDEN, 0.8, life + 1) -- it runs from the hook
+	Kit.emitter(wet, { Texture = ID.Glow, Color = colors(rgb(60, 28, 96), INK), LightEmission = 0, LightInfluence = 0, Rate = 70 * FX.quality, Lifetime = range(0.5, 0.9), Speed = range(0, 2), SpreadAngle = Vector2.new(180, 180), Acceleration = up(-34), Size = seq(0.5, 0.36, 0.1), Orientation = ALONG, Squash = seq(1.4) })
+	Kit.emitter(wet, { Texture = ID.Dust, Color = HAZE, LightEmission = 0, LightInfluence = 0, Rate = 40 * FX.quality, Lifetime = range(0.3, 0.6), Speed = range(0, 1), Rotation = range(0, 360), Size = seq(2, 3.4), Transparency = seq(0.5, 1) })
 	local tail = { goal = nil :: Vector3?, since = 0, from = Vector3.zero, now = Vector3.zero, big = false }
 	c.tail = tail
 	local born = os.clock()
@@ -525,7 +567,7 @@ function Venom.cast.four(c: any)
 			local t = os.clock() - tail.since
 			hit = if t < 0.17 then (t / 0.17) ^ 2.2 else 1 - smooth(if tail.big then 0.5 else 0.12, if tail.big then 0.85 else 0.4, t) -- a blow, and slowly back
 			local cock = math.sin(math.clamp(t / 0.17, 0, 1) * math.pi) * 1.5
-			at = rest:Lerp(tail.goal + up(if tail.big then 2.6 else 3.6), hit) + up(cock)
+			at = rest:Lerp(tail.goal + up(if tail.big then 3.6 else 4.8), hit) + up(cock)
 		end
 		local far = ((at - base) * FLAT):Dot(look)
 		local p1, p2 = base - look * (8.5 - 2 * hit) + up(1), base + look * (-2.5 + hit * far * 0.62) + up(18 - 2.5 * hit) + ((at - base):Dot(side) * 0.6) * side
@@ -550,11 +592,13 @@ function Venom.cast.four(c: any)
 			if way.Magnitude < 0.01 then way = -look * 0.01 end
 			frame = CFrame.lookAlong(before, way, side:Cross(way.Unit))
 			local wide = (2.7 - 1.15 * i / LINKS) * (0.35 + 0.65 * grow)
-			Kit.put(part, frame, V(wide, wide, step * 1.32))
+			Kit.put(part, frame, V(wide, wide, step * 1.1))
 			before = after
 		end
 		Kit.put(tip, frame.Rotation + before, 2.7 * grow)
+		wet.CFrame = C(before + (frame.LookVector * 5.2 - frame.UpVector * 1.2) * grow)
 	end, function()
+		for _, e in wet:GetChildren() do (e :: any).Enabled = false end
 		for _, part in links do part:Destroy() end
 		tip:Destroy()
 	end)
@@ -568,7 +612,8 @@ function Venom.cue.four(c: any, _: string, i: number, spot: Vector3)
 		if not c.root.Parent then return end
 		if i < 3 then
 			Kit.crack(spot, 8, 1.4, rgb(120, 60, 190))
-			splash(spot, 8, { drops = 16, stay = 1.5 })
+			splash(spot, 8, { drops = 20, stay = 1.5 })
+			gush(spot, 5, 7, 0.8)
 			Kit.debris(spot, 6, 0.9, 32, 1, rgb(70, 64, 78))
 			Kit.shake(spot, 1.6, 0.25)
 		else -- it goes through the floor, and what is in it comes up all around
@@ -591,7 +636,7 @@ function Venom.cast.five(c: any)
 	local prey = Kit.rootOf(c.data.target)
 	Kit.sound(c.root, "VenomHiss", 0.8, 1.3)
 	local hand = Kit.limbs(c.character).right
-	splash(Kit.palm(hand) - up(1), 4, { dry = true, life = 0.4 })
+	splash(Kit.palm(hand) - up(1), 4, { dry = true })
 	if not prey then return end
 	local way = (prey.Position - c.from.Position) * FLAT
 	if way.Magnitude > 4 then
@@ -606,12 +651,27 @@ function Venom.cue.five(c: any, what: string, list: { Model }, more: any, streng
 			local root = Kit.rootOf(target)
 			if not root then continue end
 			c.sick[target] = infest(target, c.p.time + 0.1, { bright = 2.2 })
-			splash(root.Position - up(1), 5.5, { dry = true, life = 0.45 })
+			splash(root.Position - up(1), 5.5, { dry = true })
 			Kit.sound(root, "VenomPlague", 0.9, 1)
-			local hoop, floor = Kit.hoop(c.p.time, VIOLET, 1.4), Kit.ground(root.Position).Y -- so far it will jump: run
+			gush(Kit.ground(root.Position), 3.5, 5, 0.7)
+			local free = Venom.coil(root, 3, 1.35, c.p.time + 0.05, rng:NextNumber(0, TAU))
+			local sick = c.sick[target]
+			c.sick[target] = function() sick() free() end
+			-- black veins of it creep over the floor as far as it will jump: run
+			local arms, many = {}, if FX.quality < 0.6 then 5 else 9
+			for i = 1, many do arms[i] = { a = i / many * TAU + rng:NextNumber(-0.2, 0.2), far = rng:NextNumber(0.75, 1), wave = rng:NextNumber(0, TAU), rope = stream(7, root.Position, function(k) return 1.5 * (1 - 0.85 * k) end, c.p.time + 0.2, { speed = -1.2 }) } end
 			during(c.p.time, function(t)
-				if root.Parent then hoop(C(root.Position.X, floor + 0.3, root.Position.Z), c.p.jump * 2 * smooth(0, 0.15, t), 0.62 - 0.35 * t * math.max(math.sin(t * t * 40), 0)) end
-			end)
+				if not root.Parent then return end
+				local floor = V(root.Position.X, Kit.ground(root.Position, Kit.people()).Y + 0.25, root.Position.Z)
+				for _, arm in arms do
+					local points = {}
+					for j = 0, 7 do
+						local k = j / 7 * smooth(0, 0.85, t)
+						points[j + 1] = floor + around(arm.a + 0.34 * math.sin(k * 7 + arm.wave + t * 2) * k, 0.4 + c.p.jump * arm.far * k)
+					end
+					arm.rope.set(points, smooth(0, 0.1, t))
+				end
+			end, function() for _, arm in arms do arm.rope.holder:Destroy() end end)
 		end
 		return
 	end
@@ -621,7 +681,8 @@ function Venom.cue.five(c: any, what: string, list: { Model }, more: any, streng
 		if not root then continue end
 		local floor, k = Kit.ground(root.Position), 0.55 + 0.45 * (strength or 1)
 		gush(floor, 6 * k, 9 * k, 0.85)
-		splash(floor, 12 * k, { drops = 24 })
+		splash(floor, 12 * k, { drops = 30 })
+		Venom.hydra(floor + up(3), 4, 1.9 * k, 6 * k)
 		Kit.shake(floor, 1.6 * k, 0.3)
 		Kit.sound(floor, "VenomBurst", 0.9 * k, 1.2)
 	end
@@ -629,8 +690,8 @@ function Venom.cue.five(c: any, what: string, list: { Model }, more: any, streng
 		local a, b = Kit.rootOf(pair[1]), Kit.rootOf(pair[2])
 		if not a or not b then continue end
 		local from = a.Position
-		local snake = viper(from, 1.9, 0.5, 9)
-		during(0.32, function(t)
+		local snake = viper(from, 3, 0.6, 9)
+		during(0.42, function(t)
 			local head, back = math.min(t * 1.25, 1), math.max(t * 1.5 - 0.5, 0)
 			local points = {}
 			for j = 0, 9 do

@@ -57,15 +57,15 @@ def viper_jaw():
     return total(parts)
 
 
-def armour(v, free, seed): return np.clip((.2 + .28 * smooth(-.1, .3, v[:, 2]) + .1 * waves(v * 7, seed) + .3 * smooth(.75, 1., free) * smooth(0, .3, v[:, 2])) * (.35 + .65 * free), .02, .95)
+def armour(v, free, seed): return np.clip(.72 * (.2 + .28 * smooth(-.1, .3, v[:, 2]) + .1 * waves(v * 7, seed) + .3 * smooth(.75, 1., free) * smooth(0, .3, v[:, 2])) * (.35 + .65 * free), .02, .95)
 
-def segment():  # one link of the tail, 1 long, origin: its hinge behind; between the plates shines what is inside
+def segment():  # one link of the tail, 1 long, origin: its hinge behind; between the plates a dull violet joint
     c = Clay((-.55, -.2, -.5), (.55, 1.15, .6), .024)
     c.chain([(0, .12, 0), (0, .45, .03), (0, .82, .02)], (.26, .37, .3), .1)
     for s in (-1, 0, 1): c.rod((s * .2, .12, .24 - .05 * abs(s)), (s * .24, .9, .33 - .08 * abs(s)), .05, .075, k=.05)  # keels
     c.ball((0, -.02, 0), (.24, .2, .24), k=.03, cut=True); c.ball((0, 1.06, 0), (.24, .17, .24), k=.03, cut=True)
     parts = [c.mesh(520, 'viper', lambda v, free: armour(v, free, 4))]
-    parts.append(sphere(6, 10, .15, .3, 'toxic').move(by=(0, .98, 0)))
+    parts.append(sphere(6, 10, .15, .42, 'night').move(by=(0, .98, 0)))
     for s in (-1, 1):
         parts.append(sweep([(s * .22, .74, .24), (s * .29, .92, .42), (s * .3, 1.08, .5)], (.07, .04, 0), 6, (.25, .5, .95), 'viper'))
         parts.append(sweep([(s * .3, .5, -.05), (s * .46, .62, -.1), (s * .52, .76, -.1)], (.06, .035, 0), 6, (.2, .4, .8), 'viper'))
@@ -76,7 +76,7 @@ def sting():  # the last link: a sac full of poison and a hook as long as a swor
     c.ball((0, .42, .06), (.4, .52, .4), k=.05).ball((0, .02, 0), (.2, .22, .2), k=.1); c.rod((0, .75, .2), (0, 1.0, .2), .22, .15, k=.12)
     for s in (-1, 1): c.ball((s * .36, .42, -.02), (.12, .3, .1), k=.05, cut=True)
     parts = [c.mesh(1300, 'viper', lambda v, free: armour(v, free, 9))]
-    for s in (-1, 1): parts.append(sphere(8, 12, 1., .36, 'toxic').move(np.diag([.11, .3, .1]), (s * .265, .42, -.02)))
+    for s in (-1, 1): parts.append(sphere(8, 12, 1., .22, 'toxic').move(np.diag([.08, .26, .08]), (s * .265, .42, -.02)))
     hook = [(0, .85, .2), (0, 1.12, .24), (0, 1.42, .2), (0, 1.7, .04), (0, 1.9, -.2), (0, 1.99, -.5)]
     parts.append(sweep(hook, (.17, .14, .11, .08, .045, 0), 9, (.14, .2, .3, .45, .7, 1), 'viper', squash=[(.8, 1.15)] * 6))
     parts.append(sweep([np.add(p, (0, -.01, -.075 + .02 * i)) for i, p in enumerate(hook[1:5])], (.03, .035, .03, .01), 5, .75, 'toxic'))
@@ -129,6 +129,6 @@ if __name__ == '__main__':
     for name, f in PARTS.items():
         m = f(); o = publish(name, m, PALETTE); o.location.x = x; count += len(m.f); x += 5
         low, high = m.v.min(0), m.v.max(0); mid = (low + high) / 2
-        print('OFFSET', f'\t{name} = Vector3.new({mid[0]:.3f}, {mid[2]:.3f}, {-mid[1]:.3f}),')
+        print('OFFSET', f'\t{name} = Vector3.new({-mid[0]:.3f}, {mid[2]:.3f}, {mid[1]:.3f}),')
     bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True)
     print(OUT, count, 'triangles')

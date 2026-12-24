@@ -123,7 +123,7 @@ if film then
 		Sim.advance(3)
 	end, function(name: string)
 		press(name)
-		if process.env.CROWD then for _, m in dummies do m:FindFirstChild("HumanoidRootPart").Anchored = false end end -- so that somebody can be seized
+		if process.env.CROWD and not process.env.STILL then for _, m in dummies do m:FindFirstChild("HumanoidRootPart").Anchored = false end end -- so that somebody can be seized
 		if process.env.FLY then -- "x,y,x,y...": pixels the mouse goes every half second, for the dragon somebody steers
 			local list = string.split(process.env.FLY, ",")
 			Sim.task.spawn(function()

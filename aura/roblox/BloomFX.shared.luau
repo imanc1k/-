@@ -25,7 +25,7 @@ local function night(ground: Vector3, look: Vector3): any
 	local face = CFrame.lookAlong(ground, look)
 	local fading: { any } = {} -- what comes and goes: { instance, property, where it ends }
 	local function ring(far: number, clear: number, picture: boolean)
-		local wide = 2 * far * math.tan(math.pi / WALLS) + 0.1
+		local wide = 2 * far * math.tan(math.pi / WALLS) + (if picture then 0.1 else -0.02)
 		for i = 1, WALLS do
 			local wall = Sky.plate(V(wide, TOP + LOW, 0.4), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -far), rgb(16, 9, 26), folder)
 			table.insert(fading, { wall, "Transparency", clear })
@@ -93,7 +93,7 @@ local function watch(f: any)
 	local tone = Instance.new("ColorCorrectionEffect")
 	tone.Name, tone.Parent = "NightTone", Lighting
 	Later:AddItem(tone, S.rest + 1.5)
-	Kit.tween(tone, 0.9, { Saturation = -0.8, Brightness = -0.04, Contrast = 0.14 }) -- the colours go first
+	Kit.tween(tone, 0.9, { Saturation = -0.55, Brightness = 0, Contrast = 0.16, TintColor = rgb(214, 198, 255) }) -- the colours go first
 	later(S.touch, function()
 		f.world = night(ground, look)
 		f.world.show(true, 0.75)
@@ -125,7 +125,7 @@ local function watch(f: any)
 		elseif s < S.touch + 0.12 then -- the drop
 			local at = f.drop or finger
 			local low = V(at.X, f.foot.Y, at.Z)
-			local eye = clear(low + up(1), low + look * 4.4 + side * 2.6 + up(0.9))
+			local eye = clear(low + up(1), low + look * 6.4 + side * 3.4 + up(1))
 			return CFrame.lookAt(eye, at:Lerp(low + up(1.2), 0.45)), 58, 5
 		elseif s < S.root + 0.05 then -- black runs out from under him
 			local k = smooth(S.touch + 0.12, S.root + 0.05, s)
@@ -135,12 +135,12 @@ local function watch(f: any)
 			local k = smooth(S.root + 0.05, S.open + 0.4, s)
 			local prey = f.prey[1]
 			local at = if prey and prey.Parent then prey.Position else ground + up(3)
-			local eye = clear(at, at + look * (8.8 - 1.2 * k) * wide + side * (4.6 - 2.4 * k) - up(1.4 - 0.9 * k))
+			local eye = clear(at, at + look * (8.4 - 0.4 * k) * wide + side * (7.5 - 9.5 * k) - up(1.4 - 0.9 * k))
 			return CFrame.lookAt(eye, at + up(0.5 + 0.5 * k)) * A(0, 0, 0.05 * (1 - k)), 60, 7
 		elseif s < S.wither + 0.75 then -- everything opens, and they are gone
 			local k = smooth(S.open + 0.5, S.wither + 0.75, s)
-			local eye = clear(ground + up(5), ground + look * (17 + 6 * k) * wide + side * (12 - 5 * k) + up(5.5 + 4 * k))
-			return CFrame.lookAt(eye, ground - look * 5 + up(3)), 66, 18
+			local eye = clear(ground + up(9), ground + look * (33 + 7 * k) * wide + side * (20 - 9 * k) + up(12 - 5 * k))
+			return CFrame.lookAt(eye, ground + up(6 + 3 * k)), 64, 18
 		end
 		local k = smooth(S.wither + 0.75, S.rest, s) -- he alone
 		local eye = clear(hero + up(1), hero + look * (10.5 - 1.5 * k) * wide + side * (4.5 - 7 * k) + up(0.6 + 0.5 * k))
@@ -202,7 +202,7 @@ function Bloom.bind(Venom: any): ((any) -> (), (any, string, { Model }) -> ())
 			local spot = V(p.X, foot.Y, p.Z)
 			sound("VenomDrop", 1.4, 1)
 			Venom.splash(spot, 3, { dry = true, life = 0.45, drops = 9 })
-			for i = 0, 3 do task.delay(i * 0.13, Kit.ring, spot + up(0.3), 0.5, 11 + i * 16, 0.8, PALE, VIOLET) end
+			for i = 0, 1 do task.delay(i * 0.2, Kit.ring, spot + up(0.3), 0.5, 14 + i * 44, 0.8 + 0.3 * i, PALE, VIOLET) end
 			local size = if f.watched then 150 else R * 3
 			Kit.floor(spot, ID.Mirror, 1, size, if f.watched then 1 else 0.8, S.rest - S.touch, WHITE, { bright = 1.1, high = 0.1, style = Enum.EasingStyle.Quad })
 			Kit.shake(at, 0.9, 1)
@@ -212,7 +212,8 @@ function Bloom.bind(Venom: any): ((any) -> (), (any, string, { Model }) -> ())
 		local flowers = {}
 		local many = math.ceil((if f.watched then 120 else 55) * (if FX.quality < 0.6 then 0.45 else 1))
 		for i = 1, many do
-			local far = R * 1.1 * math.sqrt(i / 55) * (if FX.quality < 0.6 then 1.45 else 1)
+			local far = R * 1.1 * math.sqrt((i + 45) / 55) * -- in the middle lies the great flower
+				 (if FX.quality < 0.6 then 1.45 else 1)
 			local out = around(i * 2.39996 + rng:NextNumber(-0.2, 0.2), far)
 			local p = at + out
 			if ((p - foot) * FLAT).Magnitude < 2.6 then continue end
@@ -243,13 +244,58 @@ function Bloom.bind(Venom: any): ((any) -> (), (any, string, { Model }) -> ())
 					Kit.put(l.part, C(l.at - up(0.1)) * A(l.lean, l.turn, l.lean), V(w, l.size * rise * sinks + 0.01, w))
 				end
 			end, function() for _, l in flowers do if l.part then l.part:Destroy() end end end)
-			petals(C(at + up(2)), V(R * 1.6, 2, R * 1.6), 90, 16, 2.6)
+			petals(C(at + up(2)), V(R * 1.6, 2, R * 1.6), 90, 16, 1.6)
 			local air = Kit.spot(C(at + up(5)), V(R * 2.6, 10, R * 2.6), S.rest - S.open + 1)
-			local e = Kit.emitter(air, { Texture = ID.Petal, Color = colors(WHITE), LightEmission = 0.1, LightInfluence = 0, Brightness = 1.7, Rate = 46 * FX.quality, Lifetime = range(1.6, 2.6), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Acceleration = V(3, 0.6, 1), Rotation = range(0, 360), RotSpeed = range(-160, 160), Size = seq(0.5, 0.6, 0.4), Transparency = seq(1, 0, 0, 1), Squash = seq(0.5, -0.5, 0.5) })
+			local e = Kit.emitter(air, { Texture = ID.Petal, Color = colors(WHITE), LightEmission = 0.1, LightInfluence = 0, Brightness = 1.7, Rate = 46 * FX.quality, Lifetime = range(0.9, 1.5), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Acceleration = V(3, 0.6, 1), Rotation = range(0, 360), RotSpeed = range(-160, 160), Size = seq(0.5, 0.6, 0.4), Transparency = seq(1, 0, 0, 1), Squash = seq(0.5, -0.5, 0.5) })
 			local g = Kit.emitter(air, { Texture = ID.Glow, Color = colors(TOXIC, rgb(190, 130, 255)), LightEmission = 1, LightInfluence = 0, Rate = 26 * FX.quality, Lifetime = range(1.2, 2.2), Speed = range(0.5, 2), SpreadAngle = Vector2.new(180, 180), Size = seq(0, 0.17, 0), Brightness = 2 })
+			-- when he is alone they fall behind him, never between him and the eye
+			later(S.wither - S.open - 0.2, function() air.CFrame, air.Size = C(foot - look * 15 + up(7)), V(40, 14, 16) end)
 			later(S.rest - S.open - 0.6, function() e.Enabled, g.Enabled = false, false end)
 		end)
 		later(S.wither, function() sound("VenomWither", 1.3, 1) end)
+		-- the great flower: its petals crawl out flat under the enemies, close over them, and tear apart
+		later(S.root - 0.2, function()
+			local leaves = {}
+			for ring = 1, if FX.quality < 0.6 then 1 else 2 do
+				for n = 1, 8 do
+					local a = (n + ring / 2) / 8 * TAU
+					local out = around(a, 1)
+					table.insert(leaves, { out = out, at = at + out * (4.6 - 1.4 * ring), long = R * (if ring == 1 then 1.16 else 0.92), late = 0.05 * (n % 3) + 0.12 * (ring - 1), part = Kit.mesh("NightPetal", HIDDEN, 0.01, S.rest - S.root, { Color = if ring == 1 then rgb(92, 78, 104) else rgb(150, 132, 166) }),
+						rib = Kit.rope(5, at, { texture = ID.Venom, width = function(k) return 1.5 * (1 - 0.8 * k) end, life = S.rest - S.root, repeats = 0.5, speed = 1.4, lit = 0.6, bright = 2.4, color = colors(rgb(206, 150, 255)) }) })
+				end
+			end
+			local SHUT, BURST = S.wither - 0.12, S.wither + 0.16
+			local clock = os.clock()
+			during(BURST + 0.55 - S.root + 0.2, function()
+				local s = S.root - 0.2 + os.clock() - clock
+				local tear = math.clamp((s - BURST) / 0.5, 0, 1)
+				for _, l in leaves do
+					local grow = smooth(0, 1, (s - (S.root - 0.2) - l.late) / 1.1)
+					local shut = math.clamp((s - (S.open + 0.55) - l.late * 0.6) / (SHUT - S.open - 0.7), 0, 1) ^ 2.4
+					local shiver = 0.02 * math.sin(s * 40 + l.late * 90) * smooth(SHUT, BURST, s) * (1 - tear)
+					local tilt = 1.86 - 0.12 * math.sin(math.clamp(s - S.open, 0, 0.55) / 0.55 * math.pi) - 1.3 * shut + shiver + 1.1 * (1 - (1 - tear) ^ 2)
+					local long = l.long * grow + 0.01
+					local cf = CFrame.lookAlong(l.at + l.out * 9 * tear + up(0.3 + 5 * tear), -l.out) * A(tilt, 0, 0)
+					Kit.put(l.part, cf, V(long * 1.35, long, long))
+					l.part.Transparency = math.min(tear * 1.5, 1)
+					local rib = {} -- light runs along the middle of it
+					for j = 0, 5 do
+						local k = j / 5 * 0.96
+						local bend = 0.55 * k + 0.4 * k ^ 4
+						rib[j + 1] = cf * V(0, math.cos(bend * 0.8) * long * k, -math.sin(bend) * long * k) + l.out * 0.3
+					end
+					l.rib.set(rib, grow * (1 - tear))
+				end
+			end, function() for _, l in leaves do l.part:Destroy() l.rib.holder:Destroy() end end)
+			task.delay(S.open + 0.55 - S.root + 0.2, function() sound("VenomGrow", 1.1, 1.3) Kit.shake(at, 1.4, 0.8) end)
+			task.delay(BURST - S.root + 0.2, function()
+				sound("VenomBurst", 1.3, 0.7)
+				Kit.shake(at, 4, 0.7)
+				Kit.glow(at + up(8), 5, 26, 0.35, colors(rgb(180, 110, 255)), { Brightness = 1.6 })
+				Venom.gush(at, R * 0.75, 20, 1.1)
+				petals(C(at + up(8)), V(12, 12, 12), 170, 62, 1.1, { Size = seq(1.2, 1.5, 0.6), Drag = 2.6 })
+			end)
+		end)
 	end
 
 	-- Those who were caught: black stems lift them, buds break out of them, the flowers open, and there is nothing left but petals.
@@ -284,10 +330,11 @@ function Bloom.bind(Venom: any): ((any) -> (), (any, string, { Model }) -> ())
 				shade.Adornee, shade.Parent = target, workspace
 				Later:AddItem(shade, time + 0.5)
 				Kit.tween(shade, 0.8, { FillTransparency = 0.12, OutlineTransparency = 0.1 })
-				local stems, JOINTS = {}, 7
-				for n = 1, if FX.quality < 0.6 then 2 else 4 do
-					stems[n] = { a = n / 4 * TAU + i, high = rng:NextNumber(3.2, 5.6), turn = rng:NextNumber(3, 5) * (n % 2 * 2 - 1), rope = Venom.stream(JOINTS, floor, function(k) return 0.85 - 0.6 * k end, time + 0.2, { speed = 0.4 }) }
+				local stems, JOINTS = {}, 11
+				for n = 1, if FX.quality < 0.6 then 3 else 6 do
+					stems[n] = { a = n / 6 * TAU + i, high = rng:NextNumber(3.4, 6.4), turn = rng:NextNumber(5, 8.5) * (n % 2 * 2 - 1), rope = Venom.stream(JOINTS, floor, function(k) return 0.95 - 0.65 * k end, time + 0.2, { speed = 0.4 }) }
 				end
+				if c.own then Kit.light(root, rgb(178, 110, 255), 14, 2.4, time) end
 				local buds = {}
 				for n, place in PLACES do
 					if FX.quality < 0.6 and n % 2 == 0 then continue end
@@ -303,7 +350,7 @@ function Bloom.bind(Venom: any): ((any) -> (), (any, string, { Model }) -> ())
 						local points = {}
 						for j = 0, JOINTS do
 							local x = j / JOINTS * k
-							points[j + 1] = V(body.X, floor.Y, body.Z) + around(stem.a + stem.turn * x, 2.3 * (1 - x) ^ 1.6 + 0.62) + up(stem.high * x + (body.Y - floor.Y - 3) * x)
+							points[j + 1] = V(body.X, floor.Y, body.Z) + around(stem.a + stem.turn * x, 3 * (1 - x) ^ 3 + 0.9 - 0.2 * x) + up(stem.high * x + (body.Y - floor.Y - 3) * x)
 						end
 						stem.rope.set(points, smooth(0, 0.12, k) * (1 + 0.15 * math.sin(s * 9 + stem.a)))
 					end
@@ -330,10 +377,10 @@ function Bloom.bind(Venom: any): ((any) -> (), (any, string, { Model }) -> ())
 							for _, part in target:GetChildren() do
 								if not part:IsA("BasePart") or part.Transparency >= 1 or n > 14 then continue end
 								n += 1
-								petals(part.CFrame, part.Size, 9, 9, 2.6, { Acceleration = V(5, 5, 2) })
+								petals(part.CFrame, part.Size, 8, 13, 1.15, { Acceleration = V(5, 9, 2), Size = seq(0.9, 1.15, 0.5) })
 								Kit.burst(Kit.spot(part.CFrame, part.Size, 1.6), math.ceil(3 * FX.quality), { Texture = ID.Dust, Color = colors(rgb(70, 40, 104), INK), LightEmission = 0, LightInfluence = 0, Lifetime = range(0.6, 1.2), Speed = range(1, 4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), Size = seq(1.4, 2.6), Transparency = seq(0.35, 1) })
 							end
-							Kit.debris(root.Position, 8, 0.8, 15, 1.7, WHITE, { name = "NightPetal", gravity = 12, spread = 1 })
+							Kit.debris(root.Position, 8, 1, 22, 0.8, WHITE, { name = "NightPetal", gravity = 12, spread = 1 })
 							fade(1)
 							gone = true
 							over()
