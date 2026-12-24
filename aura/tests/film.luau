@@ -95,7 +95,8 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 				local x0, y0, x1, y1 = math.max(x, clip[1]), math.max(y, clip[2]), math.min(x + sx, clip[3]), math.min(y + sy, clip[4])
 				if x1 > x0 and y1 > y0 then
 					local many = if o.ScaleType == Enum.ScaleType.Tile then 1 / o.TileSize.X.Scale else 1
-					local part = { (x0 - x) / sx * many, (y0 - y) / sy, (x1 - x) / sx * many, (y1 - y) / sy }
+					local high = if o.ScaleType == Enum.ScaleType.Tile then 1 / o.TileSize.Y.Scale else 1
+					local part = { (x0 - x) / sx * many, (y0 - y) / sy * high, (x1 - x) / sx * many, (y1 - y) / sy * high }
 					local rect, from = o.ImageRectSize, o.ImageRectOffset
 					if rect.X > 0 then -- one step of a film: these pictures have 512 pixels, those of the auras 1024
 						local all = if rect.X >= 256 then 1024 else 512
@@ -169,7 +170,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 					local t = i / n
 					local u = 1 - t
 					local at, color = p0 * u ^ 3 + p1 * 3 * u * u * t + p2 * 3 * u * t * t + p3 * t ^ 3, along(o.Color, t)
-					add(list, at.X, at.Y, at.Z, o.Width0 + (o.Width1 - o.Width0) * t, color.R, color.G, color.B, 1 - along(o.Transparency, t), t * turns - (Sim.now * o.TextureSpeed) % 1)
+					add(list, at.X, at.Y, at.Z, o.Width0 + (o.Width1 - o.Width0) * t, color.R, color.G, color.B, 1 - along(o.Transparency, t), t * turns + (o._offset or 0) - (Sim.now * o.TextureSpeed) % 1)
 				end
 				table.insert(f.b, list)
 			elseif class == "Trail" then

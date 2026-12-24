@@ -376,6 +376,7 @@ end
 function M:GetFullName() return if self._parent then self._parent:GetFullName() .. "." .. self.Name else self.Name end
 function M:Play() self._p.IsPlaying = nil end
 function M:Stop() end
+function M:SetTextureOffset(offset) self._offset = offset end
 function M:Emit(count) Sim.emit(self, count or 16) end
 function M:Clear() if self._list then table.clear(self._list) end end
 function M:TakeDamage(d) self.Health -= d end

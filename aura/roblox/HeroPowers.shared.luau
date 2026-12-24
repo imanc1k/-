@@ -7,6 +7,7 @@ local Clones = require(ReplicatedStorage:WaitForChild("HeroClones")) :: any
 local Nucleus = require(ReplicatedStorage:WaitForChild("HeroAtom")) :: any
 local Frost = require(ReplicatedStorage:WaitForChild("HeroFrost")) :: any
 local Gale = require(ReplicatedStorage:WaitForChild("HeroGale")) :: any
+local Tide = require(ReplicatedStorage:WaitForChild("HeroTide")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
 local Powers = {}
@@ -132,7 +133,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 
 	local tools = table.clone(api)
 	tools.send, tools.cue, tools.area, tools.near, tools.hit, tools.hold, tools.letGo = send, cue, area, near, hit, hold, letGo
-	local doubles, ride, frost, nucleus, gale = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools)
+	local doubles, ride, frost, nucleus, gale, tide = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools), Tide.bind(tools)
 	POWERS.dragon = {
 		four = doubles.cast,
 		five = ride.cast,
@@ -140,6 +141,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 	POWERS.ice = frost.cast
 	POWERS.atom = nucleus.cast
 	POWERS.wind = gale.cast
+	POWERS.water = tide.cast
 	POWERS.demon = {
 		wave = function(c, p)
 			send(c)
@@ -323,82 +325,6 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 				cue(c, spot)
 				area(c, spot, 8, c.hit)
 			end
-		end,
-	}
-	POWERS.water = {
-		wave = function(c, p)
-			send(c)
-			run(c, c.origin, p.length, p.width, p.time, c.hit)
-		end,
-		rain = function(c, p)
-			send(c)
-			for i = 1, p.ticks do
-				local angle, far = i * 2.4, p.radius * (0.25 + 0.65 * ((i * 0.37) % 1))
-				local spot = c.at + Vector3.new(math.cos(angle), 0, math.sin(angle)) * far
-				local list = near(c, c.at, p.radius)
-				if i % 2 == 1 and #list > 0 then spot = api.floorAt(list[(i // 2) % #list + 1].root.Position) end
-				cue(c, spot)
-				task.delay(0.16, area, c, spot, 5.5, c.hit)
-				task.wait(p.time / p.ticks)
-			end
-		end,
-		skill = function(c, p)
-			send(c)
-			for _ = 1, p.ticks do
-				area(c, c.at, p.radius, c.hit, function(at) -- round and round and in
-					local way = (c.at - at) * FLAT
-					if way.Magnitude < 1 then return Vector3.zero end
-					return (way.Unit + Vector3.new(way.Unit.Z, 0, -way.Unit.X)) * math.min(way.Magnitude / 11, 0.8)
-				end)
-				task.wait(p.time / p.ticks)
-			end
-			area(c, c.at, p.radius * 0.8, c.last)
-		end,
-		four = function(c, p)
-			local t = closest(c, 14)
-			send(c, { target = t and t.target })
-			task.wait(p.time)
-			local place = if t and t.root.Parent then t.root.Position - UP * 3 else c.at
-			if (place - c.at).Magnitude > 22 then place = c.at end -- jumped away
-			area(c, place, p.radius, c.hit, same(c.look))
-		end,
-		five = function(c, p)
-			local t = near(c, c.at, 14, 1, true)[1]
-			send(c, { target = t and t.target })
-			for i = 1, 5 do task.delay(i * p.time / 5, api.heal, c.character, c.humanoid, p.heal / 5) end
-			if not t then return end
-			task.wait(0.14)
-			if not t.root.Parent or not api.free(t.target, t.humanoid, t.root) then return end
-			local base = t.root.CFrame
-			hold(c, { t }, p.time, "float", function()
-				return { { 0.7, base + UP * 5.5, "out" }, { p.time * 0.62, (base + UP * 6.6) * CFrame.Angles(0.3, 1.6, 0.2) }, { p.time, (base + UP * 5.8) * CFrame.Angles(-0.2, 3.1, 0) } }
-			end)
-			task.wait(p.time)
-			letGo(c, t, c.last, c.look, base.Position + UP * 5.8)
-		end,
-		ult = function(c, p)
-			local list = near(c, c.at, p.radius, p.most, true)
-			send(c)
-			task.wait(0.7)
-			local caught = {}
-			for _, t in list do
-				if t.root.Parent and t.humanoid.Health > 0 and api.free(t.target, t.humanoid, t.root) then table.insert(caught, t) end
-			end
-			local rest = p.time - 0.7
-			hold(c, caught, rest, "float", function(t, i)
-				local way = (t.root.Position - c.at) * FLAT
-				return { orbit = c.at, time = rest, angle = math.atan2(way.Z, way.X) + (i - 1) * 0.3, turns = 2.6, low = 3, high = 16, wide = math.max(way.Magnitude, 8), near = 3, fall = rest * 0.74, wind = 1.15 }
-			end)
-			for _ = 1, p.ticks do
-				area(c, c.at, p.radius, c.hit, inward(c.at, 12))
-				task.wait(rest / p.ticks)
-			end
-			for i, t in caught do
-				local angle = i / #caught * 2 * math.pi
-				local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
-				letGo(c, t, c.last, out, c.at + out * 4 + UP * 4)
-			end
-			area(c, c.at, p.radius, c.last)
 		end,
 	}
 	POWERS.earth = {

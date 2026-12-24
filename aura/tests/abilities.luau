@@ -791,6 +791,103 @@ local function wind()
 end
 if process.args[1] == "wind" and not process.args[2] then wind() end
 
+-- Water: the whips seize, the third shark leaps with its prey, the sphere holds a number of damage, the ocean kills.
+local function water()
+	local list = Heroes.list.water.powers
+	local fixed, dummies = {}, {}
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:FindFirstChild("HumanoidRootPart") then table.insert(dummies, m) end end
+	for _, m in dummies do
+		local body = m:FindFirstChild("HumanoidRootPart")
+		table.insert(fixed, { body = body, cf = body.CFrame, anchored = body.Anchored })
+		body.Anchored = false
+	end
+	local light = Sim.game:GetService("Lighting")
+	local function call(slot: string, z: number): number
+		reset("water")
+		Sim.advance(list[slot].cd + 1)
+		reset("water")
+		root.CFrame, humanoid.Health = CF.new(0, 3, z), 100
+		for _, f in fixed do f.body.CFrame, f.body.AssemblyLinearVelocity = f.cf, V3.zero end
+		for _, m in dummies do
+			local h = m:FindFirstChildOfClass("Humanoid")
+			if h then h.Health = h.MaxHealth end
+		end
+		local from = #Sim.sent + 1
+		press(slot)
+		Sim.advance(Moves.get("water", Heroes.index(slot)).impact + 0.1)
+		return from
+	end
+	local function held(): { any }
+		local found = {}
+		for _, m in dummies do if m:GetAttribute("Held") then table.insert(found, m) end end
+		return found
+	end
+	local function loose(what: string)
+		check(`{what}: the hero is free again`, not root.Anchored and not hero:GetAttribute("Held"))
+		check(`{what}: nobody is left held`, #held() == 0)
+	end
+	local from = call("wave", 14)
+	Sim.advance(2)
+	check("blade: the jet and the water", hurtSince(from) >= 2, hurtSince(from))
+	from = call("rain", 14)
+	Sim.advance(2.4)
+	check("rain: hits three times", hurtSince(from) >= 3, hurtSince(from))
+	from = call("skill", 14)
+	Sim.advance(0.5)
+	check("whips: they hold somebody", #held() > 0)
+	check("whips: the hero stands", root.Anchored)
+	Sim.advance(3)
+	check("whips: two blows and the throw", hurtSince(from) >= 3, hurtSince(from))
+	loose("whips")
+	from = call("four", 14)
+	Sim.advance(Moves.SHARKS.third + 0.3)
+	local caught = held()
+	check("sharks: the third one leaps with him", #caught == 1 and caught[1]:FindFirstChild("HumanoidRootPart").Position.Y > 8, #caught)
+	Sim.advance(2.5)
+	check("sharks: three bites", hurtSince(from) >= 3, hurtSince(from))
+	loose("sharks")
+	local fighter = nil -- the one who strikes back
+	for _, m in dummies do if m.Name == "Обычный" then fighter = m end end
+	local entering = player:GetAttribute("Entering") -- whoever is still at the entrance cannot be hurt
+	player:SetAttribute("Entering", nil)
+	from = call("five", -15) -- near his place: he does not go far from it
+	if fighter then
+		fighter:SetAttribute("Stunned", nil)
+	end
+	Sim.advance(2.4)
+	local touched = 0
+	for i = from, #Sim.sent do
+		for _, x in Sim.sent[i] do if x == "touch" or type(x) == "table" and table.find(x, "touch") then touched += 1 end end
+	end
+	check("sphere: takes the blows itself", fighter ~= nil and touched > 0 and humanoid.Health == 100, `{touched} blows, health {humanoid.Health}`)
+	Sim.advance(3)
+	loose("sphere")
+	player:SetAttribute("Entering", entering)
+	local bright, ambient = light.Brightness, light.OutdoorAmbient
+	call("ult", 14)
+	Sim.advance(Moves.OCEAN.shade)
+	caught = held()
+	check("ocean: they hang in it", #caught > 0 and caught[1]:FindFirstChild("HumanoidRootPart").Position.Y > 7, #caught)
+	check("ocean: it is there", Sim.workspace:FindFirstChild("WaterDeep") ~= nil)
+	Sim.advance(Moves.OCEAN.land - Moves.OCEAN.shade + 0.2)
+	for _, m in caught do
+		if m.Name == "Бессмертный" then continue end
+		local h = m:FindFirstChildOfClass("Humanoid")
+		check(`ocean: {m.Name} is dead or cannot die`, not h or h.Health <= 0 or h.Health >= h.MaxHealth * 0.5, h and h.Health)
+	end
+	Sim.advance(4)
+	loose("ocean")
+	check("ocean: nothing of it is left", Sim.workspace:FindFirstChild("WaterDeep") == nil and Sim.workspace:FindFirstChild("GreatWhale") == nil)
+	check("ocean: the light is as it was", light.Brightness == bright and light.OutdoorAmbient == ambient, light.Brightness)
+	check("ocean: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("water: no script errors", #Sim.errors == 0)
+	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
+	Sim.errors = {}
+end
+if process.args[1] == "water" and not process.args[2] then water() end
+
+
 -- With the mouse: the cursor shows the way, unless it lies on a button (whoever clicks the button does not mean the floor behind it).
 local function cursor()
 	local button = player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui"):FindFirstChild("wave")

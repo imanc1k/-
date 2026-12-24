@@ -58,18 +58,18 @@ end
 local FAR, TALL, WALLS, DOWN = 430, 424, 12, 80
 local LOOK = { Ambient = rgb(128, 132, 156), OutdoorAmbient = rgb(196, 190, 196), Brightness = 2.6 } :: { [string]: any }
 local before: { [string]: any }? = nil
-local function day(on: boolean, time: number)
+local function day(on: boolean, time: number, look: { [string]: any }?) -- `look`: another light than that of the sky (OceanFX)
 	if on then
 		if before or workspace:FindFirstChild("EclipseSky") then return end
 		before = {}
-		for key, value in LOOK do
+		for key, value in look or LOOK do
 			(before :: any)[key] = (Lighting :: any)[key];
 			(Lighting :: any)[key] = value
 		end
 	elseif before then
 		local old = before :: any
 		local now = {}
-		for key in LOOK do now[key] = (Lighting :: any)[key] end
+		for key in old do now[key] = (Lighting :: any)[key] end
 		Kit.during(time, function(t)
 			if before ~= old then return end
 			for key, value in old do (Lighting :: any)[key] = if type(value) == "number" then now[key] + (value - now[key]) * t else now[key]:Lerp(value, t) end
@@ -109,6 +109,7 @@ local function image(parent: Instance, texture: string, size: number, color: Col
 	return i
 end
 
+Sky.day, Sky.plate, Sky.screen, Sky.image = day, plate, screen, image -- also for the ocean
 local SKIES = { ID.SkyA, ID.SkyB, ID.SkyC }
 local BANKS = { ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD }
 local DECK, LONG = 380, 380 / 6 -- the picture of the sea from above covers so many studs, one piece of it is so long

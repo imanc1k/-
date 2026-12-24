@@ -41,6 +41,16 @@ end
 local lastHurt: { [Humanoid]: number } = {}
 local shields: { [Humanoid]: number } = {} -- no damage until this moment
 local armors: { [Humanoid]: { factor: number, till: number } } = {} -- stone armour: only a part of the damage
+-- The sphere of the water hero: it takes the blows itself until it has had enough.
+local barriers: { [Humanoid]: { left: number, till: number, touched: (number) -> () } } = {}
+local function absorbed(humanoid: Humanoid, damage: number): boolean
+	local wall = barriers[humanoid]
+	if not wall or wall.till < os.clock() or damage <= 0 then return false end
+	wall.left -= damage
+	if wall.left <= 0 then barriers[humanoid] = nil end
+	task.spawn(wall.touched, wall.left)
+	return true
+end
 local function softened(humanoid: Humanoid, damage: number): number
 	local armor = armors[humanoid]
 	local part = humanoid:GetAttribute("Guard") or 1 -- the earth hero has a thick skin
@@ -61,6 +71,7 @@ local function away(humanoid: Humanoid): boolean -- watches, or still looks at t
 end
 local function hurt(humanoid: Humanoid, damage: number)
 	if (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
+	if absorbed(humanoid, damage) then return end
 	damage = softened(humanoid, damage)
 	if not humanoid:GetAttribute("Immortal") then
 		humanoid:TakeDamage(damage)
@@ -108,6 +119,7 @@ local function statusOf(target: Model, humanoid: Humanoid): Status
 		statuses[humanoid] = nil
 		stunToken[humanoid] = nil
 		armors[humanoid] = nil
+		barriers[humanoid] = nil
 	end)
 	return new
 end
@@ -256,6 +268,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 	local s = statusOf(target, humanoid)
 	s.by, s.byAt = creditOf(attacker), os.clock()
 	local damage = hit.damage * (boost or 1)
+	if absorbed(humanoid, damage) then return end
 	if attacker:GetAttribute("LostRightArm") or attacker:GetAttribute("LostLeftArm") then damage *= 0.67 end -- with one arm (HeroAtom)
 	local broken = s.frozen ~= nil
 	if broken then -- any hit breaks the ice
@@ -672,6 +685,9 @@ local playPower, burstDoubles, ride, dive, frost, nucleus, gale = Powers.bind({
 		humanoid:TakeDamage(humanoid.MaxHealth)
 	end,
 	armor = function(humanoid: Humanoid, factor: number, time: number) armors[humanoid] = { factor = factor, till = os.clock() + time } end,
+	barrier = function(humanoid: Humanoid, left: number?, time: number?, touched: ((number) -> ())?) -- without numbers: it is gone
+		barriers[humanoid] = if left then { left = left, till = os.clock() + (time or 0), touched = touched or function() end } else nil
+	end,
 	free = function(target: Model, humanoid: Humanoid, root: BasePart): boolean -- may a power take hold of them?
 		return not (target:GetAttribute("Radius") or target:GetAttribute("Held") or target:GetAttribute("Caged") or root.Anchored and not (statuses[humanoid] and statuses[humanoid].frozen))
 			and (shields[humanoid] or 0) <= os.clock() and not watches(humanoid)

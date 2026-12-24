@@ -47,6 +47,9 @@ local ID = {
 	WindClap = "rbxassetid://__WINDCLAP__",
 	WindCut = "rbxassetid://__WINDCUT__",
 	WindSky = "rbxassetid://__WINDSKY__",
+	WaterJet = "rbxassetid://__WATERJET__", WaterBurst = "rbxassetid://__WATERBURST__", WaterRain = "rbxassetid://__WATERRAIN__", WaterShot = "rbxassetid://__WATERSHOT__", -- src/water_sounds.py
+	WaterWhip = "rbxassetid://__WATERWHIP__", WaterSlam = "rbxassetid://__WATERSLAM__", WaterRun = "rbxassetid://__WATERRUN__", WaterBite = "rbxassetid://__WATERBITE__",
+	OceanFall = "rbxassetid://__OCEANFALL__", OceanWhale = "rbxassetid://__OCEANWHALE__", OceanBite = "rbxassetid://__OCEANBITE__", OceanDrop = "rbxassetid://__OCEANDROP__",
 	WindRift = "rbxassetid://__WINDRIFT__", WindSlash = "rbxassetid://__WINDSLASH__",
 	WindBoom = "rbxassetid://__WINDBOOM__",
 }
@@ -152,7 +155,9 @@ end
 
 -- What is played instead while a sound of its own is not in the game yet: { name, volume, speed }.
 local INSTEAD = { AtomCharge = { "Whoosh", 0.9, 0.4 }, AtomBoom = { "Thunder", 1, 0.55 }, AtomZap = { "HitSound", 0.7, 1.6 }, AtomDrone = { "Thunder", 0.6, 0.35 }, AtomBlink = { "Whoosh", 0.8, 1.7 },
-	WindGust = { "Whoosh", 1, 0.5 }, WindHawk = { "Whoosh", 1, 1.6 }, WindFlap = { "Whoosh", 0.7, 0.7 }, WindVoid = { "Whoosh", 0.9, 0.35 }, WindClap = { "Thunder", 1, 1.3 }, WindRift = { "Thunder", 1, 0.5 }, WindSlash = { "Whoosh", 0.7, 1.6 }, WindCut = { "Whoosh", 1, 1.9 }, WindSky = { "Whoosh", 0.3, 0.3 }, WindBoom = { "Thunder", 1, 0.7 } }
+	WindGust = { "Whoosh", 1, 0.5 }, WindHawk = { "Whoosh", 1, 1.6 }, WindFlap = { "Whoosh", 0.7, 0.7 }, WindVoid = { "Whoosh", 0.9, 0.35 }, WindClap = { "Thunder", 1, 1.3 }, WindRift = { "Thunder", 1, 0.5 }, WindSlash = { "Whoosh", 0.7, 1.6 }, WindCut = { "Whoosh", 1, 1.9 }, WindSky = { "Whoosh", 0.3, 0.3 }, WindBoom = { "Thunder", 1, 0.7 },
+	WaterJet = { "Whoosh", 1, 1.8 }, WaterBurst = { "Thunder", 0.8, 0.9 }, WaterRain = { "Whoosh", 0.7, 1.1 }, WaterShot = { "HitSound", 0.8, 1.4 }, WaterWhip = { "Whoosh", 1, 0.7 }, WaterSlam = { "HitSound", 1, 0.5 }, WaterRun = { "Whoosh", 0.6, 0.6 }, WaterBite = { "HitSound", 1, 0.7 },
+	OceanFall = { "Thunder", 1, 0.4 }, OceanWhale = { "Thunder", 0.8, 0.25 }, OceanBite = { "HitSound", 1, 0.3 }, OceanDrop = { "Thunder", 1, 0.6 } }
 function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	local other = INSTEAD[name]
 	if other and not string.match(ID[name], "%d$") then name, volume, speed = other[1], volume * other[2], speed * other[3] end

@@ -96,15 +96,21 @@ Heroes.list = {
 		},
 	},
 	water = {
-		tag = "WaterMode", name = "ВОДА", price = 60000, title = "ЛЕВИАФАН", about = "Топит, смывает и лечит себя.",
-		pale = rgb(214, 252, 255), main = rgb(40, 190, 255), deep = rgb(0, 90, 200), dark = rgb(2, 26, 70), trait = "Живая вода",
+		tag = "WaterMode", name = "ВОДА", price = 60000, title = "ДНО ОКЕАНА", about = "Вода течёт по его рукам и слушается. Режет, топит и зовёт акул.",
+		pale = rgb(206, 236, 244), main = rgb(58, 156, 196), deep = rgb(14, 74, 116), dark = rgb(6, 20, 36), trait = "Живая вода",
 		powers = {
-			wave = P("ЦУНАМИ", "Огромная волна смывает всех на пути", 8, { "palm", 1, 0.42, 0.9 }, { 24, 95, 34, true }, nil, { length = 62, width = 24, time = 1.35 }),
-			rain = P("ГЕЙЗЕРЫ", "Струи воды бьют из-под земли", 11, { "command", 1.2, 0.46, 0.9 }, { 10, 8, 72 }, nil, { range = 48, radius = 15, time = 1.5, ticks = 7 }),
-			skill = P("ВОРОНКА", "Водоворот затягивает и крутит врагов", 13, { "stomp", 1, 0.36, 0.8 }, { 4, 34, 2 }, { 12, 50, 60, true }, { range = 44, radius = 17, time = 2.6, ticks = 7 }),
-			four = P("АКУЛА", "Акула плывёт под землёй и кусает врага", 9, { "point", 0.8, 0.22, 0.6 }, { 26, 50, 58, true }, nil, { range = 50, radius = 8, time = 0.75 }),
-			five = P("ПУЗЫРЬ", "Ловишь врага в пузырь, а сам лечишься", 14, { "pull", 0.9, 0.24, 0.7 }, { 4, 0, 0 }, { 14, 20, 24, true }, { range = 46, time = 2.6, heal = 22 }),
-			ult = P("ЛЕВИАФАН", "Водяной дракон хватает врагов и ныряет", 1, { "command", 1.6, 0.62, 1.4 }, { 5, 26, 10 }, { 66, 80, 70, true }, { range = 60, radius = 22, time = 4.2, ticks = 6, most = 6 }),
+			-- cut: the jet runs along the floor, wait: nothing happens, time: the water comes out
+			wave = P("ЛЕЗВИЕ", "Тонкая струя режет пол, и из разреза бьёт вода", 8, { "loose", 0.95, 0.36, 0.6 }, { 10, 0, 0 }, { 22, 26, 78, true }, { length = 60, width = 10, cut = 0.3, wait = 0.36, time = 0.26 }),
+			-- fall: it rains, still: the drops hang in the air, shoot: they fly
+			rain = P("СТОП-ДОЖДЬ", "Ливень замирает в воздухе, и все капли летят во врагов", 13, { "clench", 2.6, 0.22, 1.5 }, { 8, 6, 0 }, { 18, 44, 34, true }, { range = 50, radius = 13, fall = 0.72, still = 0.74, shoot = 0.36, ticks = 3 }),
+			-- the times are in Moves.WHIP
+			skill = P("ПЛЕТИ", "Две водяные плети бьют врагов об пол и швыряют вперёд", 13, { "loose", 0.8, 0.28, 0.6 }, { 9, 0, 0 }, { 18, 104, 36, true }, { range = 32, radius = 10, most = 2 }),
+			-- the times are in Moves.SHARKS, leap: how far the great one jumps
+			four = P("АКУЛЫ", "Две акулы кусают врага, третья выпрыгивает из-под него", 13, { "command", 1.1, 0.4, 0.8 }, { 8, 6, 0 }, { 24, 40, 54, true }, { range = 50, radius = 9, leap = 15 }),
+			-- hold: so much damage breaks the sphere, heal: only if it stays whole
+			five = P("СФЕРА", "Вода закрывает от ударов. Выдержит до конца: взорвётся и подлечит", 17, { "ward", 0.9, 0.3, 0.5 }, { 0, 0, 0 }, { 16, 74, 34, true }, { time = 3, radius = 14, hold = 40, heal = 12 }),
+			-- the times are in Moves.OCEAN
+			ult = P("ОКЕАН", "Арена уходит на дно океана. Из темноты приходит кит", 1, { "sky", 0.95, 0.4, 0.4 + Moves.OCEAN.rest }, { 6, 0, 0 }, { 88, 20, 14 }, { range = 52, radius = 22, most = 10, time = Moves.OCEAN.land }),
 		},
 	},
 	earth = {
