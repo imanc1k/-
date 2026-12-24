@@ -107,7 +107,7 @@ return function(Sim: any, eye: any): any -- eye: see film.luau
 				continue
 			end
 			if clear > 0.99 then continue end
-			local glow = (if parent ~= Sim.workspace then parent:FindFirstChildOfClass("Highlight") else nil) or edges[parent]
+			local glow = (if parent ~= Sim.workspace then parent:FindFirstChildOfClass("Highlight") else nil) or edges[parent] or (if parent.Name == "Costume" then edges[parent.Parent] else nil)
 			local fill = if glow and glow.Enabled then 1 - glow.FillTransparency else 0
 			local color = if fill > 0.5 then o.Color:Lerp(glow.FillColor, fill) else o.Color
 			local p = { if class == "MeshPart" then (if parent.ClassName == "Model" and parent:FindFirstChildOfClass("Humanoid") then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
