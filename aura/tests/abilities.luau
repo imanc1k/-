@@ -54,7 +54,7 @@ local function reset(kind: string, name: string?) -- the hero in front of the pl
 	for other, h in Heroes.list do if other ~= kind then tags:RemoveTag(hero, h.tag) end end
 	if kind ~= "normal" and not tags:HasTag(hero, Heroes.list[kind].tag) then tags:AddTag(hero, Heroes.list[kind].tag) end
 	local p = if name and kind ~= "normal" then Heroes.list[kind].powers[name] else nil
-	local near = p and p.hit and (p.range == 0 and not p.length or kind == "poison" and (name == "four" or name == "skill"))
+	local near = p and p.hit and (p.range == 0 and not p.length or (kind == "poison" or kind == "earth") and (name == "four" or name == "skill"))
 	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if near then -14 else 6), V3.zero, 100
 	player:SetAttribute("Ult", Moves.ult.need)
 	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:GetAttribute("Peaceful") == false then m:SetAttribute("Stunned", true) end end -- a blow of a dummy would break off the cast
@@ -88,6 +88,12 @@ local function press(name: string) -- the button on the screen; the ultimate goe
 	else
 		button.Activated:Fire()
 	end
+end
+local function strike() -- one blow of the fists
+	local input = Sim.new("InputObject")
+	input.UserInputType = R.Enum.UserInputType.MouseButton1
+	Sim.game:GetService("UserInputService").InputBegan:Fire(input, false)
+	Sim.game:GetService("UserInputService").InputEnded:Fire(input, false)
 end
 local function steerBy(x: number, y: number) -- the mouse moves
 	local input = Sim.new("InputObject")
@@ -137,6 +143,18 @@ if film then
 			end)
 		end
 		for _, after in string.split(process.env.AGAIN or "", ",") do if after ~= "" then Sim.task.delay(tonumber(after), press, name) end end -- presses again after so many seconds
+		if process.env.WALK then -- "from,to,speed": he walks ahead between these seconds, in a bow
+			local w = string.split(process.env.WALK, ",")
+			Sim.task.delay(tonumber(w[1]), function()
+				local t = tonumber(w[1]) :: number
+				while t < (tonumber(w[2]) :: number) do
+					local dt = Sim.task.wait()
+					t += dt
+					root.CFrame *= CF.Angles(0, math.sin(t * 2.2) * dt * 1.1, 0) * CF.new(0, 0, -(tonumber(w[3]) :: number) * dt)
+				end
+			end)
+		end
+		for _, after in string.split(process.env.BLOWS or "", ",") do if after ~= "" then Sim.task.delay(tonumber(after), strike) end end
 	end, hero, lengthOf(wanted :: string, process.args[4]))
 	for _, e in Sim.errors do print("ERROR", e) end
 	return
@@ -574,6 +592,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		local sent, most, dots, swung = #Sim.sent + 1, 0, 0, #Sim.errors
 		press(name)
 		if kind == "wind" and name == "four" then Sim.task.delay(0.45, press, name) end -- the second press: down
+		if kind == "earth" and name == "four" then for i = 1, 5 do Sim.task.delay(0.7 + i * 0.6, strike) end end -- the golem repeats them
 		if kind == "poison" and name == "skill" then -- somebody walks into the empty skin
 			Sim.task.delay(1.2, function()
 				local skin, dummy = Sim.workspace:FindFirstChild("ShedSkin"), Sim.workspace:FindFirstChild("Бессмертный")
@@ -895,6 +914,99 @@ local function water()
 	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
 	Sim.errors = {}
 end
+local function earth()
+	local list, S = Heroes.list.earth.powers, Moves.CANYON
+	local fixed, dummies = {}, {}
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:FindFirstChild("HumanoidRootPart") then table.insert(dummies, m) end end
+	for i, m in dummies do
+		local body = m:FindFirstChild("HumanoidRootPart")
+		table.insert(fixed, { body = body, cf = body.CFrame, anchored = body.Anchored, spot = CF.new(({ 0, -5, 5 })[i] or i * 30, 3, 2 - i * 4) * CF.Angles(0, math.pi, 0) })
+		body.Anchored = false
+	end
+	local function call(slot: string, z: number): number
+		reset("earth")
+		Sim.advance(list[slot].cd + 1)
+		reset("earth")
+		root.CFrame, humanoid.Health = CF.new(0, 3, z), 100
+		for _, f in fixed do f.body.CFrame, f.body.AssemblyLinearVelocity = f.spot, V3.zero end
+		for _, m in dummies do
+			local h = m:FindFirstChildOfClass("Humanoid")
+			if h then h.Health = h.MaxHealth end
+		end
+		local from = #Sim.sent + 1
+		press(slot)
+		Sim.advance(Moves.get("earth", Heroes.index(slot)).impact + 0.1)
+		return from
+	end
+	local function told(from: number, what: string): number
+		local n = 0
+		for i = from, #Sim.sent do for _, x in Sim.sent[i] do if x == what or type(x) == "table" and table.find(x, what) then n += 1 end end end
+		return n
+	end
+	local function loose(what: string)
+		check(`{what}: the hero is free again`, not root.Anchored and not hero:GetAttribute("Held"))
+		local held = 0
+		for _, m in dummies do if m:GetAttribute("Held") then held += 1 end end
+		check(`{what}: nobody is left held`, held == 0)
+	end
+	local base = Sim.workspace:Raycast(V3.new(0, 5, 60), V3.new(0, -20, 0)).Instance
+	local pace = humanoid.WalkSpeed
+	local from = call("wave", 14)
+	Sim.advance(2)
+	check("ram: carries them and breaks", hurtSince(from) >= 2 and told(from, "break") == 1, hurtSince(from))
+	loose("ram")
+	from = call("rain", 14)
+	Sim.advance(2.5)
+	check("trap: seizes and presses", hurtSince(from) >= 2 and told(from, "shut") == 1 and told(from, "open") == 1, hurtSince(from))
+	loose("trap")
+	from = call("skill", 5)
+	Sim.advance(0.5)
+	check("underground: he is below and quick", hero:GetAttribute("Burrowed") == true and humanoid.WalkSpeed > pace, humanoid.WalkSpeed)
+	root.CFrame = CF.new(fixed[1].body.CFrame.Position + V3.new(0, 0, 3))
+	press("skill")
+	Sim.advance(0.3)
+	check("underground: the second press brings him up", not hero:GetAttribute("Burrowed") and told(from, "leap") == 1)
+	Sim.advance(1.5)
+	check("underground: whoever stands there is hit", hurtSince(from) >= 1, hurtSince(from))
+	check("underground: his own pace again", humanoid.WalkSpeed == pace, humanoid.WalkSpeed)
+	loose("underground")
+	from = call("four", 5)
+	Sim.advance(0.4)
+	check("golem: stands and slows him", hero:GetAttribute("Golem") == true and humanoid.WalkSpeed < pace, humanoid.WalkSpeed)
+	for _ = 1, 4 do strike() Sim.advance(0.6) end
+	check("golem: repeats the blows", told(from, "punch") >= 3, `{told(from, "punch")} blows, {hurtSince(from)} hits`)
+	Sim.advance(4)
+	check("golem: falls at the end", not hero:GetAttribute("Golem") and told(from, "fall") == 1 and humanoid.WalkSpeed == pace, humanoid.WalkSpeed)
+	from = call("five", 12)
+	Sim.advance(3)
+	check("weight: presses and throws up", hurtSince(from) >= 2, hurtSince(from))
+	loose("weight")
+	from = call("five", 70)
+	Sim.advance(3)
+	check("weight: nobody there, nothing happens", hurtSince(from) == 0)
+	call("ult", 14)
+	Sim.advance(S.down - 0.1)
+	local caught, low = {}, 0
+	for _, m in dummies do if m:GetAttribute("Held") then table.insert(caught, m) low = math.min(low, m:FindFirstChild("HumanoidRootPart").Position.Y) end end
+	check("canyon: they have fallen in", #caught > 0 and low < -30, `{#caught} caught, {low}`)
+	check("canyon: the ground is open", Sim.workspace:FindFirstChild("Canyon") ~= nil and base.LocalTransparencyModifier == 1, base.LocalTransparencyModifier)
+	Sim.advance(S.rest - S.down)
+	for _, m in caught do
+		local h = m:FindFirstChildOfClass("Humanoid")
+		check(`canyon: {m.Name} is dead or cannot die`, not h or h.Health <= 0 or h:GetAttribute("Immortal"), h and h.Health)
+		local body = m:FindFirstChild("HumanoidRootPart")
+		if h and h.Health > 0 and body then check(`canyon: {m.Name} stands on the ground again`, body.Position.Y > 0, body.Position.Y) end
+	end
+	Sim.advance(4)
+	loose("canyon")
+	check("canyon: the ground is whole again", Sim.workspace:FindFirstChild("Canyon") == nil and base.LocalTransparencyModifier == 0, base.LocalTransparencyModifier)
+	check("canyon: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("earth: no script errors", #Sim.errors == 0)
+	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
+	Sim.errors = {}
+end
+if process.args[1] == "earth" and not process.args[2] then earth() end
 local function poison()
 	local list = Heroes.list.poison.powers
 	local fixed, dummies = {}, {}
@@ -1078,7 +1190,7 @@ if not process.args[2] then
 	local function draws(far: number): number
 		local at, before, most = V3.new(0, 0, 40 - far), count(), 0
 		other:PivotTo(CF.new(at + V3.new(0, 3, 0)))
-		storage:FindFirstChild("Combat"):FireAllClients("cast", other, "earth", "ult", { from = CF.new(at + V3.new(0, 3, 0)), at = at + V3.new(0, 0, -15), seed = 7 })
+		storage:FindFirstChild("Combat"):FireAllClients("cast", other, "earth", "ult", { from = CF.new(at + V3.new(0, 3, 0)), at = at + V3.new(0, 0, -15), look = V3.new(0, 0, -1), foot = at, length = 50, seed = 7 })
 		Sim.advance(2.5, function() most = math.max(most, count() - before) end)
 		Sim.advance(6)
 		return most
@@ -1095,11 +1207,11 @@ if not process.args[2] then
 	check("others: and is himself again beside the hero", clear() == 0, clear())
 	-- The same in the film of an ultimate: who stands close before the lens is a ghost, who is being filmed is not.
 	local spot = V3.new(0, 0, 10)
-	storage:FindFirstChild("Combat"):FireAllClients("cast", hero, "earth", "ult", { from = root.CFrame, at = spot, seed = 7 })
+	storage:FindFirstChild("Combat"):FireAllClients("cast", hero, "earth", "ult", { from = root.CFrame, at = spot, look = V3.new(0, 0, -1), foot = V3.new(0, 0, 40), length = 50, seed = 7 })
 	Sim.advance(1.5)
 	local eye = Sim.workspace.CurrentCamera.CFrame
 	check("others: the film is running", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Scriptable, `{(eye.Position - spot).Magnitude} studs away`)
-	other:PivotTo(CF.new(eye.Position + eye.LookVector * 9 + V3.new(0, -4, 0)))
+	other:PivotTo(CF.new(eye.Position + eye.LookVector * 8 + V3.new(0, -1, 0))) -- the camera is still moving
 	Sim.advance(0.25)
 	check("others: whoever stands before the lens of the film is a ghost", clear() > 0.5, clear())
 	other:PivotTo(CF.new(spot + V3.new(0, 3, 0)))

@@ -1264,6 +1264,12 @@ Moves.OCEAN = { gather = 0.45, flood = 1.2, shade = 2.3, come = 3.55, bite = 4.7
 -- BLOOM, the ultimate of poison: it holds them, the drop leaves his finger, touches the floor, stems break out of it, the flowers open, everybody falls apart, he may move again.
 -- back: how far from the middle he stands, high: how far the stems lift them, finger: how high over the floor the drop hangs.
 Moves.BLOOM = { gather = 0.45, drop = 1.5, touch = 1.95, root = 2.75, open = 4.1, wither = 5.4, rest = 7.6, back = 13, high = 1.7 }
+-- CANYON, the ultimate of earth, seconds since he has stamped: it holds them, the crack is through, the ground tears open, it is wide, the last one lets go of the edge, all are down there,
+-- he closes his hands, the walls meet, he may move again. start: how far before him it begins, length, wide: half of the gap, deep.
+Moves.CANYON = { gather = 0.3, crack = 0.75, open = 1.2, wide = 1.95, slip = 2.75, down = 3.6, clench = 3.75, shut = 4.35, rest = 6.4, start = 5, length = 50, gap = 8.5, deep = 52 }
+function Moves.gape(k: number): number -- half of the width of the gap at a part `k` of its length: a lens with crooked edges
+	return Moves.CANYON.gap * math.sin(math.pi * math.clamp(0.1 + 0.84 * k, 0, 1)) ^ 0.6 * (1 + 0.1 * math.sin(k * 23) + 0.06 * math.sin(k * 41 + 2))
+end
 local BLOWS = {
 	J({ Root = { 4, 60, 0 }, P = { 0, 0, 0 }, W = { 10, 20, 0 }, N = { 0, -50, 0 }, RS = { 40, 0, 50 }, RE = 60, LS = { 30, 0, -70 }, LE = 40, RH = { 96, 0, 10 }, RK = -4, LH = { -10, 0, -6 }, LK = -70 }), -- a kick
 	J({ Root = { -10, 40, 0 }, P = { 0, 0, 0 }, W = { -6, 34, 0 }, N = { 6, -60, 0 }, RS = { 96, -40, 0 }, RE = 2, LS = { -30, 0, -40 }, LE = 80, RH = { -20, 0, 8 }, RK = -50, LH = { 60, 0, -4 }, LK = -90 }), -- a fist
@@ -1353,10 +1359,42 @@ local function stinging(t: number): Pose
 	end
 	return mixed(STALKED, COOL, (t - s.three - 0.2) / 0.2)
 end
+-- The earth hero: has stamped, tears the ground apart with both arms, holds it open, claps it shut.
+local STAMPED = J({ Root = { -8, 0, 0 }, P = { 0, -0.7, 0 }, W = { -22, 0, 0 }, N = { 26, 0, 0 }, RS = { -30, 0, 44 }, RE = 46, LS = { -30, 0, -44 }, LE = 46, RH = { 70, 0, 14 }, RK = -72, LH = { -14, 0, -16 }, LK = -50 })
+local GRASP = J({ Root = { -12, 0, 0 }, P = { 0, -0.75, 0 }, W = { -20, 0, 0 }, N = { 22, 0, 0 }, RS = { 74, -26, 0 }, RE = 34, LS = { 74, 26, 0 }, LE = 34, RH = { 62, 0, 20 }, RK = -70, LH = { 4, 0, -20 }, LK = -56 })
+local RENT = J({ Root = { 2, 0, 0 }, P = { 0, -0.6, 0 }, W = { 12, 0, 0 }, N = { -6, 0, 0 }, RS = { 70, 0, 78 }, RE = 38, LS = { 70, 0, -78 }, LE = 38, RH = { 44, 0, 26 }, RK = -58, LH = { 24, 0, -26 }, LK = -58 })
+local CLAPPED = J({ Root = { -10, 0, 0 }, P = { 0, -0.7, 0 }, W = { -18, 0, 0 }, N = { 8, 0, 0 }, RS = { 82, -30, 0 }, RE = 16, LS = { 82, 30, 0 }, LE = 16, RH = { 60, 0, 20 }, RK = -70, LH = { 6, 0, -20 }, LK = -58 })
+local function canyon(t: number): Pose
+	local s = Moves.CANYON
+	local age = t + s.gather
+	if age > s.shut + 0.7 then return mixed(CLAPPED, COOL, (age - s.shut - 0.7) / 0.7) end
+	if age > s.clench then return mixed(RENT, CLAPPED, ((age - s.clench) / (s.shut - s.clench)) ^ 1.6) end
+	if age > s.open - 0.1 then return mixed(GRASP, RENT, (age - s.open + 0.1) / (s.wide - s.open + 0.1)) end
+	return mixed(STAMPED, GRASP, (age - s.crack + 0.2) / 0.4)
+end
+local HANGING = J({ Root = { 6, 0, 0 }, P = { 0, 0, 0 }, W = { 4, 0, 0 }, N = { 34, 0, 0 }, RS = { 172, 0, 8 }, RE = 14, LS = { 160, 0, -30 }, LE = 30, RH = { 12, 0, 6 }, RK = -36, LH = { -8, 0, -6 }, LK = -20 })
+local TOTTER = J({ Root = { 10, 0, 6 }, P = { 0, -0.35, 0 }, W = { 14, 0, 0 }, N = { -26, 0, 0 }, RS = { 30, 0, 86 }, RE = 24, LS = { 50, 0, -80 }, LE = 30, RH = { 34, 0, 18 }, RK = -46, LH = { 10, 0, -20 }, LK = -44 }) -- arms out, looks down at what opens there
+local PRONE = J({ Root = { -84, 0, 0 }, P = { 0, 0, 0 }, W = { -3, 0, 0 }, N = { 40, 0, 0 }, RS = { 98, 0, 66 }, RE = 74, LS = { 98, 0, -66 }, LE = 74, RH = { -4, 0, 16 }, RK = -14, LH = { 20, 0, -20 }, LK = -44 })
+local PINNED = J({ Root = { 6, 0, 0 }, P = { 0, 0, 0 }, W = { -26, 0, 0 }, N = { -24, 0, 0 }, RS = { 92, 0, 34 }, RE = 6, LS = { 92, 0, -34 }, LE = 6, RH = { 64, 0, 8 }, RK = -12, LH = { 74, 0, -8 }, LK = -10 }) -- folded over something that hit him in the belly
+local LEAPT = J({ Root = { 12, 0, 0 }, P = { 0, 0, 0 }, W = { 16, 0, 0 }, N = { 20, 0, 0 }, RS = { 176, 0, 4 }, RE = 4, LS = { -26, 0, -30 }, LE = 60, RH = { 62, 0, 6 }, RK = -84, LH = { -12, 0, -6 }, LK = -26 })
 function Moves.held(kind: string, t: number, number: number): Pose
 	if kind == "statue" then return STATUES[number % 3 + 1] elseif kind == "flit" then return FLIT elseif kind == "snap" then return snapwalk(t) elseif kind == "crush" then return crushing(t) elseif kind == "reach" then return REACH end
 	if kind == "skydance" then return skydance(t) elseif kind == "skylord" then return skylord(t) elseif kind == "dive" then return mixed(PLUNGE, CROUCH, (t - 0.42) / 0.1) end
 	if kind == "whip" then return whipping(t) elseif kind == "tidelord" then return tidelord(t) elseif kind == "drop" then return dropping(t) elseif kind == "sting" then return stinging(t) end
+	if kind == "canyon" then return canyon(t) elseif kind == "pinned" then return PINNED elseif kind == "erupt" then return mixed(LEAPT, CROUCH, (t - 0.44) / 0.14) end
+	if kind == "pressed" then return mixed(CROUCH, PRONE, (t - 0.08) / 0.24) elseif kind == "squeezed" then kind = "curl" end
+	if kind == "cling" then
+		local s = Moves.CANYON
+		local age = t + s.gather
+		local pose = mixed(TOTTER, HANGING, (age - s.open - 0.2) / 0.2)
+		if age < s.slip and age > s.open + 0.4 then pose = mixed(HANGING, mixed(HANGING, TOTTER, 0.35), 0.5 + 0.5 * math.sin(t * 11)) end -- his legs look for a hold
+		if age < s.slip then return pose end
+		kind = "dangle"
+	elseif kind == "abyss" then
+		local s = Moves.CANYON
+		if t + s.gather < s.open + 0.3 then return mixed(COOL, TOTTER, (t + s.gather - s.crack) / 0.3) end
+		kind = "dangle"
+	end
 	if kind == "drown" then kind = "float" end
 	if kind == "bloom" then
 		local s = Moves.BLOOM

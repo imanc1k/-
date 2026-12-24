@@ -114,14 +114,18 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 			local class, parent = o.ClassName, o.Parent
 			if o:IsA("BasePart") then
 				local clear = 1 - (1 - o.Transparency) * (1 - o.LocalTransparencyModifier)
-				if clear > 0.99 or o.Name == "Baseplate" then continue end
+				if o.Name == "Baseplate" then
+					if clear > 0.99 then f.a[5] = 1 end -- the floor is hidden (CanyonFX), its pieces lie there instead
+					continue
+				end
+				if clear > 0.99 then continue end
 				local glow = (if parent ~= Sim.workspace then parent:FindFirstChildOfClass("Highlight") else nil) or edges[parent]
 				local fill = if glow and glow.Enabled then 1 - glow.FillTransparency else 0
 				local color = if fill > 0.5 then o.Color:Lerp(glow.FillColor, fill) else o.Color
 				local p = { if class == "MeshPart" then (if parent.ClassName == "Model" and parent:FindFirstChildOfClass("Humanoid") then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
 				add(p, o.Size.X, o.Size.Y, o.Size.Z)
 				frameOf(p, o.CFrame)
-				add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 else MATERIAL[o.Material] or 0)
+				add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 elseif o.Name == "GroundPiece" then 5 else MATERIAL[o.Material] or 0)
 				add(p, if class == "MeshPart" and o.TextureID == "" then 1 else 0) -- its own colour instead of the picture
 				if fill > 0 and fill <= 0.5 then add(p, glow.FillColor.R, glow.FillColor.G, glow.FillColor.B, fill) end -- lies over it whatever the light is
 				table.insert(f.p, p)

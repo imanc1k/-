@@ -1,5 +1,5 @@
 -- What the effects of the newer heroes are built of: shapes, ropes, serpents, lightning, smoke, floor pictures, auras. Client-side visuals only.
--- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py and src/atom_meshes.py and src/wind_meshes.py and src/water_meshes.py and src/venom_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
+-- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py and src/atom_meshes.py and src/wind_meshes.py and src/water_meshes.py and src/venom_meshes.py and src/stone_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -34,6 +34,7 @@ ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD = fresh("__CLOUDPICA__", ID.Dust), fr
 ID.Run, ID.Spray, ID.Net, ID.SeaFar, ID.Wet, ID.SeaRim = fresh("__WATERFLOW__", ID.Stream), fresh("__WATERSPRAY__", ID.Splash), fresh("__SEANET__", ID.Flow), fresh("__SEAFAR__", ID.Flow), fresh("__WATERWET__", ID.Puddle), fresh("__SEARIM__", ID.Halo) -- src/water_textures.py
 ID.Venom, ID.Veins, ID.Hide = fresh("__VENOMFLOW__", ID.Stream), fresh("__VENOMVEINS__", ID.Vine), fresh("__VIPERSKIN__", ID.Scales) -- src/venom_textures.py
 ID.Mirror, ID.Petal, ID.Shed, ID.NightFar = fresh("__VENOMPOOL__", ID.Puddle), fresh("__NIGHTPETAL__", ID.Feather), fresh("__SHEDSKIN__", ID.Scales), fresh("__NIGHTFAR__", ID.Flow)
+ID.Riven, ID.Seam, ID.Crater = fresh("__STONERIFT__", ID.Crack), fresh("__STONESEAM__", ID.Stream), fresh("__STONECRATER__", ID.Crack) -- src/stone_textures.py
 task.spawn(function()
 	local list: { Instance } = {}
 	for _, texture in ID do
@@ -211,6 +212,34 @@ local OFFSET: { [string]: Vector3 } = {
 	NightPetal = Vector3.new(0.000, 0.368, 0.366),
 	NightBloom = Vector3.new(0.000, 0.428, 0.000),
 	NightBud = Vector3.new(0.000, 0.479, 0.009),
+	RockFist = Vector3.new(-0.094, 0.016, 0.002),
+
+	RockPlateA = Vector3.new(-0.004, -0.020, 0.815),
+
+	RockPlateB = Vector3.new(-0.018, -0.079, 0.917),
+
+	RockSlab = Vector3.new(0.012, 0.008, -0.075),
+
+	RockLump = Vector3.new(0.052, 0.062, 0.023),
+
+	RockRidge = Vector3.new(-0.015, 0.121, -0.003),
+
+	CanyonA = Vector3.new(-0.000, -0.502, -0.120),
+
+	CanyonB = Vector3.new(-0.000, -0.503, -0.073),
+
+	CanyonVein = Vector3.new(0.305, -0.407, 0.000),
+
+	GolemTorso = Vector3.new(0.006, -0.422, -0.028),
+
+	GolemHead = Vector3.new(-0.005, 0.315, 0.093),
+
+	GolemEyes = Vector3.new(-0.000, 0.290, 0.300),
+
+	GolemArm = Vector3.new(0.019, -0.490, -0.010),
+
+	GolemFore = Vector3.new(0.003, -0.490, -0.004),
+
 	WyrmBody = Vector3.new(0, 0.156, -0.060),
 	WyrmBodyCore = Vector3.new(0, 0, 0),
 	WyrmClaw = Vector3.new(0, -0.378, 0.061),
@@ -246,7 +275,7 @@ local USES: { [string]: { string } } = {
 	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB", "IcePauldron", "IceGauntlet", "IceCrown", "IceWave", "IceSpear", "IceMirror", "IceMirrorGlass", "IceBall", "IceBlade", "IceBladeCore", "IceTomb", "IceBurst" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
-	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
+	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "RockFist", "RockPlateA", "RockPlateB", "RockSlab", "RockLump", "RockRidge", "CanyonA", "CanyonB", "CanyonVein", "GolemTorso", "GolemHead", "GolemEyes", "GolemArm", "GolemFore" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
@@ -255,7 +284,7 @@ local USES: { [string]: { string } } = {
 local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true, Spray = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
 	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Spray", "Bubble", "Dust" },
-	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "Smoke", "Ring", "Dust" }, bolt = { "Arc", "Ring", "Smoke" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
+	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "Arc", "Ring", "Smoke" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
 }
 local specks: { [string]: BasePart } = {}
 local gallery: Part? = nil
@@ -883,6 +912,13 @@ function Kit.aura(kind: string, build: (Model, BasePart, { [string]: BasePart },
 		for _, item in a.items do
 			local light = item:FindFirstChildOfClass("PointLight")
 			if light then light.Enabled = lit end
+		end
+	end
+	function module.veil(character: Model, hidden: boolean) -- he cannot be seen now: neither can the edge and the lamp that belong to him
+		local a = on[character]
+		for _, item in if a then a.items else {} do
+			if item:IsA("Highlight") then item.Enabled = not hidden end
+			for _, e in item:GetChildren() do if e:IsA("PointLight") or e:IsA("ParticleEmitter") then e.Enabled = not hidden end end
 		end
 	end
 	function module.start(character: Model, instant: boolean)

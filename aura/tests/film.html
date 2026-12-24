@@ -123,10 +123,10 @@ function draw(index) {
     for (let k = 0; k < m.p.length; k += 3) {
       const u = m.p[k] * sx, v = m.p[k + 1] * sy, w = m.p[k + 2] * sz, nx = m.n[k] / sx, ny = m.n[k + 1] / sy, nz = m.n[k + 2] / sz
       const own = m.c && !plain ? [lin(m.c[k]), lin(m.c[k + 1]), lin(m.c[k + 2])] : col // a picture hides the colour of the part
-      out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, own[0] * boost, own[1] * boost, own[2] * boost, alpha, ...(layer === undefined ? [mat == 1 ? 1 : 0, mat == 3 || mat == 4 ? mat : 0, fa ? Math.round(lin(fr) * 31) + Math.round(lin(fg) * 31) * 32 + Math.round(lin(fb) * 31) * 1024 : 0, fa || 0, u, v, w, 0, 0] : [0, 0, layer, emission || 0, 0, 0, 0, 0, 0]))
+      out.push(x + a*u + d*v + g*w, y + b*u + e1*v + h*w, z + c*u + f1*v + i*w, a*nx + d*ny + g*nz, b*nx + e1*ny + h*nz, c*nx + f1*ny + i*nz, ...(mat == 5 ? [.04, .043, .066] : [own[0] * boost, own[1] * boost, own[2] * boost]), alpha, ...(layer === undefined ? [mat == 1 ? 1 : mat == 5 && ny > .1 / sy ? 2 : 0, mat == 3 || mat == 4 ? mat : 0, fa ? Math.round(lin(fr) * 31) + Math.round(lin(fg) * 31) * 32 + Math.round(lin(fb) * 31) * 1024 : 0, fa || 0, u, v, w, 0, 0] : [0, 0, layer, emission || 0, 0, 0, 0, 0, 0]))
     }
   }
-  const s = FLOOR / 2; for (const [x, z] of [[-s,-s],[-s,s],[s,s],[-s,-s],[s,s],[s,-s]]) solid.push(x, 0, z, 0, 1, 0, .04, .043, .066, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0)
+  const s = FLOOR / 2; if (!f.a || !f.a[4]) for (const [x, z] of [[-s,-s],[-s,s],[s,s],[-s,-s],[s,s],[s,-s]]) solid.push(x, 0, z, 0, 1, 0, .04, .043, .066, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0)
   for (const p of f.p) {
     if (p[19] > .985 && p[20] != 2) { body(solid, p); continue }
     const v = []; body(v, p, p[20] == 2 ? -2 : -1, 0); items.push([Math.hypot(p[4] - eye[0], p[5] - eye[1], p[6] - eye[2]), v])

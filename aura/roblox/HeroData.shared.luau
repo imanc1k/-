@@ -114,15 +114,21 @@ Heroes.list = {
 		},
 	},
 	earth = {
-		tag = "EarthMode", name = "ЗЕМЛЯ", price = 150000, title = "ЛАДОНИ ТИТАНА", about = "Медленный, но крепкий: урон по тебе меньше.",
-		pale = rgb(255, 226, 160), main = rgb(214, 140, 60), deep = rgb(120, 66, 24), dark = rgb(44, 26, 14), trait = "Каменная кожа",
+		tag = "EarthMode", name = "ЗЕМЛЯ", price = 150000, title = "КАНЬОН", about = "Медленный, но крепкий. Правая рука в каменной перчатке, пол проседает под шагами.",
+		pale = rgb(226, 206, 176), main = rgb(168, 132, 92), deep = rgb(92, 66, 44), dark = rgb(34, 27, 23), trait = "Каменная кожа",
 		powers = {
-			wave = P("СТОЛБЫ", "Каменные столбы вырастают один за другим", 7, { "stomp", 0.85, 0.34, 0.75 }, { 26, 26, 74, true }, nil, { length = 50, width = 11, time = 0.6 }),
-			rain = P("ВАЛУНЫ", "Три валуна вылетают из земли и летят во врага", 11, { "command", 1.3, 0.5, 1 }, { 12, 34, 30, true }, nil, { range = 52, radius = 9, count = 3, gap = 0.28, time = 0.55 }),
-			skill = P("РАЗЛОМ", "Землетрясение вокруг места удара", 14, { "kneel", 1.2, 0.42, 1 }, { 4, 6, 16 }, { 14, 40, 64, true }, { range = 36, radius = 20, time = 2.2, ticks = 6 }),
-			four = P("БРОНЯ", "Камни закрывают тебя: урон втрое меньше", 18, { "ward", 0.9, 0.34, 0.6 }, { 14, 70, 34, true }, nil, { time = 7, radius = 14, armor = 0.35 }),
-			five = P("КУЛАК", "Каменный кулак бьёт врага из-под земли", 10, { "rise", 0.9, 0.3, 0.75 }, { 28, 16, 100, true }, nil, { range = 46, radius = 9, time = 0.16 }),
-			ult = P("ЛАДОНИ", "Две каменные ладони хлопают вместе с врагом", 1, { "clap", 2.6, 0.3, 2.4 }, { 5, 10, 0 }, { 84, 70, 60, true }, { range = 60, radius = 15, time = 1.56, grab = 0.62, most = 6 }),
+			-- time: how long the slab flies, big: radius of the place where it breaks
+			wave = P("ТАРАН", "Выбивает плиту из пола и бьёт по ней: плита сгребает врагов и разбивается", 8, { "palm", 0.8, 0.34, 0.62 }, { 8, 0, 0 }, { 18, 54, 34, true }, { length = 50, width = 11, time = 0.72, big = 9, most = 4 }),
+			-- fold: the floor trembles, one can still leave; shut: until the halves meet; stay: how long they stay shut
+			rain = P("КАПКАН", "Пол вокруг врага складывается, как книга, и захлопывается", 12, { "clench", 1.1, 0.3, 0.8 }, { 6, 0, 0 }, { 26, 26, 56, true }, { range = 48, radius = 8, fold = 0.34, shut = 0.36, stay = 0.4, most = 4 }),
+			-- time: under the floor at most, speed: down there, radius: of the blow when he comes out
+			skill = P("ПОД ЗЕМЛЁЙ", "Ныряешь в пол и плывёшь под ним. Ещё нажатие: удар снизу", 14, { "kneel", 0.7, 0.24, 0.24 }, { 26, 24, 92, true }, nil, { range = 0, time = 2, speed = 30, radius = 9, leap = 0.62 }),
+			-- hold: so much damage breaks the golem, slow: how much slower he is with it, reach and radius: where its fists land, late: how long after his own blow
+			four = P("ГОЛЕМ", "Каменный великан за спиной повторяет твои удары. С ним ты медленнее и без рывка", 18, { "ward", 0.9, 0.34, 0.6 }, { 4, 14, 6 }, { 10, 50, 36, true }, { range = 0, time = 5, hold = 35, slow = 0.72, reach = 9, radius = 6.5, late = 0.22 }),
+			-- steps: how often the floor sinks under them, time: until they are thrown up
+			five = P("ТЯЖЕСТЬ", "Врагов прижимает к полу, пол проседает под ними, потом их швыряет вверх", 15, { "clench", 1.2, 0.34, 0.9 }, { 8, 0, 0 }, { 24, 10, 96, true }, { range = 44, radius = 11, time = 1.5, steps = 3, most = 5 }),
+			-- the times are in Moves.CANYON. path: how far ahead the ground tears, radius: half of its width
+			ult = P("КАНЬОН", "Удар ногой, и земля впереди раскалывается пополам. Кто упал, над тем она закроется", 1, { "stomp", 0.95, 0.4, 0.4 + Moves.CANYON.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 52, radius = 13, path = Moves.CANYON.start + Moves.CANYON.length, most = 10, time = Moves.CANYON.shut }),
 		},
 	},
 	wind = {
@@ -276,6 +282,7 @@ function Heroes.again(character: Model?, kind: string, slot: string): string?
 		if slot == "rain" and character:GetAttribute("Spears") then return `КОПЬЁ {character:GetAttribute("Spears")}` end
 	end
 	if kind == "wind" and slot == "four" and character:GetAttribute("Winging") then return "ПИКЕ" end
+	if kind == "earth" and slot == "skill" and character:GetAttribute("Burrowed") then return "УДАР" end
 	return nil
 end
 function Heroes.waits(character: Model?, kind: string, slot: string): boolean -- no clock brings it back: his enemy or he himself has to die first (HeroAtom)

@@ -296,7 +296,7 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		return
 	end
-	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison") and Heroes.slot(index) -- these five gather their powers in a way of their own, without circles
+	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison" or kind == "earth") and Heroes.slot(index) -- these six gather their powers in a way of their own, without circles
 	if cold then
 		HeroFX.modules[kind].charge(character, root, cold, move.impact)
 		if cold == "four" or cold == "five" then return end
@@ -665,7 +665,7 @@ local function body(): (Model?, BasePart?) -- the own hero, if he can do anythin
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or character:GetAttribute("Riding") or character:GetAttribute("Surfing") or character:GetAttribute("Winging") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
+	if not character or not humanoid or not root or humanoid.Health <= 0 or character:GetAttribute("Stunned") or character:GetAttribute("Riding") or character:GetAttribute("Surfing") or character:GetAttribute("Winging") or character:GetAttribute("Burrowed") or Scene.running() or player:GetAttribute("Menu") or player:GetAttribute("Watching") then return nil, nil end
 	return character, root
 end
 
@@ -731,6 +731,10 @@ local function cast(slot: string, aim: Vector3?)
 		remote:FireServer(slot, aim or Aim.quick(player.Character, Heroes.list.wind.powers.four.sight, touch or hud.over()))
 		return
 	end
+	if slot == "skill" and player.Character and player.Character:GetAttribute("Burrowed") then -- out of the ground
+		remote:FireServer(slot)
+		return
+	end
 	local character, root = body()
 	if not character or not root then return end
 	local now, kind = os.clock(), modeOf(character)
@@ -777,6 +781,11 @@ local function cast(slot: string, aim: Vector3?)
 		guided += 1
 		hud.say(if touch then "Лети: веди пальцем. Ещё нажатие: удар вниз" else `Лети: веди мышью. Ещё раз {Heroes.KEYS.four}: удар вниз`, Color3.fromRGB(190, 240, 225))
 	end
+	if kind == "earth" and (slot == "skill" or slot == "four") and (told[slot] or 0) < 2 then
+		told[slot] = (told[slot] or 0) + 1
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS.skill}`
+		hud.say(if slot == "skill" then `Иди под врага. {key}: удар снизу` else "Голем бьёт вместе с тобой. Рывка пока нет", Color3.fromRGB(236, 210, 170))
+	end
 	if slot == "five" and kind == "dragon" and guided < 2 then -- the first times: how the dragon is led
 		guided += 1
 		hud.say(if touch then "Веди дракона пальцем. Ещё нажатие: взрыв" else `Веди дракона мышью. Ещё раз {Heroes.KEYS.five}: взрыв`, Color3.fromRGB(255, 190, 90))
@@ -818,6 +827,10 @@ local function tryDash()
 	if humanoid.Sit or now < busyUntil or now < dashedAt + Moves.dash.gap then return end
 	if character:GetAttribute("LostRightLeg") or character:GetAttribute("LostLeftLeg") then
 		hud.say("Без ноги рывка нет", Color3.fromRGB(225, 160, 255))
+		return
+	end
+	if character:GetAttribute("Golem") then
+		hud.say("С големом рывка нет", Color3.fromRGB(236, 210, 170))
 		return
 	end
 	if not player:GetAttribute("Rush") then
