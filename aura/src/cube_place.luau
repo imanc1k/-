@@ -26,7 +26,7 @@ local function picture(part): string -- the id of its picture; newer Studios kee
 end
 local function ours(model): boolean
 	for _, part in model:GetDescendants() do
-		if part.ClassName == "MeshPart" and (string.sub(part.Name, 1, 4) == "Card" or table.find(SHAPES, part.Name) or part.Name == "GolemTorso" or model.Name == "Scene") then return true end
+		if part.ClassName == "MeshPart" and (string.sub(part.Name, 1, 4) == "Card" or table.find(SHAPES, part.Name) or part.Name == "GolemTorso" or part.Name == "SuitFirePlate" or model.Name == "Scene") then return true end
 	end
 	return false
 end
@@ -84,6 +84,7 @@ local SPOTS = { CFrame.new(0, 4, 8), CFrame.lookAt(Vector3.new(25, 4, -8), Vecto
 local function watch(player)
 	local character = player.Character or player.CharacterAdded:Wait()
 	task.delay(3, function() character:PivotTo(SPOTS[table.find(Players:GetPlayers(), player)] or SPOTS[1]) end)
+	player:SetAttribute("Costume", true) -- the costumes are seen without the base
 	while player.Parent do
 		for _, slot in Heroes.SLOTS do player:SetAttribute("Has_" .. slot, true) end
 		for kind in Heroes.list do player:SetAttribute("Own_" .. kind, true) end
