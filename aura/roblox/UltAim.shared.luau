@@ -131,9 +131,23 @@ end
 function Aim.start(character: Model, kind: string, color: Color3, input: InputObject?, done: (Vector3?) -> ())
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if session or not root then return end
-	local radius, range = (Moves.powers[kind] or Heroes.list[kind].powers).ult.radius, Moves.ult.range
+	local power = (Moves.powers[kind] or Heroes.list[kind].powers).ult
+	local radius, range = power.radius, Moves.ult.range
 	local marker = plate(AIM, color, radius * 2.15, 0)
 	local ring = plate(RING, color, range * 2.3, 0.6)
+	local lane: { Part } = {} -- `path`: it does not strike a place but everything in front of him, so the whole strip is shown
+	if power.path then
+		marker.Transparency = 1;
+		(marker:FindFirstChildOfClass("Decal") :: Decal).Transparency = 1
+		local strip, flow = plate(FLOW, color, 1, 0.55)
+		flow.Face = Enum.NormalId.Top
+		lane[1] = strip
+		for i = 2, 3 do
+			local edge = plate(FLOW, color, 1, 1)
+			edge.Material, edge.Color, edge.Transparency = Enum.Material.Neon, color, 0.35
+			lane[i] = edge
+		end
+	end
 	local hand, spot = Instance.new("Attachment"), Instance.new("Attachment")
 	hand.Position = Vector3.new(0, 1, 0)
 	hand.Parent = ring
@@ -153,7 +167,7 @@ function Aim.start(character: Model, kind: string, color: Color3, input: InputOb
 	local start = if input then input.Position else Vector3.zero
 	local s: Session = {
 		character = character, root = root, range = range, input = input, from = start, now = start, moved = false, cancelled = false, target = root.Position,
-		items = { marker, ring }, marker = marker, ring = ring, done = done, connections = {},
+		items = { marker, ring, table.unpack(lane) }, marker = marker, ring = ring, done = done, connections = {},
 	}
 	session = s
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -170,7 +184,13 @@ function Aim.start(character: Model, kind: string, color: Color3, input: InputOb
 		hand.WorldCFrame = CFrame.new(root.Position + Vector3.new(0, 1, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 		spot.WorldCFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2)
 		arc.CurveSize0, arc.CurveSize1 = high, -high
-		arc.Enabled = not s.cancelled
+		arc.Enabled = not s.cancelled and #lane == 0
+		local way = (at - root.Position) * FLAT
+		if #lane > 0 and way.Magnitude > 0.5 then
+			local middle = CFrame.lookAlong(root.Position - Vector3.new(0, 2.65, 0), way.Unit) * CFrame.new(0, 0, -power.path / 2 - 1.5)
+			lane[1].Size, lane[1].CFrame = Vector3.new(radius * 2, 0.05, power.path), middle
+			for i = 2, 3 do lane[i].Size, lane[i].CFrame = Vector3.new(0.35, 0.08, power.path), middle * CFrame.new((i * 2 - 5) * radius, 0, 0) end
+		end
 	end
 	step(0)
 	if session ~= s then return end

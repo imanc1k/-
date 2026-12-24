@@ -666,7 +666,7 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles, ride, dive, frost, nucleus, gale = Powers.bind({
+local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
 	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
@@ -737,6 +737,10 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 		if action == "four" then gale.dive(character, aim) end
 		return
 	end
+	if character and character:GetAttribute("Burrowed") then -- under the ground he can only come out
+		if action == "skill" then stone.surface(character) end
+		return
+	end
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 or character:GetAttribute("Stunned") then return end
 
@@ -748,7 +752,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 
 	if action == "dash" then -- the player moves itself, the others only see it
 		local way = if typeof(aim) == "Vector3" and aim.X == aim.X and aim.Z == aim.Z and math.abs(aim.X) + math.abs(aim.Z) < 3 then aim * Vector3.new(1, 0, 1) else Vector3.zero
-		if way.Magnitude < 0.1 or character:GetAttribute("LostRightLeg") or character:GetAttribute("LostLeftLeg") then return end
+		if way.Magnitude < 0.1 or character:GetAttribute("LostRightLeg") or character:GetAttribute("LostLeftLeg") or character:GetAttribute("Golem") then return end
 		if not rush then -- as many as the player has, a little less strict than his own clock
 			local first, latest = state.ready.dash or 0, state.ready.dashNext or 0
 			if now < first then return end
@@ -824,6 +828,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 	for _, moment in move.hits or { move.impact } do
 		task.delay(moment, strike, character, index, kind)
 	end
+	if character:GetAttribute("Golem") then task.delay(move.impact, stone.echo, character, index) end
 end)
 
 local function watch(player: Player)

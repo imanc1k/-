@@ -1,7 +1,7 @@
 -- Studio's 3D importer leaves a model in Workspace. Its meshes belong to ReplicatedStorage.Shapes, where HeroKit looks for them.
 local shapes = game:GetService("ReplicatedStorage"):WaitForChild("Shapes")
 for _, model in workspace:GetChildren() do
-	if not model:IsA("Model") or not (model:FindFirstChild("WyrmHead", true) or model:FindFirstChild("IceCrown", true) or model:FindFirstChild("AtomReactor", true) or model:FindFirstChild("HawkBody", true) or model:FindFirstChild("WhaleBody", true) or model:FindFirstChild("ViperTop", true)) then continue end
+	if not model:IsA("Model") or not (model:FindFirstChild("WyrmHead", true) or model:FindFirstChild("IceCrown", true) or model:FindFirstChild("AtomReactor", true) or model:FindFirstChild("HawkBody", true) or model:FindFirstChild("WhaleBody", true) or model:FindFirstChild("ViperTop", true) or model:FindFirstChild("GolemTorso", true)) then continue end
 	for _, part in model:GetDescendants() do
 		if not part:IsA("MeshPart") then continue end
 		local old = shapes:FindFirstChild(part.Name)

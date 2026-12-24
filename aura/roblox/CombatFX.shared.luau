@@ -52,6 +52,8 @@ local ID = {
 	OceanFall = "rbxassetid://__OCEANFALL__", OceanWhale = "rbxassetid://__OCEANWHALE__", OceanBite = "rbxassetid://__OCEANBITE__", OceanDrop = "rbxassetid://__OCEANDROP__",
 	VenomHiss = "rbxassetid://__VENOMHISS__", VenomBite = "rbxassetid://__VENOMBITE__", VenomBurst = "rbxassetid://__VENOMBURST__", VenomNest = "rbxassetid://__VENOMNEST__", VenomShed = "rbxassetid://__VENOMSHED__", VenomTail = "rbxassetid://__VENOMTAIL__", VenomSting = "rbxassetid://__VENOMSTING__", -- src/venom_sounds.py
 	VenomPlague = "rbxassetid://__VENOMPLAGUE__", VenomHush = "rbxassetid://__VENOMHUSH__", VenomDrop = "rbxassetid://__VENOMDROP__", VenomGrow = "rbxassetid://__VENOMGROW__", VenomBloom = "rbxassetid://__VENOMBLOOM__", VenomWither = "rbxassetid://__VENOMWITHER__",
+	StoneLock = "rbxassetid://__STONELOCK__", StoneTear = "rbxassetid://__STONETEAR__", StoneRam = "rbxassetid://__STONERAM__", StoneTrap = "rbxassetid://__STONETRAP__", StoneDig = "rbxassetid://__STONEDIG__", StoneLeap = "rbxassetid://__STONELEAP__", StoneGolem = "rbxassetid://__STONEGOLEM__", StonePunch = "rbxassetid://__STONEPUNCH__", -- src/stone_sounds.py
+	StonePress = "rbxassetid://__STONEPRESS__", StoneThrow = "rbxassetid://__STONETHROW__", CanyonStamp = "rbxassetid://__CANYONSTAMP__", CanyonCrack = "rbxassetid://__CANYONCRACK__", CanyonOpen = "rbxassetid://__CANYONOPEN__", CanyonFall = "rbxassetid://__CANYONFALL__", CanyonShut = "rbxassetid://__CANYONSHUT__", CanyonRest = "rbxassetid://__CANYONREST__",
 	WindRift = "rbxassetid://__WINDRIFT__", WindSlash = "rbxassetid://__WINDSLASH__",
 	WindBoom = "rbxassetid://__WINDBOOM__",
 }
@@ -161,7 +163,9 @@ local INSTEAD = { AtomCharge = { "Whoosh", 0.9, 0.4 }, AtomBoom = { "Thunder", 1
 	WaterJet = { "Whoosh", 1, 1.8 }, WaterBurst = { "Thunder", 0.8, 0.9 }, WaterRain = { "Whoosh", 0.7, 1.1 }, WaterShot = { "HitSound", 0.8, 1.4 }, WaterWhip = { "Whoosh", 1, 0.7 }, WaterSlam = { "HitSound", 1, 0.5 }, WaterRun = { "Whoosh", 0.6, 0.6 }, WaterBite = { "HitSound", 1, 0.7 },
 	OceanFall = { "Thunder", 1, 0.4 }, OceanWhale = { "Thunder", 0.8, 0.25 }, OceanBite = { "HitSound", 1, 0.3 }, OceanDrop = { "Thunder", 1, 0.6 },
 	VenomHiss = { "Whoosh", 0.6, 1.9 }, VenomBite = { "HitSound", 1, 0.8 }, VenomBurst = { "Thunder", 0.7, 1 }, VenomNest = { "Whoosh", 0.7, 0.5 }, VenomShed = { "Whoosh", 1, 1.4 }, VenomTail = { "Thunder", 0.6, 0.5 }, VenomSting = { "HitSound", 1, 0.5 },
-	VenomPlague = { "Whoosh", 0.7, 0.4 }, VenomHush = { "Whoosh", 0.8, 0.3 }, VenomDrop = { "HitSound", 0.8, 0.35 }, VenomGrow = { "Thunder", 0.6, 0.4 }, VenomBloom = { "Thunder", 1, 0.7 }, VenomWither = { "Whoosh", 1, 0.45 } }
+	VenomPlague = { "Whoosh", 0.7, 0.4 }, VenomHush = { "Whoosh", 0.8, 0.3 }, VenomDrop = { "HitSound", 0.8, 0.35 }, VenomGrow = { "Thunder", 0.6, 0.4 }, VenomBloom = { "Thunder", 1, 0.7 }, VenomWither = { "Whoosh", 1, 0.45 },
+	StoneLock = { "HitSound", 0.6, 0.6 }, StoneTear = { "Thunder", 0.8, 0.7 }, StoneRam = { "Thunder", 1, 0.9 }, StoneTrap = { "HitSound", 1, 0.35 }, StoneDig = { "Thunder", 0.6, 0.35 }, StoneLeap = { "Thunder", 1, 0.8 }, StoneGolem = { "Thunder", 0.9, 0.4 }, StonePunch = { "HitSound", 1, 0.4 },
+	StonePress = { "Thunder", 0.8, 0.45 }, StoneThrow = { "Thunder", 1, 0.7 }, CanyonStamp = { "HitSound", 1, 0.3 }, CanyonCrack = { "Thunder", 0.8, 1.1 }, CanyonOpen = { "Thunder", 1, 0.35 }, CanyonFall = { "Whoosh", 1, 0.3 }, CanyonShut = { "Thunder", 1, 0.5 }, CanyonRest = { "Thunder", 0.4, 0.4 } }
 function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	local other = INSTEAD[name]
 	if other and not string.match(ID[name], "%d$") then name, volume, speed = other[1], volume * other[2], speed * other[3] end

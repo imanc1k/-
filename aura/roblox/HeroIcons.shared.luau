@@ -57,6 +57,19 @@ local function join(...: { Layer }): { Layer }
 	return out
 end
 
+-- The golem of the earth hero, whole: `base` is its middle, `size` as in StoneFX.
+local function golem(base: CFrame, size: number): { { any } }
+	local out = { { "GolemTorso", base, size }, { "GolemHead", base * C(0, 0.42 * size, -0.24 * size), size }, { "GolemEyes", base * C(0, 0.42 * size, -0.24 * size), size, rgb(255, 190, 90) } }
+	for side = -1, 1, 2 do
+		local upper = base * C(side * 0.98 * size, 0, 0) * A(0.25, 0, side * 0.3)
+		local fore = upper * C(0, -size, 0) * A(1.1, 0, side * -0.35)
+		table.insert(out, { "GolemArm", upper, size })
+		table.insert(out, { "GolemFore", fore, size })
+		table.insert(out, { "RockFist", fore * C(0, -1.05 * size, 0), size * 0.8 })
+	end
+	return out
+end
+
 local EMBER, GOLD = rgb(255, 170, 70), rgb(255, 226, 140)
 local FROST = rgb(206, 236, 255) -- shapes with long thin needles get colours of their own: their picture, the common colour table, runs together when it is drawn small
 -- The heroes themselves, for the cards of the menu: a block figure with what makes the hero. One unit is the width of the card.
@@ -123,12 +136,12 @@ Icons.list = {
 		ult = { P("Glow", 2, "D", { clear = 0.1 }), P("Glow", 1.1, "P", { y = 0.4, wide = 1.8, clear = 0.2 }), S({ { "WhaleTail", at(0.04, 0, 0, 8, 146, 4) * C(0, 0.0252, 0.35) * A(0.25, 0, 0), 0.28 }, { "WhaleBody", at(0.04, 0, 0, 8, 146, 4), 0.28 }, { "WhaleJaw", at(0.04, 0, 0, 8, 146, 4) * C(0, -0.0168, -0.1173) * A(-0.6, 0, 0), 0.28 }, { "WhaleFin", at(0.04, 0, 0, 8, 146, 4) * C(0.126, -0.056, -0.07), 0.28 }, { "WhaleFinL", at(0.04, 0, 0, 8, 146, 4) * C(-0.126, -0.056, -0.07), 0.28 } }, 1.7), P("Bubble", 0.14, "W", { x = -0.34, y = 0.12 }), P("Bubble", 0.1, "W", { x = -0.26, y = 0.26 }) },
 	},
 	earth = {
-		wave = { P("Glow", 2, "M", { clear = 0.55 }), S({ { "StonePillar", at(-0.34, -0.42, -0.2, 0, 10, 6), 0.42 }, { "StonePillar", at(-0.12, -0.42, -0.1, 0, 60, 0), 0.62 }, { "StonePillar", at(0.17, -0.42, 0, 0, 120, -6), 0.84 } }, 1.2), P("Dust", 0.6, "M", { y = -0.36, wide = 1.7, clear = 0.2 }) },
-		rain = { P("Glow", 2, "M", { clear = 0.5 }), P("Dust", 0.7, "M", { x = 0.24, y = 0.24, clear = 0.4 }), S({ { "Boulder", at(-0.16, -0.14, 0.2, 20, 30), 0.52 }, { "Boulder", at(0.24, 0.02, 0, 60, 80), 0.36 }, { "Boulder", at(-0.06, 0.3, -0.1, 100, 10), 0.3 } }, 1.2) },
-		skill = { P("Glow", 2, "M", { clear = 0.4 }), P("Crack", 1.08, rgb(255, 150, 40)), P("Crack", 1.08, GOLD, { clear = 0.3 }), S({ { "Boulder", at(-0.28, 0.2, 0, 20, 30), 0.24 }, { "Boulder", at(0.3, 0.12, 0, 60, 90), 0.2 }, { "Boulder", at(0.08, 0.34, 0, 100, 10), 0.16 } }, 1.2), P("Glow", 0.9, GOLD) },
-		four = { P("Glow", 2, "M", { clear = 0.4 }), P("earth", 0.86, "W"), S({ { "Boulder", at(0, 0.36, 0, 10, 20), 0.24 }, { "Boulder", at(0.32, 0.18, 0, 60, 90), 0.26 }, { "Boulder", at(0.32, -0.18, 0, 100, 10), 0.23 }, { "Boulder", at(0, -0.36, 0, 30, 60), 0.26 }, { "Boulder", at(-0.32, -0.18, 0, 80, 140), 0.24 }, { "Boulder", at(-0.32, 0.18, 0, 140, 50), 0.25 } }, 1.2), P("Impact", 0.42, GOLD) },
-		five = { P("Glow", 2, "M", { clear = 0.4 }), P("Crack", 0.9, rgb(255, 150, 40), { y = -0.34, wide = 1.3 }), S({ { "StoneFist", at(0, 0.02, 0, 0, 200, 0), 0.92 } }, 1.25) },
-		ult = { P("earth", 1.02, "W"), P("Glow", 1.5, GOLD, { clear = 0.2 }), S({ { "StonePalm", at(-0.25, -0.24, 0, 0, 142, 0), 0.66 }, { "StonePalmL", at(0.25, -0.24, 0, 0, -142, 0), 0.66 } }, 1.25), P("Impact", 0.52, GOLD, { y = 0.02 }) },
+		wave = { P("Glow", 2, "M", { clear = 0.45 }), P("Dust", 0.7, "P", { x = -0.2, y = -0.3, wide = 1.7, clear = 0.2 }), S({ { "RockSlab", at(0.1, 0.02, 0, 6, 214, 8), 0.72 }, { "RockLump", at(-0.33, 0.24, 0.1, 20, 30), 0.17 }, { "RockLump", at(-0.36, -0.08, 0.1, 70, 10), 0.12 }, { "RockLump", at(-0.27, -0.34, 0.1, 10, 80), 0.2 } }, 1.25) },
+		rain = { P("Glow", 2, "M", { clear = 0.45 }), P("Kite", 0.6, rgb(255, 176, 84), { y = -0.18, wide = 0.8 }), S({ { "RockSlab", at(-0.24, 0.02, 0, 0, 240, 20), 0.74 }, { "RockSlab", at(0.24, 0.02, 0, 0, 120, -20), 0.74 }, { "RockLump", at(0, -0.36, 0.2, 20, 40), 0.26 } }, 1.2) },
+		skill = { P("Glow", 2, "M", { clear = 0.4 }), P("Dust", 0.7, "P", { y = -0.3, wide = 1.9, clear = 0.2 }), S({ { "RockFist", at(0, 0.08, 0, 0, 200, 180), 0.44 }, { "RockLump", at(-0.27, -0.33, 0.1, 20, 30), 0.34 }, { "RockLump", at(0.28, -0.34, 0.1, 60, 80), 0.32 }, { "RockLump", at(0.01, -0.38, 0.25, 100, 10), 0.3 }, { "RockLump", at(-0.36, 0.2, 0, 30, 10), 0.13 }, { "RockLump", at(0.36, 0.1, 0, 70, 10), 0.11 } }, 1.2) },
+		four = { P("Glow", 2, "M", { clear = 0.35 }), S(golem(at(0, 0.02, 0, 6, 200, 0), 0.31), 1.3) },
+		five = { P("Glow", 2, "M", { clear = 0.45 }), P("Crack", 0.96, rgb(255, 176, 84), { y = -0.3, wide = 2 }), P("Dust", 0.5, "P", { y = -0.32, wide = 2.2, clear = 0.4 }), S({ { "RockFist", at(0, 0.06, 0, 0, 200, 0), 0.5 } }, 1.2) },
+		ult = { P("Glow", 2, "M", { clear = 0.3 }), P("Kite", 1.3, rgb(255, 176, 84), { y = -0.1, wide = 0.42 }), P("Dust", 0.6, "P", { y = 0.32, wide = 1.7, clear = 0.4 }), S({ { "CanyonA", at(-0.36, 0.34, 0, 12, 226), V(0.8, 0.95, 0.5) }, { "CanyonB", at(0.36, 0.34, 0, 12, 134), V(0.8, 0.95, 0.5) }, { "RockLump", at(-0.05, 0.16, 0.2, 10, 40), 0.13 }, { "RockLump", at(0.07, -0.12, 0.2, 70, 40), 0.1 } }, 1.2) },
 	},
 	wind = {
 		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("Slash", 1.05, "D", { turn = 30, y = -0.1 }), S({ { "HawkBody", at(0, -0.15, 0, 58, 0, 0), 0.4 }, { "HawkWing", at(0.06, -0.06, 0, 58, 0, 16), 0.46 }, { "HawkWingL", at(-0.06, -0.06, 0, 58, 0, -16), 0.46 } }, 1.3) },
@@ -204,10 +217,11 @@ Icons.faces = {
 		S({ { "NightBloom", at(-0.36, -0.5, 0.2, 40, 10), 0.4 }, { "NightBloom", at(0.4, -0.52, 0.2, 40, 60), 0.34 } }, 1.5),
 	},
 	earth = {
-		P("earth", 1.5, "M", { clear = 0.35 }), P("Glow", 2.4, GOLD, { clear = 0.5 }), P("Crack", 0.5, rgb(255, 150, 40), { y = -0.58, wide = 2.6 }),
-		S(with(man(TURNED, rgb(188, 150, 110), rgb(96, 70, 52), rgb(64, 46, 36), rgb(255, 214, 110), { 40, 34 }, { 40, 34 }), {
-			{ "StoneFist", at(-0.45, -0.08, 0.26, 24, 180, 150), 0.42 }, { "StoneFist", at(0.41, -0.08, 0.26, 24, 180, -150), 0.42 }, { "Boulder", at(-0.29, 0.25, 0, 20, 40), 0.25 }, { "Boulder", at(0.29, 0.25, 0, 70, 10), 0.25 }, { "Boulder", at(0, 0.52, -0.02, 20, 80), V(0.3, 0.16, 0.28) },
-		}), 1.2), P("Dust", 0.4, "M", { y = -0.66, wide = 2.4, clear = 0.3 }),
+		P("Glow", 2.6, "M", { clear = 0.4 }), P("Dust", 1.1, "P", { y = 0.1, wide = 1.7, clear = 0.55 }), P("Crack", 0.5, rgb(255, 176, 84), { y = -0.58, wide = 2.6 }),
+		S(golem(at(0, 0.42, -0.9, 2, 180, 0), 0.6), 1.2),
+		S(with(man(TURNED, rgb(188, 150, 110), rgb(82, 66, 52), rgb(50, 40, 34), rgb(255, 206, 120), { 24, 30 }, { 60, 34 }), {
+			{ "RockFist", at(-0.42, -0.12, 0.5, 40, 170, 0), 0.3 }, { "RockPlateA", at(-0.36, 0.16, 0.2, 20, 90, 20), 0.2 }, { "RockLump", at(-0.42, -0.62, 0.1, 20, 40), 0.24 }, { "RockLump", at(0.44, -0.64, 0.1, 70, 10), 0.2 },
+		}), 1.15), P("Dust", 0.4, "P", { y = -0.66, wide = 2.4, clear = 0.4 }),
 	},
 	bolt = {
 		P("Glow", 2.6, "D", { clear = 0.1 }), P("bolt", 1.24, "M", { y = 0.16, clear = 0.2 }), P("Arc", 1.2, "P", { frame = 14, y = 0.16 }), P("Bolt", 1, "P", { x = -0.36, y = 0.1, wide = 0.4 }), P("BoltB", 1, "P", { x = 0.38, y = 0.06, wide = 0.4 }), P("Crack", 0.46, "M", { y = -0.58, wide = 2.6 }),
