@@ -296,7 +296,7 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		return
 	end
-	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison" or kind == "earth") and Heroes.slot(index) -- these six gather their powers in a way of their own, without circles
+	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison" or kind == "earth" or kind == "bolt") and Heroes.slot(index) -- these seven gather their powers in a way of their own, without circles
 	if cold then
 		HeroFX.modules[kind].charge(character, root, cold, move.impact)
 		if cold == "four" or cold == "five" then return end
@@ -304,8 +304,8 @@ local function swing(character: Model, index: number, kind: string)
 	local names = LIMBS[move.limb]
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 	local dragon = kind == "dragon"
-	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[if kind == "spear" then "ice" else kind]) end
-	if cold or kind == "spear" then return end
+	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[if kind == "spear" then "ice" elseif kind == "storm" then "bolt" else kind]) end
+	if cold or kind == "spear" or kind == "storm" then return end
 	if index == Moves.WAVE then -- every ability opens its magic circle; the one of the rain comes with "sky"
 		if dragon then Circle.birth(root, kind, move.impact) else Circle.wave(root, kind, move.impact) end
 	elseif index == Moves.SKILL then
@@ -510,6 +510,8 @@ local function onHit(hit: Hit)
 		FX.goldImpact(hit.position, 0.3, "dragon")
 	elseif hit.index == Moves.RAIN then
 		-- the ray itself is the effect
+	elseif wave and kind == "bolt" then -- his bolts are the effect
+		if Heroes.slot(hit.index) ~= "ult" then FX.goldImpact(hit.position, 0.3, kind) end
 	elseif move.soft then -- one of many small ones
 		FX.goldImpact(hit.position, 0.32, kind)
 	elseif wave then
@@ -543,7 +545,7 @@ local function onHit(hit: Hit)
 	elseif mine or victim then
 		FX.shake(if heavy then 2.6 else 0.7, if heavy then 0.55 else 0.18)
 		FX.punchFov(if heavy then 16 else 4, if heavy then 0.6 else 0.22)
-		if heavy and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL or hit.index == Moves.SKILL_END)) then FX.screenFlash() end -- these keep their colours
+		if heavy and kind ~= "bolt" and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL or hit.index == Moves.SKILL_END)) then FX.screenFlash() end -- these keep their colours
 	elseif heavy and camera and (camera.CFrame.Position - hit.position).Magnitude < 70 then
 		FX.shake(1, 0.4)
 	end
@@ -758,6 +760,13 @@ local function cast(slot: string, aim: Vector3?)
 		remote:FireServer(slot, aim)
 		return
 	end
+	local next = if kind ~= "bolt" then nil elseif slot == "wave" and character:GetAttribute("Rod") then 1 elseif slot == "rain" then character:GetAttribute("Drums") else nil
+	if next then -- the bolt into the rod, or the next beat of the drums
+		busyUntil = now + Moves.get("storm", next).lock
+		swing(character, next, "storm")
+		remote:FireServer(slot)
+		return
+	end
 	if now < (ready[slot] or 0) then return end
 	if Heroes.waits(character, kind, slot) then
 		hud.say("РАСПАД вернётся, когда погибнет тот враг или ты", Color3.fromRGB(225, 160, 255))
@@ -794,6 +803,11 @@ local function cast(slot: string, aim: Vector3?)
 		told[slot] = (told[slot] or 0) + 1
 		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
 		hud.say(if slot == "wave" then `Поворачивай волну ходьбой. {key}: удар` else `{key}: бросок копья. Их шесть`, Color3.fromRGB(150, 225, 255))
+	end
+	if kind == "bolt" and (slot == "wave" or slot == "rain") and (told[slot] or 0) < 2 then
+		told[slot] = (told[slot] or 0) + 1
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
+		hud.say(if slot == "wave" then `{key}: молния ударит в штырь` else `{key}: следующий удар в барабан. Их три`, Color3.fromRGB(255, 222, 140))
 	end
 	if p.length and p.ticks and p.time and p.soft then steer(character, root, p.length, p.impact, p.time) end
 end

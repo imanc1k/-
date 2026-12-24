@@ -666,7 +666,7 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone = Powers.bind({
+local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
 	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
@@ -792,6 +792,21 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 			for _, other in Players:GetPlayers() do
 				if other ~= player then remote:FireClient(other, "swing", character, 1, "spear") end
 			end
+			return
+		end
+		local function follow(index: number) -- a second press has a movement of its own
+			state.busyUntil = now + Moves.get("storm", index).lock * TOLERANCE
+			for _, other in Players:GetPlayers() do
+				if other ~= player then remote:FireClient(other, "swing", character, index, "storm") end
+			end
+		end
+		if action == "wave" and kind == "bolt" and character:GetAttribute("Rod") then -- the bolt comes down into the rod
+			if storm.call(character) then follow(1) end
+			return
+		end
+		if action == "rain" and kind == "bolt" and character:GetAttribute("Drums") then -- the next beat
+			local n = storm.beat(character)
+			if n then follow(n) end
 			return
 		end
 		if now < (state.ready[action] or 0) and not rush or Heroes.waits(character, kind, action) then return end
