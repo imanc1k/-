@@ -436,7 +436,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		end
 	end,
 	pagoda = function(m, o)
-		if P.top then light(P.top(m, o), 30) return end
+		if P.top then light(P.top(m, o * CFrame.Angles(0, math.pi, 0)), 30) return end -- its front looks at the arena
 		block(m, o, V(26, 0.5, 21), C(0, 0.25, 0), P[4])
 		block(m, o, V(24.5, 0.3, 19.5), C(0, 0.6, 0), P[7], Enum.Material.WoodPlanks)
 		for i = -1, 1, 2 do
