@@ -15,7 +15,7 @@ local worn: { [Model]: Worn } = {}
 function Cloak.pinions(life: number, thick: number?): any
 	local parts = {}
 	for _, side in { 1, -1 } do
-		local tail = if side == 1 then "L" else "" -- the importer turns the shapes half round
+		local tail = if side == 1 then "" else "L"
 		local tip = Kit.spot(C(0, -500, 0), 0.2, life + 0.6)
 		local trail = Kit.streak(tip, 0.34 * (thick or 1), if thick then 0.5 else 0.32, WHITE, JADE)
 		trail.Enabled = false

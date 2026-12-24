@@ -264,7 +264,7 @@ function Ocean.bind(Tide: any): ((any) -> (), (any, string, { Model }) -> ())
 			local s = t * LIFE
 			local rise = smooth(0, S.flood * 0.75, s)
 			local z = 78 - 24 * smooth(0, S.gather, s) - 80 * smooth(S.gather, LIFE, s) ^ 1.6
-			Kit.put(wave, base * C(0, -2, z), V(46, 3 + 33 * rise, 17))
+			Kit.put(wave, base * C(0, -2, z - 18), V(46, 3 + 33 * rise, 17))
 			spray.CFrame = base * C(0, 34 * rise, z - 12)
 		end, function()
 			wave:Destroy()

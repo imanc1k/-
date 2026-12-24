@@ -2,15 +2,6 @@
 Usage: water_sounds.py OUT_DIR (writes water_*.wav; sounds/*.ogg are made of them with ffmpeg)"""
 from noiselib import *
 
-def bubbles(long, rate, low=350, high=2600, size=1.): # rate: curve, how many a second at every moment
-    n = int(sr * long); x = np.zeros(n); t = np.arange(0, long, .001); at = t[r.random(len(t)) < rate(t) * .001]
-    for a in at:
-        p = np.exp(r.uniform(np.log(low), np.log(high))) / size; m = min(int(sr * min(26 / p, .12)), n - int(a * sr)); k = np.arange(m) / sr
-        if m > 20: x[int(a * sr):int(a * sr) + m] += np.sin(2 * np.pi * (p * k + p * r.uniform(.5, 4) * k * k) + r.uniform(0, 6)) * np.exp(-k * p / 5) * np.minimum(k / .0012, 1) * r.uniform(.1, 1) ** 2 * (500 / p) ** .3
-    return norm(x)
-def roar(long, pitch, level, wide=1.3, rough=.6): return norm(shaped(long, hump(pitch, wide), rough, (2, 1.5))) * level(T(long))
-def slap(long, tail=.12): return norm(crack(long, .004, tail, 2400)) + .8 * thump(long, 70, .12)
-
 # a jet as thin as a needle that cuts stone
 L = .75; t = T(L)
 save('water_jet', place(add((0, 1, norm(shaped(L, hump(curve((0, 5200), (.08, 7800), (.4, 6200), (.75, 3500)), .5), .4, (3, 1))) * np.interp(t, (0, .02, .36, .5), (0, 1, .8, 0))), (0, .5, roar(L, curve((0, 900), (.4, 1600)), curve((0, 0), (.05, 1), (.42, .7), (.6, 0)))), (.05, .25, stones(L - .05, .04, 26, .7))), .75, .15), 1.5, .1)

@@ -144,18 +144,18 @@ end
 local function venom(target: Model, w: Worn, on: boolean)
 	if not on then clear(w.venom) return end
 	if #w.venom > 0 then return end
-	local green, violet = Color3.fromRGB(150, 235, 45), Color3.fromRGB(110, 30, 160)
+	local green, violet = Color3.fromRGB(150, 235, 45), Color3.fromRGB(74, 34, 112)
 	w.venom = {
 		emitter(w.holder, { -- bubbles come out of the body
-			Texture = ID.Bubble, Color = ColorSequence.new(Color3.fromRGB(220, 255, 140), green), LightEmission = 0.5, Brightness = 1.8, Rate = 11, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 3),
-			SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, 3, 0), Size = NumberSequence.new(0.2, 0.5), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0.1), NumberSequenceKeypoint.new(1, 1) }),
+			Texture = ID.Bubble, Color = ColorSequence.new(Color3.fromRGB(220, 255, 140), green), LightEmission = 0.5, Brightness = 1.8, Rate = 6, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(1, 3),
+			SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, 3, 0), Size = NumberSequence.new(0.12, 0.28), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.85, 0.1), NumberSequenceKeypoint.new(1, 1) }),
 		}),
 		emitter(w.holder, {
-			Texture = ID.Smoke, Color = ColorSequence.new(green, violet), LightEmission = 0.25, Rate = 6, Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(0.5, 2), Acceleration = Vector3.new(0, 2, 0),
+			Texture = ID.Smoke, Color = ColorSequence.new(violet, Color3.fromRGB(18, 10, 28)), LightEmission = 0, Rate = 6, Lifetime = NumberRange.new(0.8, 1.3), Speed = NumberRange.new(0.5, 2), Acceleration = Vector3.new(0, 2, 0),
 			FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot, Rotation = NumberRange.new(0, 360), Size = NumberSequence.new(1, 2.2),
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.5, 0.75), NumberSequenceKeypoint.new(1, 1) }),
 		}),
-		tint(target, w.folder, green, 0.72),
+		tint(target, w.folder, Color3.fromRGB(120, 60, 180), 0.7),
 	}
 end
 

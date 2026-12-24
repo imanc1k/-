@@ -180,9 +180,9 @@ function Ice.start(character: Model, instant: boolean)
 		table.insert(armour, { part = part, limb = limb, at = if r15 then at else low, size = size })
 	end
 	local chest = { "UpperTorso", "Torso" }
-	wear("IcePauldron", chest, CFrame.new(1.2, 0.55, 0) * CFrame.Angles(0, math.pi, 0), CFrame.new(1.2, 0.8, 0) * CFrame.Angles(0, math.pi, 0), 1.25)
-	wear("IcePauldron", chest, CFrame.new(-1.2, 0.55, 0), CFrame.new(-1.2, 0.8, 0), 1.25)
-	wear("IceGauntlet", { "RightLowerArm", "Right Arm" }, CFrame.Angles(0, math.pi, 0), CFrame.new(0, -0.35, 0) * CFrame.Angles(0, math.pi, 0), 1.15)
+	wear("IcePauldron", chest, CFrame.new(1.2, 0.55, 0), CFrame.new(1.2, 0.8, 0), 1.25)
+	wear("IcePauldron", chest, CFrame.new(-1.2, 0.55, 0) * CFrame.Angles(0, math.pi, 0), CFrame.new(-1.2, 0.8, 0) * CFrame.Angles(0, math.pi, 0), 1.25)
+	wear("IceGauntlet", { "RightLowerArm", "Right Arm" }, CFrame.identity, CFrame.new(0, -0.35, 0), 1.15)
 	wear("IceCrown", { "Head", "Head" }, CFrame.new(0, 0.3, 0), CFrame.new(0, 0.3, 0), 1.25)
 
 	local state: State = {

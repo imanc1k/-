@@ -50,6 +50,8 @@ local ID = {
 	WaterJet = "rbxassetid://__WATERJET__", WaterBurst = "rbxassetid://__WATERBURST__", WaterRain = "rbxassetid://__WATERRAIN__", WaterShot = "rbxassetid://__WATERSHOT__", -- src/water_sounds.py
 	WaterWhip = "rbxassetid://__WATERWHIP__", WaterSlam = "rbxassetid://__WATERSLAM__", WaterRun = "rbxassetid://__WATERRUN__", WaterBite = "rbxassetid://__WATERBITE__",
 	OceanFall = "rbxassetid://__OCEANFALL__", OceanWhale = "rbxassetid://__OCEANWHALE__", OceanBite = "rbxassetid://__OCEANBITE__", OceanDrop = "rbxassetid://__OCEANDROP__",
+	VenomHiss = "rbxassetid://__VENOMHISS__", VenomBite = "rbxassetid://__VENOMBITE__", VenomBurst = "rbxassetid://__VENOMBURST__", VenomNest = "rbxassetid://__VENOMNEST__", VenomShed = "rbxassetid://__VENOMSHED__", VenomTail = "rbxassetid://__VENOMTAIL__", VenomSting = "rbxassetid://__VENOMSTING__", -- src/venom_sounds.py
+	VenomPlague = "rbxassetid://__VENOMPLAGUE__", VenomHush = "rbxassetid://__VENOMHUSH__", VenomDrop = "rbxassetid://__VENOMDROP__", VenomGrow = "rbxassetid://__VENOMGROW__", VenomBloom = "rbxassetid://__VENOMBLOOM__", VenomWither = "rbxassetid://__VENOMWITHER__",
 	WindRift = "rbxassetid://__WINDRIFT__", WindSlash = "rbxassetid://__WINDSLASH__",
 	WindBoom = "rbxassetid://__WINDBOOM__",
 }
@@ -157,7 +159,9 @@ end
 local INSTEAD = { AtomCharge = { "Whoosh", 0.9, 0.4 }, AtomBoom = { "Thunder", 1, 0.55 }, AtomZap = { "HitSound", 0.7, 1.6 }, AtomDrone = { "Thunder", 0.6, 0.35 }, AtomBlink = { "Whoosh", 0.8, 1.7 },
 	WindGust = { "Whoosh", 1, 0.5 }, WindHawk = { "Whoosh", 1, 1.6 }, WindFlap = { "Whoosh", 0.7, 0.7 }, WindVoid = { "Whoosh", 0.9, 0.35 }, WindClap = { "Thunder", 1, 1.3 }, WindRift = { "Thunder", 1, 0.5 }, WindSlash = { "Whoosh", 0.7, 1.6 }, WindCut = { "Whoosh", 1, 1.9 }, WindSky = { "Whoosh", 0.3, 0.3 }, WindBoom = { "Thunder", 1, 0.7 },
 	WaterJet = { "Whoosh", 1, 1.8 }, WaterBurst = { "Thunder", 0.8, 0.9 }, WaterRain = { "Whoosh", 0.7, 1.1 }, WaterShot = { "HitSound", 0.8, 1.4 }, WaterWhip = { "Whoosh", 1, 0.7 }, WaterSlam = { "HitSound", 1, 0.5 }, WaterRun = { "Whoosh", 0.6, 0.6 }, WaterBite = { "HitSound", 1, 0.7 },
-	OceanFall = { "Thunder", 1, 0.4 }, OceanWhale = { "Thunder", 0.8, 0.25 }, OceanBite = { "HitSound", 1, 0.3 }, OceanDrop = { "Thunder", 1, 0.6 } }
+	OceanFall = { "Thunder", 1, 0.4 }, OceanWhale = { "Thunder", 0.8, 0.25 }, OceanBite = { "HitSound", 1, 0.3 }, OceanDrop = { "Thunder", 1, 0.6 },
+	VenomHiss = { "Whoosh", 0.6, 1.9 }, VenomBite = { "HitSound", 1, 0.8 }, VenomBurst = { "Thunder", 0.7, 1 }, VenomNest = { "Whoosh", 0.7, 0.5 }, VenomShed = { "Whoosh", 1, 1.4 }, VenomTail = { "Thunder", 0.6, 0.5 }, VenomSting = { "HitSound", 1, 0.5 },
+	VenomPlague = { "Whoosh", 0.7, 0.4 }, VenomHush = { "Whoosh", 0.8, 0.3 }, VenomDrop = { "HitSound", 0.8, 0.35 }, VenomGrow = { "Thunder", 0.6, 0.4 }, VenomBloom = { "Thunder", 1, 0.7 }, VenomWither = { "Whoosh", 1, 0.45 } }
 function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	local other = INSTEAD[name]
 	if other and not string.match(ID[name], "%d$") then name, volume, speed = other[1], volume * other[2], speed * other[3] end
