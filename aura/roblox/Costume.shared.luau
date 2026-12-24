@@ -113,7 +113,7 @@ end
 local PLACES: { [string]: { [string]: Place } } = {
 	Plate = { Plate = { limb = "UpperTorso", old = "Torso", made = V(2, 1.72, 1), at = C(), low = C(), long = 1 } },
 	Belt = { Belt = { limb = "LowerTorso", old = "Torso", made = V(2, 0.4, 1), at = C(), low = C(0, -0.8, 0), long = 0.2 } },
-	Head = { Head = { limb = "Head", old = "Head", made = V(1, 1, 1), at = C(), low = C(), long = 1 } },
+	Head = { Head = { limb = "Head", old = "Head", made = V(1, 1, 1), at = C(0, 0.18, 0), low = C(0, 0.18, 0), long = 1 } }, -- on the forehead: lower down a real face has its eyes
 	Thigh = both("Thigh", "UpperLeg", "Leg", V(1, 1.2, 1), C(), C(0, 0.45, 0), 0.5, true),
 	Shin = both("Shin", "LowerLeg", "Leg", V(1, 1.2, 1), C(), C(0, -0.4, 0), 0.5, false),
 	Shoe = both("Shoe", "Foot", "Leg", V(1, 0.3, 1), C(), C(0, -0.85, 0), 0.15, false),
@@ -158,6 +158,24 @@ local function join(part: BasePart, limb: BasePart, at: CFrame, swings: string?)
 	return joint
 end
 
+-- From the middle of the waist down to the soles. By the joints: the shapes of a real body overlap, so their sizes say too much.
+local JOINTS = { { "LowerTorso", nil, "RightHip" }, { "RightUpperLeg", "RightHip", "RightKnee" }, { "RightLowerLeg", "RightKnee", "RightAnkle" }, { "RightFoot", "RightAnkle" } } :: { any }
+local function legs(character: Model): number
+	local down = 0
+	for _, j in JOINTS do
+		local limb = character:FindFirstChild(j[1])
+		if not limb or not limb:IsA("BasePart") then return 2.5 end -- a body of six parts
+		local top = j[2] and limb:FindFirstChild(j[2] .. "RigAttachment") :: Attachment?
+		local low = j[3] and limb:FindFirstChild(j[3] .. "RigAttachment") :: Attachment?
+		if (j[2] and not top) or (j[3] and not low) then
+			local leg = character:FindFirstChild("RightUpperLeg") :: BasePart
+			return 2.5 * leg.Size.Y / 1.2
+		end
+		down += (if top then top.Position.Y else 0) - (if low then low.Position.Y else -limb.Size.Y / 2)
+	end
+	return math.clamp(down, 0.8, 6)
+end
+
 function Costume.off(character: Model)
 	local folder = character:FindFirstChild(Costume.FOLDER)
 	if folder then folder:Destroy() end
@@ -189,8 +207,7 @@ function Costume.wear(character: Model, kind: string): boolean
 	local waist = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso")
 	if suit.tails and waist and waist:IsA("BasePart") then
 		local wide = waist.Size.X / 2
-		local leg = character:FindFirstChild("RightUpperLeg")
-		local scale = V(wide, if leg and leg:IsA("BasePart") then leg.Size.Y / 1.2 else 1, wide)
+		local scale = V(wide, legs(character) / 2.5, wide)
 		local above, from = waist, C(0, if waist.Name == "Torso" then -0.75 else 0.05, waist.Size.Z / 2 + 0.17)
 		for i = 1, Costume.TAILS do
 			local part, own = piece(folder, shapes, suit.mesh .. "Tail" .. i, scale)

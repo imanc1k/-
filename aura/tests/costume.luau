@@ -60,6 +60,31 @@ local root = hero:FindFirstChild("HumanoidRootPart")
 local function back(): number return root.CFrame:PointToObjectSpace(tail.CFrame.Position).Z end
 local still = back()
 check("it hangs behind him", still > 0.5 and still < 1.8, still)
+do -- a real body whose shapes overlap: the joints say how long the legs are, 1.5 here
+	local marks = {}
+	local function mark(limb: string, name: string, y: number)
+		local m = Sim.new("Attachment")
+		m.Name, m.Position, m.Parent = name .. "RigAttachment", V3.new(0, y, 0), hero:FindFirstChild(limb)
+		table.insert(marks, m)
+	end
+	mark("LowerTorso", "RightHip", -0.15)
+	mark("RightUpperLeg", "RightHip", 0.3) mark("RightUpperLeg", "RightKnee", -0.3)
+	mark("RightLowerLeg", "RightKnee", 0.3) mark("RightLowerLeg", "RightAnkle", -0.25)
+	mark("RightFoot", "RightAnkle", 0.05)
+	local long = tail.Size.Y
+	player:SetAttribute("Hero", "nobody")
+	Sim.advance(0.3)
+	player:SetAttribute("Hero", "ice")
+	Sim.advance(1)
+	local short = hero:FindFirstChild("Costume"):FindFirstChild("SuitIceTail3").Size.Y
+	check("short legs get a short coat", math.abs(short / long - 1.5 / 2.5 * 1.2 / 1.217) < 0.03, short / long)
+	for _, m in marks do m:Destroy() end
+	player:SetAttribute("Hero", "nobody")
+	Sim.advance(0.3)
+	player:SetAttribute("Hero", "ice")
+	Sim.advance(1)
+	tail = hero:FindFirstChild("Costume"):FindFirstChild("SuitIceTail3")
+end
 local hip = hero:FindFirstChild("RightUpperLeg"):FindFirstChild("RightHip")
 hip.Transform = CF.Angles(-1, 0, 0)
 Sim.advance(0.5)
