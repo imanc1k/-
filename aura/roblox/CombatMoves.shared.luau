@@ -875,6 +875,9 @@ Moves.kits.storm = blows({ -- second presses of the lightning hero: calls the bo
 Moves.kits.dawn = blows({ -- second presses of the light hero: calls the feathers home, the next dash, the stained glass flies apart
 	{ "pull", false, 0.6, 0.1, 0.35, 0, 0, 0, 0 }, { "dash", false, 0.4, 0.06, 0.28, 0, 0, 0, 0 }, { "palm", false, 0.6, 0.18, 0.4, 0, 0, 0, 0 },
 })
+Moves.kits.fiend = blows({ -- second presses of the demon: throws the one he holds, closes his hand round the heart, crushes it, goes back through the gates
+	{ "heave", false, 0.6, 0.12, 0.42, 0, 0, 0, 0 }, { "clench", false, 0.5, 0.12, 0.4, 0, 0, 0, 0 }, { "clench", false, 0.7, 0.12, 0.5, 0, 0, 0, 0 }, { "dash", false, 0.4, 0.06, 0.5, 0, 0, 0, 0 },
+})
 Moves.kits.demon = blows({
 	{ "sweep", false, 0.46, 0.17, 0.36, 5, 8, 0, 14, { reach = { 8, 8, 10 } } },
 	{ "sweep", true, 0.46, 0.17, 0.36, 5, 8, 0, 14, { reach = { 8, 8, 10 } } },
@@ -1284,6 +1287,9 @@ function Moves.touches(i: number, count: number): number return Moves.THUNDER.to
 -- DUSK, the ultimate of light, seconds since his hand is up: it holds them, all light is gone, the sun comes up behind them, their shadows are at his feet, the sword is out, he cuts, they fall apart,
 -- he may move again. back: how far from the middle he stands, line: how far before him he cuts.
 Moves.DUSK = { gather = 0.4, dark = 0.95, rise = 1.4, long = 3, draw = 3.3, cut = 4, fall = 5.2, rest = 7.4, back = 24, line = 3 }
+-- DROWN, the ultimate of the demon, seconds since his palm is on the floor: it holds them, all is dark and the floor is black water, one hand takes an ankle, hundreds come, they lift everybody,
+-- the great palm rises, closes, is down, the water is still (they are gone), he may move again. back: how far from the middle he kneels, high: how high they are lifted.
+Moves.DROWN = { gather = 0.4, dark = 0.95, touch = 1.7, swarm = 2.35, lift = 3.1, palm = 3.95, shut = 4.7, down = 5.6, still = 6.05, rest = 7.7, back = 20, high = 9 }
 -- CANYON, the ultimate of earth, seconds since he has stamped: it holds them, the crack is through, the ground tears open, it is wide, the last one lets go of the edge, all are down there,
 -- he closes his hands, the walls meet, he may move again. start: how far before him it begins, length, wide: half of the gap, deep.
 Moves.CANYON = { gather = 0.3, crack = 0.75, open = 1.2, wide = 1.95, slip = 2.75, down = 3.6, clench = 3.75, shut = 4.35, rest = 6.4, start = 5, length = 50, gap = 8.5, deep = 52 }
@@ -1424,8 +1430,26 @@ local function dusk(t: number): Pose
 	if age > s.cut - 0.06 then return mixed(HILT, SEVERED, (age - s.cut + 0.06) / 0.12) end
 	return mixed(COOL, HILT, (age - s.long + 0.35) / 0.5)
 end
+-- The demon: a palm on the floor, he lifts the hand as if it were heavy, makes a fist, pulls it down.
+local KNELT = J({ Root = { -30, 14, 0 }, P = { 0, -1.35, 0 }, W = { -26, 10, 0 }, N = { 34, -18, 0 }, RS = { 62, -8, 6 }, RE = 4, LS = { -30, 0, -34 }, LE = 50, RH = { 6, 0, 10 }, RK = -112, LH = { 104, 0, -10 }, LK = -98 })
+local HOISTED = J({ Root = { 4, 10, 0 }, P = { 0, -0.2, 0 }, W = { 12, 8, 0 }, N = { 12, -14, 0 }, RS = { 116, 0, 26 }, RE = 34, LS = { -16, 0, -30 }, LE = 40, RH = { 20, 0, 12 }, RK = -26, LH = { -10, 0, -12 }, LK = -20 })
+local DRAGGED = J({ Root = { -16, 16, 0 }, P = { 0, -0.7, 0 }, W = { -20, 14, 0 }, N = { 18, -24, 0 }, RS = { 24, 0, 24 }, RE = 74, LS = { -30, 0, -36 }, LE = 56, RH = { 52, 0, 12 }, RK = -72, LH = { -16, 0, -14 }, LK = -48 })
+local function drown(t: number): Pose
+	local s = Moves.DROWN
+	local age = t + s.gather
+	if age > s.still + 0.6 then return mixed(DRAGGED, COOL, (age - s.still - 0.6) / 0.7) end
+	if age > s.shut then return mixed(HOISTED, DRAGGED, (age - s.shut) / 0.3) end
+	return mixed(KNELT, HOISTED, (age - s.swarm - 0.3) / 0.9)
+end
 function Moves.held(kind: string, t: number, number: number): Pose
-	if kind == "dusk" then return dusk(t) end
+	if kind == "dusk" then return dusk(t) elseif kind == "drown" then return drown(t) end
+	if kind == "seized" then
+		local s = Moves.DROWN
+		local age = t + s.gather
+		if age < s.touch then return COOL end
+		if age < s.lift then return mixed(COOL, TOTTER, 0.75 + 0.25 * math.sin(t * 13 + number)) end
+		kind = if age > s.shut + 0.2 then "sink" else "dangle"
+	end
 	if kind == "dazzled" then
 		local s = Moves.DUSK
 		return mixed(mixed(COOL, AWED, (t + s.gather - s.rise - 0.25 - number % 3 * 0.12) / 0.5), JOLTED, (t + s.gather - s.cut) / 0.1)

@@ -72,15 +72,21 @@ Heroes.list = {
 		},
 	},
 	demon = {
-		tag = "DemonMode", name = "ДЕМОН", price = 900000, title = "РУКИ БЕЗДНЫ", about = "Каждый удар возвращает тебе немного здоровья.",
-		pale = rgb(255, 170, 190), main = rgb(255, 40, 90), deep = rgb(150, 0, 45), dark = rgb(26, 2, 14), trait = "Вампир",
+		tag = "DemonMode", name = "ДЕМОН", price = 900000, title = "РУКИ БЕЗДНЫ", about = "Чёрная плоть и шесть красных щупалец. Каждый удар возвращает немного здоровья.",
+		pale = rgb(255, 150, 140), main = rgb(226, 34, 48), deep = rgb(120, 6, 20), dark = rgb(14, 5, 10), trait = "Вампир", calm = true, lamp = rgb(255, 226, 214), -- no red light on the floor
 		powers = {
-			wave = P("КОГТИ", "Когти бездны разрывают землю перед тобой", 7, { "sweep", 0.7, 0.26, 0.6 }, { 26, 46, 34, true }, nil, { length = 46, width = 13, time = 0.42 }),
-			rain = P("ШИПЫ", "Кровавые шипы лезут из-под земли", 11, { "command", 1.2, 0.46, 0.9 }, { 6, 4, 26 }, { 13, 40, 66, true }, { range = 48, radius = 15, time = 1.05, ticks = 4 }),
-			skill = P("ЦЕПИ", "Адские цепи хватают врагов и тащат к тебе", 12, { "pull", 1.1, 0.24, 0.95 }, { 8, 0, 0 }, { 14, 26, 46, true }, { range = 40, most = 4, fly = 0.26, time = 0.4 }),
-			four = P("ТЕНЬ", "Уходишь в тень и выходишь за спиной врага", 8, { "blink", 0.75, 0.2, 0.6 }, { 20, 56, 30, true }, nil, { range = 42, radius = 8 }),
-			five = P("ОКО", "Око бездны открывается и стреляет лучами", 16, { "sky", 1.2, 0.5, 0.9 }, { 5, 6, 0 }, { 12, 50, 36, true }, { reach = 46, time = 3.2, ticks = 7, most = 3, soft = true }),
-			ult = P("БЕЗДНА", "Руки из-под земли утаскивают врагов вниз", 1, { "kneel", 1.6, 0.6, 1.5 }, { 5, 6, 0 }, { 88, 60, 95, true }, { range = 60, radius = 19, most = 8, time = 4.3, grab = 0.8, drag = 1.95, under = 2.95 }),
+			-- catch: how close to the aim an enemy has to be, fly: until the arm is there, stay: how long it holds him, high: how far up, throw: how far, time: how long he flies, radius: of the landing
+			wave = P("ХВАТКА", "Огромная рука из-за спины хватает врага. Ещё нажатие: бросок куда смотришь", 10, { "heave", 0.8, 0.26, 0.5 }, { 8, 0, 0 }, { 22, 40, 44, true }, { range = 46, catch = 9, fly = 0.2, stay = 2.2, high = 4.5, throw = 30, time = 0.42, radius = 9 }),
+			-- stay: how long the heart lies in his hand, count: how often it can be squeezed, squeeze: so much harder than the first blow, close: from the press to the pain, heal: for him, every time
+			rain = P("СЕРДЦЕ", "Вырываешь кристальное сердце врага. Три нажатия сжимают его, и это лечит тебя", 14, { "pull", 0.95, 0.3, 0.5 }, { 6, 0, 0 }, { 20, 0, 20, true }, { range = 40, catch = 9, fly = 0.3, stay = 8, count = 3, squeeze = 1.5, close = 0.12, pause = 0.45, heal = 4, soft = true }),
+			-- time: from gate to gate, stay: how long they are open, radius: how far the hands reach out of them
+			skill = P("ВРАТА", "Шаг в чёрные врата и выход из других. Ещё нажатие: назад. Руки бьют у обоих", 12, { "dash", 0.5, 0.12, 0.4 }, { 14, 34, 24, true }, nil, { range = 40, time = 0.46, stay = 5, radius = 9 }),
+			-- share: the part of the damage that the other one takes, the last blow comes when the thread tears
+			four = P("ДОГОВОР", "Огненная нить связывает тебя с врагом: половину твоего урона получает он", 15, { "command", 0.95, 0.34, 0.6 }, { 8, 0, 0 }, { 12, 20, 20, true }, { range = 40, catch = 9, time = 5, share = 0.5, soft = true }),
+			-- armor: this part of the damage gets through, radius: of the birth, long: how far the claws reach, heal: for every blow that finds somebody
+			five = P("ИСТИННЫЙ ОБЛИК", "Шесть секунд ты огромный демон с четырьмя руками. Удары достают далеко и лечат", 18, { "clench", 1, 0.5, 0.7 }, { 11, 12, 0 }, { 22, 60, 40, true }, { reach = 12, time = 6, armor = 0.65, radius = 12, long = 17, most = 6, heal = 3 }),
+			-- the times are in Moves.DROWN
+			ult = P("БЕЗДНА", "Пол становится чёрной водой, сотни рук поднимают врагов и уносят на дно", 1, { "kneel", 1.6, 0.4, 0.4 + Moves.DROWN.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 58, radius = 22, most = 10, time = Moves.DROWN.still }),
 		},
 	},
 	bolt = {
@@ -301,6 +307,11 @@ function Heroes.again(character: Model?, kind: string, slot: string): string?
 		if slot == "rain" and character:GetAttribute("Plumes") then return "НАЗАД" end
 		if slot == "skill" and character:GetAttribute("Lines") then return `РЫВОК {character:GetAttribute("Lines")}` end
 		if slot == "five" and character:GetAttribute("Glazed") then return "ОСКОЛКИ" end
+	end
+	if kind == "demon" then
+		if slot == "wave" and character:GetAttribute("Grip") then return "БРОСОК" end
+		if slot == "rain" and character:GetAttribute("Heart") then return `СЖАТЬ {character:GetAttribute("Heart")}` end
+		if slot == "skill" and character:GetAttribute("Gates") then return "НАЗАД" end
 	end
 	return nil
 end

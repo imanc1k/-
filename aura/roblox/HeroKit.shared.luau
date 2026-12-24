@@ -38,6 +38,8 @@ ID.LineA, ID.LineB, ID.LineC, ID.Scar, ID.Burn = fresh("__STORMLINEA__", ID.Bolt
 ID.Soot, ID.Plus, ID.Minus, ID.Shade, ID.StormFar = fresh("__STORMSOOT__", ID.Crack), fresh("__STORMPLUS__", ID.Star), fresh("__STORMMINUS__", ID.Glow), fresh("__STORMSHADE__", ID.Glow), fresh("__STORMFAR__", ID.Flow)
 ID.Riven, ID.Seam, ID.Crater = fresh("__STONERIFT__", ID.Crack), fresh("__STONESEAM__", ID.Stream), fresh("__STONECRATER__", ID.Crack) -- src/stone_textures.py
 ID.DawnRay, ID.DawnSeam, ID.DawnCrack, ID.DawnPanes, ID.DawnChip = fresh("__DAWNSHINE__", ID.Stream), fresh("__DAWNSEAM__", ID.Stream), fresh("__DAWNSPLIT__", ID.Crack), fresh("__DAWNPANES__", ID.Flow), fresh("__DAWNCHIP__", ID.Star) -- src/dawn_textures.py
+ID.FiendTail, ID.FiendArm, ID.FiendPrint, ID.FiendThread, ID.FiendRift = fresh("__FIENDTAIL__", ID.Arm), fresh("__FIENDARM__", ID.Arm), fresh("__FIENDPRINT__", ID.Claw), fresh("__FIENDTHREAD__", ID.Chain), fresh("__FIENDRIFT__", ID.Hole) -- src/fiend_textures.py
+ID.FiendWater, ID.FiendDeep, ID.FiendWood, ID.FiendAsh, ID.FiendFar = fresh("__FIENDWATER__", ID.Pool), fresh("__FIENDDEEP__", ID.Flow), fresh("__FIENDWOOD__", ID.Flow), fresh("__FIENDASH__", ID.Star), fresh("__FIENDFAR__", ID.Flow)
 ID.DawnSun, ID.DawnFar, ID.DawnShadeA, ID.DawnShadeB = fresh("__DAWNSUN__", ID.Glow), fresh("__DAWNFAR__", ID.Flow), fresh("__DAWNSHADEA__", ID.Glow), fresh("__DAWNSHADEB__", ID.Glow)
 task.spawn(function()
 	local list: { Instance } = {}
@@ -244,6 +246,19 @@ local OFFSET: { [string]: Vector3 } = {
 
 	GolemFore = Vector3.new(0.003, -0.490, -0.004),
 
+	FiendHorns = Vector3.new(0, 0.642, 0.075), -- src/fiend_meshes.py
+	FiendCage = Vector3.new(-0.003, 0.152, -0.122),
+	FiendHeart = Vector3.new(-0.004, 0.090, 0.010),
+	FiendGauntlet = Vector3.new(0, -0.156, 0.167),
+	FiendPauldron = Vector3.new(-0.002, 0.283, 0.460),
+	FiendHand = Vector3.new(0.024, 0.266, 0.187),
+	FiendFist = Vector3.new(0.046, 0.058, 0.214),
+	FiendGate = Vector3.new(0, 1.237, -0.030),
+	FiendTorso = Vector3.new(0, -0.376, -0.135),
+	FiendHead = Vector3.new(-0.005, 0.735, 0.023),
+	FiendArm = Vector3.new(0.001, -0.495, -0.098),
+	FiendFore = Vector3.new(0, -0.467, -0.077),
+	FiendShroud = Vector3.new(0.009, -0.935, 0.002),
 	DawnPlate = Vector3.new(0, -0.062, 0.043), -- src/dawn_meshes.py
 	DawnPauldron = Vector3.new(0.001, 0.095, 0.460),
 	DawnBracer = Vector3.new(-0.002, 0.099, 0.031),
@@ -302,7 +317,7 @@ local USES: { [string]: { string } } = {
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
 	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "RockFist", "RockPlateA", "RockPlateB", "RockSlab", "RockLump", "RockRidge", "CanyonA", "CanyonB", "CanyonVein", "GolemTorso", "GolemHead", "GolemEyes", "GolemArm", "GolemFore" },
-	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "DawnPlate", "DawnPauldron", "DawnBracer", "DawnSplinter", "DawnFeatherA", "DawnFeatherB", "DawnPrism", "DawnPost", "DawnBeam", "DawnPan", "DawnFrame", "DawnGlass", "DawnSword", "DawnChip" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
+	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "DawnPlate", "DawnPauldron", "DawnBracer", "DawnSplinter", "DawnFeatherA", "DawnFeatherB", "DawnPrism", "DawnPost", "DawnBeam", "DawnPan", "DawnFrame", "DawnGlass", "DawnSword", "DawnChip" }, demon = { "FiendHorns", "FiendCage", "FiendHeart", "FiendGauntlet", "FiendPauldron", "FiendHand", "FiendFist", "FiendGate", "FiendTorso", "FiendHead", "FiendArm", "FiendFore", "FiendShroud" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
 -- The same for the pictures of particles: one that nobody has looked at for a while is taken off the graphics card again and comes back seconds late. So those of every hero in
@@ -310,7 +325,7 @@ local USES: { [string]: { string } } = {
 local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true, Spray = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
 	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Spray", "Bubble", "Dust" },
-	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "DawnChip", "Dust" }, demon = { "Smoke", "Splash", "Claw" },
+	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "DawnChip", "Dust" }, demon = { "FiendAsh", "FiendPrint", "Dust" },
 }
 local specks: { [string]: BasePart } = {}
 local gallery: Part? = nil
@@ -959,7 +974,7 @@ function Kit.aura(kind: string, build: (Model, BasePart, { [string]: BasePart },
 		rim.Adornee, rim.Parent = character, workspace
 		local pale = hero.main.R * 0.3 + hero.main.G * 0.6 + hero.main.B * 0.1 -- light colours need less of both
 		tween(rim, 0.6, { FillTransparency = if hero.calm then 1 else 0.77 + 0.07 * pale, OutlineTransparency = if hero.calm then 0.65 else 0.25 }) -- more colour, and the clothes turn into one flat patch
-		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.2), 14, if hero.calm then 0.14 else 1.05 - 0.6 * pale, lamp
+		light.Color, light.Range, light.Brightness, light.Parent = (hero.lamp or hero.main):Lerp(Color3.new(1, 1, 1), 0.2), 14, if hero.calm then 0.14 else 1.05 - 0.6 * pale, lamp
 		table.insert(a.items, rim)
 		table.insert(a.items, lamp)
 		local step = build(character, root, Kit.limbs(character), function(item) table.insert(a.items, item) return item end, instant)
