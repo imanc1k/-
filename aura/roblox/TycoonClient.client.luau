@@ -405,7 +405,7 @@ local events: { [string]: (any) -> () } = {
 	end,
 	hero = function(kind) -- bought
 		local hero = Heroes.list[kind]
-		say(`{hero.name} теперь твоя стихия!`, hero.pale, 3)
+		say(if player:GetAttribute("Hero") then `{hero.name}: стихия открыта! Выбери её при следующем входе` else `{hero.name} теперь твоя стихия!`, hero.pale, 3)
 		FX.shake(0.5, 0.5)
 		local root = rootOf()
 		if not root then return end

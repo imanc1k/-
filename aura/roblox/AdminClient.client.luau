@@ -27,7 +27,7 @@ local LINES: { { caption: string, color: Color3, items: { Item } } } = {
 		{ words = "+10 000", act = "coins", value = 1e4 }, { words = "+100 000", act = "coins", value = 1e5 }, { words = "+1 МЛН", act = "coins", value = 1e6 }, { words = "+10 МЛН", act = "coins", value = 1e7 },
 	} },
 	{ caption = "СУММА", color = MONEY, items = { { words = "ДАТЬ", act = "coins" } } }, -- with a field to write in
-	{ caption = "ОТКРЫТЬ", color = OPEN, items = { { words = "ВСЁ СРАЗУ", act = "all" }, { words = "ВСЕХ ГЕРОЕВ", act = "heroes" }, { words = "ВСЮ БАЗУ", act = "base" } } },
+	{ caption = "ОТКРЫТЬ", color = OPEN, items = { { words = "ВСЁ СРАЗУ", act = "all" }, { words = "ВСЕХ ГЕРОЕВ", act = "heroes" }, { words = "ВСЮ БАЗУ", act = "base" }, { words = "СМЕНИТЬ\nСТИХИЮ", act = "choose", who = "me" } } },
 	{ caption = "БОЙ", color = FIGHT, items = {
 		{ words = "ВЫЛЕЧИТЬ", act = "heal", wide = 1.05 }, { words = "УЛЬТА\nГОТОВА", act = "ult", wide = 0.85 }, { words = "БЕССМЕРТИЕ", act = "god", switch = "God", wide = 1.15 }, { words = "БЕЗ ОЖИДАНИЯ", act = "rush", switch = "Rush", wide = 1.35 },
 	} },

@@ -368,13 +368,14 @@ function Hud.build(api: any): any
 		refresh()
 	end
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	local go = make("TextButton", side, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.new(1, -20, 0, 42), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 18, TextColor3 = WHITE, Text = "" })
+	local go = make("TextButton", side, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.new(1, -20, 0, 42), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 18, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.AtEnd, Text = "" })
 	round(go, 12)
 	make("UIStroke", go, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
 
 	local looking = "dragon"
 	local cards: { [string]: any } = {}
-	local function owned(kind: string): boolean return Heroes.list[kind].price <= 0 or player:GetAttribute("Own_" .. kind) == true end
+	local function owned(kind: string): boolean return Heroes.owns(player, kind) end
+	local GREY, RED = Color3.fromRGB(70, 78, 104), Color3.fromRGB(110, 60, 62)
 	function refresh()
 		local coins, current = player:GetAttribute("Coins") or 0, player:GetAttribute("Hero")
 		purse.Text = `{Data.text(coins)} монет`
@@ -386,8 +387,9 @@ function Hud.build(api: any): any
 			card.edge.Color = if kind == looking then WHITE else hero.main
 			card.edge.Thickness = if kind == looking then 3.5 elseif kind == current then 2.5 else 1.2
 			card.veil.BackgroundTransparency = if mine then 1 else 0.45 -- those that are not bought yet stand in the shadow
-			card.price.Text = if kind == current then "В ИГРЕ" elseif mine then "ОТКРЫТ" else Data.text(hero.price)
-			card.price.TextColor3 = if kind == current then GREEN elseif mine then Color3.fromRGB(200, 210, 235) elseif coins >= hero.price then Color3.fromRGB(150, 255, 170) else GOLD
+			local taken = Heroes.holder(kind, player) ~= nil
+			card.price.Text = if kind == current then "ТВОЯ" elseif taken then "ЗАНЯТО" elseif mine then "ОТКРЫТ" else Data.text(hero.price)
+			card.price.TextColor3 = if kind == current then GREEN elseif taken then Color3.fromRGB(255, 130, 130) elseif mine then Color3.fromRGB(200, 210, 235) elseif coins >= hero.price then Color3.fromRGB(150, 255, 170) else GOLD
 		end
 		local hero = Heroes.list[looking]
 		title.Text, title.TextColor3 = hero.name, hero.main:Lerp(WHITE, 0.25)
@@ -403,7 +405,13 @@ function Hud.build(api: any): any
 			row.words.Text = p.about
 		end
 		if looking == current then
-			go.Text, go.BackgroundColor3 = "ТЫ УЖЕ ИГРАЕШЬ ЗА НЕГО", Color3.fromRGB(70, 78, 104)
+			go.Text, go.BackgroundColor3 = "ТЫ УЖЕ ИГРАЕШЬ ЗА НЕГО", GREY
+		elseif current and owned(looking) then
+			go.Text, go.BackgroundColor3 = "ОТКРЫТА. ВЫБОР ПРИ ВХОДЕ", GREY -- picked once for the whole visit
+		elseif not current and Heroes.holder(looking, player) then
+			go.Text, go.BackgroundColor3 = `ЗАНЯТО: {(Heroes.holder(looking, player) :: Player).DisplayName}`, RED
+		elseif not current and not owned(looking) and Heroes.lent(player) == looking then
+			go.Text, go.BackgroundColor3 = "ИГРАТЬ В ЭТОТ РАЗ", Color3.fromRGB(52, 178, 84)
 		elseif owned(looking) then
 			go.Text, go.BackgroundColor3 = "ИГРАТЬ", Color3.fromRGB(52, 178, 84)
 		elseif coins >= hero.price then
@@ -453,10 +461,14 @@ function Hud.build(api: any): any
 	end
 	go.Activated:Connect(function()
 		local coins, hero = player:GetAttribute("Coins") or 0, Heroes.list[looking]
-		if looking == player:GetAttribute("Hero") then
+		local current = player:GetAttribute("Hero")
+		if looking == current then
 			open(false)
-		elseif owned(looking) then
+		elseif not current and not Heroes.holder(looking, player) and (owned(looking) or Heroes.lent(player) == looking) then
 			api.pick(looking)
+		elseif owned(looking) or not current and Heroes.holder(looking, player) then
+			go.Rotation = 1.5 -- his choice stands until he leaves, or somebody else has it
+			tween(go, 0.3, { Rotation = 0 }, Enum.EasingStyle.Elastic)
 		elseif coins >= hero.price then
 			api.buy(looking)
 		else
@@ -477,12 +489,13 @@ function Hud.build(api: any): any
 		if menu.Enabled then refresh() end
 	end
 	player:GetAttributeChangedSignal("Hero"):Connect(heroChanged)
+	Heroes.watch(function() if menu.Enabled then refresh() end end)
 	player:GetAttributeChangedSignal("Coins"):Connect(function() if menu.Enabled then refresh() end end)
 	for _, kind in Heroes.order do
 		player:GetAttributeChangedSignal("Own_" .. kind):Connect(function()
 			if not menu.Enabled then return end
 			refresh()
-			if player:GetAttribute("Own_" .. kind) and looking == kind then api.pick(kind) end -- just bought: play it
+			if player:GetAttribute("Own_" .. kind) and looking == kind and not player:GetAttribute("Hero") then api.pick(kind) end -- just bought: play it
 		end)
 	end
 	heroChanged()

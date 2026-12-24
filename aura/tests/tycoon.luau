@@ -90,7 +90,7 @@ check("the next one can", built() == 4 and coins() < before + 200, coins())
 n = #Sim.sent
 stand(Data.byId.rain.pad)
 local poor = told("poor", n)
-check("too expensive: told how much is missing", built() == 4 and poor and poor[4] == 2000 - coins(), poor and poor[4])
+check("too expensive: told how much is missing", built() == 4 and poor and poor[4] == Data.byId.rain.price - coins(), poor and poor[4])
 errors()
 
 -- Everything that can be built -------------------------------------------------------------------------------------------

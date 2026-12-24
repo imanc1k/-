@@ -1,6 +1,7 @@
 -- The ten heroes: names, colours, prices and the numbers of their powers. Shared by the server (rules), the clients (effects) and the buttons.
 -- The first three keep their older powers (wave, rain, skill, ult) in CombatServer; everything with a `hit` here is played by HeroPowers and the *Hero effects.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 
 local Heroes = {}
@@ -325,6 +326,31 @@ function Heroes.modeOf(character: Model?): string
 		end
 	end
 	return "normal"
+end
+
+-- One element for one player on a server, for as long as he stays. The attribute Hero of the players says who has which, the server (CombatServer) decides with the same functions.
+function Heroes.owns(player: Player, kind: string): boolean return Heroes.list[kind].price <= 0 or player:GetAttribute("Own_" .. kind) == true end
+function Heroes.holder(kind: string, me: Player?): Player? -- somebody else who has this element on this server
+	for _, other in Players:GetPlayers() do
+		if other ~= me and other:GetAttribute("Hero") == kind then return other end
+	end
+	return nil
+end
+function Heroes.lent(player: Player): string? -- everything he owns is taken: the cheapest one that is left is his for this visit
+	if player:GetAttribute("Coins") == nil then return nil end -- his save has not come yet: nobody knows what he owns
+	local left: string? = nil
+	for _, kind in Heroes.order do
+		if Heroes.holder(kind, player) then continue end
+		if Heroes.owns(player, kind) then return nil end
+		left = left or kind
+	end
+	return left
+end
+function Heroes.watch(changed: () -> ()) -- called when somebody takes or gives back an element
+	local function look(player: Player) player:GetAttributeChangedSignal("Hero"):Connect(changed) end
+	Players.PlayerAdded:Connect(look)
+	Players.PlayerRemoving:Connect(function() task.defer(changed) end)
+	for _, player in Players:GetPlayers() do look(player) end
 end
 
 return Heroes
