@@ -154,6 +154,6 @@ if __name__ == '__main__':
     for name, f in PARTS.items():
         m = f(); o = publish(name, m, PALETTE); o.location.x = x; count += len(m.f); x += 4
         low, high = m.v.min(0), m.v.max(0); mid = (low + high) / 2
-        print('OFFSET', f'\t{name} = Vector3.new({mid[0]:.3f}, {mid[2]:.3f}, {-mid[1]:.3f}),')
+        print('OFFSET', f'\t{name} = Vector3.new({-mid[0]:.3f}, {mid[2]:.3f}, {mid[1]:.3f}),')
     bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_apply=True, export_yup=True)
     print(OUT, count, 'triangles')
