@@ -433,12 +433,17 @@ local camera = new("Camera", workspace_)
 workspace_.CurrentCamera = camera
 function M:GetServerTimeNow() return Sim.now end
 
+Sim.rugs = {}
 local ground = new("Part", workspace_)
 ground.Name, ground.Anchored, ground.Size, ground.CFrame, ground.Color = "Baseplate", true, V3.new(600, 16, 600), CF.new(0, -8, 0), Color.fromRGB(58, 62, 82)
 function M:Raycast(from, way, params) -- the floor is the only thing there is
 	if typeof(from) ~= "Vector3" or typeof(way) ~= "Vector3" then error("Raycast needs two Vector3", 0) end
 	if params and params._type ~= "RaycastParams" then error("Raycast needs RaycastParams", 0) end
 	if way.Y >= 0 or from.Y < Sim.floor or from.Y + way.Y > Sim.floor then return nil end
+	for _, part in Sim.rugs do -- thin things on the floor, highest first
+		if params and table.find(params.FilterDescendantsInstances or {}, part) then continue end
+		return { Position = V3.new(from.X, part.Position.Y, from.Z), Normal = V3.yAxis, Instance = part, Material = part.Material, Distance = from.Y - part.Position.Y }
+	end
 	local k = (from.Y - Sim.floor) / -way.Y
 	return { Position = from + way * k, Normal = V3.yAxis, Instance = ground, Material = ground.Material, Distance = way.Magnitude * k }
 end

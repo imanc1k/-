@@ -22,14 +22,18 @@ end
 local function asset(id: string): string return string.match(id, "__(%w+)__") or "" end
 local FACE = { -- where a picture on a side of a part goes: its middle, right and up
 	[Enum.NormalId.Front] = CF.Angles(0, math.pi, 0), [Enum.NormalId.Back] = CF.identity, [Enum.NormalId.Right] = CF.Angles(0, math.pi / 2, 0), [Enum.NormalId.Left] = CF.Angles(0, -math.pi / 2, 0),
-	[Enum.NormalId.Top] = CF.Angles(-math.pi / 2, 0, 0), [Enum.NormalId.Bottom] = CF.Angles(math.pi / 2, 0, 0) * CF.Angles(0, 0, math.pi),
+	-- measured in Studio: the top of a Decal on a floor or a ceiling points to +Z
+	[Enum.NormalId.Top] = CF.Angles(-math.pi / 2, 0, 0) * CF.Angles(0, 0, math.pi), [Enum.NormalId.Bottom] = CF.Angles(math.pi / 2, 0, 0),
+}
+local SCREEN = { -- a SurfaceGui lies there otherwise: its width runs from +Z to -Z
+	[Enum.NormalId.Top] = CF.fromMatrix(V3.zero, V3.new(0, 0, -1), V3.new(-1, 0, 0)), [Enum.NormalId.Bottom] = CF.fromMatrix(V3.zero, V3.new(0, 0, -1), V3.new(1, 0, 0)),
 }
 local SHAPE = { [Enum.PartType.Block] = "block", [Enum.PartType.Ball] = "ball", [Enum.PartType.Cylinder] = "cylinder" }
 local MATERIAL = { [Enum.Material.Neon] = 1, [Enum.Material.ForceField] = 2, [Enum.Material.CrackedLava] = 3, [Enum.Material.Rock] = 4 }
 local ORIENT = { [Enum.ParticleOrientation.FacingCamera] = 0, [Enum.ParticleOrientation.FacingCameraWorldUp] = 1, [Enum.ParticleOrientation.VelocityParallel] = 2, [Enum.ParticleOrientation.VelocityPerpendicular] = 3 }
 
-local function side(part: any, face: any): (CFrame, number, number)
-	local turn, s = FACE[face], part.Size
+local function side(part: any, face: any, screen: boolean?): (CFrame, number, number)
+	local turn, s = screen and SCREEN[face] or FACE[face], part.Size
 	local function long(v: Vector3): number return math.abs(v.X * s.X) + math.abs(v.Y * s.Y) + math.abs(v.Z * s.Z) end
 	return part.CFrame * turn * CF.new(0, 0, long(turn.LookVector) / 2), long(turn.RightVector), long(turn.UpVector)
 end
@@ -143,7 +147,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 					picture(cf, w, h, o.Texture, o.Color3, 1 - o.Transparency, 1, 1)
 				end
 			elseif class == "SurfaceGui" and o.Enabled and parent:IsA("BasePart") then
-				local cf, w, h = side(parent, o.Face)
+				local cf, w, h = side(parent, o.Face, true)
 				local canvas = o.CanvasSize
 				for _, k in o:GetChildren() do if k:IsA("GuiObject") then gui(k, cf, w, h, { 0, 0, canvas.X, canvas.Y }, { 0, 0, canvas.X, canvas.Y }, canvas, o.Brightness) end end
 			elseif class == "ParticleEmitter" then

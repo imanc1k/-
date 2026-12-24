@@ -30,7 +30,7 @@ local function dusk(ground: Vector3, look: Vector3): any
 		local wall = Sky.plate(V(wide, TOP + LOW, 0.4), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -FAR), rgb(10, 9, 16), folder)
 		table.insert(fading, { wall, "Transparency", 0 })
 		local image = Sky.image(Sky.screen(wall, Enum.NormalId.Back, 320, 320), ID.DawnFar, 1, WHITE, 0, 1)
-		image.AnchorPoint, image.Position, image.Size = Vector2.zero, UDim2.fromScale(-(i % 4), 0), UDim2.fromScale(4, 1)
+		image.AnchorPoint, image.Position, image.Size = Vector2.zero, UDim2.fromScale(-(3 - i % 4), 0), UDim2.fromScale(4, 1)
 		image.ImageColor3 = rgb(40, 38, 60)
 		table.insert(fading, { image, "ImageTransparency", 0 })
 		table.insert(pictures, image)
@@ -87,9 +87,9 @@ local function shadow(f: any, feet: Vector3, n: number): any
 		local wide = 5.2 + 1.6 * k
 		local body, head = math.max(depth * k, 0.2), HEAD * k + 0.05
 		local neck = feet - f.look * body
-		parts[1].part.Size, parts[1].part.CFrame = V(wide, 0.05, body), CFrame.lookAlong(neck + f.look * body / 2 + up(high), -f.look)
+		parts[1].part.Size, parts[1].part.CFrame = V(wide, 0.05, body), CFrame.lookAlong(neck + f.look * body / 2 + up(high), f.look) -- the top of a picture on a floor points to the back of the part
 		local off = -f.look * (head / 2 + apart * 1.5) + f.side * apart * (if n % 2 == 0 then 1.7 else -1.7)
-		parts[2].part.Size, parts[2].part.CFrame = V(wide, 0.05, head), CFrame.lookAlong(neck + off + up(high), -f.look) * A(0, apart * (if n % 2 == 0 then 0.16 else -0.16), 0)
+		parts[2].part.Size, parts[2].part.CFrame = V(wide, 0.05, head), CFrame.lookAlong(neck + off + up(high), f.look) * A(0, apart * (if n % 2 == 0 then 0.16 else -0.16), 0)
 		for _, x in parts do x.decal.Transparency = clear end
 	end
 	return s

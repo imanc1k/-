@@ -54,6 +54,7 @@ task.spawn(function()
 	for _, texture in ID do table.insert(pictures, texture) end
 	task.wait(1)
 	Kit.develop(pictures, 5)
+	Kit.dress()
 end)
 
 local UP, FLAT = Vector3.yAxis, Vector3.new(1, 0, 1)
@@ -480,6 +481,51 @@ function Kit.develop(pictures: { string }, time: number)
 		local camera = workspace.CurrentCamera
 		if camera then part.CFrame = camera.CFrame * C(0, 0, -6) end
 	end, function() part:Destroy() end)
+end
+-- The same for the shapes: they are white until their picture has reached the graphics card. All of them hang there for some seconds, one of each picture stays for good.
+function Kit.dress()
+	local folder = Instance.new("Folder")
+	folder.Name = "ShapeSpecks"
+	local specks, seen, extra = {}, {}, {}
+	for _, shape in shapes:GetChildren() do
+		if not shape:IsA("MeshPart") then continue end
+		local speck = shape:Clone()
+		speck.Size, speck.Transparency, speck.Anchored = shape.Size / math.max(shape.Size.X, shape.Size.Y, shape.Size.Z) * 0.02, 0.9, true
+		speck.CanCollide, speck.CanQuery, speck.CanTouch, speck.CastShadow = false, false, false, false
+		speck.Parent = folder
+		if seen[shape.TextureID] then table.insert(extra, speck) else table.insert(specks, speck) end
+		seen[shape.TextureID] = true
+	end
+	-- and the pictures of ropes: a Beam is a white plank until then
+	local hook = Instance.new("Part")
+	hook.Name, hook.Transparency, hook.Size, hook.Anchored = "RopeSpecks", 1, Vector3.one * 0.1, true
+	hook.CanCollide, hook.CanQuery, hook.CanTouch, hook.CastShadow = false, false, false, false
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	b.Position = Vector3.new(0, 0.04, 0)
+	a.Parent, b.Parent = hook, hook
+	for _, texture in { ID.FiendTail, ID.FiendArm, ID.FiendThread, ID.Run, ID.Lines, ID.Scarf, ID.Venom, ID.Veins, ID.Hide, ID.LineA, ID.LineB, ID.LineC, ID.Scar, ID.DawnRay, ID.DawnSeam, ID.PlasmaBeam } do
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1, beam.Texture, beam.Segments = a, b, texture, 1
+		beam.Width0, beam.Width1, beam.Transparency, beam.FaceCamera = 0.04, 0.04, NumberSequence.new(0.97), true
+		beam.Parent = hook
+	end
+	hook.Parent = folder
+	table.insert(specks, hook)
+	folder.Parent = workspace
+	local start = os.clock()
+	while true do
+		local camera = workspace.CurrentCamera
+		if camera then
+			for _, list in { specks, extra } do
+				for i, speck in list do speck.CFrame = camera.CFrame * C((i % 12 - 6) * 0.05, 0, -6) end
+			end
+		end
+		if #extra > 0 and os.clock() - start > 8 then
+			for _, speck in extra do speck:Destroy() end
+			table.clear(extra)
+		end
+		task.wait(0.3)
+	end
 end
 -- How much something as wide as `size` hides the own hero: 1 right in front of him, 0 beside or behind him.
 function Kit.covers(at: Vector3, size: number): number
