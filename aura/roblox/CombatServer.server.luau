@@ -669,7 +669,7 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, dawn = Powers.bind({
+local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, dawn, fiend = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
 	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
@@ -832,6 +832,19 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 				return
 			end
 		end
+		if kind == "demon" then
+			if action == "wave" and character:GetAttribute("Grip") then -- he throws whom he has got
+				if fiend.throw(character) then follow(1, "fiend") end
+				return
+			elseif action == "rain" and character:GetAttribute("Heart") then -- his hand closes round the heart
+				local left = fiend.squeeze(character)
+				if left then follow(if left == 0 then 3 else 2, "fiend") end
+				return
+			elseif action == "skill" and character:GetAttribute("Gates") then -- back through the gates
+				if fiend.back(character) then follow(4, "fiend") end
+				return
+			end
+		end
 		if now < (state.ready[action] or 0) and not rush or Heroes.waits(character, kind, action) then return end
 		local number, cooldown = Heroes.move(kind, action)
 		local move = Moves.get(kind, number)
@@ -864,7 +877,10 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 	end
 	local move = Moves.get(kind, index)
 	for _, moment in move.hits or { move.impact } do
-		task.delay(moment, strike, character, index, kind)
+		task.delay(moment, function()
+			if character:GetAttribute("Fiend") and readyRoot(character) and fiend.rake(character, index) then return end -- in his true form he strikes further
+			strike(character, index, kind)
+		end)
 	end
 	if character:GetAttribute("Golem") then task.delay(move.impact, stone.echo, character, index) end
 end)

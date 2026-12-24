@@ -609,6 +609,10 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		if kind == "light" and name == "skill" then for i = 1, 2 do Sim.task.delay(0.1 + i * 0.6, press, name) end end -- the other two lines
 		if kind == "light" and name == "four" then for i = 1, 4 do Sim.task.delay(0.6 + i * 0.7, strike) end end -- something for the scales
 		if kind == "light" and name == "five" then Sim.task.delay(1.6, press, name) end -- the glass flies
+		if kind == "demon" and name == "wave" then Sim.task.delay(1.4, press, name) end -- he throws him
+		if kind == "demon" and name == "rain" then for i = 1, 3 do Sim.task.delay(0.6 + i * 0.7, press, name) end end -- squeezes the heart
+		if kind == "demon" and name == "skill" then Sim.task.delay(2, press, name) end -- back through the gates
+		if kind == "demon" and name == "five" then for i = 1, 5 do Sim.task.delay(0.9 + i * 0.7, strike) end end -- blows of the true form
 		if kind == "ice" and name == "rain" then for i = 1, 6 do Sim.task.delay(0.8 + i * 0.4, press, name) end end -- each press sends one spear off
 		Sim.advance(lengthOf(kind, name), function()
 			most = math.max(most, count() - before)
@@ -1161,6 +1165,145 @@ local function light()
 	Sim.errors = {}
 end
 if process.args[1] == "light" and not process.args[2] then light() end
+local function demon()
+	local list, S = Heroes.list.demon.powers, Moves.DROWN
+	local fixed, dummies = {}, {}
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:FindFirstChild("HumanoidRootPart") then table.insert(dummies, m) end end
+	for i, m in dummies do
+		local body = m:FindFirstChild("HumanoidRootPart")
+		table.insert(fixed, { body = body, cf = body.CFrame, anchored = body.Anchored, spot = CF.new(({ 0, -5, 5 })[i] or i * 30, 3, 2 - i * 4) * CF.Angles(0, math.pi, 0) })
+		body.Anchored = false
+	end
+	local function call(slot: string, z: number, health: number?): number
+		reset("demon")
+		Sim.advance(list[slot].cd + 1)
+		reset("demon")
+		root.CFrame, humanoid.Health = CF.new(0, 3, z), health or 100
+		for _, f in fixed do f.body.CFrame, f.body.AssemblyLinearVelocity = f.spot, V3.zero end
+		for _, m in dummies do
+			local h = m:FindFirstChildOfClass("Humanoid")
+			if h then h.Health = h.MaxHealth end
+		end
+		local from = #Sim.sent + 1
+		press(slot)
+		Sim.advance(Moves.get("demon", Heroes.index(slot)).impact + 0.1)
+		return from
+	end
+	local function told(from: number, what: string): number
+		local n = 0
+		for i = from, #Sim.sent do for _, x in Sim.sent[i] do if x == what or type(x) == "table" and table.find(x, what) then n += 1 end end end
+		return n
+	end
+	local function loose(what: string)
+		check(`{what}: the hero is free again`, not root.Anchored and not hero:GetAttribute("Held"))
+		local held = 0
+		for _, m in dummies do if m:GetAttribute("Held") then held += 1 end end
+		check(`{what}: nobody is left held`, held == 0)
+	end
+	local function damageOf(from: number, index: number): number
+		local sum = 0
+		for i = from, #Sim.sent do for _, x in Sim.sent[i] do if type(x) == "table" and rawget(x, "index") == index then sum += rawget(x, "damage") or 0 end end end
+		return sum
+	end
+	local function got(): any for _, m in dummies do if m:GetAttribute("Held") then return m end end return nil end
+	local from = call("wave", 20)
+	Sim.advance(0.7)
+	local prey = got()
+	check("grip: he has one and holds him up", prey ~= nil and hero:GetAttribute("Grip") == true and told(from, "held") == 1)
+	if prey then
+		root.CFrame = CF.new(0, 3, 20) * CF.Angles(0, math.rad(-90), 0) -- looks to the right
+		press("wave")
+		Sim.advance(0.8)
+		local there = prey:FindFirstChild("HumanoidRootPart").Position
+		check("grip: he flies where the hero looks", there.X > 12 and there.Y < 9 and not hero:GetAttribute("Grip"), there)
+		check("grip: and it hurts", damageOf(from, Heroes.index("wave") + 1) > 0)
+	end
+	Sim.advance(1)
+	loose("grip")
+	from = call("wave", 20)
+	Sim.advance(list.wave.stay + 1.2)
+	check("grip: alone he throws him, too", told(from, "throw") == 1 and not hero:GetAttribute("Grip"))
+	loose("grip, left alone")
+	from = call("rain", 16, 50)
+	Sim.advance(0.5)
+	check("heart: it lies in his hand", hero:GetAttribute("Heart") == 3)
+	local before = humanoid.Health
+	root.CFrame = CF.new(0, 3, 70) -- wherever he is
+	for i = 1, 3 do
+		press("rain")
+		Sim.advance(0.6)
+	end
+	check("heart: three times, and it bursts", told(from, "squeeze") == 3 and not hero:GetAttribute("Heart") and damageOf(from, Heroes.index("rain") + 1) > 0, told(from, "squeeze"))
+	check("heart: it heals him", humanoid.Health > before + 10, `{before} -> {humanoid.Health}`)
+	from = call("rain", 16)
+	Sim.advance(list.rain.stay + 1)
+	check("heart: it falls to ash when nobody presses", told(from, "out") == 1 and not hero:GetAttribute("Heart"))
+	from = call("skill", 20)
+	Sim.advance(0.7)
+	local there = root.Position
+	check("gates: he comes out of the other one", (there - V3.new(0, 3, 20)).Magnitude > 9 and hero:GetAttribute("Gates") == true, there)
+	loose("gates")
+	press("skill")
+	Sim.advance(1)
+	check("gates: and back again", (root.Position - V3.new(0, 3, 20)).Magnitude < 9 and not hero:GetAttribute("Gates"), root.Position)
+	check("gates: the hands have found somebody", damageOf(from, Heroes.index("skill")) > 0)
+	loose("gates, back")
+	local blow, foe = Sim.game:GetService("ServerStorage"):FindFirstChild("BossStrike"), Sim.workspace:FindFirstChild("Обычный")
+	player:SetAttribute("Entering", nil)
+	local index = Heroes.index("four")
+	from = call("four", 16)
+	Sim.advance(0.5)
+	local first = damageOf(from, index)
+	humanoid.Health = 100
+	for _ = 1, 3 do
+		blow:Fire(foe, hero, V3.new(0, 0, 1), 1)
+		Sim.advance(0.2)
+	end
+	local lost = 100 - humanoid.Health
+	check("contract: he pays for the hero", told(from, "burn") == 3 and lost > 0 and math.abs(damageOf(from, index) - first - lost) <= lost * 0.4 + 2, `the hero lost {lost}, the other one {damageOf(from, index) - first}`)
+	Sim.advance(list.four.time)
+	check("contract: the thread tears", told(from, "end") == 1 and damageOf(from, index + 1) > 0)
+	humanoid.Health = 100
+	blow:Fire(foe, hero, V3.new(0, 0, 1), 1)
+	Sim.advance(0.2)
+	check("contract: afterwards he feels all of it", told(from, "burn") == 3 and 100 - humanoid.Health > lost / 3 * 1.6, 100 - humanoid.Health)
+	from = call("five", 14, 60)
+	Sim.advance(0.8)
+	check("true form: it is there", hero:GetAttribute("Fiend") == true)
+	root.CFrame = CF.new(0, 3, 13)
+	for _, f in fixed do f.body.CFrame, f.body.AssemblyLinearVelocity = f.spot, V3.zero end
+	humanoid.Health = 60
+	local mark = #Sim.sent + 1
+	strike()
+	Sim.advance(0.6)
+	check("true form: his claws reach far and heal", hurtSince(mark) > 0 and told(mark, "rake") == 1 and humanoid.Health > 60, `{hurtSince(mark)}, {humanoid.Health}`)
+	Sim.advance(list.five.time)
+	local seen = false
+	for _, d in hero:GetDescendants() do if d.ClassName == "MeshPart" and d.LocalTransparencyModifier == 0 then seen = true end end
+	check("true form: he is himself again", told(from, "out") == 1 and not hero:GetAttribute("Fiend") and seen)
+	call("ult", 24)
+	Sim.advance(S.shut - 0.2)
+	local caught = {}
+	for _, m in dummies do if m:GetAttribute("Held") then table.insert(caught, m) end end
+	check("abyss: it holds them high up", #caught > 0 and root.Anchored, #caught)
+	local well = true
+	for _, m in caught do if m:FindFirstChildOfClass("Humanoid").Health <= 0 then well = false end end
+	check("abyss: nobody dies before the water closes", well)
+	Sim.advance(S.rest - S.shut + 0.5)
+	for _, m in caught do
+		local h = m:FindFirstChildOfClass("Humanoid")
+		check(`abyss: {m.Name} is dead or cannot die`, not h or h.Health <= 0 or h:GetAttribute("Immortal"), h and h.Health)
+	end
+	Sim.advance(4)
+	loose("abyss")
+	check("abyss: nothing of the dark is left", Sim.workspace:FindFirstChild("DrownField") == nil)
+	check("abyss: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("demon: no script errors", #Sim.errors == 0)
+	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
+	Sim.errors = {}
+end
+if process.args[1] == "demon" and not process.args[2] then demon() end
 local function earth()
 	local list, S = Heroes.list.earth.powers, Moves.CANYON
 	local fixed, dummies = {}, {}
@@ -1371,15 +1514,20 @@ if (process.args[1] or "ice") == "ice" and not process.args[2] then cursor() end
 if process.args[1] == "demon" and not process.args[2] then
 	reset("normal")
 	Sim.advance(6)
-	local other, p, at = Sim.body("Other", {}), Heroes.list.demon.powers.ult, root.CFrame.Position * V3.new(1, 0, 1)
+	local other, p, at = Sim.body("Other", {}), Moves.DROWN, root.CFrame.Position * V3.new(1, 0, 1)
 	other.Parent = Sim.workspace
 	other:PivotTo(CF.new(at + V3.new(0, 3, 22)))
-	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
-	Sim.advance(p.grab)
+	local function open()
+		storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, look = V3.new(0, 0, -1), stand = at + V3.new(0, 0, p.back) })
+		Sim.advance(p.gather)
+		storage:FindFirstChild("Combat"):FireAllClients("cue", other, "demon", "ult", "caught", { { hero, at + V3.new(0, 3, 0) } })
+	end
+	open()
+	Sim.advance(0.1)
 	root.Anchored = true
-	storage:FindFirstChild("Combat"):FireAllClients("hold", other, { { target = hero, from = root.CFrame, path = { { 0.4, CF.new(at + V3.new(0, 9, 0)), "out" }, { p.under - p.grab, CF.new(at - V3.new(0, 7, 0)), "in" }, { p.time - p.grab, CF.new(at - V3.new(0, 9, 0)) } }, pose = "sink", number = 1 } }, p.time - p.grab)
+	storage:FindFirstChild("Combat"):FireAllClients("hold", other, { { target = hero, from = root.CFrame, path = { { 0.4, CF.new(at + V3.new(0, 9, 0)), "out" }, { p.down - p.gather, CF.new(at - V3.new(0, 7, 0)), "in" }, { p.rest - p.gather, CF.new(at - V3.new(0, 9, 0)) } }, pose = "sink", number = 1 } }, p.rest - p.gather)
 	local camera, outside, low = Sim.workspace.CurrentCamera, true, math.huge
-	Sim.advance(p.time - p.grab, function()
+	Sim.advance(p.rest - p.gather - 0.2, function()
 		if camera.CameraType ~= R.Enum.CameraType.Scriptable then outside = false end
 		low = math.min(low, camera.CFrame.Position.Y)
 	end)
@@ -1390,32 +1538,24 @@ if process.args[1] == "demon" and not process.args[2] then
 	check("in the abyss oneself: no errors", #Sim.errors == 0)
 	for _, e in Sim.errors do print("ERROR", e) end
 
-	-- and this time it kills: the dead body falls below the floor, where everything is black, so the film goes on until there is a new body at the base
-	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
-	Sim.advance(p.time + 0.2) -- the blow is known here a moment later
+	-- and this time it kills: the server puts him back on the floor where he stood, the film goes on to its end
+	open()
+	Sim.advance(p.still - p.gather + 0.2)
 	humanoid.Health = 0
-	hero:PivotTo(CF.new(at - V3.new(0, 9, 0)))
-	outside, low = true, math.huge
-	Sim.advance(5, function()
-		if camera.CameraType ~= R.Enum.CameraType.Scriptable then outside = false end
-		low = math.min(low, camera.CFrame.Position.Y)
-	end)
-	check("killed in the abyss: the film goes on until the new body is there", outside and low > 1, low)
+	Sim.advance(0.6)
+	check("killed in the abyss: he still sees the water close", camera.CameraType == R.Enum.CameraType.Scriptable)
 	hero:Destroy()
 	hero = spawnBody()
 	root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
 	hero:PivotTo(CF.new(140, 3, 90))
-	Sim.advance(1.5)
+	Sim.advance(3)
 	check("killed in the abyss: the camera is with the new body", camera.CameraType == R.Enum.CameraType.Custom and (camera.CFrame.Position - root.CFrame.Position).Magnitude < 45 and camera.CameraSubject == humanoid,
 		string.format("%.1f studs away", (camera.CFrame.Position - root.CFrame.Position).Magnitude))
 	check("killed in the abyss: the buttons are back", player:FindFirstChild("PlayerGui"):FindFirstChild("CombatGui").Enabled and not player:FindFirstChild("PlayerGui"):FindFirstChild("UltScene"))
-	-- a dead one who gets no new body is not kept in the film for ever, and neither is he when the demon has left the game
-	storage:FindFirstChild("Combat"):FireAllClients("cast", other, "demon", "ult", { from = other:GetPivot(), at = at, seed = 3, list = { hero } })
-	Sim.advance(p.time + 0.2)
-	humanoid.Health = 0
+	-- the demon leaves the game in the middle of it
+	open()
+	Sim.advance(2)
 	other:Destroy()
-	Sim.advance(4)
-	check("killed in the abyss: also when the demon has left", camera.CameraType == R.Enum.CameraType.Scriptable)
 	Sim.advance(8)
 	check("killed in the abyss: the film ends some time", camera.CameraType == R.Enum.CameraType.Custom)
 	hero:Destroy()

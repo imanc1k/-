@@ -18,6 +18,7 @@ Icons.PICTURES = {
 	Smoke = { id("__SMOKE__"), 4, 1024 }, Splash = { id("__SPLASH__"), 4, 1024 }, Arc = { id("__ARC__"), 4, 1024 }, Flame = { id("__FLAME__"), 4, 1024 }, Wisp = { id("__WISP__"), 4, 1024 }, Twister = { id("__TWISTER__"), 4, 1024 },
 	Fire = { id("__DRAGONFIRE__"), 4, 1024 }, BoomFire = { id("__BOOMFIRE__"), 4, 1024 }, BoomAtom = { id("__BOOMATOM__"), 4, 1024 }, Wasp = { id("__WASP__"), 2, 512 },
 	IconFire = { id("__ICONFIRE__"), 1, 256 }, IconIce = { id("__ICONICE__"), 1, 256 }, IconAtom = { id("__ICONATOM__"), 1, 256 }, SigilFire = { id("__SIGILFIRE__") }, SigilAtom = { id("__SIGILATOM__") },
+	FiendTail = { id("__FIENDTAIL__") }, FiendArm = { id("__FIENDARM__") }, FiendPrint = { id("__FIENDPRINT__") }, FiendThread = { id("__FIENDTHREAD__") }, FiendRift = { id("__FIENDRIFT__") }, FiendWater = { id("__FIENDWATER__") }, -- src/fiend_textures.py
 	DawnRay = { id("__DAWNSHINE__") }, DawnSun = { id("__DAWNSUN__") }, DawnCrack = { id("__DAWNSPLIT__") }, DawnShadeA = { id("__DAWNSHADEA__") }, DawnShadeB = { id("__DAWNSHADEB__") }, -- src/dawn_textures.py
 	dragon = { id("__CIRCLEFIRE__"), 1, 1024 }, ice = { id("__CIRCLEICE__"), 1, 1024 }, atom = { id("__CIRCLEATOM__"), 1, 1024 }, demon = { id("__SEALDEMON__"), 1, 1024 }, bolt = { id("__SEALBOLT__"), 1, 1024 }, water = { id("__SEALWATER__"), 1, 1024 },
 	earth = { id("__SEALEARTH__"), 1, 1024 }, wind = { id("__SEALWIND__"), 1, 1024 }, light = { id("__SEALLIGHT__"), 1, 1024 }, poison = { id("__SEALPOISON__"), 1, 1024 },
@@ -113,12 +114,12 @@ Icons.list = {
 		ult = { P("atom", 1.02, "W"), P("Glow", 1.7, "M", { clear = 0.25 }), P("Cube", 0.6, "W", { turn = 12 }), P("IconAtom", 0.42) },
 	},
 	demon = {
-		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Claw", 1.06, "D", { x = 0.03, y = -0.03 }), P("Claw", 1, "M"), P("Claw", 1, "W", { clear = 0.8, x = -0.012, y = 0.012 }) },
-		rain = { P("Pool", 0.46, "W", { y = -0.24, wide = 1.75 }), S({ { "Thorn", at(-0.24, -0.36, -0.1, 0, 20, 14), 0.6, rgb(200, 20, 60) }, { "Thorn", at(0.24, -0.36, -0.1, 0, 200, -14), 0.56, rgb(200, 20, 60) }, { "Thorn", at(0, -0.4, 0.1, 0, 90, 0), 0.86, rgb(235, 36, 80) } }, 1.1) },
-		skill = join({ P("Glow", 2, "M", { clear = 0.4 }) }, chain(45), chain(-45), { P("Star", 0.9, "P") }),
-		four = { P("Smoke", 1.15, rgb(140, 20, 70), { frame = 2, y = 0.02 }), P("Smoke", 0.96, BLACK, { frame = 2, y = 0.02 }), P("Kite", 0.3, rgb(255, 40, 70), { x = -0.14, y = 0.06, turn = 112, wide = 0.9 }), P("Kite", 0.3, rgb(255, 40, 70), { x = 0.14, y = 0.06, turn = -112, wide = 0.9 }), P("Slash", 0.42, "M", { y = -0.02, turn = 180 }) },
-		five = { P("Hole", 1.1, "W"), S({ { "AbyssEye", at(0, 0, 0, 8, 172), 0.5 } }, 1.25), P("Star", 0.4, "W", { x = -0.08, y = 0.1 }) },
-		ult = { P("demon", 1.02, "W"), P("Pool", 0.66, "W", { y = -0.26, wide = 1.2 }), S({ { "DemonHand", at(-0.27, -0.2, -0.1, 0, 180, 16), 0.42 }, { "DemonHand", at(0.27, -0.2, -0.1, 0, 180, -16), 0.42 }, { "DemonHand", at(0, -0.16, 0.1, 0, 180, 0), 0.56 } }, 1.3) },
+		wave = { P("Glow", 2, "M", { clear = 0.45 }), P("FiendArm", 0.8, "W", { x = -0.24, y = -0.26, turn = 45, wide = 0.3 }), S({ { "FiendHand", at(-0.06, -0.06, 0, 0, 180, -42), 0.62 } }, 1.7) },
+		rain = { P("Glow", 2, "M", { clear = 0.3 }), S({ { "FiendHeart", at(0, 0.12, 0, 0, 196, 0), 0.62 }, { "FiendHand", at(0.02, -0.46, 0.2, -30, 180, 0), 0.6 } }, 1.7) },
+		skill = { P("Glow", 2, "M", { clear = 0.45 }), P("FiendRift", 0.92, "W", { wide = 0.62, y = 0 }), S({ { "FiendGate", at(0, -0.46, 0, 0, 180, 0), 0.38 } }, 1.4) },
+		four = { P("Glow", 2, "M", { clear = 0.5 }), P("FiendThread", 1.35, "W", { turn = 45, wide = 0.42 }), P("FiendThread", 1.35, "W", { turn = 45, wide = 0.42 }), P("FiendPrint", 0.66, "W", { x = 0.16, y = 0.16, turn = 12 }), P("FiendPrint", 0.44, rgb(255, 214, 190), { x = -0.27, y = -0.27, turn = -20 }) },
+		five = { P("Glow", 2, "M", { clear = 0.35 }), S({ { "FiendTorso", at(0, -0.3, 0, 0, 188, 0), 0.34 }, { "FiendHead", at(0, -0.16, -0.12, 0, 188, 0), 0.4 } }, 1.7) },
+		ult = { P("Glow", 2, "D", { clear = 0.2 }), P("FiendWater", 0.9, "W", { y = -0.3, wide = 1.15 }), P("FiendArm", 0.6, "W", { y = -0.3, wide = 0.42 }), S({ { "FiendHand", at(-0.33, -0.3, 0.1, 0, 180, 18), 0.32 }, { "FiendHand", at(0.33, -0.3, 0.1, 0, 180, -18), 0.32 }, { "FiendHand", at(0, -0.12, 0, 0, 180, 0), 0.56 } }, 1.7) },
 	},
 	bolt = {
 		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("Bolt", 0.62, "M", { x = 0.2, y = 0.27, turn = 18, wide = 0.55 }), P("Crack", 0.8, "D", { y = -0.36, wide = 1.3 }), S({ { "StormRod", at(-0.05, -0.06, 0, 0, 20, 158), V(1.6, 0.86, 1.6) } }, 1.6), P("Star", 0.5, "W", { x = 0.12, y = 0.34 }) },
@@ -238,10 +239,13 @@ Icons.faces = {
 		P("DawnRay", 0.34, GOLD, { x = -0.24, y = 0.62, turn = 40, wide = 0.2 }), P("DawnRay", 0.42, GOLD, { x = -0.02, y = 0.74, wide = 0.18 }), P("DawnRay", 0.34, GOLD, { x = 0.22, y = 0.64, turn = -38, wide = 0.2 }),
 	},
 	demon = {
-		P("demon", 1.5, "M", { clear = 0.3 }), P("Glow", 2.4, "M", { clear = 0.3 }), P("Pool", 0.48, "W", { y = -0.58, wide = 2.4 }),
-		S(with(man(TURNED, rgb(112, 18, 52), rgb(52, 10, 28), rgb(30, 8, 18), rgb(255, 90, 105), { 24, 26 }, { 24, 26 }), {
-			{ "Horns", at(0, 0.4, 0, 0, 164), 0.3 }, { "DemonHand", at(-0.36, 0.3, -0.24, 0, 180, 24), 0.46 }, { "DemonHand", at(0.36, 0.3, -0.24, 0, 180, -24), 0.46 }, { "DemonHand", at(-0.36, -0.6, 0.1, 0, 180, 14), 0.34 }, { "DemonHand", at(0.36, -0.6, 0.1, 0, 180, -14), 0.34 },
-		}), 1.35), P("Glow", 0.5, "M", { y = 0.34, clear = 0.35 }),
+		P("Glow", 2.6, "M", { clear = 0.3 }),
+		P("FiendTail", 1, "W", { x = -0.26, y = 0.52, turn = -206, wide = 0.27 }), P("FiendTail", 1, "W", { x = 0.26, y = 0.52, turn = 206, wide = 0.27 }),
+		P("FiendTail", 0.7, "W", { x = -0.32, y = 0.12, turn = -250, wide = 0.27 }), P("FiendTail", 0.7, "W", { x = 0.32, y = 0.12, turn = 250, wide = 0.27 }),
+		P("FiendTail", 0.86, "W", { x = -0.27, y = -0.5, turn = -334, wide = 0.25 }), P("FiendTail", 0.86, "W", { x = 0.27, y = -0.5, turn = 334, wide = 0.25 }),
+		S(with(man(TURNED, rgb(238, 196, 160), rgb(52, 14, 24), rgb(34, 10, 18), rgb(150, 20, 26), { 24, 26 }, { 24, 26 }), {
+			{ "FiendHorns", TURNED * at(0, 0.42, 0, 0, 180), 0.24 }, { "FiendCage", TURNED * at(0, 0.0, 0, 0, 180), V(0.21, 0.24, 0.24) }, { "FiendHeart", TURNED * at(0, 0.03, 0.13, 0, 180), V(0.13, 0.13, 0.1) },
+		}), 1.35),
 	},
 } :: { [string]: { Layer } }
 Icons.badges = { dragon = { P("IconFire", 1.04) }, ice = { P("IconIce", 1.04) }, atom = { P("IconAtom", 1.04) } } -- the hero as a round button; the others use the picture of their ultimate

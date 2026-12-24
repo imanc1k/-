@@ -12,6 +12,7 @@ local Venom = require(ReplicatedStorage:WaitForChild("HeroVenom")) :: any
 local Stone = require(ReplicatedStorage:WaitForChild("HeroStone")) :: any
 local Storm = require(ReplicatedStorage:WaitForChild("HeroStorm")) :: any
 local Dawn = require(ReplicatedStorage:WaitForChild("HeroDawn")) :: any
+local Fiend = require(ReplicatedStorage:WaitForChild("HeroFiend")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
 local Powers = {}
@@ -33,20 +34,10 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 	end
 	local function cue(c: Cast, ...) remote:FireAllClients("cue", c.character, c.kind, c.slot, ...) end
 	local function alive(c: Cast): boolean return c.humanoid.Health > 0 and c.root.Parent ~= nil end
-	local function lookNow(c: Cast): Vector3
-		local look = c.root.CFrame.LookVector * FLAT
-		return if look.Magnitude > 0.01 then look.Unit else c.look
-	end
 	local function outward(center: Vector3): (Vector3) -> Vector3
 		return function(p)
 			local way = (p - center) * FLAT
 			return if way.Magnitude > 0.1 then way.Unit else Vector3.xAxis
-		end
-	end
-	local function inward(center: Vector3, full: number): (Vector3) -> Vector3
-		return function(p)
-			local way = (center - p) * FLAT
-			return if way.Magnitude > 0.1 then way.Unit * math.min(way.Magnitude / full, 1) else Vector3.zero
 		end
 	end
 	local function same(way: Vector3): (Vector3) -> Vector3
@@ -77,26 +68,6 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 		while most and #found > most do table.remove(found) end
 		return found
 	end
-	-- A box that runs along `origin`; everybody is hit once.
-	local function run(c: Cast, origin: CFrame, length: number, width: number, time: number, index: number, way: Vector3?, seen: { [Model]: boolean }?)
-		local steps = math.max(math.ceil(time / 0.05), 4)
-		local step, skip = length / steps, seen or {}
-		skip[c.character] = true
-		for i = 1, steps do
-			api.eachTarget(origin * CFrame.new(0, 3, -(i - 0.5) * step - 1), Vector3.new(width, 15, step + 3), skip, function(target, humanoid, root)
-				api.applyHit(c.character, target, humanoid, root, way or origin.LookVector, index, c.kind)
-			end)
-			task.wait(time / steps)
-		end
-	end
-	local function ahead(origin: CFrame, far: number): Vector3 return origin * Vector3.new(0, 0, -far) end
-	local function line(c: Cast, from: Vector3, way: Vector3, length: number, width: number, index: number, push: Vector3?)
-		local cf = CFrame.lookAlong(from, way) * CFrame.new(0, 2, -length / 2)
-		api.eachTarget(cf, Vector3.new(width, 14, length + 2), { [c.character] = true }, function(target, humanoid, root)
-			api.applyHit(c.character, target, humanoid, root, push or way, index, c.kind)
-		end)
-	end
-	local function closest(c: Cast, room: number): Found? return near(c, c.at, room, 1)[1] end -- who was meant
 
 	-- Takes hold of people: nobody else can hurt them, every client carries them along their path until `time` is over.
 	local function hold(c: Cast, list: { Found }, time: number, pose: string, pathOf: (Found, number) -> any)
@@ -137,7 +108,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 
 	local tools = table.clone(api)
 	tools.send, tools.cue, tools.area, tools.near, tools.hit, tools.hold, tools.letGo = send, cue, area, near, hit, hold, letGo
-	local doubles, ride, frost, nucleus, gale, tide, venom, stone, storm, dawn = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools), Tide.bind(tools), Venom.bind(tools), Stone.bind(tools), Storm.bind(tools), Dawn.bind(tools)
+	local doubles, ride, frost, nucleus, gale, tide, venom, stone, storm, dawn, fiend = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools), Tide.bind(tools), Venom.bind(tools), Stone.bind(tools), Storm.bind(tools), Dawn.bind(tools), Fiend.bind(tools)
 	POWERS.dragon = {
 		four = doubles.cast,
 		five = ride.cast,
@@ -146,113 +117,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 	POWERS.atom = nucleus.cast
 	POWERS.wind = gale.cast
 	POWERS.water = tide.cast
-	POWERS.demon = {
-		wave = function(c, p)
-			send(c)
-			run(c, c.origin, p.length, p.width, p.time, c.hit)
-		end,
-		rain = function(c, p)
-			send(c)
-			for i = 1, p.ticks do
-				area(c, c.at, p.radius * (0.35 + 0.6 * i / p.ticks), c.hit, inward(c.at, 14))
-				task.wait(p.time / p.ticks)
-			end
-			area(c, c.at, p.radius, c.last)
-		end,
-		skill = function(c, p) -- the chains fly out, bite and tear everybody back
-			local list = {}
-			for _, t in near(c, c.origin.Position + c.look * p.range * 0.45, p.range * 0.62, nil, true) do
-				local way = (t.root.Position - c.origin.Position) * FLAT
-				if #list < p.most and way.Magnitude > 1 and way.Unit:Dot(c.look) > 0.2 then table.insert(list, t) end
-			end
-			local targets = {}
-			for _, t in list do table.insert(targets, t.target) end
-			send(c, { list = targets })
-			task.wait(p.fly)
-			for _, t in list do hit(c, t, c.hit, Vector3.zero) end
-			local held = {}
-			for _, t in list do
-				if t.humanoid.Health > 0 and t.root.Parent and api.free(t.target, t.humanoid, t.root) then table.insert(held, t) end
-			end
-			local seat = CFrame.lookAlong(c.root.Position, lookNow(c))
-			hold(c, held, p.time, "dangle", function(t, i)
-				local to = (seat * CFrame.new((i - (#held + 1) / 2) * 3.4, 0.6, -6)).Position
-				return { { p.time * 0.35, t.root.CFrame + UP * 1.4, "out" }, { p.time, CFrame.lookAt(to, to + (seat.Position - to) * FLAT), "in" } }
-			end)
-			task.wait(p.time)
-			for i, t in held do letGo(c, t, c.last, seat.LookVector, (seat * CFrame.new((i - (#held + 1) / 2) * 3.4, 0.6, -6)).Position) end
-		end,
-		four = function(c, p) -- out of the shadow behind somebody's back
-			local t = closest(c, 12)
-			local place = c.at + UP * 3
-			local face = c.look
-			if t then
-				local back = t.root.CFrame.LookVector * FLAT
-				back = if back.Magnitude > 0.1 then back.Unit else c.look
-				face = back
-				place = Vector3.new(t.root.Position.X, math.max(t.root.Position.Y, c.at.Y + 2.9), t.root.Position.Z) - back * (4 + (t.target:GetAttribute("Radius") or 0))
-			end
-			send(c, { to = CFrame.lookAlong(place, face) })
-			task.wait(0.2)
-			area(c, place + face * 4 - UP * 3, p.radius, c.hit, same(face))
-		end,
-		five = function(c, p)
-			send(c)
-			for i = 1, p.ticks do
-				task.wait(p.time / p.ticks)
-				if not alive(c) then return end
-				local list = near(c, c.root.Position, p.reach, p.most)
-				local targets = {}
-				for _, t in list do table.insert(targets, t.target) end
-				if #targets > 0 then cue(c, targets, i == p.ticks) end
-				for _, t in list do hit(c, t, if i == p.ticks then c.last else c.hit, outward(c.root.Position)(t.root.Position)) end
-			end
-		end,
-		ult = function(c, p)
-			local list = near(c, c.at, p.radius, p.most, true)
-			if list[1] then -- the floor opens right under whoever was meant
-				local root = list[1].root
-				local floor = api.floorAt(root.Position)
-				c.at = if floor.Y < root.Position.Y then floor else root.Position - UP * 2.9 -- not on the roof above them
-				list = near(c, c.at, p.radius, p.most, true)
-			end
-			local targets = {}
-			for _, t in list do table.insert(targets, t.target) end
-			send(c, { list = targets })
-			task.wait(p.grab)
-			local caught = {}
-			for _, t in list do
-				if t.root.Parent and t.humanoid.Health > 0 and api.free(t.target, t.humanoid, t.root) then table.insert(caught, t) end
-			end
-			local rest = p.time - p.grab
-			hold(c, caught, rest, "sink", function(t, i)
-				local floor = Vector3.new(t.root.Position.X, c.at.Y, t.root.Position.Z)
-				local mid = floor:Lerp(c.at, 0.35)
-				local high = floor:Lerp(c.at, 0.12) + UP * (if i == 1 then 8.5 else 6 + i % 3 * 1.6)
-				local turn = t.root.CFrame.Rotation
-				local shake = CFrame.Angles(0, math.rad(if i % 2 == 0 then 30 else -30), math.rad(8))
-				local pull = p.drag - p.grab
-				return { -- up into the air, held there, one pull, he struggles, and then all the way down
-					{ 0.35, CFrame.new(high) * turn, "out" },
-					{ pull, CFrame.new(high + UP * 1.2) * turn * shake, "out" },
-					{ pull + 0.2, CFrame.new(high - UP * 3) * turn * shake:Inverse(), "in" },
-					{ pull + 0.42, CFrame.new(high - UP * 2.4) * turn, "out" },
-					{ p.under - p.grab, CFrame.new(mid - UP * 7) * turn * shake, "in" },
-					{ rest, CFrame.new(mid - UP * 9) * turn },
-				}
-			end)
-			for _ = 1, 4 do
-				area(c, c.at, p.radius, c.hit, inward(c.at, 10))
-				task.wait(rest / 4)
-			end
-			for i, t in caught do
-				local angle = i / #caught * 2 * math.pi
-				local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
-				letGo(c, t, c.last, out, c.at + out * 3 + UP * 4)
-			end
-			area(c, c.at, p.radius * 0.8, c.last)
-		end,
-	}
+	POWERS.demon = fiend.cast
 	POWERS.bolt = storm.cast
 	POWERS.earth = stone.cast
 	POWERS.light = dawn.cast
@@ -307,7 +172,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 		c.hit = Heroes.index(c.slot)
 		c.last = c.hit + 1
 		POWERS[c.kind][c.slot](c, c.p)
-	end, doubles.burst, ride, dive, frost, nucleus, gale, stone, storm, dawn
+	end, doubles.burst, ride, dive, frost, nucleus, gale, stone, storm, dawn, fiend
 end
 
 return Powers
