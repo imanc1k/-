@@ -5,6 +5,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local ServerStorage = game:GetService("ServerStorage")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
+local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 
 local Shapes = require(ReplicatedStorage:WaitForChild("BaseShapes")) :: any
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
@@ -27,7 +28,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, canSave: boolean, ready: boolean }
+type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -185,7 +186,33 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	sign.Name = "Sign"
 	sign.Transparency, sign.CanCollide = 1, false
 	board(sign, "БАЗА", player.DisplayName, 9.5, 3, false)
+	local lock = drum(m, o, 0.3, 4.4, V(Hill.GUARD[1], 0.15, Hill.GUARD[2]), Color3.fromRGB(70, 170, 255), Enum.Material.Neon)
+	lock.Name = "Guard"
+	lock.CastShadow = false
+	board(lock, "ЩИТ БАЗЫ", "ВКЛЮЧЁН", 7, 4.2, false)
+	-- The walls of the shield. Here nobody bumps into them: every client makes them solid for itself, except at the own base (HillClient).
+	local w, wall = Hill.WALL, Instance.new("Folder")
+	wall.Name = "Shield"
+	local long, middle, high = w.back - w.front, (w.back + w.front) / 2, w.top + 4
+	for name, p in {
+		Front = { V(w.x * 2, high, 1), C(0, w.top / 2, w.front) }, Back = { V(w.x * 2, high, 1), C(0, w.top / 2, w.back) },
+		Left = { V(1, high, long), C(-w.x, w.top / 2, middle) }, Right = { V(1, high, long), C(w.x, w.top / 2, middle) }, Top = { V(w.x * 2, 1, long), C(0, w.top, middle) },
+	} do
+		local part = block(wall, o, p[1], p[2], DARK, Enum.Material.SmoothPlastic)
+		part.Name = name
+		part.Transparency, part.CanCollide, part.CanQuery, part.CastShadow = 1, false, false, false
+	end
+	wall.Parent = m
 	m.Parent = base.model
+end
+
+local function guard(p: Profile, base: Base, on: boolean) -- open or close the shield
+	p.guard = on
+	base.model:SetAttribute("Shut", on)
+	local lock = (base.model:FindFirstChild("Core") :: Instance):FindFirstChild("Guard") :: BasePart
+	lock.Color = if on then Color3.fromRGB(70, 170, 255) else Color3.fromRGB(110, 114, 130)
+	local text = lock:FindFirstChild("Price", true) :: TextLabel
+	text.Text = if on then "ВКЛЮЧЁН" else "ВЫКЛЮЧЕН"
 end
 
 -- Economy --------------------------------------------------------------------------------------
@@ -255,16 +282,46 @@ local function serve(p: Profile, base: Base, humanoid: Humanoid, at: Vector3, dt
 	return nil
 end
 
+local function covered(p: Profile, on: boolean) -- CombatServer spares him
+	if (p.player:GetAttribute("Sheltered") == true) ~= on then p.player:SetAttribute("Sheltered", if on then true else nil) end
+end
+local function watchGate(p: Profile, base: Base) -- no stranger stays behind a closed shield, however he came in
+	for _, other in Players:GetPlayers() do
+		local character = other.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if other == p.player or not character or not root or root.Anchored or character:GetAttribute("Held") or character:GetAttribute("Caged") then continue end
+		local guest = other:GetAttribute("Guest") == base.index -- brought here by the owner of the game (AdminServer)
+		if not Hill.inside(base.origin:PointToObjectSpace(root.Position)) then
+			if guest then other:SetAttribute("Guest", nil) end
+			continue
+		end
+		if guest or not p.guard then continue end
+		character:PivotTo(base.origin * C(Hill.OUT))
+		root.AssemblyLinearVelocity = Vector3.zero
+		remote:FireClient(other, "shut", p.player.DisplayName)
+	end
+end
+
 local function walk(p: Profile, base: Base, dt: number) -- which pad is the player standing on
 	local character = p.player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not humanoid or not root or humanoid.Health <= 0 then
 		p.on, p.health = nil, 0
+		covered(p, false)
 		return
 	end
 	local at = base.origin:Inverse() * root.Position
 	local used = serve(p, base, humanoid, at, dt)
+	covered(p, p.guard and Hill.inside(at) and os.clock() - math.max(p.struck, p.player:GetAttribute("Fought") or 0) > Hill.CALM)
+	if at.Y < 7 and at.Y > 0 and math.abs(at.X - Hill.GUARD[1]) < 2.2 and math.abs(at.Z - Hill.GUARD[2]) < 2.2 then
+		if p.on ~= "guard" then
+			guard(p, base, not p.guard)
+			remote:FireClient(p.player, "guard", p.guard)
+		end
+		p.on = "guard"
+		return
+	end
 	if used then p.on = used return end
 	if under(at, Data.COLLECT) then
 		if p.bank >= 1 and (p.on ~= "collect" or os.clock() - p.collected > 1) then
@@ -369,6 +426,7 @@ local function settle(p: Profile) -- give the player a free plot
 		base.owner = p.player
 		p.base = base
 		furnish(base, p.player)
+		guard(p, base, true)
 		raise(p, base)
 		base.model:SetAttribute("Owner", p.player.UserId)
 		p.player:SetAttribute("Base", base.index)
@@ -469,9 +527,21 @@ desk.OnInvoke = function(player: Player, what: string, value: any, from: Player)
 end
 desk.Parent = ServerStorage
 
+local till = Instance.new("BindableFunction") -- HillServer: what the hill and the crates bring. Gives back how much it was
+till.Name = "TycoonPay"
+till.OnInvoke = function(player: Player, what: string, value: boolean): number?
+	local p = profiles[player]
+	if not p or not p.ready then return nil end
+	local sum = if what == "hill" then Hill.hill(p.income, value) else Hill.crate(p.income, value)
+	p.coins = math.min(p.coins + sum, MOST)
+	show(p)
+	return sum
+end
+till.Parent = ServerStorage
+
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, canSave = false, ready = false }
+	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -491,16 +561,16 @@ local function join(player: Player)
 		entered = true -- the first hero is picked at the entrance: from there everybody comes to the own base
 		if p.base and player.Character then home(p, player.Character) end
 	end)
-	for name, dummy in { Kills = false, Trained = true } do -- counted by the fight: players and training dummies
+	for name, dummy in { Kills = false, Trained = true, Crowns = false } do -- counted by the fight: players, training dummies and the king of the hill, who brings more
 		local before = 0
 		player:GetAttributeChangedSignal(name):Connect(function()
 			local now = player:GetAttribute(name) or 0
-			local sum = math.max(now - before, 0) * Data.reward(p.income, dummy)
+			local sum = math.max(now - before, 0) * Data.reward(p.income, dummy) * (if name == "Crowns" then Hill.CROWN else 1)
 			before = now
 			if sum == 0 or not p.ready then return end
 			p.coins += sum
 			show(p)
-			remote:FireClient(player, "reward", sum)
+			remote:FireClient(player, if name == "Crowns" then "crown" else "reward", sum)
 		end)
 	end
 
@@ -534,6 +604,7 @@ local function leave(player: Player)
 		p.base = nil
 		base.owner, base.kind = nil, nil
 		base.model:SetAttribute("Owner", nil)
+		base.model:SetAttribute("Shut", nil)
 		base.builds:ClearAllChildren()
 		base.pads:ClearAllChildren()
 		local core = base.model:FindFirstChild("Core")
@@ -572,6 +643,7 @@ task.spawn(function()
 			if not base then continue end
 			p.bank += p.income * dt
 			walk(p, base, dt)
+			watchGate(p, base)
 			if refresh then p.player:SetAttribute("Bank", math.floor(p.bank)) end
 		end
 	end

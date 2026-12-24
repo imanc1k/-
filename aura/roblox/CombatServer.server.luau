@@ -68,7 +68,7 @@ workspace:GetAttributeChangedSignal("Cutscene"):Connect(function()
 end)
 local function away(humanoid: Humanoid): boolean -- watches, or still looks at the heroes of the entrance (EntryClient): he cannot defend himself
 	local player = if humanoid.Parent then Players:GetPlayerFromCharacter(humanoid.Parent :: Model) else nil
-	return watches(humanoid) or (player ~= nil and player:GetAttribute("Entering") == true)
+	return watches(humanoid) or (player ~= nil and (player:GetAttribute("Entering") == true or player:GetAttribute("Sheltered") == true)) -- Sheltered: behind the shield of his base (TycoonServer)
 end
 local function hurt(humanoid: Humanoid, damage: number)
 	if (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
@@ -110,6 +110,8 @@ local function statusOf(target: Model, humanoid: Humanoid): Status
 		if winner and os.clock() - new.byAt < CREDIT and not target:GetAttribute("Boss") and not CollectionService:HasTag(target, "FireClone") then -- the tycoon pays for it, but not for doubles
 			local count = if Players:GetPlayerFromCharacter(target) then "Kills" else "Trained"
 			winner:SetAttribute(count, (winner:GetAttribute(count) or 0) + 1)
+			local loser = Players:GetPlayerFromCharacter(target)
+			if loser and loser ~= winner and loser:GetAttribute("King") then winner:SetAttribute("Crowns", (winner:GetAttribute("Crowns") or 0) + 1) end -- the king of the hill is worth more
 		end
 		thaw(target, humanoid, false)
 		if new.charges > 0 then remote:FireAllClients("status", target, "charge", 0) end
@@ -269,6 +271,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 
 	local s = statusOf(target, humanoid)
 	s.by, s.byAt = creditOf(attacker), os.clock()
+	if s.by and s.by.Character ~= target and Players:GetPlayerFromCharacter(target) then s.by:SetAttribute("Fought", os.clock()) end -- who strikes others is not covered by the shield of his own base
 	local damage = hit.damage * (boost or 1)
 	if absorbed(humanoid, damage, attacker) then return end
 	if attacker:GetAttribute("LostRightArm") or attacker:GetAttribute("LostLeftArm") then damage *= 0.67 end -- with one arm (HeroAtom)
@@ -356,6 +359,8 @@ local function eachTarget(box: CFrame, size: Vector3, seen: { [Model]: boolean }
 		if target and masters[target] and seen[masters[target]] then continue end -- whoever is spared, his doubles are spared too
 		if not target or seen[target] or not humanoid or not targetRoot or humanoid.Health <= 0 then continue end
 		seen[target] = true
+		local player = Players:GetPlayerFromCharacter(target)
+		if player and player:GetAttribute("Sheltered") then continue end -- behind the shield of his base nothing gets hold of him
 		found(target, humanoid, targetRoot)
 	end
 end
@@ -705,7 +710,7 @@ local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, d
 	end,
 	free = function(target: Model, humanoid: Humanoid, root: BasePart): boolean -- may a power take hold of them?
 		return not (target:GetAttribute("Radius") or target:GetAttribute("Held") or target:GetAttribute("Caged") or root.Anchored and not (statuses[humanoid] and statuses[humanoid].frozen))
-			and (shields[humanoid] or 0) <= os.clock() and not watches(humanoid)
+			and (shields[humanoid] or 0) <= os.clock() and not away(humanoid)
 	end,
 })
 POWERS.dragon.ult = dive
@@ -986,7 +991,7 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 end
 
 local function spawnDummy(info: Dummy)
-	local home = Vector3.new(info.x, 4, -22)
+	local home = Vector3.new(info.x, 4, workspace:GetAttribute("DummyRow") or -33) -- so far from the hill in the middle that he leaves its king alone. The attribute is for the tests
 	local description = Instance.new("HumanoidDescription")
 	local skin, cloth = Color3.fromRGB(214, 170, 120), info.color
 	description.HeadColor, description.LeftArmColor, description.RightArmColor = skin, skin, skin

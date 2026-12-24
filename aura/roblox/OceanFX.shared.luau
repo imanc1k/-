@@ -49,8 +49,7 @@ local function ring(folder: Folder, face: CFrame, far: number, color: Color3, cl
 	local wide, thick = if each then own + 2 else own, if each then 0.4 else 0.05 -- see-through walls must not lie over each other
 	for i = 1, WALLS do
 		local wall = Sky.plate(V(wide, TOP + LOW, thick), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -far), color, folder)
-		wall.Transparency = clear
-		if each then each(wall, i, own) end
+		if each then each(wall, i, own) else Sky.veil(wall, Enum.NormalId.Back, color, clear) end
 		list[i] = wall
 	end
 	return list

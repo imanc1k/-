@@ -81,7 +81,7 @@ function Clones.bind(api: any)
 			local far = ((root.Position - from) * FLAT).Magnitude
 			if far > sight then continue end
 			local player = Players:GetPlayerFromCharacter(model)
-			if player and (player:GetAttribute("Watching") or player:GetAttribute("Entering")) then continue end -- he cannot be hurt now
+			if player and (player:GetAttribute("Watching") or player:GetAttribute("Entering") or player:GetAttribute("Sheltered")) then continue end -- he cannot be hurt now
 			if not player then far += sight end
 			if not best or far < nearest then best, nearest = root, far end
 		end

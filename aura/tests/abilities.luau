@@ -25,6 +25,7 @@ local CLOTHES = { dragon = R.Color3.fromRGB(70, 30, 26), ice = R.Color3.fromRGB(
 local film = process.args[1] == "film"
 local wanted = if film then process.args[3] else nil
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3, 6), { Head = R.Color3.fromRGB(232, 190, 150), All = CLOTHES[wanted or "normal"] })
+Sim.workspace:SetAttribute("DummyRow", -22) -- the distances below were measured with them there
 Sim.start("server", "CombatServer.server.luau")
 Sim.start("client", "CombatClient.client.luau")
 if process.env.AURA then Sim.start("client", "AuraClient.client.luau") end

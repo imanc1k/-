@@ -15,6 +15,8 @@ end
 local spots: { { any } } = {} -- where a body has to have room: name, x, height of the floor, z
 for _, item in Data.ITEMS do table.insert(spots, { "pad of " .. item.id, item.pad[1], Data.high(item.pad[3]), item.pad[2], item.id }) end
 table.insert(spots, { "vault", Data.COLLECT[1], 0, Data.COLLECT[2] })
+local Hill = Sim.module("server", "HillData")
+table.insert(spots, { "the pad of the shield", Hill.GUARD[1], 0, Hill.GUARD[2] })
 for x = -4, 4, 4 do for z = -95, -20, 1.5 do table.insert(spots, { "road", x, 0, z }) end end
 for level, s in Data.STAIRS do
 	for k = 0, 10 do

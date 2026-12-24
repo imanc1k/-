@@ -104,7 +104,8 @@ end
 -- One wall of a round horizon shows its part of a wide picture. The wall is `more` studs wider than its part: it ends behind its neighbours, so no edge is seen.
 local function slice(label: ImageLabel, piece: number, own: number, more: number)
 	local wide = own + more
-	label.AnchorPoint, label.Size, label.Position = Vector2.zero, UDim2.fromScale(4 * own / wide, 1), UDim2.fromScale((more / 2 - piece * own) / wide, 0)
+	local over = 0.004 * 4 * own -- the outermost points of a picture fade into nothing: a dark line where it begins again. They stay outside
+	label.AnchorPoint, label.Size, label.Position = Vector2.zero, UDim2.fromScale((4 * own + 2 * over) / wide, 1), UDim2.fromScale((more / 2 - piece * own - over) / wide, 0)
 end
 -- The wall fades into the colour of the lid over it, or the corners of the ring are seen
 local function fade(gui: SurfaceGui, color: Color3, deep: number): Frame
@@ -122,6 +123,15 @@ local function image(parent: Instance, texture: string, size: number, color: Col
 	return i
 end
 
+-- A see-through wall as one single sheet: a part would show its thin sides as lines where two of them meet, and another black than the pictures.
+local function veil(part: Part, face: Enum.NormalId, color: Color3, clear: number): Frame
+	part.Transparency = 1
+	local frame = Instance.new("Frame")
+	frame.Size, frame.BorderSizePixel, frame.BackgroundColor3, frame.BackgroundTransparency = UDim2.fromScale(1, 1), 0, color, clear
+	frame.Parent = screen(part, face, 64, 64)
+	return frame
+end
+Sky.veil = veil
 Sky.day, Sky.plate, Sky.screen, Sky.image, Sky.slice, Sky.fade = day, plate, screen, image, slice, fade -- also for the ocean
 local SKIES = { ID.SkyA, ID.SkyB, ID.SkyC }
 local BANKS = { ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD }
@@ -166,10 +176,11 @@ local function heaven(cloud: Vector3, look: Vector3, side: Vector3): any
 		mist.Size, mist.BorderSizePixel, mist.BackgroundColor3, mist.ZIndex = UDim2.fromScale(1, 1), 0, rgb(250, 232, 220), 0
 		mist.Parent = gui
 	end
+	local BED = -28 -- below the foot of the banks: where one of them dips into it there is a straight edge
 	for k = -1, 1, 2 do
 		for row = 0, 7 do
 			local z = 95 - row * LONG
-			local bed = plate(V(LONG + 0.2, 1, DECK), face * C(k * DECK / 2, -9, z) * A(0, -math.pi / 2, 0), -- on a floor the width of a SurfaceGui runs along Z
+			local bed = plate(V(LONG + 0.2, 1, DECK), face * C(k * DECK / 2, BED, z) * A(0, -math.pi / 2, 0), -- on a floor the width of a SurfaceGui runs along Z
 				 rgb(104, 108, 138), sea, Enum.Material.SmoothPlastic)
 			for _, under in { false, true } do
 				local gui = screen(bed, if under then Enum.NormalId.Bottom else Enum.NormalId.Top, 600, 100)
@@ -179,7 +190,7 @@ local function heaven(cloud: Vector3, look: Vector3, side: Vector3): any
 			end
 			table.insert(pieces, { part = bed, cf = bed.CFrame, side = k, ahead = -z, far = 0, more = 70 })
 		end
-		local back = plate(V(DECK, 1, DECK), face * C(k * DECK / 2, -9, 95 + LONG / 2 + DECK / 2) * A(0, -math.pi / 2, 0), rgb(104, 108, 138), sea, Enum.Material.SmoothPlastic) -- and behind him as far as the sky, or its edge is seen
+		local back = plate(V(DECK, 1, DECK), face * C(k * DECK / 2, BED, 95 + LONG / 2 + DECK / 2) * A(0, -math.pi / 2, 0), rgb(104, 108, 138), sea, Enum.Material.SmoothPlastic) -- and behind him as far as the sky, or its edge is seen
 		for _, under in { false, true } do
 			local gui = screen(back, if under then Enum.NormalId.Bottom else Enum.NormalId.Top, 600, 600)
 			image(gui, ID.Deck, 1, if under then rgb(58, 64, 92) else rgb(255, 250, 246), 0.55, 1)

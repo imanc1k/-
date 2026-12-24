@@ -99,6 +99,11 @@ local function say(text: string, color: Color3, time: number?)
 	end)
 end
 
+local bell = Instance.new("BindableEvent") -- HillClient has something to say as well
+bell.Name = "Say"
+bell.Event:Connect(say)
+bell.Parent = gui
+
 local target, shown = 0, 0 -- the number rolls up to the real one
 local function coinsChanged()
 	local new = player:GetAttribute("Coins") or 0
@@ -449,6 +454,11 @@ local events: { [string]: (any) -> () } = {
 		say(if level > #Data.STAIRS then "Крыша" else `Этаж {level}`, Color3.new(1, 1, 1), 1)
 	end,
 	reward = function(sum) say(`Победа! +{Data.text(sum)}`, GOLD, 1.2) end,
+	crown = function(sum) say(`Царь горы свергнут! +{Data.text(sum)}`, GOLD, 2) end,
+	guard = function(on)
+		if on then say("Щит включён: чужие не войдут, и дома тебя не ранить", Color3.fromRGB(150, 215, 255), 2.6) else say("Щит выключен: базу могут навестить все", Color3.fromRGB(255, 190, 130), 2.6) end
+	end,
+	shut = function(name) say(`Щит! Это база игрока {name}`, Color3.fromRGB(150, 215, 255), 1.8) end,
 	poor = function(missing) say(`Не хватает {Data.text(missing)}`, Color3.fromRGB(255, 130, 120), 1.2) end,
 	loading = function() say("Загружаю сохранение…", Color3.new(1, 1, 1), 4) end,
 	nosave = function() say("Сохранение сейчас не работает, прогресс не запишется", Color3.fromRGB(255, 130, 120), 5) end,
