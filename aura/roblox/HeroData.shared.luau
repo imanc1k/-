@@ -157,15 +157,21 @@ Heroes.list = {
 		},
 	},
 	light = {
-		tag = "LightMode", name = "СВЕТ", price = 550000, title = "МЕЧ РАССВЕТА", about = "Понемногу лечится сам. Крылья и нимб.",
-		pale = rgb(255, 253, 235), main = rgb(255, 215, 110), deep = rgb(255, 150, 30), dark = rgb(90, 50, 10), trait = "Благодать",
+		tag = "LightMode", name = "СВЕТ", price = 550000, title = "ОТРЕЗАННАЯ ТЕНЬ", about = "Белый фарфор, золото и цветное стекло. Понемногу лечится сам.",
+		pale = rgb(255, 244, 214), main = rgb(255, 196, 92), deep = rgb(176, 112, 30), dark = rgb(26, 24, 38), trait = "Благодать", calm = true, -- wears white himself: his aura adds hardly any light
 		powers = {
-			wave = P("КОПЬЯ", "Семь копий света летят веером", 6, { "throw", 0.7, 0.28, 0.6 }, { 7, 16, 8 }, nil, { length = 62, width = 7, time = 0.4, count = 7, angle = 34, most = 4 }),
-			rain = P("ЛУЧ", "Луч солнца идёт за врагом", 12, { "sky", 1.3, 0.44, 0.9 }, { 4, 4, 0 }, { 12, 50, 40, true }, { range = 50, radius = 7, time = 2.8, ticks = 9, speed = 13, soft = true }),
-			skill = P("КРУГ", "Святой круг лечит тебя и жжёт врагов", 16, { "kneel", 1, 0.36, 0.8 }, { 3, 4, 0 }, { 10, 50, 40, true }, { radius = 14, time = 5, ticks = 10, heal = 4, soft = true }),
-			four = P("КРЫЛЬЯ", "Рывок на крыльях, перья ранят врагов", 7, { "dash", 0.6, 0.08, 0.45 }, { 15, 30, 30 }, nil, { length = 40, width = 10, time = 0.36 }),
-			five = P("ЩИТ", "Щит рассвета держит всё, потом взрывается светом", 17, { "ward", 0.9, 0.24, 0.6 }, { 20, 90, 40, true }, nil, { radius = 14, time = 2.8 }),
-			ult = P("МЕЧ", "Меч величиной с башню падает с неба", 1, { "sky", 2.2, 0.62, 1.9 }, { 24, 60, 40, true }, { 72, 60, 80, true }, { range = 60, radius = 15, time = 1.5, cross = 34 }),
+			-- radius: whom the rays find, most: rays for one enemy, out: how far before him the prism hangs, split: until the ray breaks, gap: from ray to ray, fly: until one lands
+			wave = P("ПРИЗМА", "Луч бьёт в стеклянную призму, и семь цветных лучей сами находят врагов", 7, { "palm", 0.8, 0.3, 0.55 }, { 6, 6, 0 }, { 8, 20, 10 }, { range = 48, radius = 22, count = 7, most = 4, out = 7, split = 0.26, gap = 0.06, fly = 0.08, soft = true }),
+			-- time: until the feathers stand, stay: how long they wait for the second press, fly: how long they need for the way home, most and back: how many of them one enemy feels on each way
+			rain = P("ПЕРЬЯ", "Крылья выпускают стеклянные перья. Ещё нажатие: все летят назад сквозь врагов", 11, { "spread", 0.95, 0.32, 0.5 }, { 5, 6, 0 }, { 7, 14, 8 }, { reach = 34, length = 34, angle = 54, count = 10, wide = 2.4, time = 0.3, stay = 5, fly = 0.36, most = 3, back = 4, soft = true }),
+			-- length and time: of one dash, stay: how long he may think about the next one, pause: so long a burning line leaves somebody alone, wait: from the last dash to the flash
+			skill = P("ТРЕУГОЛЬНИК", "Три рывка лучом, каждый по нажатию. Линии горят, внутри всё вспыхивает", 14, { "dash", 0.5, 0.06, 0.24 }, { 6, 0, 0 }, { 24, 46, 48, true }, { length = 20, time = 0.16, stay = 2.5, pause = 0.7, wait = 0.32, wide = 3.2, soft = true }),
+			-- time: how long the scales weigh, full: so much damage fills the pan, fall: until it is down, more: a full pan hits so many times harder on top
+			four = P("ВЕСЫ", "Четыре секунды весы копят твой урон по врагу, потом чаша падает на него", 15, { "command", 0.95, 0.34, 0.6 }, { 4, 0, 0 }, { 10, 24, 44, true }, { range = 40, radius = 10, time = 4, full = 60, fall = 0.22, more = 3.6, soft = true }),
+			-- left: how much the glass takes, fly: until the pieces are there, more: a glass full of cracks hits so many times harder on top
+			five = P("ВИТРАЖ", "Стена из цветного стекла держит удары спереди, потом осколки летят во врагов", 14, { "ward", 0.8, 0.22, 0.4 }, { 12, 56, 28, true }, nil, { reach = 28, left = 60, time = 2.8, fly = 0.2, most = 6, more = 2.7 }),
+			-- the times are in Moves.DUSK
+			ult = P("ТЕНЬ", "За врагами встаёт солнце. Один разрез по их теням, и они рассыпаются", 1, { "sky", 0.95, 0.4, 0.4 + Moves.DUSK.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 56, radius = 22, most = 10, time = Moves.DUSK.fall }),
 		},
 	},
 	poison = {
@@ -291,6 +297,11 @@ function Heroes.again(character: Model?, kind: string, slot: string): string?
 	if kind == "earth" and slot == "skill" and character:GetAttribute("Burrowed") then return "УДАР" end
 	if kind == "bolt" and slot == "wave" and character:GetAttribute("Rod") then return "УДАР" end
 	if kind == "bolt" and slot == "rain" and character:GetAttribute("Drums") then return `УДАР {character:GetAttribute("Drums")}` end
+	if kind == "light" then
+		if slot == "rain" and character:GetAttribute("Plumes") then return "НАЗАД" end
+		if slot == "skill" and character:GetAttribute("Lines") then return `РЫВОК {character:GetAttribute("Lines")}` end
+		if slot == "five" and character:GetAttribute("Glazed") then return "ОСКОЛКИ" end
+	end
 	return nil
 end
 function Heroes.waits(character: Model?, kind: string, slot: string): boolean -- no clock brings it back: his enemy or he himself has to die first (HeroAtom)

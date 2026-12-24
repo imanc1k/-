@@ -42,10 +42,11 @@ local lastHurt: { [Humanoid]: number } = {}
 local shields: { [Humanoid]: number } = {} -- no damage until this moment
 local armors: { [Humanoid]: { factor: number, till: number } } = {} -- stone armour: only a part of the damage
 -- The sphere of the water hero: it takes the blows itself until it has had enough.
-local barriers: { [Humanoid]: { left: number, till: number, touched: (number) -> () } } = {}
-local function absorbed(humanoid: Humanoid, damage: number): boolean
+local barriers: { [Humanoid]: { left: number, till: number, touched: (number) -> (), front: ((Model) -> boolean)? } } = {}
+local function absorbed(humanoid: Humanoid, damage: number, attacker: Model?): boolean
 	local wall = barriers[humanoid]
 	if not wall or wall.till < os.clock() or damage <= 0 then return false end
+	if wall.front and not (attacker and wall.front(attacker)) then return false end -- the stained glass of the light hero only stands on one side
 	wall.left -= damage
 	if wall.left <= 0 then barriers[humanoid] = nil end
 	task.spawn(wall.touched, wall.left)
@@ -258,6 +259,7 @@ end
 local masters: { [Model]: Model } = {} -- whose fire double somebody is
 local function creditOf(attacker: Model): Player? return Players:GetPlayerFromCharacter(masters[attacker] or attacker) end
 
+local scales: { [Humanoid]: { (Model, number) -> () } } = {} -- who weighs the damage somebody takes (HeroDawn)
 local leap: (Model, Model, BasePart) -> () -- the blows of the lightning hero jump to somebody else
 local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string, boost: number?)
 	if (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
@@ -268,7 +270,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 	local s = statusOf(target, humanoid)
 	s.by, s.byAt = creditOf(attacker), os.clock()
 	local damage = hit.damage * (boost or 1)
-	if absorbed(humanoid, damage) then return end
+	if absorbed(humanoid, damage, attacker) then return end
 	if attacker:GetAttribute("LostRightArm") or attacker:GetAttribute("LostLeftArm") then damage *= 0.67 end -- with one arm (HeroAtom)
 	local broken = s.frozen ~= nil
 	if broken then -- any hit breaks the ice
@@ -283,6 +285,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 
 	hurt(humanoid, damage)
 	damage = math.floor(softened(humanoid, damage) + 0.5)
+	for _, count in table.clone(scales[humanoid] or {}) do count(attacker, damage) end
 	if not Heroes.isUlt(index) then fillUlt(attacker, damage) end
 	local wide = target:GetAttribute("Radius") -- only the boss has one: it cannot be stunned, frozen or thrown
 	local point = targetRoot.Position - direction * 0.8 + Vector3.new(0, 0.6, 0)
@@ -666,7 +669,7 @@ end
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
-local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm = Powers.bind({
+local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, dawn = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
 	strike = strike, modeOf = modeOf, pace = setSpeed,
 	ownerOf = function(model: Model): Model? return masters[model] end,
@@ -685,8 +688,16 @@ local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm = 
 		humanoid:TakeDamage(humanoid.MaxHealth)
 	end,
 	armor = function(humanoid: Humanoid, factor: number, time: number) armors[humanoid] = { factor = factor, till = os.clock() + time } end,
-	barrier = function(humanoid: Humanoid, left: number?, time: number?, touched: ((number) -> ())?) -- without numbers: it is gone
-		barriers[humanoid] = if left then { left = left, till = os.clock() + (time or 0), touched = touched or function() end } else nil
+	barrier = function(humanoid: Humanoid, left: number?, time: number?, touched: ((number) -> ())?, front: ((Model) -> boolean)?) -- without numbers: it is gone
+		barriers[humanoid] = if left then { left = left, till = os.clock() + (time or 0), touched = touched or function() end, front = front } else nil
+	end,
+	weigh = function(humanoid: Humanoid, count: ((Model, number) -> ())?, over: ((Model, number) -> ())?) -- `count` hears of every blow until it is `over`
+		local list = scales[humanoid] or {}
+		scales[humanoid] = list
+		if count then table.insert(list, count) end
+		local i = over and table.find(list, over)
+		if i then table.remove(list, i) end
+		if #list == 0 then scales[humanoid] = nil end
 	end,
 	free = function(target: Model, humanoid: Humanoid, root: BasePart): boolean -- may a power take hold of them?
 		return not (target:GetAttribute("Radius") or target:GetAttribute("Held") or target:GetAttribute("Caged") or root.Anchored and not (statuses[humanoid] and statuses[humanoid].frozen))
@@ -794,10 +805,10 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 			end
 			return
 		end
-		local function follow(index: number) -- a second press has a movement of its own
-			state.busyUntil = now + Moves.get("storm", index).lock * TOLERANCE
+		local function follow(index: number, own: string?) -- a second press has a movement of its own
+			state.busyUntil = now + Moves.get(own or "storm", index).lock * TOLERANCE
 			for _, other in Players:GetPlayers() do
-				if other ~= player then remote:FireClient(other, "swing", character, index, "storm") end
+				if other ~= player then remote:FireClient(other, "swing", character, index, own or "storm") end
 			end
 		end
 		if action == "wave" and kind == "bolt" and character:GetAttribute("Rod") then -- the bolt comes down into the rod
@@ -808,6 +819,18 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 			local n = storm.beat(character)
 			if n then follow(n) end
 			return
+		end
+		if kind == "light" then
+			if action == "rain" and character:GetAttribute("Plumes") then -- the feathers fly home
+				if dawn.recall(character) then follow(1, "dawn") end
+				return
+			elseif action == "skill" and character:GetAttribute("Lines") then -- the next line of his figure
+				if dawn.dash(character, aim) then follow(2, "dawn") end
+				return
+			elseif action == "five" and character:GetAttribute("Glazed") then -- the glass flies apart
+				if dawn.shatter(character) then follow(3, "dawn") end
+				return
+			end
 		end
 		if now < (state.ready[action] or 0) and not rush or Heroes.waits(character, kind, action) then return end
 		local number, cooldown = Heroes.move(kind, action)
