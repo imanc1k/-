@@ -6,20 +6,16 @@ local ServerStorage = game:GetService("ServerStorage")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 
-local STONE, DARK, LIGHT, ROOF = Color3.fromRGB(122, 126, 146), Color3.fromRGB(54, 58, 76), Color3.fromRGB(205, 205, 214), Color3.fromRGB(30, 98, 104)
-local THEMES: { [string]: { Color3 } } = { -- by the chosen hero: glow, bright glow, roofs
-	normal = { Color3.fromRGB(225, 145, 35), Color3.fromRGB(245, 180, 70), ROOF },
-	dragon = { Color3.fromRGB(225, 70, 15), Color3.fromRGB(245, 125, 35), Color3.fromRGB(140, 32, 28) },
-	ice = { Color3.fromRGB(35, 125, 225), Color3.fromRGB(85, 185, 250), Color3.fromRGB(32, 74, 150) },
-	atom = { Color3.fromRGB(135, 40, 220), Color3.fromRGB(190, 90, 250), Color3.fromRGB(78, 34, 128) },
-	demon = { Color3.fromRGB(200, 20, 60), Color3.fromRGB(255, 80, 120), Color3.fromRGB(70, 8, 26) },
-	bolt = { Color3.fromRGB(225, 170, 20), Color3.fromRGB(255, 225, 90), Color3.fromRGB(60, 44, 140) },
-	water = { Color3.fromRGB(15, 130, 215), Color3.fromRGB(70, 205, 255), Color3.fromRGB(10, 66, 140) },
-	earth = { Color3.fromRGB(190, 115, 40), Color3.fromRGB(240, 180, 95), Color3.fromRGB(98, 58, 28) },
-	wind = { Color3.fromRGB(60, 200, 155), Color3.fromRGB(150, 250, 210), Color3.fromRGB(24, 108, 98) },
-	light = { Color3.fromRGB(235, 170, 55), Color3.fromRGB(255, 230, 150), Color3.fromRGB(178, 126, 48) },
-	poison = { Color3.fromRGB(95, 185, 20), Color3.fromRGB(170, 245, 70), Color3.fromRGB(80, 30, 116) },
-}
+local Shapes = require(ReplicatedStorage:WaitForChild("BaseShapes")) :: any
+local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
+local block, drum, glow, float, light, DIAMOND = Kit.block, Kit.drum, Kit.glow, Kit.float, Kit.light, Kit.DIAMOND
+local DARK, STONE = Kit.normal[4], Kit.normal[5]
+local function tone(p: Part, number: number): Part -- one of the colours of the style (BaseKit)
+	p:SetAttribute("Tone", number)
+	return p
+end
+local V, C = Vector3.new, CFrame.new
+local H = Data.SIZE / 2
 local MOST = 1e12 -- more coins nobody can have
 local AUTOSAVE, LOCK = 60, 100 -- seconds; a save younger than LOCK that belongs to another server is still in use
 
@@ -30,240 +26,54 @@ local world = Instance.new("Folder")
 world.Name = "Tycoon"
 world.Parent = workspace
 
-type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player? }
-type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, canSave: boolean, ready: boolean }
+type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
+type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, canSave: boolean, ready: boolean }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
 -- Building ----------------------------------------------------------------------------------
-local function block(parent: Instance, origin: CFrame, size: Vector3, at: CFrame, color: Color3, material: Enum.Material?): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	p.Size = size
-	p.CFrame = origin * at
-	p.Color = color
-	p.Material = material or Enum.Material.Slate
-	p.Parent = parent
-	return p
-end
-local function drum(parent: Instance, origin: CFrame, height: number, width: number, at: Vector3, color: Color3, material: Enum.Material?): Part -- standing cylinder
-	local p = block(parent, origin, Vector3.new(height, width, width), CFrame.new(at) * CFrame.Angles(0, 0, math.pi / 2), color, material)
-	p.Shape = Enum.PartType.Cylinder
-	return p
-end
-local function glow(p: Part, tone: number): Part -- takes the hero's colour
-	p.Material = Enum.Material.Neon
-	p.Color = THEMES.normal[tone]
-	p.CastShadow = false
-	p:SetAttribute("Tone", tone)
-	return p
-end
-local function roof(m: Instance, o: CFrame, size: Vector3, at: CFrame): Part
-	local p = block(m, o, size, at, ROOF)
-	p:SetAttribute("Tone", 3)
-	return p
-end
-local function float(p: Part, spin: number, bob: number): Part -- turned by the clients
-	p.CanCollide = false
-	p:SetAttribute("Spin", spin)
-	p:SetAttribute("Bob", bob)
-	return p
-end
-local function light(p: BasePart, range: number)
-	local l = Instance.new("PointLight")
-	l.Range, l.Brightness = range, 1.2
-	l.Color = p.Color
-	l.Parent = p
-end
-local V, C = Vector3.new, CFrame.new
-local DIAMOND = CFrame.Angles(math.rad(45), 0, math.rad(35.3)) -- a cube standing on its corner
-
-local function generator(m: Instance, o: CFrame, tier: number)
-	local size = 1.8 + tier * 0.35
-	drum(m, o, 1, 9, V(0, 0.5, 0), DARK)
-	drum(m, o, 0.8, 7.4, V(0, 1.4, 0), STONE)
-	glow(drum(m, o, 0.2, 7.8, V(0, 1.05, 0), DARK), 1)
-	for i = -1, 1, 2 do -- claws holding the crystal
-		for j = -1, 1, 2 do
-			local claw = CFrame.new(i * 2.6, 0, j * 2.2)
-			block(m, o, V(0.9, 4, 0.9), claw * C(0, 3.4, 0) * CFrame.Angles(j * -0.14, 0, i * 0.14), LIGHT, Enum.Material.Marble)
-			glow(block(m, o, V(0.7, 0.9, 0.7), claw * C(-i * 0.32, 5.7, -j * 0.32), DARK), 2)
-		end
-	end
-	local crystal = float(glow(block(m, o, Vector3.one * size, C(0, 4.6, 0) * DIAMOND, DARK), 2), 1.2, 0.35)
-	light(crystal, 14)
-	float(glow(block(m, o, Vector3.one * size * 0.4, C(0, 7 + tier * 0.25, 0) * DIAMOND, DARK), 1), -2, 0.5)
-	block(m, o, V(2.6, 0.5, 4.2), C(0, 1.9, -5) * CFrame.Angles(math.rad(-12), 0, 0), DARK, Enum.Material.Metal) -- chute to the belt
-end
-
-local EMBLEM: { [string]: (Instance, CFrame) -> () } = {
-	wave = function(m, o) -- three rising crescents
-		for i = 1, 3 do
-			for k = -3, 3 do
-				local a, r = k * 0.27, 1.6 + i * 0.75
-				float(glow(block(m, o, V(0.85, 0.5 + i * 0.16, 0.45), C(0, 3.4 + i * 0.75, 0) * CFrame.Angles(0, a, 0) * C(0, 0, 1.6 - r) * CFrame.Angles(0.4, 0, 0), DARK), if i == 2 then 1 else 2), 0, 0.3)
-			end
-		end
-	end,
-	rain = function(m, o) -- spears falling from above
-		for i, at in { { 0, 6.2, 0 }, { -1.6, 5, 0.8 }, { 1.5, 4.7, -0.7 }, { 0.6, 4, 1.6 }, { -0.8, 3.8, -1.5 } } do
-			local spear = C(at[1], at[2], at[3]) * CFrame.Angles(0, 0, 0.3)
-			float(glow(block(m, o, V(0.32, 3, 0.32), spear, DARK), 1 + i % 2), 0, 0.4)
-			float(glow(block(m, o, V(0.62, 0.62, 0.62), spear * C(0, -1.6, 0) * DIAMOND, DARK), 2), 0, 0.4)
-		end
-	end,
-	skill = function(m, o) -- whirl
-		for i = 1, 16 do
-			local ball = glow(block(m, o, Vector3.one * (0.4 + i * 0.045), C(0, 2.3 + i * 0.3, 0) * CFrame.Angles(0, i * 0.75, 0) * C(0.5 + i * 0.13, 0, 0), DARK), 1 + i % 2)
-			ball.Shape = Enum.PartType.Ball
-			float(ball, 2.4, 0)
-			ball:SetAttribute("Around", o * V(0, 0, 0))
-		end
-	end,
-	ult = function(m, o) -- sun with satellites
-		local sun = glow(block(m, o, Vector3.one * 3.2, C(0, 5.2, 0), DARK), 1)
-		sun.Shape = Enum.PartType.Ball
-		light(float(sun, 0, 0.3), 20)
-		for i = 1, 12 do
-			local ball = glow(block(m, o, Vector3.one * (if i % 3 == 0 then 1 else 0.5), C(0, 5.2, 0) * CFrame.Angles(0, i * math.pi / 6, 0) * C(3.1, 0, 0), DARK), 2)
-			ball.Shape = Enum.PartType.Ball
-			float(ball, 1.5, 0.3)
-			ball:SetAttribute("Around", o * V(0, 0, 0))
-		end
-	end,
-	four = function(m, o) -- two crossed rings
-		for ring = -1, 1, 2 do
-			for i = 1, 14 do
-				local link = float(glow(block(m, o, V(0.4, 0.4, 1.25), C(0, 5.2, 0) * CFrame.Angles(0, 0, ring * 0.6) * CFrame.Angles(0, i * math.pi / 7, 0) * C(2.6 + ring * 0.25, 0, 0), DARK), if ring > 0 then 1 else 2), ring * 1.5, 0)
-				link:SetAttribute("Around", o * V(0, 0, 0))
-			end
-		end
-		light(float(glow(block(m, o, Vector3.one * 1.3, C(0, 5.2, 0) * DIAMOND, DARK), 2), 2, 0.25), 14)
-	end,
-	five = function(m, o) -- a crown of flames round a great crystal
-		light(float(glow(block(m, o, V(1.5, 3.6, 1.5), C(0, 5.4, 0) * CFrame.Angles(0, 0.4, 0), DARK), 2), 1.2, 0.35), 16)
-		for i = 1, 7 do
-			local tooth = C(0, 0, 0) * CFrame.Angles(0, i * 2 * math.pi / 7, 0) * C(2.7, 0, 0)
-			for k = 0, 2 do
-				local piece = float(glow(block(m, o, V(0.9 - k * 0.25, 1.3, 0.7 - k * 0.18), tooth * C(k * 0.32, 2.5 + k * 1.15, 0) * CFrame.Angles(0, 0, -0.28), DARK), 1 + k % 2), -0.7, 0)
-				piece:SetAttribute("Around", o * V(0, 0, 0))
-			end
-		end
-	end,
-}
-local function shrine(m: Instance, o: CFrame, kind: string)
-	drum(m, o, 0.8, 12, V(0, 0.4, 0), DARK)
-	glow(drum(m, o, 0.2, 11.2, V(0, 0.85, 0), DARK), 1)
-	drum(m, o, 0.6, 10.4, V(0, 1.05, 0), STONE)
-	for i = 0, 3 do
-		local a = i * math.pi / 2 + math.pi / 4
-		local x, z = math.cos(a) * 4.7, math.sin(a) * 4.7
-		drum(m, o, 7, 1.1, V(x, 4.6, z), LIGHT, Enum.Material.Marble)
-		block(m, o, V(1.7, 0.6, 1.7), C(x, 8.3, z), DARK)
-		glow(block(m, o, V(0.8, 0.8, 0.8), C(x, 9.2, z) * DIAMOND, DARK), 2)
-	end
-	for i = 0, 3 do -- ring on the columns
-		roof(m, o, V(6.7, 0.6, 0.9), CFrame.Angles(0, i * math.pi / 2, 0) * C(0, 8.3, 3.32))
-	end
-	EMBLEM[kind](m, o)
-end
-
-local H = Data.SIZE / 2
-local SHAPES: { [string]: (Instance, CFrame) -> () } = {
-	walls = function(m, o)
-		local function wall(cf: CFrame, length: number)
-			block(m, o, V(length, 5, 1.2), cf * C(0, 2.5, 0), LIGHT, Enum.Material.Marble)
-			block(m, o, V(length, 1.1, 1.7), cf * C(0, 0.55, 0), DARK)
-			roof(m, o, V(length, 0.5, 1.8), cf * C(0, 5.2, 0))
-			glow(block(m, o, V(length, 0.25, 1.35), cf * C(0, 3.7, 0), DARK), 1)
-		end
-		wall(C(0, 0, H - 0.6), Data.SIZE)
-		for i = -1, 1, 2 do
-			wall(C(i * (H - 0.6), 0, 0) * CFrame.Angles(0, math.pi / 2, 0), Data.SIZE)
-			wall(C(i * 19.5, 0, 0.6 - H), 21)
-			for _, z in { -10, 10 } do -- lamps
-				block(m, o, V(2, 6.4, 2), C(i * (H - 0.6), 3.2, z), DARK)
-				glow(block(m, o, Vector3.one * 1.1, C(i * (H - 0.6), 7.2, z) * DIAMOND, DARK), 2)
-			end
-		end
-	end,
-	gate = function(m, o)
-		for i = -1, 1, 2 do
-			drum(m, o, 14, 1.8, V(i * 8.2, 7, 0), LIGHT, Enum.Material.Marble)
-			drum(m, o, 1.4, 2.8, V(i * 8.2, 0.7, 0), DARK)
-			glow(drum(m, o, 0.4, 2.1, V(i * 8.2, 9.4, 0), DARK), 1)
-			roof(m, o, V(5, 1.1, 2.6), C(i * 10.6, 14.9, 0) * CFrame.Angles(0, 0, i * 0.16)) -- raised tips
-		end
-		roof(m, o, V(17, 1.1, 2.6), C(0, 14.5, 0))
-		glow(block(m, o, V(17, 0.3, 2), C(0, 13.8, 0), DARK), 1)
-		block(m, o, V(18.5, 0.9, 1.2), C(0, 11, 0), STONE)
-		light(float(glow(block(m, o, Vector3.one * 1.5, C(0, 12.4, 0) * DIAMOND, DARK), 2), 1.5, 0), 16)
-	end,
-	towers = function(m, o)
-		for i = -1, 1, 2 do
-			for j = -1, 1, 2 do
-				local t = C(i * (H - 2.5), 0, j * (H - 2.5))
-				block(m, o, V(6, 11, 6), t * C(0, 5.5, 0), LIGHT, Enum.Material.Marble)
-				block(m, o, V(6.8, 1.6, 6.8), t * C(0, 0.8, 0), DARK)
-				glow(block(m, o, V(6.2, 0.35, 6.2), t * C(0, 8.6, 0), DARK), 1)
-				for k = 0, 1 do -- pagoda roofs
-					roof(m, o, V(9 - k * 2.4, 0.7, 9 - k * 2.4), t * C(0, 11.3 + k * 3.1, 0))
-					block(m, o, V(6.4 - k * 2, 0.8, 6.4 - k * 2), t * C(0, 12 + k * 3.1, 0), DARK)
-					local w = 4.2 - k * 1.6
-					glow(block(m, o, V(w, 1.7, w), t * C(0, 13.2 + k * 2.9, 0), DARK), 1)
-					for q = 0, 3 do block(m, o, V(0.45, 1.75, 0.45), t * CFrame.Angles(0, q * math.pi / 2, 0) * C(w / 2, 13.2 + k * 2.9, w / 2), DARK) end
-				end
-				drum(m, o, 2.6, 0.4, t * V(0, 18, 0), LIGHT, Enum.Material.Marble)
-			end
-		end
-	end,
-	boost = function(m, o) -- arches that hurry the energy along the belt
-		for _, x in { -17.5, -6.5, 6.5, 17.5 } do
-			for j = -1, 1, 2 do
-				block(m, o, V(1, 4.6, 1), C(x, 2.3, j * 2.5), LIGHT, Enum.Material.Marble)
-				glow(block(m, o, V(1.2, 0.35, 1.2), C(x, 3.5, j * 2.5), DARK), 1)
-				glow(block(m, o, V(2, 0.12, 0.4), C(x - math.sign(x) * 0.5, 0.78, j * 0.62) * CFrame.Angles(0, j * math.sign(x) * 0.7, 0), DARK), 2) -- arrows on the belt
-			end
-			roof(m, o, V(1.8, 0.6, 6.8), C(x, 4.9, 0))
-			float(glow(block(m, o, Vector3.one * 0.95, C(x, 6.2, 0) * DIAMOND, DARK), 2), 2.6, 0.2)
-		end
-	end,
-	heart = function(m, o)
-		drum(m, o, 0.7, 9, V(0, 0.35, 0), DARK)
-		glow(drum(m, o, 0.2, 8.2, V(0, 0.75, 0), DARK), 1)
-		drum(m, o, 0.8, 6, V(0, 1, 0), STONE)
-		light(float(glow(block(m, o, Vector3.one * 4, C(0, 9, 0) * DIAMOND, DARK), 2), 0.8, 0.6), 34)
-		for i = 1, 8 do
-			local shard = float(glow(block(m, o, V(0.7, 1.9, 0.7), C(0, 9, 0) * CFrame.Angles(0, i * math.pi / 4, 0) * C(5, 0, 0), DARK), 1), -1, 0.6)
-			shard:SetAttribute("Around", o * V(0, 0, 0))
-		end
-	end,
-}
-for i = 1, 5 do SHAPES["gen" .. i] = function(m, o) generator(m, o, i) end end
-for kind in EMBLEM do SHAPES[kind] = function(m, o) shrine(m, o, kind) end end
-
-local function paint(base: Base)
-	local theme = THEMES[(base.owner and base.owner:GetAttribute("Hero")) or "normal"] or THEMES.normal
+local function paint(base: Base) -- the plot itself in the colours of the element, the buildings have theirs from the beginning
+	local style = Shapes.styles[base.kind] or Kit.normal
 	for _, p in base.model:GetDescendants() do
-		local tone = p:IsA("BasePart") and p:GetAttribute("Tone")
-		if not tone then continue end
-		p.Color = theme[tone]
+		local number = p:IsA("BasePart") and p:GetAttribute("Tone")
+		if not number or p:IsDescendantOf(base.builds) then continue end
+		p.Color = style[number]
+		if number > 3 then p.Material = (if number == 5 then style.fine else style.rough) or (if number == 5 then Kit.normal.fine else Kit.normal.rough) end
 		local l = p:FindFirstChildOfClass("PointLight")
-		if l then l.Color = theme[tone] end
+		if l then l.Color = style[number] end
 	end
 end
 
 local function build(base: Base, item: any, fresh: boolean)
+	if not base.kind or base.builds:FindFirstChild(item.id) then return end -- the owner still chooses his element: `raise` builds everything in its style
 	local m = Instance.new("Model")
 	m.Name = item.id
 	m:SetAttribute("Fresh", fresh)
-	SHAPES[item.id](m, base.origin * C(item.x, 0, item.z))
+	Shapes.build(base.kind, item.id, m, base.origin * C(item.x, Data.high(item.level), item.z))
 	m.Parent = base.builds
 end
 
+local board: (BasePart, string, string, number, number, boolean) -> ()
+local function honour(p: Profile, base: Base) -- the hall of elements: the stones of the heroes he has are alight
+	local hall = base.builds:FindFirstChild("hall")
+	if not hall then return end
+	for _, part in hall:GetChildren() do
+		local kind = part:GetAttribute("Element")
+		if not kind then continue end
+		local hero = Heroes.list[kind]
+		local mine = hero.price == 0 or p.heroes[kind] == true
+		part.Material = if mine then Enum.Material.Neon else Enum.Material.Slate
+		part.Color = if mine then hero.main else DARK
+		if part.Name ~= "Stone" then continue end
+		for _, old in part:GetChildren() do old:Destroy() end
+		board(part, hero.name, if mine then "ОТКРЫТО" else Data.text(hero.price), 4.4, 2.4, false)
+		local card = part:FindFirstChild("Board") :: BillboardGui
+		card.MaxDistance = 38
+	end
+end
+
 -- A sign that always faces the player. It hangs on an upright attachment: offsets of the gui itself follow the part, and the pads lie on their side.
-local function board(parent: BasePart, text: string, sub: string, width: number, height: number, coin: boolean)
+function board(parent: BasePart, text: string, sub: string, width: number, height: number, coin: boolean)
 	local spot = Instance.new("Attachment")
 	spot.Name = "BoardSpot"
 	spot.Parent = parent
@@ -328,11 +138,11 @@ local function pads(base: Base, owned: { [string]: boolean })
 		local open = Data.open(item, owned)
 		if old and not open then old:Destroy() end
 		if old or not open then continue end
-		local pad = drum(base.pads, base.origin, 0.3, 6, V(item.pad[1], 0.15, item.pad[2]), Color3.fromRGB(200, 60, 60), Enum.Material.Neon)
+		local pad = drum(base.pads, base.origin, 0.3, 6, V(item.pad[1], Data.high(item.pad[3]) + 0.15, item.pad[2]), Color3.fromRGB(200, 60, 60), Enum.Material.Neon)
 		pad.CastShadow = false
 		pad.Name = item.id
 		pad:SetAttribute("Price", item.price)
-		board(pad, item.name, if item.price == 0 then "БЕСПЛАТНО" else Data.text(item.price), 9, 4.6, item.price > 0)
+		board(pad, Data.name(item, base.kind), if item.price == 0 then "БЕСПЛАТНО" else Data.text(item.price), 9, 4.6, item.price > 0)
 	end
 end
 
@@ -340,13 +150,14 @@ local function ground(index: number): Base -- an empty plot
 	local origin = Data.origin(index)
 	local model = Instance.new("Model")
 	model.Name = "Base" .. index
-	block(model, origin, V(Data.SIZE, 1, Data.SIZE), C(0, -0.5, 0), DARK)
-	block(model, origin, V(Data.SIZE - 5, 0.1, Data.SIZE - 5), C(0, 0.01, 0), STONE).Material = Enum.Material.Marble
-	block(model, origin, V(9, 0.1, 34), C(0, 0.06, -13), DARK) -- carpet from the entrance
+	local long, middle = H + Data.BACK, (Data.BACK - H) / 2
+	tone(block(model, origin, V(Data.SIZE, 1, long), C(0, -0.5, middle), DARK), 4)
+	tone(block(model, origin, V(Data.SIZE - 5, 0.1, long - 5), C(0, 0.01, middle), STONE, Enum.Material.Marble), 5)
+	tone(block(model, origin, V(9, 0.1, 34), C(0, 0.06, -13), DARK), 4) -- carpet from the entrance
 	for i = -1, 1, 2 do
 		glow(block(model, origin, V(0.3, 0.12, 34), C(i * 4.7, 0.06, -13), DARK), 1)
-		glow(block(model, origin, V(0.4, 0.14, Data.SIZE - 5), C(i * (H - 2.5), 0.05, 0), DARK), 1)
-		glow(block(model, origin, V(Data.SIZE - 5, 0.14, 0.4), C(0, 0.05, i * (H - 2.5)), DARK), 1)
+		glow(block(model, origin, V(0.4, 0.14, long - 5), C(i * (H - 2.5), 0.05, middle), DARK), 1)
+		glow(block(model, origin, V(Data.SIZE - 5, 0.14, 0.4), C(0, 0.05, if i < 0 then 2.5 - H else Data.BACK - 2.5), DARK), 1)
 	end
 	local builds, spots = Instance.new("Folder"), Instance.new("Folder")
 	builds.Name, spots.Name = "Builds", "Pads"
@@ -370,7 +181,7 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	pad.Name = "Collect"
 	pad.CastShadow = false
 	board(pad, "ЗАБРАТЬ", "0", 9, 4.6, true)
-	local sign = block(m, o, V(1, 1, 1), C(0, 30, -H), DARK) -- so high that it never stands in front of the base itself
+	local sign = block(m, o, V(1, 1, 1), C(0, 21, -H), DARK) -- over the gate
 	sign.Name = "Sign"
 	sign.Transparency, sign.CanCollide = 1, false
 	board(sign, "БАЗА", player.DisplayName, 9.5, 3, false)
@@ -401,7 +212,7 @@ local function buy(p: Profile, base: Base, item: any)
 	unlock(p)
 	build(base, item, true)
 	pads(base, p.owned)
-	paint(base)
+	if item.id == "hall" then honour(p, base) end
 	show(p)
 	remote:FireClient(p.player, "bought", item.id)
 end
@@ -409,19 +220,52 @@ end
 local function own(p: Profile, kind: string)
 	p.heroes[kind] = true
 	p.player:SetAttribute("Own_" .. kind, true)
+	if p.base then honour(p, p.base) end
 end
 
-local function under(at: Vector3, spot: { number }): boolean
-	return math.abs(at.X - spot[1]) < 3.3 and math.abs(at.Z - spot[2]) < 3.3
+local function under(at: Vector3, spot: { number }): boolean -- spot: x, z, storey
+	local high = at.Y - Data.high(spot[3])
+	return high > 0 and high < 7 and math.abs(at.X - spot[1]) < 3.3 and math.abs(at.Z - spot[2]) < 3.3
 end
 
-local function walk(p: Profile, base: Base) -- which pad is the player standing on
+local HEAL, CALM = 0.08, 5 -- part of the health for each second in the pool; not so soon after a blow, or nobody could be beaten there
+local RINGS = #Data.STAIRS + 1
+local function serve(p: Profile, base: Base, humanoid: Humanoid, at: Vector3, dt: number): string? -- the things that do something for whoever stands on them
+	if humanoid.Health < p.health - 0.01 then p.struck = os.clock() end
+	if p.owned.heal and under(at, Data.byId.heal.pad) and humanoid.Health < humanoid.MaxHealth and os.clock() - p.struck > CALM then
+		humanoid.Health = math.min(humanoid.Health + humanoid.MaxHealth * HEAL * dt, humanoid.MaxHealth)
+	end
+	p.health = humanoid.Health
+	if p.owned.launch and under(at, Data.byId.launch.pad) then
+		if p.on ~= "launch" and p.on ~= "launch bought" then remote:FireClient(p.player, "launch", base.index) end
+		return if p.on == "launch bought" then p.on else "launch"
+	end
+	if not p.owned.portal then return nil end
+	for level = 1, RINGS do
+		if not under(at, { Data.PORTAL[1], Data.PORTAL[2], level }) then continue end
+		if p.on ~= "portal" then
+			local next = level % RINGS + 1
+			local character = p.player.Character :: Model
+			if character:GetAttribute("Stunned") or character:GetAttribute("Held") or (character.PrimaryPart and character.PrimaryPart.Anchored) then return p.on end
+			character:PivotTo(base.origin * C(Data.PORTAL[1], Data.high(next) + 3.5, Data.PORTAL[2]) * character:GetPivot().Rotation)
+			remote:FireClient(p.player, "portal", next)
+		end
+		return "portal" -- he has to step out of the ring before it takes him again
+	end
+	return nil
+end
+
+local function walk(p: Profile, base: Base, dt: number) -- which pad is the player standing on
 	local character = p.player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not humanoid or not root or humanoid.Health <= 0 then p.on = nil return end
+	if not humanoid or not root or humanoid.Health <= 0 then
+		p.on, p.health = nil, 0
+		return
+	end
 	local at = base.origin:Inverse() * root.Position
-	if at.Y < 0 or at.Y > 7 then p.on = nil return end
+	local used = serve(p, base, humanoid, at, dt)
+	if used then p.on = used return end
 	if under(at, Data.COLLECT) then
 		if p.bank >= 1 and (p.on ~= "collect" or os.clock() - p.collected > 1) then
 			local sum = math.floor(p.bank)
@@ -436,9 +280,11 @@ local function walk(p: Profile, base: Base) -- which pad is the player standing 
 	end
 	for _, item in Data.ITEMS do
 		if not Data.open(item, p.owned) or not under(at, item.pad) then continue end
+		local spot = table.concat(item.pad, " ")
+		if p.on == spot then return end -- the next thing may have its pad in the same place: first step off
 		if p.coins >= item.price then
 			buy(p, base, item)
-			p.on = item.id
+			p.on = if item.id == "portal" then "portal" elseif item.id == "launch" then "launch bought" else spot -- not at once: he has only paid
 		elseif p.on ~= item.id then
 			p.on = item.id
 			remote:FireClient(p.player, "poor", item.price - p.coins)
@@ -503,6 +349,19 @@ local function home(p: Profile, character: Model)
 	remote:FireClient(p.player, "home", base.index)
 end
 
+local function raise(p: Profile, base: Base) -- everything he has, in the style of his element
+	base.kind = p.player:GetAttribute("Hero")
+	base.model:SetAttribute("Kind", base.kind)
+	base.builds:ClearAllChildren()
+	base.pads:ClearAllChildren() -- the names on them belong to the element too
+	for _, item in Data.ITEMS do
+		if p.owned[item.id] then build(base, item, false) end
+	end
+	pads(base, p.owned)
+	paint(base)
+	honour(p, base)
+end
+
 local function settle(p: Profile) -- give the player a free plot
 	if p.base or not p.ready then return end
 	for _, base in bases do
@@ -510,11 +369,7 @@ local function settle(p: Profile) -- give the player a free plot
 		base.owner = p.player
 		p.base = base
 		furnish(base, p.player)
-		for _, item in Data.ITEMS do
-			if p.owned[item.id] then build(base, item, false) end
-		end
-		pads(base, p.owned)
-		paint(base)
+		raise(p, base)
 		base.model:SetAttribute("Owner", p.player.UserId)
 		p.player:SetAttribute("Base", base.index)
 		if p.player.Character then home(p, p.player.Character) end
@@ -567,8 +422,8 @@ local function complete(p: Profile) -- everything that can be built
 		for _, item in new do
 			if p.base ~= base or not p.owned[item.id] then return end
 			build(base, item, true)
-			paint(base)
-			task.wait(0.15)
+			if item.id == "hall" then honour(p, base) end
+			task.wait(math.min(0.15, 2.2 / #new))
 		end
 	end)
 end
@@ -585,7 +440,6 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	base.builds:ClearAllChildren()
 	base.pads:ClearAllChildren()
 	pads(base, p.owned)
-	paint(base)
 	if p.player.Character then home(p, p.player.Character) end
 end
 local GRANTS: { [string]: (Profile, any) -> () } = {
@@ -617,7 +471,7 @@ desk.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, canSave = false, ready = false }
+	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, canSave = false, ready = false }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -631,8 +485,9 @@ local function join(player: Player)
 	end)
 	local entered = false
 	player:GetAttributeChangedSignal("Hero"):Connect(function()
-		if p.base then paint(p.base) end
-		if entered or not player:GetAttribute("Hero") then return end
+		if not player:GetAttribute("Hero") then return end -- he chooses anew: until then the old house stands
+		if p.base and p.base.kind ~= player:GetAttribute("Hero") then raise(p, p.base) end
+		if entered then return end
 		entered = true -- the first hero is picked at the entrance: from there everybody comes to the own base
 		if p.base and player.Character then home(p, player.Character) end
 	end)
@@ -656,6 +511,7 @@ local function join(player: Player)
 		for _, id in if type(data.items) == "table" then data.items else {} do
 			if Data.byId[id] then p.owned[id] = true end
 		end
+		Data.whole(p.owned)
 		for _, kind in if type(data.heroes) == "table" then data.heroes else {} do
 			if Heroes.list[kind] then own(p, kind) end
 		end
@@ -676,7 +532,7 @@ local function leave(player: Player)
 	local base = p.base
 	if base then
 		p.base = nil
-		base.owner = nil
+		base.owner, base.kind = nil, nil
 		base.model:SetAttribute("Owner", nil)
 		base.builds:ClearAllChildren()
 		base.pads:ClearAllChildren()
@@ -715,7 +571,7 @@ task.spawn(function()
 			local base = p.base
 			if not base then continue end
 			p.bank += p.income * dt
-			walk(p, base)
+			walk(p, base, dt)
 			if refresh then p.player:SetAttribute("Bank", math.floor(p.bank)) end
 		end
 	end

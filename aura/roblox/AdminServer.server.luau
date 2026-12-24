@@ -87,6 +87,12 @@ local ACTS: { [string]: Act } = {
 		if target ~= owner then return nil, "заново можно начать только за себя" end -- nobody loses his progress by a wrong tap
 		return "всё с самого начала", desk:Invoke(target, "restart", nil, owner)
 	end,
+	choose = function(owner, target) -- everybody else keeps his element until he leaves
+		if target ~= owner then return nil, "сменить стихию можно только себе" end
+		if not target:GetAttribute("Hero") then return nil, "стихия ещё не выбрана" end
+		target:SetAttribute("Hero", nil) -- CombatServer takes the powers away, the menu opens
+		return "выбери стихию", nil
+	end,
 
 	heal = function(_, target)
 		local character, _, humanoid = body(target)

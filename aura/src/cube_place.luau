@@ -70,6 +70,7 @@ local function patch(item: any, from: string, to: string, times: number?)
 end
 local mode = process.args[3]
 if mode then
+	world:SetAttribute("FreeHeroes", true) -- here the hero may be changed at any time
 	local FIRST = { test = { 99999, 99999 }, show = { 99999, 99999 }, base = { 99999, 99999 }, play = { 90, 240 }, titan = { 16, 99999 } } -- the eclipse, the dragon
 	patch(storage:FindFirstChild("TitanData"), "Data%.STAY = %d+", "Data.STAY = " .. FIRST[mode][1])
 	patch(storage:FindFirstChild("BossData"), "Data%.STAY = %d+", "Data.STAY = " .. FIRST[mode][2])

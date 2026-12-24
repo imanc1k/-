@@ -65,7 +65,7 @@ local cardEdge = stroke(card, WHITE, 2)
 local title = text(card, "", 26, WHITE, { Font = BLACK, TextXAlignment = LEFT })
 local purse = text(card, "", 14, GOLD, { Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
 local about = text(card, "", 13, Color3.fromRGB(205, 212, 232), { TextWrapped = true, TextXAlignment = LEFT, TextYAlignment = TOP })
-local go = make("TextButton", card, { Name = "Go", AnchorPoint = Vector2.new(0.5, 1), Font = BLACK, TextSize = 18, TextColor3 = WHITE, Text = "", AutoButtonColor = true })
+local go = make("TextButton", card, { Name = "Go", AnchorPoint = Vector2.new(0.5, 1), Font = BLACK, TextSize = 18, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", AutoButtonColor = true })
 round(go, 12)
 make("UIStroke", go, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
 local goScale = make("UIScale", go, {})
@@ -83,8 +83,10 @@ for i, kind in Heroes.order do
 	Icons.badge(icon, kind)
 	local veil = make("Frame", b, { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 	round(veil, 14)
+	local taken = text(b, "ЗАНЯТО", 11, Color3.fromRGB(255, 130, 130), { Name = "Taken", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.96, 0.3), Font = BLACK, TextScaled = true, ZIndex = 3, Visible = false })
+	stroke(taken, INK, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	local scale = make("UIScale", b, {})
-	chips[i] = { button = b, veil = veil, edge = stroke(b, hero.main, 1.5), scale = scale }
+	chips[i] = { button = b, veil = veil, taken = taken, edge = stroke(b, hero.main, 1.5), scale = scale }
 	b.Activated:Connect(function() look(i) end)
 end
 local arrows = {}
@@ -134,7 +136,7 @@ local function layout()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 
-local function owned(kind: string): boolean return Heroes.list[kind].price <= 0 or player:GetAttribute("Own_" .. kind) == true end
+local function owned(kind: string): boolean return Heroes.owns(player, kind) end
 function refresh()
 	local kind = Heroes.order[looking]
 	local hero, coins = Heroes.list[kind], player:GetAttribute("Coins")
@@ -144,10 +146,17 @@ function refresh()
 	about.Text = (if hero.trait then `{hero.trait}. ` else "") .. hero.about
 	for i, c in chips do
 		c.edge.Color, c.edge.Thickness = if i == looking then WHITE else Heroes.list[Heroes.order[i]].main, if i == looking then 3 else 1.5
-		c.veil.BackgroundTransparency = if owned(Heroes.order[i]) then 1 else 0.5
+		local taken = Heroes.holder(Heroes.order[i], player) ~= nil
+		c.taken.Visible = taken
+		c.veil.BackgroundTransparency = if taken then 0.3 elseif owned(Heroes.order[i]) then 1 else 0.5
 	end
+	local holder = Heroes.holder(kind, player)
 	if busy then
 		go.Text, go.BackgroundColor3 = "СЕКУНДУ…", Color3.fromRGB(70, 78, 104)
+	elseif holder then
+		go.Text, go.BackgroundColor3 = `ЗАНЯТО: {holder.DisplayName}`, Color3.fromRGB(110, 60, 62) -- one element for one player on a server
+	elseif not owned(kind) and Heroes.lent(player) == kind then
+		go.Text, go.BackgroundColor3 = "ИГРАТЬ В ЭТОТ РАЗ", Color3.fromRGB(52, 178, 84) -- all of his own are taken
 	elseif owned(kind) then
 		go.Text, go.BackgroundColor3 = "ИГРАТЬ", Color3.fromRGB(52, 178, 84)
 	elseif not coins then
@@ -225,7 +234,14 @@ local function begin() -- the parade is over: choose
 		if finished then return end
 		open = true
 		ui.Visible = true
-		look(1)
+		local first = 1 -- the first one that he can play
+		for i, kind in Heroes.order do
+			if not Heroes.holder(kind, player) and (owned(kind) or Heroes.lent(player) == kind) then
+				first = i
+				break
+			end
+		end
+		look(first)
 	end)
 end
 function look(i: number)
@@ -268,8 +284,9 @@ local function choose()
 	if not open or busy or finished then return end
 	local kind = Heroes.order[looking]
 	local hero, coins = Heroes.list[kind], player:GetAttribute("Coins")
-	if not owned(kind) then
-		if coins and coins >= hero.price then
+	local holder = Heroes.holder(kind, player)
+	if holder or not owned(kind) and Heroes.lent(player) ~= kind then
+		if not holder and coins and coins >= hero.price then
 			tycoon:FireServer("hero", kind)
 		else
 			go.Rotation = 1.5
@@ -288,6 +305,7 @@ local function choose()
 end
 go.Activated:Connect(choose)
 player:GetAttributeChangedSignal("Coins"):Connect(function() refresh() end)
+Heroes.watch(function() if not finished then refresh() end end)
 for i, kind in Heroes.order do
 	player:GetAttributeChangedSignal("Own_" .. kind):Connect(function()
 		refresh()

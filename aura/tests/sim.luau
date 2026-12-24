@@ -873,6 +873,7 @@ local function environment(side: string, script: any): any
 	return env
 end
 function Sim.modules() -- puts every *.shared.luau into ReplicatedStorage
+	workspace_:SetAttribute("FreeHeroes", true) -- most tests go from hero to hero; elements.luau takes this away
 	for _, file in fs.readDir(DIR) do
 		local name = string.match(file, "^(.+)%.shared%.luau$")
 		if not name then continue end

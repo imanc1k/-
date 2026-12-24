@@ -116,6 +116,9 @@ check("it still fits on the screen", #home:FindFirstChild("TycoonGui"):FindFirst
 errors()
 
 -- Everything open ----------------------------------------------------------------------------------------------------
+for player, kind in { [owner] = "dragon", [friend] = "ice" } do -- a house stands as soon as its element is known
+	if not player:GetAttribute("Hero") then player:SetAttribute("Hero", kind) end
+end
 check("the whole base of the friend", ask("base", friend) and slots(friend) == 6 and pads(friend) == 0, answer[1])
 Sim.advance(4)
 check("everything stands there", builds(friend) == #Data.ITEMS, builds(friend))

@@ -378,9 +378,6 @@ local MODES: { [string]: string } = {}
 for kind, hero in Heroes.list do MODES[kind] = hero.tag end
 local chosen: { [Player]: string } = {} -- the picked character survives a respawn
 local modeOf = Heroes.modeOf :: (Model) -> string
-local function owns(player: Player, kind: string): boolean -- the first three are free, the others are bought in the menu
-	return Heroes.list[kind].price <= 0 or player:GetAttribute("Own_" .. kind) == true
-end
 local function setHero(player: Player, character: Model, kind: string?)
 	for other, tag in MODES do
 		if other ~= kind then CollectionService:RemoveTag(character, tag) end
@@ -631,11 +628,13 @@ local function floorAt(at: Vector3): Vector3
 		if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(ignore, item) end
 	end
 	params.FilterDescendantsInstances = ignore
-	local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+	local roof = workspace:Raycast(at, Vector3.new(0, 30, 0), params) -- inside a house: the floor he stands on, not the roof
+	local from = if roof then roof.Position - Vector3.new(0, 0.2, 0) else at + Vector3.new(0, 30, 0)
+	local hit = workspace:Raycast(from, Vector3.new(0, -120, 0), params)
 	if hit and hit.Instance:IsA("SpawnLocation") and hit.Instance.Transparency > 0.95 then -- the unseen plate where the heroes appear: the floor is under it
 		table.insert(ignore, hit.Instance)
 		params.FilterDescendantsInstances = ignore
-		hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+		hit = workspace:Raycast(from, Vector3.new(0, -120, 0), params)
 	end
 	return if hit then hit.Position else at - Vector3.new(0, 2.9, 0)
 end
@@ -780,8 +779,9 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 		return
 	end
 
-	if type(action) == "string" and MODES[action] then -- a hero of the menu: pick one, or the same one again for the plain fighter
-		if now < (state.ready.mode or 0) or not owns(player, action) then return end
+	if type(action) == "string" and MODES[action] then -- a hero of the menu: picked once for the whole visit, and only if nobody else on the server has him
+		if now < (state.ready.mode or 0) or not Heroes.owns(player, action) and Heroes.lent(player) ~= action or Heroes.holder(action, player) then return end
+		if player:GetAttribute("Hero") and not workspace:GetAttribute("FreeHeroes") then return end -- FreeHeroes: copies for trying things out and tests, there the same one again gives the plain fighter
 		state.ready.mode = now + 0.4
 		local on = not CollectionService:HasTag(character, MODES[action])
 		setHero(player, character, if on then action else nil)
