@@ -869,6 +869,9 @@ local function blows(list: { Blow }): { Move } -- { pose, left?, duration, impac
 	return out
 end
 Moves.kits.spear = blows({ { "throw", false, 0.42, 0.14, 0.24, 0, 0, 0, 0 } }) -- the hero sends off one of the spears behind his back
+Moves.kits.storm = blows({ -- second presses of the lightning hero: calls the bolt into the rod, second and third beat of the drums
+	{ "nuke", false, 0.62, 0.35, 0.34, 0, 0, 0, 0 }, { "uppercut", false, 0.5, 0.2, 0.42, 0, 0, 0, 0 }, { "hammer", false, 0.62, 0.28, 0.5, 0, 0, 0, 0 },
+})
 Moves.kits.demon = blows({
 	{ "sweep", false, 0.46, 0.17, 0.36, 5, 8, 0, 14, { reach = { 8, 8, 10 } } },
 	{ "sweep", true, 0.46, 0.17, 0.36, 5, 8, 0, 14, { reach = { 8, 8, 10 } } },
@@ -1264,6 +1267,17 @@ Moves.OCEAN = { gather = 0.45, flood = 1.2, shade = 2.3, come = 3.55, bite = 4.7
 -- BLOOM, the ultimate of poison: it holds them, the drop leaves his finger, touches the floor, stems break out of it, the flowers open, everybody falls apart, he may move again.
 -- back: how far from the middle he stands, high: how far the stems lift them, finger: how high over the floor the drop hangs.
 Moves.BLOOM = { gather = 0.45, drop = 1.5, touch = 1.95, root = 2.75, open = 4.1, wither = 5.4, rest = 7.6, back = 13, high = 1.7 }
+-- THUNDER, the ultimate of lightning, seconds since his hand is up: it holds them, he is off, the bolt stands still in the sky, he starts to run down it, touches the first and the last of them,
+-- light, thunder (they fall to ash), he may move again. back: how far from the middle he stops.
+Moves.THUNDER = { gather = 0.35, rise = 0.9, freeze = 1.3, run = 1.85, touch = 3, last = 4.15, flash = 5.15, boom = 5.85, rest = 8.4, back = 13 }
+local TRUNK = { Vector3.new(13, 66, -30), Vector3.new(5, 56, -27), Vector3.new(13, 47, -23), Vector3.new(3, 38, -21), Vector3.new(9, 28, -16), Vector3.new(0, 19, -14), Vector3.new(5, 9, -9), Vector3.new(1, 0, -7) } -- seen from the hero: to his right, up, towards him
+Moves.TRUNK = TRUNK
+function Moves.trunk(k: number): Vector3 -- a place on the frozen bolt, 0 at the top, 1 at the floor
+	local x = math.clamp(k, 0, 1) * (#TRUNK - 1)
+	local i = math.min(math.floor(x), #TRUNK - 2)
+	return TRUNK[i + 1]:Lerp(TRUNK[i + 2], x - i)
+end
+function Moves.touches(i: number, count: number): number return Moves.THUNDER.touch + (Moves.THUNDER.last - Moves.THUNDER.touch - 0.2) * i / math.max(count, 1) end -- when he touches the i-th of them
 -- CANYON, the ultimate of earth, seconds since he has stamped: it holds them, the crack is through, the ground tears open, it is wide, the last one lets go of the edge, all are down there,
 -- he closes his hands, the walls meet, he may move again. start: how far before him it begins, length, wide: half of the gap, deep.
 Moves.CANYON = { gather = 0.3, crack = 0.75, open = 1.2, wide = 1.95, slip = 2.75, down = 3.6, clench = 3.75, shut = 4.35, rest = 6.4, start = 5, length = 50, gap = 8.5, deep = 52 }
@@ -1377,7 +1391,26 @@ local TOTTER = J({ Root = { 10, 0, 6 }, P = { 0, -0.35, 0 }, W = { 14, 0, 0 }, N
 local PRONE = J({ Root = { -84, 0, 0 }, P = { 0, 0, 0 }, W = { -3, 0, 0 }, N = { 40, 0, 0 }, RS = { 98, 0, 66 }, RE = 74, LS = { 98, 0, -66 }, LE = 74, RH = { -4, 0, 16 }, RK = -14, LH = { 20, 0, -20 }, LK = -44 })
 local PINNED = J({ Root = { 6, 0, 0 }, P = { 0, 0, 0 }, W = { -26, 0, 0 }, N = { -24, 0, 0 }, RS = { 92, 0, 34 }, RE = 6, LS = { 92, 0, -34 }, LE = 6, RH = { 64, 0, 8 }, RK = -12, LH = { 74, 0, -8 }, LK = -10 }) -- folded over something that hit him in the belly
 local LEAPT = J({ Root = { 12, 0, 0 }, P = { 0, 0, 0 }, W = { 16, 0, 0 }, N = { 20, 0, 0 }, RS = { 176, 0, 4 }, RE = 4, LS = { -26, 0, -30 }, LE = 60, RH = { 62, 0, 6 }, RK = -84, LH = { -12, 0, -6 }, LK = -26 })
+local AWED = J({ Root = { 8, 0, 0 }, P = { 0, -0.2, 0 }, W = { 10, 0, 0 }, N = { 36, 0, 0 }, RS = { 40, 0, 40 }, RE = 50, LS = { 128, 0, -14 }, LE = 82, RH = { 24, 0, 10 }, RK = -30, LH = { -16, 0, -10 }, LK = -20 }) -- a hand over the eyes: what stands in the sky?
+local JOLTED = J({ Root = { 16, 0, 0 }, P = { 0, 0.1, 0 }, W = { 20, 0, 0 }, N = { 24, 0, 0 }, RS = { 26, 0, 62 }, RE = 54, LS = { 34, 0, -66 }, LE = 48, RH = { 16, 0, 12 }, RK = -30, LH = { -12, 0, -12 }, LK = -26 })
+local RAISED = J({ Root = { 6, 0, 0 }, P = { 0, 0, 0 }, W = { 8, 0, 0 }, N = { 26, 0, 0 }, RS = { 176, 0, 8 }, RE = 4, LS = { 8, 0, -26 }, LE = 26, RH = { -4, 0, 10 }, RK = -8, LH = { 6, 0, -10 }, LK = -10 })
+local STRUT = J({ Root = { 2, 0, 0 }, P = { 0, 0, 0 }, W = { 2, 0, 0 }, N = { -22, 0, 0 }, RS = { -14, 0, 14 }, RE = 22, LS = { -10, 0, -14 }, LE = 26, RH = { 10, 0, 6 }, RK = -10, LH = { -10, 0, -6 }, LK = -10 })
+-- The lightning hero: his hand is up, he hangs over the frozen bolt, runs down it, runs past everybody, stands.
+local function sprint(t: number): Pose
+	local a = math.sin(t * 19)
+	return J({ Root = { -24, 0, 0 }, P = { 0, -0.2 + 0.16 * math.abs(a), 0 }, W = { -12, a * 10, 0 }, N = { 30, 0, 0 }, RS = { -52, 0, 26 }, RE = 12, LS = { -52, 0, -26 }, LE = 12, RH = { 26 + a * 58, 0, 4 }, RK = -56 + a * 34, LH = { 26 - a * 58, 0, -4 }, LK = -56 - a * 34 })
+end
+local function thunder(t: number): Pose
+	local s = Moves.THUNDER
+	local age = t + s.gather
+	if age > s.last - 0.12 then return mixed(sprint(s.last), STRUT, (age - s.last + 0.12) / 0.4) end
+	if age > s.touch then return mixed(sprint(t), REACH, 0.55 + 0.45 * math.sin(t * 24)) end
+	if age > s.run - 0.1 then return mixed(SOAR, sprint(t), (age - s.run + 0.1) / 0.2) end
+	return mixed(RAISED, SOAR, (age - s.rise) / 0.15)
+end
 function Moves.held(kind: string, t: number, number: number): Pose
+	if kind == "thunder" then return thunder(t) elseif kind == "streak" then return sprint(t) elseif kind == "tossed" then kind = "dangle" end
+	if kind == "awed" then return mixed(mixed(COOL, AWED, t / 0.6), JOLTED, (t + Moves.THUNDER.gather - Moves.THUNDER.touch - 0.1) / 0.3) end
 	if kind == "statue" then return STATUES[number % 3 + 1] elseif kind == "flit" then return FLIT elseif kind == "snap" then return snapwalk(t) elseif kind == "crush" then return crushing(t) elseif kind == "reach" then return REACH end
 	if kind == "skydance" then return skydance(t) elseif kind == "skylord" then return skylord(t) elseif kind == "dive" then return mixed(PLUNGE, CROUCH, (t - 0.42) / 0.1) end
 	if kind == "whip" then return whipping(t) elseif kind == "tidelord" then return tidelord(t) elseif kind == "drop" then return dropping(t) elseif kind == "sting" then return stinging(t) end

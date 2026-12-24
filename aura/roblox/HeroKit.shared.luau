@@ -34,6 +34,8 @@ ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD = fresh("__CLOUDPICA__", ID.Dust), fr
 ID.Run, ID.Spray, ID.Net, ID.SeaFar, ID.Wet, ID.SeaRim = fresh("__WATERFLOW__", ID.Stream), fresh("__WATERSPRAY__", ID.Splash), fresh("__SEANET__", ID.Flow), fresh("__SEAFAR__", ID.Flow), fresh("__WATERWET__", ID.Puddle), fresh("__SEARIM__", ID.Halo) -- src/water_textures.py
 ID.Venom, ID.Veins, ID.Hide = fresh("__VENOMFLOW__", ID.Stream), fresh("__VENOMVEINS__", ID.Vine), fresh("__VIPERSKIN__", ID.Scales) -- src/venom_textures.py
 ID.Mirror, ID.Petal, ID.Shed, ID.NightFar = fresh("__VENOMPOOL__", ID.Puddle), fresh("__NIGHTPETAL__", ID.Feather), fresh("__SHEDSKIN__", ID.Scales), fresh("__NIGHTFAR__", ID.Flow)
+ID.LineA, ID.LineB, ID.LineC, ID.Scar, ID.Burn = fresh("__STORMLINEA__", ID.Bolt), fresh("__STORMLINEB__", ID.BoltB), fresh("__STORMLINEC__", ID.Bolt), fresh("__STORMSCAR__", ID.Bolt), fresh("__STORMBURN__", ID.Crack) -- src/storm_textures.py
+ID.Soot, ID.Plus, ID.Minus, ID.Shade, ID.StormFar = fresh("__STORMSOOT__", ID.Crack), fresh("__STORMPLUS__", ID.Star), fresh("__STORMMINUS__", ID.Glow), fresh("__STORMSHADE__", ID.Glow), fresh("__STORMFAR__", ID.Flow)
 ID.Riven, ID.Seam, ID.Crater = fresh("__STONERIFT__", ID.Crack), fresh("__STONESEAM__", ID.Stream), fresh("__STONECRATER__", ID.Crack) -- src/stone_textures.py
 task.spawn(function()
 	local list: { Instance } = {}
@@ -104,7 +106,7 @@ function Kit.ring(at: Vector3, from: number, to: number, time: number, a: Color3
 -- What the shared parts of an ultimate need to know about the newer heroes.
 local FIRE, FROST = id("__BOOMFIRE__"), id("__BOOMICE__")
 local BOOMS: { [string]: { any } } = { -- coloured explosions have depth, a grey one that is only dyed looks flat
-	demon = { FIRE, Color3.fromRGB(255, 96, 150) }, earth = { FIRE, Color3.fromRGB(232, 188, 150) }, bolt = { FROST, Color3.fromRGB(205, 180, 255) }, poison = { FROST, Color3.fromRGB(150, 96, 210) },
+	demon = { FIRE, Color3.fromRGB(255, 96, 150) }, earth = { FIRE, Color3.fromRGB(232, 188, 150) }, bolt = { FIRE, Color3.fromRGB(255, 226, 150) }, poison = { FROST, Color3.fromRGB(150, 96, 210) },
 	water = { FROST, Color3.fromRGB(150, 230, 255) }, wind = { FROST, Color3.fromRGB(128, 190, 176) }, light = { FIRE, Color3.fromRGB(255, 240, 190) },
 }
 for kind, hero in Heroes.list do
@@ -240,6 +242,14 @@ local OFFSET: { [string]: Vector3 } = {
 
 	GolemFore = Vector3.new(0.003, -0.490, -0.004),
 
+	StormRod = Vector3.new(-0.021, 0.000, 0.000), -- src/storm_meshes.py
+	StormBracer = Vector3.new(-0.001, 0.010, 0.151),
+	StormPauldron = Vector3.new(-0.004, 0.020, 0.427),
+	StormDrum = Vector3.new(0, 0, 0),
+	BoltLimbA = Vector3.new(0.066, 0.052, 0.050),
+	BoltLimbB = Vector3.new(-0.054, -0.073, 0.004),
+	BoltLimbC = Vector3.new(0.121, -0.003, 0.039),
+
 	WyrmBody = Vector3.new(0, 0.156, -0.060),
 	WyrmBodyCore = Vector3.new(0, 0, 0),
 	WyrmClaw = Vector3.new(0, -0.378, 0.061),
@@ -276,7 +286,7 @@ local USES: { [string]: { string } } = {
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
 	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "RockFist", "RockPlateA", "RockPlateB", "RockSlab", "RockLump", "RockRidge", "CanyonA", "CanyonB", "CanyonVein", "GolemTorso", "GolemHead", "GolemEyes", "GolemArm", "GolemFore" },
-	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
+	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
 -- The same for the pictures of particles: one that nobody has looked at for a while is taken off the graphics card again and comes back seconds late. So those of every hero in
@@ -284,7 +294,7 @@ local USES: { [string]: { string } } = {
 local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true, Spray = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
 	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Spray", "Bubble", "Dust" },
-	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "Arc", "Ring", "Smoke" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
+	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
 }
 local specks: { [string]: BasePart } = {}
 local gallery: Part? = nil

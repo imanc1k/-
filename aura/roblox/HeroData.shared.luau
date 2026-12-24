@@ -84,15 +84,21 @@ Heroes.list = {
 		},
 	},
 	bolt = {
-		tag = "BoltMode", name = "МОЛНИЯ", price = 350000, title = "КОПЬЁ ГРОМОВЕРЖЦА", about = "Самый быстрый. От ударов молния бьёт и по соседям.",
-		pale = rgb(255, 252, 214), main = rgb(255, 214, 50), deep = rgb(110, 80, 255), dark = rgb(20, 14, 70), trait = "Скорость",
+		tag = "BoltMode", name = "МОЛНИЯ", price = 350000, title = "БЫСТРЕЕ ГРОМА", about = "Самый быстрый. От ударов молния бьёт и по соседям.",
+		pale = rgb(255, 246, 214), main = rgb(255, 200, 84), deep = rgb(150, 96, 22), dark = rgb(16, 18, 28), trait = "Скорость",
 		powers = {
-			wave = P("ЦЕПЬ", "Молния прыгает от врага к врагу", 6, { "point", 0.6, 0.18, 0.5 }, { 20, 26, 20 }, nil, { range = 48, jump = 24, most = 5, gap = 0.07 }),
-			rain = P("ГРОЗА", "Туча бьёт молниями по площади", 12, { "sky", 1.2, 0.42, 0.9 }, { 7, 8, 14 }, { 20, 50, 60, true }, { range = 50, radius = 15, time = 2.3, ticks = 9 }),
-			skill = P("ШАР", "Медленная шаровая молния бьёт всех вокруг", 13, { "throw", 0.8, 0.32, 0.65 }, { 4, 4, 4 }, { 16, 60, 40, true }, { speed = 17, time = 2.8, ticks = 8, radius = 14, soft = true }),
-			four = P("ВСПЫШКА", "Мгновенно летишь молнией сквозь врагов", 6, { "dash", 0.45, 0.06, 0.35 }, { 16, 20, 30 }, nil, { length = 38, width = 9 }),
-			five = P("ПОЛЕ", "Вокруг тебя бьют разряды", 16, { "ward", 0.9, 0.3, 0.6 }, { 4, 3, 4 }, { 10, 60, 30, true }, { radius = 16, time = 4, ticks = 8, soft = true }),
-			ult = P("КОПЬЁ", "Огромное копьё-молния падает с неба", 1, { "nuke", 2, 1.12, 1.9 }, { 6, 10, 20 }, { 74, 95, 70, true }, { range = 60, radius = 24, time = 0.42, after = 1.5, ticks = 6 }),
+			-- catch: how close to the aim an enemy has to be, fly: until the rod bites, stay: how long it waits for the second press, call: from the press to the bolt, radius: of the bolt
+			wave = P("ГРОМООТВОД", "Бросаешь во врага железный штырь. Ещё нажатие: в штырь бьёт молния", 8, { "throw", 0.75, 0.28, 0.5 }, { 7, 8, 0 }, { 24, 46, 44, true }, { range = 50, catch = 9, radius = 7, fly = 0.24, stay = 5, call = 0.35 }),
+			-- radius: of the first two beats, sight and most: whom the bolts of the third find, stay: how long the drums wait for the next press, air and high: how the second throws them up, strike: until the bolts are down
+			rain = P("БАРАБАНЫ", "Три удара в барабаны: толчок, подброс, молнии. Каждое нажатие один удар", 14, { "stomp", 0.75, 0.3, 0.5 }, { 8, 44, 10 }, { 20, 40, 34, true }, { range = 0, radius = 15, sight = 24, most = 6, stay = 4, air = 1.1, high = 8, strike = 0.14 }),
+			-- jump: from one to the next, leg: seconds for that, wait: until all the blows land, length: when there is nobody
+			skill = P("РЫВОК", "Летишь ломаной линией сквозь врагов. Остановился, и все удары приходят разом", 11, { "dash", 0.5, 0.08, 0.45 }, { 0, 0, 0 }, { 20, 40, 34, true }, { reach = 26, most = 5, jump = 22, leg = 0.1, wait = 0.25, length = 28 }),
+			-- wait: they are marked, pull: until they meet
+			four = P("МАГНИТ", "Враги получают плюс и минус и сталкиваются лбами", 13, { "clench", 1.1, 0.32, 0.75 }, { 4, 0, 0 }, { 20, 40, 36, true }, { range = 46, radius = 13, most = 6, wait = 0.5, pull = 0.26, soft = true }),
+			-- fall: until all rods stand, pause: so long the wall leaves somebody alone after a blow, shut: from the last flash to the blow inside
+			five = P("КЛЕТКА", "Штыри встают кольцом вокруг врага, между ними ток. Кто выйдет, того ударит", 17, { "command", 0.95, 0.34, 0.7 }, { 10, 0, 0 }, { 14, 30, 40, true }, { range = 44, radius = 10, count = 7, fall = 0.55, time = 4, pause = 0.8, shut = 0.18, soft = true }),
+			-- the times are in Moves.THUNDER
+			ult = P("БЫСТРЕЕ ГРОМА", "Молния застывает в небе. Сбегаешь по ней, касаешься каждого, и только потом гремит гром", 1, { "nuke", 0.9, 0.4, 0.4 + Moves.THUNDER.rest }, { 6, 0, 0 }, { 88, 60, 50 }, { range = 52, radius = 22, most = 10, time = Moves.THUNDER.boom }),
 		},
 	},
 	water = {
@@ -283,6 +289,8 @@ function Heroes.again(character: Model?, kind: string, slot: string): string?
 	end
 	if kind == "wind" and slot == "four" and character:GetAttribute("Winging") then return "ПИКЕ" end
 	if kind == "earth" and slot == "skill" and character:GetAttribute("Burrowed") then return "УДАР" end
+	if kind == "bolt" and slot == "wave" and character:GetAttribute("Rod") then return "УДАР" end
+	if kind == "bolt" and slot == "rain" and character:GetAttribute("Drums") then return `УДАР {character:GetAttribute("Drums")}` end
 	return nil
 end
 function Heroes.waits(character: Model?, kind: string, slot: string): boolean -- no clock brings it back: his enemy or he himself has to die first (HeroAtom)

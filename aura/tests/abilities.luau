@@ -54,7 +54,7 @@ local function reset(kind: string, name: string?) -- the hero in front of the pl
 	for other, h in Heroes.list do if other ~= kind then tags:RemoveTag(hero, h.tag) end end
 	if kind ~= "normal" and not tags:HasTag(hero, Heroes.list[kind].tag) then tags:AddTag(hero, Heroes.list[kind].tag) end
 	local p = if name and kind ~= "normal" then Heroes.list[kind].powers[name] else nil
-	local near = p and p.hit and (p.range == 0 and not p.length or (kind == "poison" or kind == "earth") and (name == "four" or name == "skill"))
+	local near = p and p.hit and (p.range == 0 and not p.length or (kind == "poison" or kind == "earth") and (name == "four" or name == "skill") or kind == "bolt" and name == "skill")
 	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if near then -14 else 6), V3.zero, 100
 	player:SetAttribute("Ult", Moves.ult.need)
 	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:GetAttribute("Peaceful") == false then m:SetAttribute("Stunned", true) end end -- a blow of a dummy would break off the cast
@@ -603,6 +603,8 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 				Sim.task.delay(1, function() body.CFrame = home end)
 			end)
 		end
+		if kind == "bolt" and name == "wave" then Sim.task.delay(1.4, press, name) end -- the bolt into the rod
+		if kind == "bolt" and name == "rain" then for i = 1, 2 do Sim.task.delay(0.2 + i * 0.7, press, name) end end -- the other beats
 		if kind == "ice" and name == "rain" then for i = 1, 6 do Sim.task.delay(0.8 + i * 0.4, press, name) end end -- each press sends one spear off
 		Sim.advance(lengthOf(kind, name), function()
 			most = math.max(most, count() - before)
@@ -613,8 +615,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		check(`{kind} {name}: no errors`, #Sim.errors == swung)
 		root.CFrame = CF.new(0, 3, 40) -- away from the dummies: they strike whoever stands near
 		Sim.advance(6)
-		check(`{kind} {name}: all gone`, math.abs(count() - before) <= (if kind == "bolt" then 8 else 2), -- sparks jump round the lightning hero all the time
-			 `{count() - before} parts left`)
+		check(`{kind} {name}: all gone`, math.abs(count() - before) <= 2, `{count() - before} parts left`)
 		if process.env.LEFT then -- what is there now and was not before
 			for k, n in names() do if n > (old[k] or 0) then print("   left", n - (old[k] or 0), k) end end
 		end
@@ -914,6 +915,116 @@ local function water()
 	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
 	Sim.errors = {}
 end
+local function bolt()
+	local list, S = Heroes.list.bolt.powers, Moves.THUNDER
+	local fixed, dummies = {}, {}
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:FindFirstChild("HumanoidRootPart") then table.insert(dummies, m) end end
+	for i, m in dummies do
+		local body = m:FindFirstChild("HumanoidRootPart")
+		table.insert(fixed, { body = body, cf = body.CFrame, anchored = body.Anchored, spot = CF.new(({ 0, -5, 5 })[i] or i * 30, 3, 2 - i * 4) * CF.Angles(0, math.pi, 0) })
+		body.Anchored = false
+	end
+	local function call(slot: string, z: number): number
+		reset("bolt")
+		Sim.advance(list[slot].cd + 1)
+		reset("bolt")
+		root.CFrame, humanoid.Health = CF.new(0, 3, z), 100
+		for _, f in fixed do f.body.CFrame, f.body.AssemblyLinearVelocity = f.spot, V3.zero end
+		for _, m in dummies do
+			local h = m:FindFirstChildOfClass("Humanoid")
+			if h then h.Health = h.MaxHealth end
+		end
+		local from = #Sim.sent + 1
+		press(slot)
+		Sim.advance(Moves.get("bolt", Heroes.index(slot)).impact + 0.1)
+		return from
+	end
+	local function told(from: number, what: string): number
+		local n = 0
+		for i = from, #Sim.sent do for _, x in Sim.sent[i] do if x == what or type(x) == "table" and table.find(x, what) then n += 1 end end end
+		return n
+	end
+	local function loose(what: string)
+		check(`{what}: the hero is free again`, not root.Anchored and not hero:GetAttribute("Held"))
+		local held = 0
+		for _, m in dummies do if m:GetAttribute("Held") then held += 1 end end
+		check(`{what}: nobody is left held`, held == 0)
+	end
+	local from = call("wave", 20)
+	Sim.advance(0.5)
+	local first = hurtSince(from)
+	check("rod: bites and waits", first == 1 and hero:GetAttribute("Rod") == true, first)
+	press("wave")
+	Sim.advance(1)
+	check("rod: the second press brings the bolt", told(from, "call") == 1 and hurtSince(from) > first and not hero:GetAttribute("Rod"), hurtSince(from))
+	from = call("wave", 20)
+	Sim.advance(list.wave.stay + 1)
+	check("rod: falls out when nobody calls", told(from, "out") == 1 and hurtSince(from) == 1 and not hero:GetAttribute("Rod"), hurtSince(from))
+	from = call("rain", 4)
+	Sim.advance(0.2)
+	first = hurtSince(from)
+	check("drums: the first beat comes at once", first >= 2 and hero:GetAttribute("Drums") == 2, first)
+	Sim.advance(0.4)
+	for _, f in fixed do f.body.CFrame = f.spot end
+	press("rain")
+	Sim.advance(0.5)
+	local up = 0
+	for _, m in dummies do if m:GetAttribute("Held") then up += 1 end end
+	check("drums: the second one throws up", up >= 1 and hero:GetAttribute("Drums") == 3, up)
+	press("rain")
+	Sim.advance(1)
+	check("drums: the third one strikes", hurtSince(from) >= first + 3 and not hero:GetAttribute("Drums"), hurtSince(from))
+	loose("drums")
+	from = call("rain", 10)
+	press("rain")
+	Sim.advance(list.rain.stay + 2.5)
+	check("drums: they go when he stops", told(from, "still") == 1 and not hero:GetAttribute("Drums"))
+	loose("drums, left alone")
+	from = call("skill", 12)
+	first = hurtSince(from)
+	Sim.advance(1.5)
+	check("dash: nothing at first, then all of it", first == 0 and hurtSince(from) >= 2, `{first}, {hurtSince(from)}`)
+	loose("dash")
+	from = call("skill", 70)
+	Sim.advance(1.5)
+	check("dash: alone he goes ahead all the same", root.Position.Z < 52 and hurtSince(from) == 0, root.Position.Z)
+	loose("dash, alone")
+	from = call("four", 16)
+	Sim.advance(1.5)
+	check("magnet: they clash", told(from, "clash") == 1 and hurtSince(from) >= 4, hurtSince(from))
+	loose("magnet")
+	from = call("five", 16)
+	Sim.advance(list.five.fall + 0.3)
+	first = hurtSince(from)
+	for i = 1, 3 do fixed[i].body.CFrame = fixed[i].spot * CF.new(i * 6, 0, 0) end
+	Sim.advance(0.3)
+	check("cage: whoever goes through the wall is hit", told(from, "zap") >= 1 and hurtSince(from) > first, hurtSince(from))
+	Sim.advance(list.five.time + 1)
+	loose("cage")
+	call("ult", 20)
+	Sim.advance(S.touch - 0.1)
+	local caught = {}
+	for _, m in dummies do if m:GetAttribute("Held") then table.insert(caught, m) end end
+	check("thunder: it holds them, he runs down the bolt", #caught > 0 and root.Anchored and root.Position.Y > 3.5, `{#caught} caught, {root.Position.Y}`)
+	Sim.advance(S.boom - S.touch - 0.1)
+	local well = true
+	for _, m in caught do if m:FindFirstChildOfClass("Humanoid").Health <= 0 then well = false end end
+	check("thunder: nobody falls before the thunder", well)
+	Sim.advance(S.rest - S.boom)
+	for _, m in caught do
+		local h = m:FindFirstChildOfClass("Humanoid")
+		check(`thunder: {m.Name} is dead or cannot die`, not h or h.Health <= 0 or h:GetAttribute("Immortal"), h and h.Health)
+	end
+	Sim.advance(4)
+	loose("thunder")
+	check("thunder: nothing of the storm is left", Sim.workspace:FindFirstChild("StormField") == nil)
+	check("thunder: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("bolt: no script errors", #Sim.errors == 0)
+	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
+	Sim.errors = {}
+end
+if process.args[1] == "bolt" and not process.args[2] then bolt() end
 local function earth()
 	local list, S = Heroes.list.earth.powers, Moves.CANYON
 	local fixed, dummies = {}, {}
