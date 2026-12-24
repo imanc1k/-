@@ -632,6 +632,11 @@ local function floorAt(at: Vector3): Vector3
 	end
 	params.FilterDescendantsInstances = ignore
 	local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+	if hit and hit.Instance:IsA("SpawnLocation") and hit.Instance.Transparency > 0.95 then -- the unseen plate where the heroes appear: the floor is under it
+		table.insert(ignore, hit.Instance)
+		params.FilterDescendantsInstances = ignore
+		hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+	end
 	return if hit then hit.Position else at - Vector3.new(0, 2.9, 0)
 end
 local function aimed(character: Model, root: BasePart, aim: any, range: number): Vector3 -- the client only suggests a place: check it and put it on the floor

@@ -824,6 +824,12 @@ function Kit.ground(at: Vector3, skip: { Instance }?): Vector3
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = skip or Kit.people()
 	local hit = workspace:Raycast(at + up(2), Vector3.new(0, -40, 0), params)
+	if hit and hit.Instance:IsA("SpawnLocation") and hit.Instance.Transparency > 0.95 then -- the unseen plate where the heroes appear: the floor is under it
+		local list = table.clone(params.FilterDescendantsInstances)
+		table.insert(list, hit.Instance)
+		params.FilterDescendantsInstances = list
+		hit = workspace:Raycast(at + up(2), Vector3.new(0, -40, 0), params)
+	end
 	return if hit then hit.Position else Vector3.new(at.X, at.Y - 3, at.Z)
 end
 -- Something runs ahead: `step` is called at `steps` places with the floor and a frame that looks along the way.
