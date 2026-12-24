@@ -37,6 +37,8 @@ ID.Mirror, ID.Petal, ID.Shed, ID.NightFar = fresh("__VENOMPOOL__", ID.Puddle), f
 ID.LineA, ID.LineB, ID.LineC, ID.Scar, ID.Burn = fresh("__STORMLINEA__", ID.Bolt), fresh("__STORMLINEB__", ID.BoltB), fresh("__STORMLINEC__", ID.Bolt), fresh("__STORMSCAR__", ID.Bolt), fresh("__STORMBURN__", ID.Crack) -- src/storm_textures.py
 ID.Soot, ID.Plus, ID.Minus, ID.Shade, ID.StormFar = fresh("__STORMSOOT__", ID.Crack), fresh("__STORMPLUS__", ID.Star), fresh("__STORMMINUS__", ID.Glow), fresh("__STORMSHADE__", ID.Glow), fresh("__STORMFAR__", ID.Flow)
 ID.Riven, ID.Seam, ID.Crater = fresh("__STONERIFT__", ID.Crack), fresh("__STONESEAM__", ID.Stream), fresh("__STONECRATER__", ID.Crack) -- src/stone_textures.py
+ID.DawnRay, ID.DawnSeam, ID.DawnCrack, ID.DawnPanes, ID.DawnChip = fresh("__DAWNSHINE__", ID.Stream), fresh("__DAWNSEAM__", ID.Stream), fresh("__DAWNSPLIT__", ID.Crack), fresh("__DAWNPANES__", ID.Flow), fresh("__DAWNCHIP__", ID.Star) -- src/dawn_textures.py
+ID.DawnSun, ID.DawnFar, ID.DawnShadeA, ID.DawnShadeB = fresh("__DAWNSUN__", ID.Glow), fresh("__DAWNFAR__", ID.Flow), fresh("__DAWNSHADEA__", ID.Glow), fresh("__DAWNSHADEB__", ID.Glow)
 task.spawn(function()
 	local list: { Instance } = {}
 	for _, texture in ID do
@@ -242,6 +244,20 @@ local OFFSET: { [string]: Vector3 } = {
 
 	GolemFore = Vector3.new(0.003, -0.490, -0.004),
 
+	DawnPlate = Vector3.new(0, -0.062, 0.043), -- src/dawn_meshes.py
+	DawnPauldron = Vector3.new(0.001, 0.095, 0.460),
+	DawnBracer = Vector3.new(-0.002, 0.099, 0.031),
+	DawnSplinter = Vector3.new(-0.010, -0.003, 0),
+	DawnFeatherA = Vector3.new(-0.054, 0.495, 0),
+	DawnFeatherB = Vector3.new(-0.054, 0.495, 0),
+	DawnPrism = Vector3.new(0, 0, 0),
+	DawnPost = Vector3.new(0, -0.120, 0),
+	DawnBeam = Vector3.new(0, -0.015, 0),
+	DawnPan = Vector3.new(0, -0.564, -0.002),
+	DawnFrame = Vector3.new(0, 0.878, 0),
+	DawnGlass = Vector3.new(0, 0.749, 0),
+	DawnSword = Vector3.new(0, 0.425, 0),
+	DawnChip = Vector3.new(0, 0, 0),
 	StormRod = Vector3.new(-0.021, 0.000, 0.000), -- src/storm_meshes.py
 	StormBracer = Vector3.new(-0.001, 0.010, 0.151),
 	StormPauldron = Vector3.new(-0.004, 0.020, 0.427),
@@ -286,7 +302,7 @@ local USES: { [string]: { string } } = {
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
 	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "RockFist", "RockPlateA", "RockPlateB", "RockSlab", "RockLump", "RockRidge", "CanyonA", "CanyonB", "CanyonVein", "GolemTorso", "GolemHead", "GolemEyes", "GolemArm", "GolemFore" },
-	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
+	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "DawnPlate", "DawnPauldron", "DawnBracer", "DawnSplinter", "DawnFeatherA", "DawnFeatherB", "DawnPrism", "DawnPost", "DawnBeam", "DawnPan", "DawnFrame", "DawnGlass", "DawnSword", "DawnChip" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
 -- The same for the pictures of particles: one that nobody has looked at for a while is taken off the graphics card again and comes back seconds late. So those of every hero in
@@ -294,7 +310,7 @@ local USES: { [string]: { string } } = {
 local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true, Spray = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
 	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Spray", "Bubble", "Dust" },
-	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
+	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "DawnChip", "Dust" }, demon = { "Smoke", "Splash", "Claw" },
 }
 local specks: { [string]: BasePart } = {}
 local gallery: Part? = nil
@@ -942,8 +958,8 @@ function Kit.aura(kind: string, build: (Model, BasePart, { [string]: BasePart },
 		rim.DepthMode, rim.FillColor, rim.OutlineColor, rim.FillTransparency, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, hero.main, hero.pale, 1, 1
 		rim.Adornee, rim.Parent = character, workspace
 		local pale = hero.main.R * 0.3 + hero.main.G * 0.6 + hero.main.B * 0.1 -- light colours need less of both
-		tween(rim, 0.6, { FillTransparency = 0.77 + 0.07 * pale, OutlineTransparency = 0.25 }) -- more colour, and the clothes turn into one flat patch
-		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.2), 14, 1.05 - 0.6 * pale, lamp
+		tween(rim, 0.6, { FillTransparency = if hero.calm then 1 else 0.77 + 0.07 * pale, OutlineTransparency = if hero.calm then 0.65 else 0.25 }) -- more colour, and the clothes turn into one flat patch
+		light.Color, light.Range, light.Brightness, light.Parent = hero.main:Lerp(Color3.new(1, 1, 1), 0.2), 14, if hero.calm then 0.14 else 1.05 - 0.6 * pale, lamp
 		table.insert(a.items, rim)
 		table.insert(a.items, lamp)
 		local step = build(character, root, Kit.limbs(character), function(item) table.insert(a.items, item) return item end, instant)

@@ -296,7 +296,7 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		return
 	end
-	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison" or kind == "earth" or kind == "bolt") and Heroes.slot(index) -- these seven gather their powers in a way of their own, without circles
+	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison" or kind == "earth" or kind == "bolt" or kind == "light") and Heroes.slot(index) -- these eight gather their powers in a way of their own, without circles
 	if cold then
 		HeroFX.modules[kind].charge(character, root, cold, move.impact)
 		if cold == "four" or cold == "five" then return end
@@ -304,8 +304,8 @@ local function swing(character: Model, index: number, kind: string)
 	local names = LIMBS[move.limb]
 	local limb = character:FindFirstChild(names[1]) or character:FindFirstChild(names[2])
 	local dragon = kind == "dragon"
-	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[if kind == "spear" then "ice" elseif kind == "storm" then "bolt" else kind]) end
-	if cold or kind == "spear" or kind == "storm" then return end
+	if limb and limb:IsA("BasePart") and not dragon then FX.trail(limb, move.duration, GHOST[if kind == "spear" then "ice" elseif kind == "storm" then "bolt" elseif kind == "dawn" then "light" else kind]) end
+	if cold or kind == "spear" or kind == "storm" or kind == "dawn" then return end
 	if index == Moves.WAVE then -- every ability opens its magic circle; the one of the rain comes with "sky"
 		if dragon then Circle.birth(root, kind, move.impact) else Circle.wave(root, kind, move.impact) end
 	elseif index == Moves.SKILL then
@@ -510,14 +510,14 @@ local function onHit(hit: Hit)
 		FX.goldImpact(hit.position, 0.3, "dragon")
 	elseif hit.index == Moves.RAIN then
 		-- the ray itself is the effect
-	elseif wave and kind == "bolt" then -- his bolts are the effect
+	elseif wave and (kind == "bolt" or kind == "light") then -- his bolts, or his glass, are the effect
 		if Heroes.slot(hit.index) ~= "ult" then FX.goldImpact(hit.position, 0.3, kind) end
 	elseif move.soft then -- one of many small ones
 		FX.goldImpact(hit.position, 0.32, kind)
 	elseif wave then
 		FX.goldImpact(hit.position, if heavy then 1 else 0.5, kind)
 	elseif GHOST[kind] then
-		FX.goldImpact(hit.position, if heavy then 1.2 elseif kind == "atom" then 0.9 elseif hit.index == 3 and kind == "ice" then 0.75 else 0.55, kind)
+		FX.goldImpact(hit.position, if kind == "light" then (if heavy then 0.5 else 0.32) elseif heavy then 1.2 elseif kind == "atom" then 0.9 elseif hit.index == 3 and kind == "ice" then 0.75 else 0.55, kind)
 	else
 		FX.impact(hit.position, hit.direction, hit.index, false)
 	end
@@ -527,7 +527,7 @@ local function onHit(hit: Hit)
 	local p = attackerCharacter and playing[attackerCharacter]
 	if p and not wave then p.freeze = pause end
 	if hit.target and not (move.soft and held[hit.target]) then
-		FX.flash(hit.target)
+		if not (move.soft and kind == "light") then FX.flash(hit.target) end -- his many small hits would keep them white
 		local rig = getRig(hit.target)
 		if rig then flinching[hit.target] = { time = -pause, rig = rig } end
 	end
@@ -545,7 +545,7 @@ local function onHit(hit: Hit)
 	elseif mine or victim then
 		FX.shake(if heavy then 2.6 else 0.7, if heavy then 0.55 else 0.18)
 		FX.punchFov(if heavy then 16 else 4, if heavy then 0.6 else 0.22)
-		if heavy and kind ~= "bolt" and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL or hit.index == Moves.SKILL_END)) then FX.screenFlash() end -- these keep their colours
+		if heavy and kind ~= "bolt" and kind ~= "light" and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL or hit.index == Moves.SKILL_END)) then FX.screenFlash() end -- these keep their colours
 	elseif heavy and camera and (camera.CFrame.Position - hit.position).Magnitude < 70 then
 		FX.shake(1, 0.4)
 	end
@@ -718,6 +718,18 @@ end
 
 local OLD_REACH = { wave = 60, rain = 0, skill = 0 } -- the older powers: how far away an enemy is looked for to turn to him
 
+-- Where the next dash of the light hero goes: where he walks, else to the cursor, else round the corner, so that three presses on the spot close a triangle too.
+local function lineWay(character: Model, root: BasePart): Vector3?
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local walk = if humanoid then humanoid.MoveDirection * FLAT else Vector3.zero
+	if walk.Magnitude > 0.2 then return walk.Unit end
+	local spot = if touch or hud.over() then nil else Aim.quick(character, 40, false)
+	local to = if spot then (spot - root.Position) * FLAT else Vector3.zero
+	if to.Magnitude > 3 then return to.Unit end
+	local look = CFrame.Angles(0, math.rad(120), 0) * (root.CFrame.LookVector * FLAT)
+	return if look.Magnitude > 0.01 then look.Unit else nil
+end
+
 local guided = 0
 local told: { [string]: number } = {} -- how often a hint has been shown
 local function cast(slot: string, aim: Vector3?)
@@ -767,6 +779,18 @@ local function cast(slot: string, aim: Vector3?)
 		remote:FireServer(slot)
 		return
 	end
+	next = if kind ~= "light" then nil elseif slot == "rain" and character:GetAttribute("Plumes") then 1 elseif slot == "skill" and character:GetAttribute("Lines") then 2 elseif slot == "five" and character:GetAttribute("Glazed") then 3 else nil
+	if next then -- the feathers come home, the next dash, the glass flies
+		busyUntil = now + Moves.get("dawn", next).lock
+		local way: Vector3? = nil
+		if next == 2 then
+			way = lineWay(character, root)
+			if way then face(root, way) end
+		end
+		swing(character, next, "dawn")
+		remote:FireServer(slot, way)
+		return
+	end
 	if now < (ready[slot] or 0) then return end
 	if Heroes.waits(character, kind, slot) then
 		hud.say("РАСПАД вернётся, когда погибнет тот враг или ты", Color3.fromRGB(225, 160, 255))
@@ -808,6 +832,11 @@ local function cast(slot: string, aim: Vector3?)
 		told[slot] = (told[slot] or 0) + 1
 		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
 		hud.say(if slot == "wave" then `{key}: молния ударит в штырь` else `{key}: следующий удар в барабан. Их три`, Color3.fromRGB(255, 222, 140))
+	end
+	if kind == "light" and (slot == "rain" or slot == "skill" or slot == "four" or slot == "five") and (told[slot] or 0) < 2 then
+		told[slot] = (told[slot] or 0) + 1
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
+		hud.say(if slot == "rain" then `{key}: перья летят назад` elseif slot == "skill" then `{key}: следующий рывок. Их три` elseif slot == "four" then "Бей его: чем больше урона, тем тяжелее чаша" else `Лови удары стеной. {key}: осколки во врагов`, Color3.fromRGB(255, 226, 150))
 	end
 	if p.length and p.ticks and p.time and p.soft then steer(character, root, p.length, p.impact, p.time) end
 end

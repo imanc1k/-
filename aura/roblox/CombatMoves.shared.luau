@@ -872,6 +872,9 @@ Moves.kits.spear = blows({ { "throw", false, 0.42, 0.14, 0.24, 0, 0, 0, 0 } }) -
 Moves.kits.storm = blows({ -- second presses of the lightning hero: calls the bolt into the rod, second and third beat of the drums
 	{ "nuke", false, 0.62, 0.35, 0.34, 0, 0, 0, 0 }, { "uppercut", false, 0.5, 0.2, 0.42, 0, 0, 0, 0 }, { "hammer", false, 0.62, 0.28, 0.5, 0, 0, 0, 0 },
 })
+Moves.kits.dawn = blows({ -- second presses of the light hero: calls the feathers home, the next dash, the stained glass flies apart
+	{ "pull", false, 0.6, 0.1, 0.35, 0, 0, 0, 0 }, { "dash", false, 0.4, 0.06, 0.28, 0, 0, 0, 0 }, { "palm", false, 0.6, 0.18, 0.4, 0, 0, 0, 0 },
+})
 Moves.kits.demon = blows({
 	{ "sweep", false, 0.46, 0.17, 0.36, 5, 8, 0, 14, { reach = { 8, 8, 10 } } },
 	{ "sweep", true, 0.46, 0.17, 0.36, 5, 8, 0, 14, { reach = { 8, 8, 10 } } },
@@ -1278,6 +1281,9 @@ function Moves.trunk(k: number): Vector3 -- a place on the frozen bolt, 0 at the
 	return TRUNK[i + 1]:Lerp(TRUNK[i + 2], x - i)
 end
 function Moves.touches(i: number, count: number): number return Moves.THUNDER.touch + (Moves.THUNDER.last - Moves.THUNDER.touch - 0.2) * i / math.max(count, 1) end -- when he touches the i-th of them
+-- DUSK, the ultimate of light, seconds since his hand is up: it holds them, all light is gone, the sun comes up behind them, their shadows are at his feet, the sword is out, he cuts, they fall apart,
+-- he may move again. back: how far from the middle he stands, line: how far before him he cuts.
+Moves.DUSK = { gather = 0.4, dark = 0.95, rise = 1.4, long = 3, draw = 3.3, cut = 4, fall = 5.2, rest = 7.4, back = 24, line = 3 }
 -- CANYON, the ultimate of earth, seconds since he has stamped: it holds them, the crack is through, the ground tears open, it is wide, the last one lets go of the edge, all are down there,
 -- he closes his hands, the walls meet, he may move again. start: how far before him it begins, length, wide: half of the gap, deep.
 Moves.CANYON = { gather = 0.3, crack = 0.75, open = 1.2, wide = 1.95, slip = 2.75, down = 3.6, clench = 3.75, shut = 4.35, rest = 6.4, start = 5, length = 50, gap = 8.5, deep = 52 }
@@ -1408,7 +1414,22 @@ local function thunder(t: number): Pose
 	if age > s.run - 0.1 then return mixed(SOAR, sprint(t), (age - s.run + 0.1) / 0.2) end
 	return mixed(RAISED, SOAR, (age - s.rise) / 0.15)
 end
+-- The light hero: a hand on the hilt, one low cut, he stays on his knee until they are gone.
+local HILT = J({ Root = { -4, -34, 0 }, P = { 0, -0.45, 0 }, W = { -14, -22, 0 }, N = { 8, 50, 0 }, RS = { 46, -58, 0 }, RE = 64, LS = { -14, 0, -12 }, LE = 56, RH = { 38, 0, 10 }, RK = -46, LH = { -22, 0, -12 }, LK = -26 })
+local SEVERED = J({ Root = { -8, 38, 0 }, P = { 0, -1.1, 0 }, W = { -24, 26, 0 }, N = { 22, -34, 0 }, RS = { 34, 0, 88 }, RE = 2, LS = { -34, 0, -40 }, LE = 40, RH = { 20, 0, 10 }, RK = -106, LH = { 98, 0, -10 }, LK = -94 })
+local function dusk(t: number): Pose
+	local s = Moves.DUSK
+	local age = t + s.gather
+	if age > s.fall + 1.1 then return mixed(SEVERED, COOL, (age - s.fall - 1.1) / 0.8) end
+	if age > s.cut - 0.06 then return mixed(HILT, SEVERED, (age - s.cut + 0.06) / 0.12) end
+	return mixed(COOL, HILT, (age - s.long + 0.35) / 0.5)
+end
 function Moves.held(kind: string, t: number, number: number): Pose
+	if kind == "dusk" then return dusk(t) end
+	if kind == "dazzled" then
+		local s = Moves.DUSK
+		return mixed(mixed(COOL, AWED, (t + s.gather - s.rise - 0.25 - number % 3 * 0.12) / 0.5), JOLTED, (t + s.gather - s.cut) / 0.1)
+	end
 	if kind == "thunder" then return thunder(t) elseif kind == "streak" then return sprint(t) elseif kind == "tossed" then kind = "dangle" end
 	if kind == "awed" then return mixed(mixed(COOL, AWED, t / 0.6), JOLTED, (t + Moves.THUNDER.gather - Moves.THUNDER.touch - 0.1) / 0.3) end
 	if kind == "statue" then return STATUES[number % 3 + 1] elseif kind == "flit" then return FLIT elseif kind == "snap" then return snapwalk(t) elseif kind == "crush" then return crushing(t) elseif kind == "reach" then return REACH end

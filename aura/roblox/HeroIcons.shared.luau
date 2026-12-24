@@ -18,6 +18,7 @@ Icons.PICTURES = {
 	Smoke = { id("__SMOKE__"), 4, 1024 }, Splash = { id("__SPLASH__"), 4, 1024 }, Arc = { id("__ARC__"), 4, 1024 }, Flame = { id("__FLAME__"), 4, 1024 }, Wisp = { id("__WISP__"), 4, 1024 }, Twister = { id("__TWISTER__"), 4, 1024 },
 	Fire = { id("__DRAGONFIRE__"), 4, 1024 }, BoomFire = { id("__BOOMFIRE__"), 4, 1024 }, BoomAtom = { id("__BOOMATOM__"), 4, 1024 }, Wasp = { id("__WASP__"), 2, 512 },
 	IconFire = { id("__ICONFIRE__"), 1, 256 }, IconIce = { id("__ICONICE__"), 1, 256 }, IconAtom = { id("__ICONATOM__"), 1, 256 }, SigilFire = { id("__SIGILFIRE__") }, SigilAtom = { id("__SIGILATOM__") },
+	DawnRay = { id("__DAWNSHINE__") }, DawnSun = { id("__DAWNSUN__") }, DawnCrack = { id("__DAWNSPLIT__") }, DawnShadeA = { id("__DAWNSHADEA__") }, DawnShadeB = { id("__DAWNSHADEB__") }, -- src/dawn_textures.py
 	dragon = { id("__CIRCLEFIRE__"), 1, 1024 }, ice = { id("__CIRCLEICE__"), 1, 1024 }, atom = { id("__CIRCLEATOM__"), 1, 1024 }, demon = { id("__SEALDEMON__"), 1, 1024 }, bolt = { id("__SEALBOLT__"), 1, 1024 }, water = { id("__SEALWATER__"), 1, 1024 },
 	earth = { id("__SEALEARTH__"), 1, 1024 }, wind = { id("__SEALWIND__"), 1, 1024 }, light = { id("__SEALLIGHT__"), 1, 1024 }, poison = { id("__SEALPOISON__"), 1, 1024 },
 } :: { [string]: { any } }
@@ -152,12 +153,12 @@ Icons.list = {
 		ult = { P("Glow", 2, rgb(255, 206, 130), { clear = 0.2, y = -0.2 }), P("Glow", 0.62, "W", { y = -0.2 }), P("Dust", 0.62, "W", { x = -0.3, y = -0.3, wide = 1.3 }), P("Dust", 0.62, "W", { x = 0.3, y = -0.3, wide = 1.3 }), P("Dust", 0.5, "P", { x = -0.36, y = -0.14 }), P("Dust", 0.46, "P", { x = 0.36, y = -0.16 }), P("Stream", 0.5, "W", { y = 0.3, wide = 0.12 }) },
 	},
 	light = {
-		wave = { P("Glow", 2, "M", { clear = 0.4 }), S({ { "LightSpear", at(-0.27, 0.0, -0.1, 90, 0, 34), V(0.9, 0.9, 0.7) }, { "LightSpear", at(0.27, 0.0, -0.1, 90, 0, -34), V(0.9, 0.9, 0.7) }, { "LightSpear", at(-0.14, 0.04, 0, 90, 0, 17), V(1, 1, 0.82) }, { "LightSpear", at(0.14, 0.04, 0, 90, 0, -17), V(1, 1, 0.82) }, { "LightSpear", at(0, 0.1, 0.1, 90, 0, 0), V(1.1, 1.1, 0.92) } }, 1.3), P("Star", 0.8, "W", { y = -0.4 }) },
-		rain = { P("Glow", 2, "M", { clear = 0.4 }), P("Stream", 0.8, "M", { y = -0.14, wide = 0.62 }), P("Stream", 0.8, "W", { y = -0.14, wide = 0.3 }), P("Halo", 0.72, GOLD, { y = 0.2 }), P("Disc", 0.24, "W", { y = 0.2 }), P("Impact", 0.6, "P", { y = -0.36, wide = 1.4 }) },
-		skill = { P("Glow", 2, "M", { clear = 0.3 }), P("light", 1.04, "W"), P("Star", 1.2, "W") },
-		four = { P("Glow", 2, "M", { clear = 0.4 }), S({ { "Wing", at(-0.03, -0.1, 0, 0, 0, 16), 0.46 }, { "Wing", at(0.03, -0.1, 0, 0, 180, -16), 0.46 } }, 0.98), P("Star", 1, "W", { y = -0.02 }) },
-		five = { P("Glow", 2, "M", { clear = 0.3 }), P("Halo", 1.04, "M"), P("Bubble", 0.66, "P"), P("Bubble", 0.66, GOLD, { clear = 0.3 }), P("Star", 0.8, "W") },
-		ult = { P("light", 1.02, "W"), P("Glow", 1.7, "M", { clear = 0.2 }), S({ { "HolySword", at(0, -0.44, 0, 0, 25), V(1.1, 0.9, 1.1) } }, 1.35), P("Impact", 0.5, "W", { y = -0.38 }) },
+		wave = { P("Glow", 2, "M", { clear = 0.5 }), P("DawnRay", 1, rgb(255, 84, 84), { x = 0.36, y = 0.34, turn = 117, wide = 0.16 }), P("DawnRay", 1, rgb(255, 150, 58), { x = 0.36, y = 0.24, turn = 108, wide = 0.16 }), P("DawnRay", 1, rgb(255, 212, 78), { x = 0.36, y = 0.14, turn = 99, wide = 0.16 }), P("DawnRay", 1, rgb(84, 214, 128), { x = 0.36, y = 0.03, turn = 90, wide = 0.16 }), P("DawnRay", 1, rgb(66, 190, 232), { x = 0.36, y = -0.07, turn = 81, wide = 0.16 }), P("DawnRay", 1, rgb(92, 116, 255), { x = 0.36, y = -0.18, turn = 72, wide = 0.16 }), P("DawnRay", 1, rgb(186, 96, 246), { x = 0.36, y = -0.29, turn = 63, wide = 0.16 }), P("DawnRay", 0.9, "W", { x = -0.5, turn = 90, wide = 0.16 }), S({ { "DawnPrism", at(-0.08, 0, 0, 8, 28, 0), 0.92 } }, 1.35) },
+		rain = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "DawnFeatherA", at(0, -0.46, 0, 0, 0, 58), V(1.5, 0.86, 1) }, { "DawnFeatherB", at(0, -0.46, 0.02, 0, 0, 29), V(1.5, 0.96, 1) }, { "DawnFeatherA", at(0, -0.46, 0.04, 0, 0, 0), V(1.5, 1, 1) }, { "DawnFeatherB", at(0, -0.46, 0.02, 0, 0, -29), V(1.5, 0.96, 1) }, { "DawnFeatherA", at(0, -0.46, 0, 0, 0, -58), V(1.5, 0.86, 1) } }, 1.4) },
+		skill = { P("Glow", 2, "M", { clear = 0.5 }), P("Glow", 0.9, GOLD, { y = -0.08, clear = 0.3 }), P("DawnRay", 1.15, "M", { x = -0.21, y = 0.02, turn = 30, wide = 0.3 }), P("DawnRay", 1.15, "M", { x = 0.21, y = 0.02, turn = -30, wide = 0.3 }), P("DawnRay", 1.15, "M", { y = -0.35, turn = 90, wide = 0.3 }), P("DawnRay", 1.1, "W", { x = -0.21, y = 0.02, turn = 30, wide = 0.1 }), P("DawnRay", 1.1, "W", { x = 0.21, y = 0.02, turn = -30, wide = 0.1 }), P("DawnRay", 1.1, "W", { y = -0.35, turn = 90, wide = 0.1 }) },
+		four = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "DawnPost", at(0, 0.3, 0), V(1, 0.8, 1) }, { "DawnBeam", at(0, 0.3, 0.06, 0, 0, 12), V(0.86, 1, 1) }, { "DawnPan", at(-0.41, 0.21, 0.06), V(0.44, 0.48, 0.44) }, { "DawnPan", at(0.41, 0.39, 0.06), V(0.44, 0.48, 0.44) } }, 1.3) },
+		five = { P("Glow", 2, "M", { clear = 0.5 }), S({ { "DawnGlass", at(0, -0.45, 0), V(0.66, 0.54, 0.6) }, { "DawnFrame", at(0, -0.45, 0), V(0.66, 0.54, 0.6) } }, 1.45), P("DawnCrack", 0.5, "W", { x = 0.1, y = -0.04, clear = 0.2 }) },
+		ult = { P("DawnSun", 1.5, "W", { y = 0.16 }), P("DawnShadeA", 0.62, rgb(12, 10, 18), { y = -0.06, wide = 0.42 }), P("DawnShadeB", 0.24, rgb(12, 10, 18), { x = 0.06, y = -0.44, wide = 1, turn = 12 }), P("DawnRay", 1.5, "W", { y = -0.32, turn = 90, wide = 0.12 }), P("DawnRay", 1.5, "M", { y = -0.32, turn = 90, wide = 0.24, clear = 0.4 }) },
 	},
 	poison = {
 		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Puddle", 0.6, BLACK, { y = -0.34, wide = 1.7 }), S({ { "ViperTop", at(0.17, 0.04, 0, -8, 128), 0.8 }, { "ViperJaw", at(0.17, 0.01, 0, 20, 128), 0.8 } }, 1.5), P("Star", 0.4, "W", { x = -0.24, y = 0.02 }) },
@@ -231,9 +232,10 @@ Icons.faces = {
 		P("Bolt", 0.5, "W", { x = -0.02, y = 0.7, turn = 90, wide = 0.5 }), P("Star", 0.5, "W", { x = 0.24, y = 0.62 }),
 	},
 	light = {
-		P("light", 1.5, "M", { clear = 0.3 }), P("Glow", 2.6, "M", { clear = 0.25 }), S({ { "Wing", at(-0.04, 0.02, -0.16, 0, 0, 20), 0.66 }, { "Wing", at(0.04, 0.02, -0.16, 0, 180, -20), 0.66 } }, 0.95), P("Halo", 0.62, GOLD, { x = 0, y = 0.56, wide = 1.1 }), P("Halo", 0.4, "W", { y = -0.58, wide = 2.6 }),
-		S(with(man(TURNED, rgb(255, 238, 206), rgb(246, 236, 214), rgb(206, 176, 112), rgb(215, 120, 20), { 20, 22 }, { 72, 8 }), { { "HolySword", at(0.28, -0.72, 0.36, 0, 10), V(0.62, 0.86, 0.62) } }), 1),
-		P("Star", 1.1, "W", { x = 0.3, y = -0.1 }),
+		P("DawnSun", 1.9, "W", { y = 0.3, clear = 0.25 }), P("Glow", 2.6, "M", { clear = 0.6 }),
+		S({ { "DawnFeatherA", at(-0.05, 0.08, -0.2, 0, 0, 30), V(1.1, 0.86, 1) }, { "DawnFeatherB", at(-0.05, 0.08, -0.2, 0, 0, 54), V(1.1, 0.76, 1) }, { "DawnFeatherA", at(-0.05, 0.08, -0.2, 0, 0, 78), V(1.1, 0.66, 1) }, { "DawnFeatherB", at(-0.05, 0.08, -0.2, 0, 0, 102), V(1.1, 0.56, 1) }, { "DawnFeatherB", at(0.05, 0.08, -0.2, 0, 0, -30), V(1.1, 0.86, 1) }, { "DawnFeatherA", at(0.05, 0.08, -0.2, 0, 0, -54), V(1.1, 0.76, 1) }, { "DawnFeatherB", at(0.05, 0.08, -0.2, 0, 0, -78), V(1.1, 0.66, 1) }, { "DawnFeatherA", at(0.05, 0.08, -0.2, 0, 0, -102), V(1.1, 0.56, 1) } }, 1.15),
+		S(with(man(TURNED, rgb(238, 200, 160), rgb(246, 240, 228), rgb(196, 178, 146), rgb(150, 92, 20), { 20, 22 }, { 40, 12 }), { { "DawnPlate", at(0, 0.0, 0, 0, 0), V(0.21, 0.24, 0.24) }, { "DawnSword", at(0.36, -0.5, 0.3, 0, 20, -8), V(0.8, 0.9, 0.8) } }), 1.1),
+		P("DawnRay", 0.34, GOLD, { x = -0.24, y = 0.62, turn = 40, wide = 0.2 }), P("DawnRay", 0.42, GOLD, { x = -0.02, y = 0.74, wide = 0.18 }), P("DawnRay", 0.34, GOLD, { x = 0.22, y = 0.64, turn = -38, wide = 0.2 }),
 	},
 	demon = {
 		P("demon", 1.5, "M", { clear = 0.3 }), P("Glow", 2.4, "M", { clear = 0.3 }), P("Pool", 0.48, "W", { y = -0.58, wide = 2.4 }),

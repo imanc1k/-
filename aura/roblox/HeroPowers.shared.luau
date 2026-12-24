@@ -11,6 +11,7 @@ local Tide = require(ReplicatedStorage:WaitForChild("HeroTide")) :: any
 local Venom = require(ReplicatedStorage:WaitForChild("HeroVenom")) :: any
 local Stone = require(ReplicatedStorage:WaitForChild("HeroStone")) :: any
 local Storm = require(ReplicatedStorage:WaitForChild("HeroStorm")) :: any
+local Dawn = require(ReplicatedStorage:WaitForChild("HeroDawn")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
 local Powers = {}
@@ -21,8 +22,8 @@ type Cast = { player: Player?, character: Model, humanoid: Humanoid, root: BaseP
 type Found = { target: Model, humanoid: Humanoid, root: BasePart, far: number }
 
 -- api: remote, applyHit, eachTarget, thaw, stun, shield, drop (ends a shield), kill, slow, bind (feet), armor, heal, floorAt
--- Gives back: play a power, send the fire doubles of somebody off (false if there are none), his dragon: steer and burst, the ultimate of fire, the ice hero: jump off the wave and throw a spear, and the wind hero: dive.
-function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> (), any, any, any, any)
+-- Gives back: play a power, send the fire doubles of somebody off (false if there are none), his dragon: steer and burst, the ultimate of fire, the ice hero: jump off the wave and throw a spear, the wind hero: dive, and those with second presses of their own.
+function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, BasePart, CFrame, any) -> (), any, any, any, any, any)
 	local remote = api.remote
 
 	local function send(c: Cast, data: { [string]: any }?)
@@ -136,7 +137,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 
 	local tools = table.clone(api)
 	tools.send, tools.cue, tools.area, tools.near, tools.hit, tools.hold, tools.letGo = send, cue, area, near, hit, hold, letGo
-	local doubles, ride, frost, nucleus, gale, tide, venom, stone, storm = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools), Tide.bind(tools), Venom.bind(tools), Stone.bind(tools), Storm.bind(tools)
+	local doubles, ride, frost, nucleus, gale, tide, venom, stone, storm, dawn = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools), Tide.bind(tools), Venom.bind(tools), Stone.bind(tools), Storm.bind(tools), Dawn.bind(tools)
 	POWERS.dragon = {
 		four = doubles.cast,
 		five = ride.cast,
@@ -254,72 +255,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 	}
 	POWERS.bolt = storm.cast
 	POWERS.earth = stone.cast
-	POWERS.light = {
-		wave = function(c, p)
-			send(c)
-			local count: { [Model]: number } = {}
-			for i = 1, p.count do
-				local origin = c.origin * CFrame.Angles(0, math.rad(p.angle * ((i - 1) / (p.count - 1) - 0.5)), 0)
-				task.delay(math.abs(i - (p.count + 1) / 2) * 0.05, function()
-					local seen = { [c.character] = true }
-					for s = 1, 8 do
-						api.eachTarget(origin * CFrame.new(0, 2, -(s - 0.5) * p.length / 8 - 1), Vector3.new(4, 12, p.length / 8 + 3), seen, function(target, humanoid, root)
-							count[target] = (count[target] or 0) + 1
-							if count[target] <= p.most then api.applyHit(c.character, target, humanoid, root, origin.LookVector, c.hit, c.kind) end
-						end)
-						task.wait(p.time / 8)
-					end
-				end)
-			end
-		end,
-		rain = function(c, p)
-			send(c)
-			local place = c.at
-			task.wait(0.4)
-			for i = 1, p.ticks do
-				local t = near(c, place, 26, 1)[1]
-				if t then
-					local way = (t.root.Position - place) * FLAT
-					place += if way.Magnitude > 0.1 then way.Unit * math.min(way.Magnitude, p.speed * p.time / p.ticks) else Vector3.zero
-				end
-				cue(c, place, p.time / p.ticks)
-				area(c, place, p.radius, if i == p.ticks then c.last else c.hit)
-				task.wait(p.time / p.ticks)
-			end
-		end,
-		skill = function(c, p)
-			send(c, { at = api.floorAt(c.root.Position) })
-			local center = api.floorAt(c.root.Position)
-			for i = 1, p.ticks do
-				task.wait(p.time / p.ticks)
-				area(c, center, p.radius, if i == p.ticks then c.last else c.hit)
-				if alive(c) and ((c.root.Position - center) * FLAT).Magnitude < p.radius then api.heal(c.character, c.humanoid, p.heal) end
-			end
-		end,
-		four = function(c, p)
-			send(c)
-			run(c, c.origin, p.length, p.width, p.time, c.hit)
-		end,
-		five = function(c, p)
-			send(c)
-			api.shield(c.humanoid, p.time)
-			task.wait(p.time)
-			if alive(c) then area(c, c.root.Position - UP * 3, p.radius, c.hit) end
-		end,
-		ult = function(c, p)
-			send(c)
-			task.wait(p.time)
-			local seen = {}
-			area(c, c.at, p.radius, c.last, nil, seen)
-			for i = 0, 1 do -- a cross of light
-				local way = if i == 0 then c.look else Vector3.new(c.look.Z, 0, -c.look.X)
-				seen[c.character] = true
-				api.eachTarget(CFrame.lookAlong(c.at + UP * 3, way), Vector3.new(8, 14, p.cross * 2), seen, function(target, humanoid, root)
-					api.applyHit(c.character, target, humanoid, root, outward(c.at)(root.Position), c.hit, c.kind)
-				end)
-			end
-		end,
-	}
+	POWERS.light = dawn.cast
 	POWERS.poison = venom.cast
 
 	-- The ultimate of fire (DiveFX): whoever is still there when the dragon breaks out goes up with him in his jaws, the hero on his head, and down into the ground, which nobody survives.
@@ -371,7 +307,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 		c.hit = Heroes.index(c.slot)
 		c.last = c.hit + 1
 		POWERS[c.kind][c.slot](c, c.p)
-	end, doubles.burst, ride, dive, frost, nucleus, gale, stone, storm
+	end, doubles.burst, ride, dive, frost, nucleus, gale, stone, storm, dawn
 end
 
 return Powers
