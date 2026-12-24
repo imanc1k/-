@@ -29,20 +29,44 @@ end
 
 -- The hole in the floor ---------------------------------------------------------------------------------------------------------------------
 local cut: BasePart? = nil -- the floor that is hidden right now
+local rugs: { BasePart } = {} -- thin discs and roads that lay on it, hidden with it
 local ROOM, REACH = 80, 125 -- half of the square that is taken out of the floor; how far the moving plates go under what is left of it
+local function thin(part: BasePart): boolean -- a disc or a road of the tycoon that only lies on the real floor
+	local f, s = part.CFrame, part.Size
+	return part.Parent ~= nil and (part.Parent.Name == "Tycoon" or part.Parent.Name == "BossCave") and math.abs(f.RightVector.Y) * s.X + math.abs(f.UpVector.Y) * s.Y + math.abs(f.LookVector.Y) * s.Z < 0.3
+end
 local function fits(ground: Vector3, look: Vector3, length: number): BasePart? -- one great flat part, and the same height all the way
 	if cut then return nil end
 	local params = RaycastParams.new()
-	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, Kit.people()
+	local skip = Kit.people() :: { Instance }
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, skip
 	local found: BasePart? = nil
 	for _, far in { 1, S.start + length / 2, S.start + length } do
 		local hit = workspace:Raycast(ground + look * far + up(4), V(0, -12, 0), params)
+		for _ = 1, 6 do
+			if not hit or not (thin(hit.Instance) or hit.Instance.Transparency > 0.95) then break end
+			table.insert(skip, hit.Instance)
+			params.FilterDescendantsInstances = skip
+			hit = workspace:Raycast(ground + look * far + up(4), V(0, -12, 0), params)
+		end
 		local part = if hit then hit.Instance else nil
 		if not hit or not part or not part:IsA("Part") or math.abs(hit.Position.Y - ground.Y) > 0.4 or found and part ~= found then return nil end
 		found = part
 	end
 	local base = found :: BasePart
 	if base.CFrame.UpVector.Y < 0.999 or math.min(base.Size.X, base.Size.Z) < 60 or base.Transparency > 0.1 then return nil end
+	table.clear(rugs)
+	local middle, reach = ground + look * (S.start + length / 2), length / 2 + 25
+	for _, name in { "Tycoon", "BossCave" } do -- also those that lie beside the rays, or they would hang over the gap
+		local home = workspace:FindFirstChild(name)
+		for _, item in if home then home:GetChildren() else {} do
+			if item:IsA("BasePart") and math.abs(item.Position.Y - ground.Y) < 0.5 and item.Transparency < 1 and thin(item) then
+				local off = item.CFrame:PointToObjectSpace(middle)
+				local x, y, z = math.max(math.abs(off.X) - item.Size.X / 2, 0), math.max(math.abs(off.Y) - item.Size.Y / 2, 0), math.max(math.abs(off.Z) - item.Size.Z / 2, 0)
+				if x * x + y * y + z * z < reach * reach then table.insert(rugs, item) end
+			end
+		end
+	end
 	return base
 end
 local function skin(base: BasePart, veil: number) -- the part and the pictures on it
@@ -75,6 +99,7 @@ local function land(f: any): any
 	if base then
 		cut = base
 		skin(base, 1)
+		for _, rug in rugs do skin(rug, 1) end
 		-- what is left of the floor: four pieces round a square, they lie as the floor itself lies
 		local half, own = base.Size / 2, base.CFrame:PointToObjectSpace(middle)
 		local x0, x1, z0, z1 = math.max(own.X - ROOM, -half.X), math.min(own.X + ROOM, half.X), math.max(own.Z - ROOM, -half.Z), math.min(own.Z + ROOM, half.Z)
@@ -146,6 +171,7 @@ local function land(f: any): any
 	function w.close()
 		if cut and cut == base then
 			skin(cut :: BasePart, 0)
+			for _, rug in rugs do skin(rug, 0) end
 			cut = nil
 		end
 		for _, e in lights do e.Enabled = false end

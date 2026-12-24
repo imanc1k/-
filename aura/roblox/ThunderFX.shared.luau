@@ -20,6 +20,7 @@ local function during(time: number, step: (number, number) -> (), done: (() -> (
 
 -- The storm all round -----------------------------------------------------------------------------------------------------------------------
 local FAR, WALLS, TOP, LOW = 170, 12, 86, 12
+local NIGHT = rgb(15, 17, 26)
 local function storm(ground: Vector3, look: Vector3): any
 	local folder = Instance.new("Folder")
 	folder.Name, folder.Parent = "StormField", workspace
@@ -27,27 +28,37 @@ local function storm(ground: Vector3, look: Vector3): any
 	local face = CFrame.lookAlong(ground, look)
 	local fading: { any }, pictures = {}, {} -- what comes and goes: { instance, property, where it ends }
 	local function ring(far: number, clear: number, picture: boolean)
-		local wide = 2 * far * math.tan(math.pi / WALLS) + (if picture then 0.1 else -0.02)
+		local own = 2 * far * math.tan(math.pi / WALLS)
+		local wide, thick = if picture then own + 2 else own, if picture then 0.4 else 0.05 -- see-through walls must not lie over each other
 		for i = 1, WALLS do
-			local wall = Sky.plate(V(wide, TOP + LOW, 0.4), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -far), rgb(15, 17, 26), folder)
+			local wall = Sky.plate(V(wide, TOP + LOW, thick), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -far), NIGHT, folder)
 			table.insert(fading, { wall, "Transparency", clear })
 			if not picture then continue end
-			local image = Sky.image(Sky.screen(wall, Enum.NormalId.Back, 320, 320), ID.StormFar, 1, WHITE, 0, 1)
-			image.AnchorPoint, image.Position, image.Size = Vector2.zero, UDim2.fromScale(-(i % 4), 0), UDim2.fromScale(4, 1)
+			local gui = Sky.screen(wall, Enum.NormalId.Back, 320, 320)
+			local image = Sky.image(gui, ID.StormFar, 1, WHITE, 0, 1)
+			Sky.slice(image, 3 - i % 4, own, 2)
+			table.insert(fading, { Sky.fade(gui, NIGHT, 0.4), "BackgroundTransparency", 0 })
 			table.insert(fading, { image, "ImageTransparency", 0 })
 			table.insert(pictures, image)
 		end
 	end
 	ring(FAR, 0, true)
-	ring(if FX.quality < 0.6 then 100 else 92, 0.62, false) -- haze: what stands on the arena sinks into it
-	local lid = Sky.plate(V(2 * FAR + 60, 0.4, 2 * FAR + 60), C(ground + up(TOP)), rgb(20, 22, 32), folder)
+	local near = if FX.quality < 0.6 then 100 else 92
+	ring(near, 0.62, false) -- haze: what stands on the arena sinks into it
+	local lid = Sky.plate(V(2 * FAR + 60, 0.4, 2 * FAR + 60), C(ground + up(TOP)), NIGHT, folder)
 	table.insert(fading, { lid, "Transparency", 0 })
-	local gui = Sky.screen(lid, Enum.NormalId.Bottom, 1024, 1024)
+	local shade = Instance.new("Frame")
+	shade.Size, shade.BorderSizePixel, shade.BackgroundColor3 = UDim2.fromScale(1, 1), 0, NIGHT
+	shade.Parent = Sky.screen(lid, Enum.NormalId.Bottom, 64, 64)
+	table.insert(fading, { shade, "BackgroundTransparency", 0 })
+	local belly = Sky.plate(V(near * 2.5, 0.2, near * 2.5), C(ground + up(TOP - 1)), NIGHT, folder) -- dark at the rim before the haze begins, so no corner of the ring stands against it
+	belly.Transparency = 1
+	local gui = Sky.screen(belly, Enum.NormalId.Bottom, 768, 768)
 	for i = 1, 2 do -- the belly of the cloud
 		local image = Sky.image(gui, ID.Deck, if i == 1 then 1 else 1.6, if i == 1 then rgb(74, 80, 104) else rgb(46, 50, 70), 0, i)
-		image.Rotation = i * 57
 		table.insert(fading, { image, "ImageTransparency", if i == 1 then 0.1 else 0.45 })
 	end
+	table.insert(fading, { Sky.image(gui, ID.SeaRim, 1, NIGHT, 0, 5), "ImageTransparency", 0 })
 	local bed = Sky.plate(V(320, 0.1, 320), C(ground + up(0.05)), rgb(17, 18, 25), folder, Enum.Material.SmoothPlastic) -- a wet black floor
 	bed.Reflectance = 0.16
 	table.insert(fading, { bed, "Transparency", 0 })
@@ -336,7 +347,7 @@ function Thunder.bind(Storm: any): ((any) -> (), (any, string, { Model }) -> ())
 				local way = (floor - f.face * Moves.trunk(1)) * FLAT
 				way = if way.Magnitude > 1 then way.Unit else -f.look
 				local LONG = 11
-				local part = FX.anchor(CFrame.lookAlong(floor + way * (LONG * 0.46) + up(0.2 + 0.012 * (i % 5)), way), V(6, 0.05, LONG), S.rest - S.flash + 0.6)
+				local part = FX.anchor(CFrame.lookAlong(floor + way * (LONG * 0.46) + up(0.2 + 0.012 * (i % 5)), -way), V(6, 0.05, LONG), S.rest - S.flash + 0.6)
 				local decal = Instance.new("Decal")
 				decal.Face, decal.Texture, decal.Color3 = Enum.NormalId.Top, ID.Shade, WHITE
 				decal.Parent = part

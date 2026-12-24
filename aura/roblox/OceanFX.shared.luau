@@ -43,13 +43,14 @@ end
 
 -- The place under water ------------------------------------------------------------------------------------------------------------
 local FAR, WALLS, TOP, LOW = 170, 12, 60, 12
-local function ring(folder: Folder, face: CFrame, far: number, color: Color3, clear: number, each: ((Part, number) -> ())?): { Part }
+local function ring(folder: Folder, face: CFrame, far: number, color: Color3, clear: number, each: ((Part, number, number) -> ())?): { Part }
 	local list = {}
-	local wide = 2 * far * math.tan(math.pi / WALLS) + 0.1
+	local own = 2 * far * math.tan(math.pi / WALLS)
+	local wide, thick = if each then own + 2 else own, if each then 0.4 else 0.05 -- see-through walls must not lie over each other
 	for i = 1, WALLS do
-		local wall = Sky.plate(V(wide, TOP + LOW, 0.4), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -far), color, folder)
+		local wall = Sky.plate(V(wide, TOP + LOW, thick), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -far), color, folder)
 		wall.Transparency = clear
-		if each then each(wall, i) end
+		if each then each(wall, i, own) end
 		list[i] = wall
 	end
 	return list
@@ -78,24 +79,29 @@ local function ocean(ground: Vector3, look: Vector3, side: Vector3): any
 	local face = CFrame.lookAlong(ground, look)
 	local parts = {}
 	local function take(list: { Part }) for _, p in list do table.insert(parts, { part = p, cf = p.CFrame }) end end
-	take(ring(folder, face, FAR, INK, 0, function(wall, i)
+	take(ring(folder, face, FAR, DARK, 0, function(wall, i, own)
 		local gui = Sky.screen(wall, Enum.NormalId.Back, 320, 256)
 		local far = Sky.image(gui, ID.SeaFar, 1, WHITE, 0, 1)
-		far.AnchorPoint, far.Position, far.Size = Vector2.zero, UDim2.fromScale(-(i % 4), 0), UDim2.fromScale(4, 1)
+		Sky.slice(far, 3 - i % 4, own, 2)
+		Sky.fade(gui, DARK, 0.3)
 	end))
 	-- the water itself: the farther something is, the more of it lies in between
-	for i, far in if FX.quality < 0.6 then { 90 } else { 75, 110 } do take(ring(folder, face, far, DARK, if FX.quality < 0.6 then 0.55 else 0.72 - i * 0.06)) end
-	local lid = Sky.plate(V(2 * FAR + 60, 0.4, 2 * FAR + 60), C(ground + up(TOP)), rgb(24, 92, 122), folder)
+	for i, far in if FX.quality < 0.6 then { 95 } else { 84, 112 } do take(ring(folder, face, far, DARK, if FX.quality < 0.6 then 0.55 else 0.72 - i * 0.06)) end
+	local lid = Sky.plate(V(2 * FAR + 60, 0.4, 2 * FAR + 60), C(ground + up(TOP)), DARK, folder)
 	local glow = Sky.screen(lid, Enum.NormalId.Bottom, 512, 512)
+	glow.Name = "WaterLid"
+	local shade = Instance.new("Frame")
+	shade.Size, shade.BorderSizePixel, shade.BackgroundColor3 = UDim2.fromScale(1, 1), 0, DARK
+	shade.Parent = glow
 	Sky.image(glow, ID.Glow, 0.7, rgb(150, 220, 232), 0, 1)
 	Sky.image(glow, ID.Glow, 0.3, WHITE, 0.2, 2)
 	take({ lid })
-	local waves = Sky.plate(V(300, 0.2, 300), C(ground + up(TOP - 1)), WHITE, folder)
+	local waves = Sky.plate(V(214, 0.2, 214), C(ground + up(TOP - 1)), WHITE, folder)
 	waves.Transparency = 1
 	take({ waves })
 	local bed = Sky.plate(V(300, 0.1, 300), C(ground + up(0.12)), WHITE, folder)
 	bed.Transparency = 1
-	local moving = { net(waves, Enum.NormalId.Bottom, 5, rgb(220, 246, 250), 0.35, rgb(9, 50, 80)), net(bed, Enum.NormalId.Top, 9, rgb(150, 214, 226), 0.62, rgb(8, 28, 44)) }
+	local moving = { net(waves, Enum.NormalId.Bottom, 4, rgb(220, 246, 250), 0.35, DARK), net(bed, Enum.NormalId.Top, 9, rgb(150, 214, 226), 0.62, rgb(8, 28, 44)) }
 	for i = 1, if FX.quality < 0.6 then 3 else 7 do -- the light that falls down from above
 		local ray = Kit.spot(C(ground), 0.2, S.drain)
 		ray.Parent = folder

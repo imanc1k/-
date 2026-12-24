@@ -632,7 +632,13 @@ local function floorAt(at: Vector3): Vector3
 	end
 	params.FilterDescendantsInstances = ignore
 	local roof = workspace:Raycast(at, Vector3.new(0, 30, 0), params) -- inside a house: the floor he stands on, not the roof
-	local hit = workspace:Raycast(if roof then roof.Position - Vector3.new(0, 0.2, 0) else at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+	local from = if roof then roof.Position - Vector3.new(0, 0.2, 0) else at + Vector3.new(0, 30, 0)
+	local hit = workspace:Raycast(from, Vector3.new(0, -120, 0), params)
+	if hit and hit.Instance:IsA("SpawnLocation") and hit.Instance.Transparency > 0.95 then -- the unseen plate where the heroes appear: the floor is under it
+		table.insert(ignore, hit.Instance)
+		params.FilterDescendantsInstances = ignore
+		hit = workspace:Raycast(from, Vector3.new(0, -120, 0), params)
+	end
 	return if hit then hit.Position else at - Vector3.new(0, 2.9, 0)
 end
 local function aimed(character: Model, root: BasePart, aim: any, range: number): Vector3 -- the client only suggests a place: check it and put it on the floor

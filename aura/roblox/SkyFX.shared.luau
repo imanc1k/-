@@ -101,6 +101,19 @@ local function screen(part: Part, face: Enum.NormalId, x: number, y: number): Su
 	gui.Parent = part
 	return gui
 end
+-- One wall of a round horizon shows its part of a wide picture. The wall is `more` studs wider than its part: it ends behind its neighbours, so no edge is seen.
+local function slice(label: ImageLabel, piece: number, own: number, more: number)
+	local wide = own + more
+	label.AnchorPoint, label.Size, label.Position = Vector2.zero, UDim2.fromScale(4 * own / wide, 1), UDim2.fromScale((more / 2 - piece * own) / wide, 0)
+end
+-- The wall fades into the colour of the lid over it, or the corners of the ring are seen
+local function fade(gui: SurfaceGui, color: Color3, deep: number): Frame
+	local frame, gradient = Instance.new("Frame"), Instance.new("UIGradient")
+	frame.Size, frame.BorderSizePixel, frame.BackgroundColor3, frame.ZIndex = UDim2.fromScale(1, deep), 0, Color3.new(1, 1, 1), 4
+	gradient.Rotation, gradient.Color, gradient.Transparency = 90, ColorSequence.new(color), NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.15, 0), NumberSequenceKeypoint.new(1, 1) })
+	gradient.Parent, frame.Parent = frame, gui
+	return frame
+end
 local function image(parent: Instance, texture: string, size: number, color: Color3, clear: number, z: number)
 	local i = Instance.new("ImageLabel")
 	i.BackgroundTransparency, i.Image, i.ImageColor3, i.ImageTransparency, i.ZIndex = 1, texture, color, clear, z
@@ -109,7 +122,7 @@ local function image(parent: Instance, texture: string, size: number, color: Col
 	return i
 end
 
-Sky.day, Sky.plate, Sky.screen, Sky.image = day, plate, screen, image -- also for the ocean
+Sky.day, Sky.plate, Sky.screen, Sky.image, Sky.slice, Sky.fade = day, plate, screen, image, slice, fade -- also for the ocean
 local SKIES = { ID.SkyA, ID.SkyB, ID.SkyC }
 local BANKS = { ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD }
 local DECK, LONG = 380, 380 / 6 -- the picture of the sea from above covers so many studs, one piece of it is so long
@@ -148,17 +161,31 @@ local function heaven(cloud: Vector3, look: Vector3, side: Vector3): any
 	-- the sea of clouds. Every piece knows how far ahead it lies: the gap runs along it to the horizon
 	local pieces = {}
 	local rich = FX.quality >= 0.6
+	local function pale(gui: SurfaceGui) -- the banks stand in the same light mist: what is seen between them must not look like a slab
+		local mist = Instance.new("Frame")
+		mist.Size, mist.BorderSizePixel, mist.BackgroundColor3, mist.ZIndex = UDim2.fromScale(1, 1), 0, rgb(250, 232, 220), 0
+		mist.Parent = gui
+	end
 	for k = -1, 1, 2 do
 		for row = 0, 7 do
 			local z = 95 - row * LONG
-			local bed = plate(V(DECK, 1, LONG + 0.2), face * C(k * DECK / 2, -9, z), rgb(104, 108, 138), sea, Enum.Material.SmoothPlastic)
+			local bed = plate(V(LONG + 0.2, 1, DECK), face * C(k * DECK / 2, -9, z) * A(0, -math.pi / 2, 0), -- on a floor the width of a SurfaceGui runs along Z
+				 rgb(104, 108, 138), sea, Enum.Material.SmoothPlastic)
 			for _, under in { false, true } do
 				local gui = screen(bed, if under then Enum.NormalId.Bottom else Enum.NormalId.Top, 600, 100)
-				local top = image(gui, ID.Deck, 1, if under then rgb(58, 64, 92) else rgb(255, 250, 246), if under then 0.55 else 0, 1)
-				top.AnchorPoint, top.Size, top.Position = Vector2.zero, UDim2.fromScale(1, 6), UDim2.fromScale(0, -(if under then 5 - row % 6 else row % 6))
+				local top = image(gui, ID.Deck, 1, if under then rgb(58, 64, 92) else rgb(255, 250, 246), 0.55, 1)
+				if not under then pale(gui) end
+				top.AnchorPoint, top.Size, top.Position = Vector2.zero, UDim2.fromScale(1, 6), UDim2.fromScale(0, -(if under then row % 6 else 5 - row % 6))
 			end
 			table.insert(pieces, { part = bed, cf = bed.CFrame, side = k, ahead = -z, far = 0, more = 70 })
 		end
+		local back = plate(V(DECK, 1, DECK), face * C(k * DECK / 2, -9, 95 + LONG / 2 + DECK / 2) * A(0, -math.pi / 2, 0), rgb(104, 108, 138), sea, Enum.Material.SmoothPlastic) -- and behind him as far as the sky, or its edge is seen
+		for _, under in { false, true } do
+			local gui = screen(back, if under then Enum.NormalId.Bottom else Enum.NormalId.Top, 600, 600)
+			image(gui, ID.Deck, 1, if under then rgb(58, 64, 92) else rgb(255, 250, 246), 0.55, 1)
+			if not under then pale(gui) end
+		end
+		table.insert(pieces, { part = back, cf = back.CFrame, side = k, ahead = 0, far = 0, more = 70 })
 	end
 	local HAZE = rgb(255, 226, 190)
 	local function bank(k: number, x: number, y: number, z: number, size: number, shade: Color3?, deep: number?)
@@ -316,7 +343,11 @@ local function watch(f: any)
 	later(S.pierce + 0.13, function() -- a hole is torn into the cloud
 		local at = V(c.root.Position.X, cloud.Y + 3, c.root.Position.Z)
 		Kit.mist(at, math.ceil(12 * FX.quality), 12, 30, 1.1, FLUFF, { LightEmission = 0.25, LightInfluence = 0, Transparency = seq(0.3, 0.6, 1), SpreadAngle = Vector2.new(180, 30), EmissionDirection = Enum.NormalId.Front })
-		for i = 1, 8 do rush(at + around(i, 2), at + around(i, 6) + up(24), 2, 0.35, { color = WHITE, bow = 0.2 }) end
+		for i = 1, 8 do
+			local out = around(i, 1)
+			if out:Dot((side * 7.5 - look * 12.5).Unit) > 0.3 then continue end -- the camera stands there: a line before the lens is a white sheet
+			rush(at + out * 2, at + out * 6 + up(24), 2, 0.35, { color = WHITE, bow = 0.2 })
+		end
 	end)
 	later(S.draw, function()
 		local hand = Kit.limbs(c.character).right
@@ -334,6 +365,7 @@ local function watch(f: any)
 				if not hand.Parent then return end
 				local at = Kit.palm(hand)
 				local out = (around(i * 2.4, 1) + up(rng:NextNumber(-0.6, 0.9))).Unit
+				if out:Dot((look * 8.6 - side * 3.4).Unit) > 0.3 then return end -- not before the lens
 				rush(at + out * 9, at + out * 0.6, 0.9, 0.22, { color = if i % 3 == 0 then rgb(255, 232, 190) else WHITE })
 			end)
 		end
