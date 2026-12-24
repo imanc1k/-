@@ -231,6 +231,7 @@ local function unlock(p: Profile)
 	for _, item in Data.ITEMS do
 		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true) end
 	end
+	p.player:SetAttribute("Costume", if p.owned.suit and p.settings.costume ~= false then true else nil) -- CostumeServer dresses him
 end
 
 local function buy(p: Profile, base: Base, item: any)
@@ -266,6 +267,14 @@ local function serve(p: Profile, base: Base, humanoid: Humanoid, at: Vector3, dt
 	if p.owned.launch and under(at, Data.byId.launch.pad) then
 		if p.on ~= "launch" and p.on ~= "launch bought" then remote:FireClient(p.player, "launch", base.index) end
 		return if p.on == "launch bought" then p.on else "launch"
+	end
+	if p.owned.suit and under(at, Data.byId.suit.pad) then -- the arch: puts the costume on and takes it off
+		if p.on ~= "suit" then
+			p.settings.costume = p.settings.costume == false
+			unlock(p)
+			remote:FireClient(p.player, "suit", p.settings.costume)
+		end
+		return "suit"
 	end
 	if not p.owned.portal then return nil end
 	for level = 1, RINGS do
@@ -341,7 +350,7 @@ local function walk(p: Profile, base: Base, dt: number) -- which pad is the play
 		if p.on == spot then return end -- the next thing may have its pad in the same place: first step off
 		if p.coins >= item.price then
 			buy(p, base, item)
-			p.on = if item.id == "portal" then "portal" elseif item.id == "launch" then "launch bought" else spot -- not at once: he has only paid
+			p.on = if item.id == "portal" or item.id == "suit" then item.id elseif item.id == "launch" then "launch bought" else spot -- not at once: he has only paid
 		elseif p.on ~= item.id then
 			p.on = item.id
 			remote:FireClient(p.player, "poor", item.price - p.coins)
@@ -488,6 +497,7 @@ end
 local function restart(p: Profile) -- everything from the beginning, as for somebody who has never been here
 	p.coins, p.bank = 0, 0
 	table.clear(p.owned)
+	p.settings.costume = nil
 	for kind in p.heroes do p.player:SetAttribute("Own_" .. kind, nil) end
 	table.clear(p.heroes)
 	unlock(p)
@@ -586,6 +596,7 @@ local function join(player: Player)
 			if Heroes.list[kind] then own(p, kind) end
 		end
 		configure(p, data.settings)
+		if type(data.settings) == "table" and data.settings.costume == false then p.settings.costume = false end
 	end
 	p.ready = true
 	if profiles[player] ~= p then save(p, true) return end -- left while loading: free the save again

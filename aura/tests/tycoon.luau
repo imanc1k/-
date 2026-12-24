@@ -115,7 +115,7 @@ for _ = 1, 12 do -- some open only after others
 		paid += item.price
 	end
 end
-check("all 36 things stand", built() == #Data.ITEMS, built())
+check("all things stand", built() == #Data.ITEMS, built())
 check("each was paid once", rich - coins() == paid, `{rich - coins()} of {paid}`)
 local owned = {}
 for _, item in Data.ITEMS do owned[item.id] = true end
@@ -187,6 +187,27 @@ Sim.floor = 0.5
 stand({ 0, -25 })
 errors()
 
+-- The costume ----------------------------------------------------------------------------------------------------------------
+check("who buys the costume wears it", player:GetAttribute("Costume") == true)
+stand(Data.byId.suit.pad)
+check("the arch takes it off", player:GetAttribute("Costume") == nil and told("suit", 1)[4] == false)
+Sim.advance(2)
+check("once for each visit", player:GetAttribute("Costume") == nil)
+stand({ 0, -25 })
+stand(Data.byId.suit.pad)
+check("and puts it on again", player:GetAttribute("Costume") == true)
+stand({ 0, -25 })
+stand(Data.byId.suit.pad) -- off: this has to be in the save
+stand({ 0, -25 })
+remote:FireServer("settings", { costume = true })
+Sim.advance(0.3)
+check("only the arch changes it", player:GetAttribute("Costume") == nil)
+for _, kind in Heroes.order do
+	local suit = Sim.module("server", "Costume").list[kind]
+	check(`the pad names the costume of {kind}`, suit and Data.name(Data.byId.suit, kind) == "Костюм: " .. suit.name)
+end
+errors()
+
 -- Heroes ------------------------------------------------------------------------------------------------------------------
 local cost = 0
 for _, kind in Heroes.order do cost += Heroes.list[kind].price end
@@ -251,6 +272,24 @@ Sim.saves.p1.session, Sim.saves.p1.coins, Sim.saves.p1.time = "another server", 
 Sim.leave(player)
 Sim.advance(6)
 check("a save that another server uses is not touched", Sim.saves.p1.coins == 5 and Sim.saves.p1.session == "another server")
+
+-- A costume that was taken off stays off, one that was on stays on
+Sim.saves.p1.session, Sim.saves.p1.time = nil, 0
+check("the save knows that it is off", Sim.saves.p1.settings.costume == false)
+join()
+Sim.advance(6)
+check("taken off: stays off in the next game", player:GetAttribute("Costume") == nil)
+stand(Data.byId.suit.pad)
+stand({ 0, -25 })
+Sim.leave(player)
+Sim.advance(2)
+join()
+Sim.advance(6)
+check("put on: is on in the next game", player:GetAttribute("Costume") == true)
+Sim.leave(player)
+Sim.advance(2)
+Sim.saves.p1.session, Sim.saves.p1.time = "another server", os.time()
+errors()
 
 -- Two servers at once ---------------------------------------------------------------------------------------------------------
 n = #Sim.sent

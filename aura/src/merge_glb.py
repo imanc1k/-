@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 ROOT, OUT = Path(__file__).parent.parent, Path(sys.argv[1])
-HEROES = ('ice', 'atom', 'wind', 'water', 'venom', 'stone', 'storm', 'dawn', 'fiend')
+HEROES = ('ice', 'atom', 'wind', 'water', 'venom', 'stone', 'storm', 'dawn', 'fiend', 'costume')
 
 class Glb:
     def __init__(s):

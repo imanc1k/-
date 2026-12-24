@@ -389,6 +389,20 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		end
 		light(float(gem(m, o, 1.3, C(0, 9.2, -2.2), 2), 1, 0.2), 16)
 	end,
+	suit = function(m, o) -- an arch with a mirror: whoever steps in front of it puts his costume on or takes it off (TycoonServer)
+		drum(m, o, 0.4, 6.4, V(0, 0.2, 0), P[4])
+		glow(drum(m, o, 0.2, 5.4, V(0, 0.38, 0), P[4]), 1)
+		drum(m, o, 0.2, 4.6, V(0, 0.42, 0), P[5])
+		for i = -1, 1, 2 do
+			block(m, o, V(0.8, 7.6, 0.8), C(i * 2.5, 4, -2.6), P[6], P.fine)
+			gem(m, o, 0.7, C(i * 2.5, 8.3, -2.6), 2)
+			roof(m, o, V(3, 0.5, 1.1), C(i * 1.25, 8.2, -2.6) * CFrame.Angles(0, 0, i * -0.35))
+		end
+		local mirror = glow(block(m, o, V(4.2, 7, 0.2), C(0, 4, -2.7), P[4]), 2)
+		mirror.Transparency = 0.45
+		block(m, o, V(4.6, 0.4, 0.6), C(0, 7.5, -2.6), P[4])
+		light(float(gem(m, o, 1.1, C(0, 9.9, -2.6), 2), 1, 0.2), 12)
+	end,
 	roof = function(m, o)
 		local up = o * C(0, LEVEL, 0)
 		slab(m, up, { 15.6, 24.5, 32.4, 39.6 }, P[5], P.fine)

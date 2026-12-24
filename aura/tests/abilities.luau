@@ -29,6 +29,10 @@ Sim.workspace:SetAttribute("DummyRow", -22) -- the distances below were measured
 Sim.start("server", "CombatServer.server.luau")
 Sim.start("client", "CombatClient.client.luau")
 if process.env.AURA then Sim.start("client", "AuraClient.client.luau") end
+if process.env.COSTUME then
+	Sim.start("server", "CostumeServer.server.luau")
+	Sim.start("client", "CostumeClient.client.luau")
+end
 local Moves, Heroes = Sim.module("client", "CombatMoves"), Sim.module("client", "HeroData")
 local hero = spawnBody()
 local root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
@@ -118,6 +122,14 @@ end
 if film then
 	require("./film")(Sim, process.args, function()
 		reset(wanted)
+		if process.env.COSTUME then
+			player:SetAttribute("Costume", true)
+			player:SetAttribute("Hero", wanted)
+			if process.env.COSTUME == "bare" then -- without his aura, to see nothing but the clothes
+				Sim.game:GetService("CollectionService"):RemoveTag(hero, Heroes.list[wanted].tag)
+			end
+			Sim.advance(4) -- he stands still again
+		end
 		if process.env.MORTAL then -- the training dummy that never dies would spoil the film of an ultimate
 			for _, m in dummies do m:FindFirstChildOfClass("Humanoid"):SetAttribute("Immortal", nil) end
 		end

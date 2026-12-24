@@ -720,6 +720,11 @@ local function limbs(model) -- the joints carry the limbs
 		local joint = p and p:FindFirstChild(b[4])
 		if joint and joint.Part0 and joint.Part0._parent then p._p.CFrame = at(joint.Part0) * joint.C0 * joint.Transform * joint.C1:Inverse() end
 	end
+	local costume = model:FindFirstChild("Costume")
+	for _, item in costume and costume._kids or {} do -- in the order they were made: every piece of the coat after the one it hangs on
+		local joint = item:FindFirstChildOfClass("Weld") or item:FindFirstChildOfClass("Motor6D")
+		if joint and joint.Part0 then item._p.CFrame = at(joint.Part0) * joint.C0 * (if joint._class.name == "Motor6D" then joint.Transform else CF.identity) * joint.C1:Inverse() end
+	end
 	for _, item in model._kids do -- and the head carries the hair
 		local handle = item._class.name == "Accessory" and item:FindFirstChild("Handle")
 		local rigid = handle and handle:FindFirstChildOfClass("RigidConstraint")

@@ -111,6 +111,11 @@ function Nucleus.bind(api: any)
 			local weld = handle and handle:FindFirstChildWhichIsA("Weld")
 			if handle and weld and weld.Part1 and gone[weld.Part1] then gone[handle] = false end
 		end
+		local costume = target:FindFirstChild("Costume")
+		for _, item in if costume then costume:GetChildren() else {} do
+			local weld = item:FindFirstChildWhichIsA("Weld")
+			if weld and weld.Part0 and gone[weld.Part0] then gone[item] = false end
+		end
 		for part, body in gone do
 			part:SetAttribute("Decayed", (part :: BasePart).Transparency)
 			part:SetAttribute("Limb", limb);
