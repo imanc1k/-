@@ -1,5 +1,5 @@
 -- Takes the shapes out of what Studio's 3D importer left in Workspace and moves them to ReplicatedStorage: those of the atom ultimate (cube_set.py) one by one,
--- those of the ten heroes and of the lord of the eclipse (hero_meshes.py, titan_meshes.py) into the folder Shapes. Cards only carry pictures: they go.
+-- those of the ten heroes and of the lord of the eclipse (merge_glb.py, titan_meshes.py) into the folder Shapes. Cards only carry pictures: they go.
 -- Prints the ids of the uploaded pictures for the placeholders of the injector.
 -- Usage: lune run cube_place.luau IN.rbxl OUT.rbxl [test | play | show [HERO,HERO [side]] | titan | base]
 -- All of these are copies for trying things out in Studio, never publish one: every hero and ability is there at once, plenty of coins. The first player starts in front of
@@ -16,9 +16,17 @@ local SHAPES = { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep", "RockA",
 local folder = storage:FindFirstChild("Shapes") or roblox.Instance.new("Folder")
 folder.Name = "Shapes"
 folder.Parent = storage
+local function picture(part): string -- the id of its picture; newer Studios keep it as Content, pictures with see-through places may come as a SurfaceAppearance
+	local skin = part:FindFirstChildWhichIsA("SurfaceAppearance")
+	for _, at in { { part, "TextureContent" }, { part, "TextureID" }, { skin, "ColorMapContent" }, { skin, "ColorMap" } } do
+		local ok, found = pcall(function() return string.match(tostring(at[1][at[2]]), "%d%d%d+") end)
+		if ok and found then return found end
+	end
+	error(part.Name .. " has no picture")
+end
 local function ours(model): boolean
 	for _, part in model:GetDescendants() do
-		if part.ClassName == "MeshPart" and (string.sub(part.Name, 1, 4) == "Card" or table.find(SHAPES, part.Name) or model.Name == "Scene") then return true end
+		if part.ClassName == "MeshPart" and (string.sub(part.Name, 1, 4) == "Card" or table.find(SHAPES, part.Name) or part.Name == "GolemTorso" or model.Name == "Scene") then return true end
 	end
 	return false
 end
@@ -27,7 +35,7 @@ for _, model in world:GetChildren() do
 	for _, part in model:GetDescendants() do
 		if part.ClassName ~= "MeshPart" then continue end
 		if string.sub(part.Name, 1, 4) == "Card" then
-			print(string.upper(string.sub(part.Name, 5)) .. "=" .. string.match(tostring(part.TextureID), "%d+"))
+			print(string.upper(string.sub(part.Name, 5)) .. "=" .. picture(part))
 			continue
 		end
 		local home = if table.find(SHAPES, part.Name) then storage else folder
@@ -41,6 +49,10 @@ for _, model in world:GetChildren() do
 end
 for _, name in SHAPES do assert(storage:FindFirstChild(name), name .. " is missing") end
 local scripts = game:GetService("ServerScriptService")
+for _, name in { "HeroWind", "HeroWater", "HeroPoison", "HeroLight", "HeroEarth", "HeroDemon", "HeroBolt" } do -- heroes that have been written anew under another name
+	local old = storage:FindFirstChild(name)
+	if old then old:Destroy() end
+end
 local before = scripts:FindFirstChild("TestHelper")
 if before then before:Destroy() end
 

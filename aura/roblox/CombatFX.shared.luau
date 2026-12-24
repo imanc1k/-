@@ -35,38 +35,22 @@ local ID = {
 	HitSound = "rbxassetid://__HITSOUND__",
 	Whoosh = "rbxassetid://__WHOOSH__",
 	Thunder = "rbxassetid://__THUNDER__",
-	AtomCharge = "rbxassetid://__ATOMCHARGE__", -- src/atom_sounds.py
-	AtomBoom = "rbxassetid://__ATOMBOOM__",
-	AtomZap = "rbxassetid://__ATOMZAP__",
-	AtomDrone = "rbxassetid://__ATOMDRONE__",
-	AtomBlink = "rbxassetid://__ATOMBLINK__",
-	WindGust = "rbxassetid://__WINDGUST__", -- src/wind_sounds.py
-	WindHawk = "rbxassetid://__WINDHAWK__",
-	WindFlap = "rbxassetid://__WINDFLAP__",
-	WindVoid = "rbxassetid://__WINDVOID__",
-	WindClap = "rbxassetid://__WINDCLAP__",
-	WindCut = "rbxassetid://__WINDCUT__",
-	WindSky = "rbxassetid://__WINDSKY__",
-	WaterJet = "rbxassetid://__WATERJET__", WaterBurst = "rbxassetid://__WATERBURST__", WaterRain = "rbxassetid://__WATERRAIN__", WaterShot = "rbxassetid://__WATERSHOT__", -- src/water_sounds.py
-	WaterWhip = "rbxassetid://__WATERWHIP__", WaterSlam = "rbxassetid://__WATERSLAM__", WaterRun = "rbxassetid://__WATERRUN__", WaterBite = "rbxassetid://__WATERBITE__",
-	OceanFall = "rbxassetid://__OCEANFALL__", OceanWhale = "rbxassetid://__OCEANWHALE__", OceanBite = "rbxassetid://__OCEANBITE__", OceanDrop = "rbxassetid://__OCEANDROP__",
-	VenomHiss = "rbxassetid://__VENOMHISS__", VenomBite = "rbxassetid://__VENOMBITE__", VenomBurst = "rbxassetid://__VENOMBURST__", VenomNest = "rbxassetid://__VENOMNEST__", VenomShed = "rbxassetid://__VENOMSHED__", VenomTail = "rbxassetid://__VENOMTAIL__", VenomSting = "rbxassetid://__VENOMSTING__", -- src/venom_sounds.py
-	VenomPlague = "rbxassetid://__VENOMPLAGUE__", VenomHush = "rbxassetid://__VENOMHUSH__", VenomDrop = "rbxassetid://__VENOMDROP__", VenomGrow = "rbxassetid://__VENOMGROW__", VenomBloom = "rbxassetid://__VENOMBLOOM__", VenomWither = "rbxassetid://__VENOMWITHER__",
-	StoneLock = "rbxassetid://__STONELOCK__", StoneTear = "rbxassetid://__STONETEAR__", StoneRam = "rbxassetid://__STONERAM__", StoneTrap = "rbxassetid://__STONETRAP__", StoneDig = "rbxassetid://__STONEDIG__", StoneLeap = "rbxassetid://__STONELEAP__", StoneGolem = "rbxassetid://__STONEGOLEM__", StonePunch = "rbxassetid://__STONEPUNCH__", -- src/stone_sounds.py
-	StonePress = "rbxassetid://__STONEPRESS__", StoneThrow = "rbxassetid://__STONETHROW__", CanyonStamp = "rbxassetid://__CANYONSTAMP__", CanyonCrack = "rbxassetid://__CANYONCRACK__", CanyonOpen = "rbxassetid://__CANYONOPEN__", CanyonFall = "rbxassetid://__CANYONFALL__", CanyonShut = "rbxassetid://__CANYONSHUT__", CanyonRest = "rbxassetid://__CANYONREST__",
-	StormSpark = "rbxassetid://__STORMSPARK__", StormRod = "rbxassetid://__STORMROD__", StormCall = "rbxassetid://__STORMCALL__", StormDrum = "rbxassetid://__STORMDRUM__", StormDash = "rbxassetid://__STORMDASH__", StormPull = "rbxassetid://__STORMPULL__", StormClash = "rbxassetid://__STORMCLASH__", StormCage = "rbxassetid://__STORMCAGE__", StormZap = "rbxassetid://__STORMZAP__", StormHit = "rbxassetid://__STORMHIT__", ThunderRise = "rbxassetid://__THUNDERRISE__", ThunderFreeze = "rbxassetid://__THUNDERFREEZE__", ThunderRun = "rbxassetid://__THUNDERRUN__", ThunderTouch = "rbxassetid://__THUNDERTOUCH__", ThunderBoom = "rbxassetid://__THUNDERBOOM__", -- src/storm_sounds.py
-	FiendReach = "rbxassetid://__FIENDREACH__", FiendGrab = "rbxassetid://__FIENDGRAB__", FiendThrow = "rbxassetid://__FIENDTHROW__", FiendTear = "rbxassetid://__FIENDTEAR__", FiendBeat = "rbxassetid://__FIENDBEAT__", FiendSqueeze = "rbxassetid://__FIENDSQUEEZE__", FiendBurst = "rbxassetid://__FIENDBURST__", FiendGate = "rbxassetid://__FIENDGATE__", FiendBind = "rbxassetid://__FIENDBIND__", FiendBurn = "rbxassetid://__FIENDBURN__", FiendRise = "rbxassetid://__FIENDRISE__", FiendRake = "rbxassetid://__FIENDRAKE__", FiendHit = "rbxassetid://__FIENDHIT__", DrownHush = "rbxassetid://__DROWNHUSH__", DrownTouch = "rbxassetid://__DROWNTOUCH__", DrownSwarm = "rbxassetid://__DROWNSWARM__", DrownPull = "rbxassetid://__DROWNPULL__", DrownStill = "rbxassetid://__DROWNSTILL__",
-	DawnGlint = "rbxassetid://__DAWNGLINT__", DawnRay = "rbxassetid://__DAWNRAY__", DawnWing = "rbxassetid://__DAWNWING__", DawnRecall = "rbxassetid://__DAWNRECALL__", DawnDash = "rbxassetid://__DAWNDASH__", DawnFlare = "rbxassetid://__DAWNFLARE__", DawnScale = "rbxassetid://__DAWNSCALE__", DawnDrop = "rbxassetid://__DAWNDROP__", DawnGlass = "rbxassetid://__DAWNGLASS__", DawnCrack = "rbxassetid://__DAWNCRACK__", DawnShatter = "rbxassetid://__DAWNSHATTER__", DawnHit = "rbxassetid://__DAWNHIT__", ShadeDark = "rbxassetid://__SHADEDARK__", ShadeRise = "rbxassetid://__SHADERISE__", ShadeCut = "rbxassetid://__SHADECUT__", ShadeFall = "rbxassetid://__SHADEFALL__", -- src/dawn_sounds.py
-	WindRift = "rbxassetid://__WINDRIFT__", WindSlash = "rbxassetid://__WINDSLASH__",
-	WindBoom = "rbxassetid://__WINDBOOM__",
 }
+local Pack = require(ReplicatedStorage:WaitForChild("SoundPack")) :: any
+for name, place in Pack.at do ID[name] = Pack.files[place[1]] end
 local BLUE = Color3.fromRGB(90, 170, 255)
 local rng = Random.new()
 local FX = {}
 
 task.spawn(function() -- load everything up front so the first hit is not invisible
 	local list: { Instance } = {}
+	for _, id in Pack.files do
+		local item = Instance.new("Sound")
+		item.SoundId = id
+		table.insert(list, item)
+	end
 	for name, id in ID do
+		if Pack.at[name] then continue end
 		local isSound = name == "HitSound" or name == "Whoosh" or name == "Thunder"
 		local item = Instance.new(if isSound then "Sound" else "Decal") :: any
 		if isSound then item.SoundId = id else item.Texture = id end
@@ -177,6 +161,8 @@ function FX.sound(parent: Instance, name: string, volume: number, speed: number)
 	if other and not string.match(ID[name], "%d$") then name, volume, speed = other[1], volume * other[2], speed * other[3] end
 	local s = Instance.new("Sound")
 	s.SoundId = ID[name]
+	local place = Pack.at[name]
+	if place then s.PlaybackRegionsEnabled, s.PlaybackRegion = true, NumberRange.new(place[2], place[3]) end
 	s.Volume = volume
 	s.PlaybackSpeed = speed
 	s.RollOffMaxDistance = 120
