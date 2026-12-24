@@ -43,6 +43,7 @@ local function join(): any
 	local spawnBody
 	player, spawnBody = Sim.join("Hero", CF.new(0, 3.5, 0))
 	hero = spawnBody()
+	player:SetAttribute("Hero", "dragon") -- his element: from here on his house stands
 	root = hero:FindFirstChild("HumanoidRootPart")
 	return player
 end

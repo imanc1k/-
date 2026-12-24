@@ -7,8 +7,13 @@ local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 
 local Shapes = require(ReplicatedStorage:WaitForChild("BaseShapes")) :: any
-local block, drum, glow, float, light = Shapes.block, Shapes.drum, Shapes.glow, Shapes.float, Shapes.light
-local THEMES, STONE, DARK, DIAMOND = Shapes.themes, Shapes.stone, Shapes.dark, Shapes.diamond
+local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
+local block, drum, glow, float, light, DIAMOND = Kit.block, Kit.drum, Kit.glow, Kit.float, Kit.light, Kit.DIAMOND
+local DARK, STONE = Kit.normal[4], Kit.normal[5]
+local function tone(p: Part, number: number): Part -- one of the colours of the style (BaseKit)
+	p:SetAttribute("Tone", number)
+	return p
+end
 local V, C = Vector3.new, CFrame.new
 local H = Data.SIZE / 2
 local MOST = 1e12 -- more coins nobody can have
@@ -21,28 +26,30 @@ local world = Instance.new("Folder")
 world.Name = "Tycoon"
 world.Parent = workspace
 
-type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player? }
+type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
 type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, canSave: boolean, ready: boolean }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
 -- Building ----------------------------------------------------------------------------------
-local function paint(base: Base)
-	local theme = THEMES[(base.owner and base.owner:GetAttribute("Hero")) or "normal"] or THEMES.normal
+local function paint(base: Base) -- the plot itself in the colours of the element, the buildings have theirs from the beginning
+	local style = Shapes.styles[base.kind] or Kit.normal
 	for _, p in base.model:GetDescendants() do
-		local tone = p:IsA("BasePart") and p:GetAttribute("Tone")
-		if not tone then continue end
-		p.Color = theme[tone]
+		local number = p:IsA("BasePart") and p:GetAttribute("Tone")
+		if not number or p:IsDescendantOf(base.builds) then continue end
+		p.Color = style[number]
+		if number > 3 then p.Material = (if number == 5 then style.fine else style.rough) or (if number == 5 then Kit.normal.fine else Kit.normal.rough) end
 		local l = p:FindFirstChildOfClass("PointLight")
-		if l then l.Color = theme[tone] end
+		if l then l.Color = style[number] end
 	end
 end
 
 local function build(base: Base, item: any, fresh: boolean)
+	if not base.kind or base.builds:FindFirstChild(item.id) then return end -- the owner still chooses his element: `raise` builds everything in its style
 	local m = Instance.new("Model")
 	m.Name = item.id
 	m:SetAttribute("Fresh", fresh)
-	Shapes.list[item.id](m, base.origin * C(item.x, Data.high(item.level), item.z))
+	Shapes.build(base.kind, item.id, m, base.origin * C(item.x, Data.high(item.level), item.z))
 	m.Parent = base.builds
 end
 
@@ -135,7 +142,7 @@ local function pads(base: Base, owned: { [string]: boolean })
 		pad.CastShadow = false
 		pad.Name = item.id
 		pad:SetAttribute("Price", item.price)
-		board(pad, item.name, if item.price == 0 then "БЕСПЛАТНО" else Data.text(item.price), 9, 4.6, item.price > 0)
+		board(pad, Data.name(item, base.kind), if item.price == 0 then "БЕСПЛАТНО" else Data.text(item.price), 9, 4.6, item.price > 0)
 	end
 end
 
@@ -144,9 +151,9 @@ local function ground(index: number): Base -- an empty plot
 	local model = Instance.new("Model")
 	model.Name = "Base" .. index
 	local long, middle = H + Data.BACK, (Data.BACK - H) / 2
-	block(model, origin, V(Data.SIZE, 1, long), C(0, -0.5, middle), DARK)
-	block(model, origin, V(Data.SIZE - 5, 0.1, long - 5), C(0, 0.01, middle), STONE).Material = Enum.Material.Marble
-	block(model, origin, V(9, 0.1, 34), C(0, 0.06, -13), DARK) -- carpet from the entrance
+	tone(block(model, origin, V(Data.SIZE, 1, long), C(0, -0.5, middle), DARK), 4)
+	tone(block(model, origin, V(Data.SIZE - 5, 0.1, long - 5), C(0, 0.01, middle), STONE, Enum.Material.Marble), 5)
+	tone(block(model, origin, V(9, 0.1, 34), C(0, 0.06, -13), DARK), 4) -- carpet from the entrance
 	for i = -1, 1, 2 do
 		glow(block(model, origin, V(0.3, 0.12, 34), C(i * 4.7, 0.06, -13), DARK), 1)
 		glow(block(model, origin, V(0.4, 0.14, long - 5), C(i * (H - 2.5), 0.05, middle), DARK), 1)
@@ -205,7 +212,6 @@ local function buy(p: Profile, base: Base, item: any)
 	unlock(p)
 	build(base, item, true)
 	pads(base, p.owned)
-	paint(base)
 	if item.id == "hall" then honour(p, base) end
 	show(p)
 	remote:FireClient(p.player, "bought", item.id)
@@ -343,6 +349,19 @@ local function home(p: Profile, character: Model)
 	remote:FireClient(p.player, "home", base.index)
 end
 
+local function raise(p: Profile, base: Base) -- everything he has, in the style of his element
+	base.kind = p.player:GetAttribute("Hero")
+	base.model:SetAttribute("Kind", base.kind)
+	base.builds:ClearAllChildren()
+	base.pads:ClearAllChildren() -- the names on them belong to the element too
+	for _, item in Data.ITEMS do
+		if p.owned[item.id] then build(base, item, false) end
+	end
+	pads(base, p.owned)
+	paint(base)
+	honour(p, base)
+end
+
 local function settle(p: Profile) -- give the player a free plot
 	if p.base or not p.ready then return end
 	for _, base in bases do
@@ -350,12 +369,7 @@ local function settle(p: Profile) -- give the player a free plot
 		base.owner = p.player
 		p.base = base
 		furnish(base, p.player)
-		for _, item in Data.ITEMS do
-			if p.owned[item.id] then build(base, item, false) end
-		end
-		pads(base, p.owned)
-		paint(base)
-		honour(p, base)
+		raise(p, base)
 		base.model:SetAttribute("Owner", p.player.UserId)
 		p.player:SetAttribute("Base", base.index)
 		if p.player.Character then home(p, p.player.Character) end
@@ -408,7 +422,6 @@ local function complete(p: Profile) -- everything that can be built
 		for _, item in new do
 			if p.base ~= base or not p.owned[item.id] then return end
 			build(base, item, true)
-			paint(base)
 			if item.id == "hall" then honour(p, base) end
 			task.wait(math.min(0.15, 2.2 / #new))
 		end
@@ -427,7 +440,6 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	base.builds:ClearAllChildren()
 	base.pads:ClearAllChildren()
 	pads(base, p.owned)
-	paint(base)
 	if p.player.Character then home(p, p.player.Character) end
 end
 local GRANTS: { [string]: (Profile, any) -> () } = {
@@ -473,8 +485,9 @@ local function join(player: Player)
 	end)
 	local entered = false
 	player:GetAttributeChangedSignal("Hero"):Connect(function()
-		if p.base then paint(p.base) end
-		if entered or not player:GetAttribute("Hero") then return end
+		if not player:GetAttribute("Hero") then return end -- he chooses anew: until then the old house stands
+		if p.base and p.base.kind ~= player:GetAttribute("Hero") then raise(p, p.base) end
+		if entered then return end
 		entered = true -- the first hero is picked at the entrance: from there everybody comes to the own base
 		if p.base and player.Character then home(p, player.Character) end
 	end)
@@ -519,7 +532,7 @@ local function leave(player: Player)
 	local base = p.base
 	if base then
 		p.base = nil
-		base.owner = nil
+		base.owner, base.kind = nil, nil
 		base.model:SetAttribute("Owner", nil)
 		base.builds:ClearAllChildren()
 		base.pads:ClearAllChildren()

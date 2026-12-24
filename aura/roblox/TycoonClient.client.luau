@@ -191,7 +191,7 @@ local function refresh()
 		path.Color = ColorSequence.new(GOLD)
 		return
 	end
-	goalLabel.Text = if coins >= price then `Можно строить: {Data.byId[best.Name].name}` else `Цель: {Data.byId[best.Name].name} — {Data.text(price)}`
+	goalLabel.Text = if coins >= price then `Можно строить: {Data.name(Data.byId[best.Name], player:GetAttribute("Hero"))}` else `Цель: {Data.name(Data.byId[best.Name], player:GetAttribute("Hero"))} — {Data.text(price)}`
 	goalLabel.TextColor3 = if coins >= price then Color3.fromRGB(150, 255, 170) else Color3.new(1, 1, 1)
 	local go = if coins >= price then best elseif coins + bank >= price then collect else nil
 	if go then
@@ -201,17 +201,24 @@ local function refresh()
 	path.Color = ColorSequence.new(if go == collect then GOLD else GREEN)
 end
 local lit: { [Instance]: string } = {}
-local function lamps() -- those of far bases are out: eight full bases have more than two hundred
+local SMALL = 1.7 -- studs: from the arena such a part is a few points on a phone
+local function lamps() -- far bases without their lamps and their smallest parts: eight full ones have more than two hundred lamps and fifteen thousand parts
 	local eye = workspace.CurrentCamera.CFrame.Position
 	for i = 1, Data.BASES do
 		local base = world:FindFirstChild("Base" .. i)
 		local builds = base and base:FindFirstChild("Builds")
 		if not builds then continue end
 		local near = (Data.origin(i).Position - eye).Magnitude < 130
-		local state = `{near} {#builds:GetChildren()}`
+		local state = `{near} {#builds:GetChildren()} {base:GetAttribute("Kind")} {base:GetAttribute("Owner")}`
 		if lit[base] == state then continue end
 		lit[base] = state
-		for _, l in base:GetDescendants() do if l:IsA("PointLight") then l.Enabled = near end end
+		for _, d in base:GetDescendants() do
+			if d:IsA("PointLight") then
+				d.Enabled = near
+			elseif d:IsA("BasePart") and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL then
+				d.LocalTransparencyModifier = if near then 0 else 1
+			end
+		end
 	end
 end
 task.spawn(function()
@@ -400,7 +407,7 @@ local events: { [string]: (any) -> () } = {
 	bought = function(id)
 		local item = Data.byId[id]
 		local help = if item.unlock then opened(item.unlock) else item.help
-		say(help or (if item.income then `{item.name}: +{item.income} в секунду` else `Построено: {item.name}`), Color3.fromRGB(255, 225, 130), if help then 3.2 else 1.8)
+		say(help or (if item.income then `{Data.name(item, player:GetAttribute("Hero"))}: +{item.income} в секунду` else `Построено: {Data.name(item, player:GetAttribute("Hero"))}`), Color3.fromRGB(255, 225, 130), if help then 3.2 else 1.8)
 		FX.shake(0.4, 0.35)
 	end,
 	hero = function(kind) -- bought

@@ -63,6 +63,24 @@ Data.ITEMS = {
 Data.byId = {} :: { [string]: Item }
 for _, item in Data.ITEMS do Data.byId[item.id] = item end
 
+-- Each element has its own buildings, so some things are called differently there.
+Data.NAMES = {
+	dragon = { towers = "Рогатые башни", garden = "Горящий сад", bowls = "Чаши лавы", pagoda = "Вулкан" },
+	ice = { towers = "Ледяные шпили", garden = "Снежные ели", bowls = "Кристаллы льда", pagoda = "Ледяной дворец" },
+	atom = { towers = "Башни реактора", garden = "Сад атомов", bowls = "Чистая плазма", pagoda = "Реактор" },
+	wind = { towers = "Башни ветров", garden = "Сад ветров", bowls = "Вихри", pagoda = "Небесный храм" },
+	water = { towers = "Морские башни", garden = "Коралловый сад", bowls = "Фонтаны", pagoda = "Морской дворец" },
+	poison = { towers = "Башни-грибы", garden = "Грибной лес", bowls = "Котлы с ядом", pagoda = "Колба с ядом" },
+	earth = { towers = "Каменные стражи", garden = "Сад кактусов", bowls = "Кристаллы земли", pagoda = "Пирамида" },
+	bolt = { towers = "Мачты молний", garden = "Сад молний", bowls = "Катушки молний", pagoda = "Громовая башня" },
+	light = { towers = "Золотые шпили", garden = "Золотой сад", bowls = "Священные огни", pagoda = "Собор света" },
+	demon = { towers = "Башни когтей", garden = "Мёртвый сад", bowls = "Руки бездны", pagoda = "Замок демона" },
+} :: { [string]: { [string]: string } }
+function Data.name(item: Item, kind: string?): string -- kind: the element of the owner
+	local own = Data.NAMES[kind or ""]
+	return own and own[item.id] or item.name
+end
+
 function Data.income(owned: { [string]: boolean }): number -- coins per second
 	local sum, times = 0, 1
 	for _, item in Data.ITEMS do
