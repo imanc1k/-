@@ -6,7 +6,7 @@ local function module(name: string): any return require(ReplicatedStorage:WaitFo
 local Heroes, Circle, Kit, More = module("HeroData"), module("MagicCircle"), module("HeroKit"), module("HeroMore")
 local MODULES: { [string]: any } = {
 	dragon = More.dragon, ice = module("FrostFX"), atom = module("NucleusFX"),
-	demon = module("HeroDemon"), bolt = module("HeroBolt"), water = module("TideFX"), earth = module("HeroEarth"), wind = module("GaleFX"), light = module("HeroLight"), poison = module("HeroPoison"),
+	demon = module("HeroDemon"), bolt = module("HeroBolt"), water = module("TideFX"), earth = module("HeroEarth"), wind = module("GaleFX"), light = module("HeroLight"), poison = module("VenomFX"),
 }
 local Fx = { modules = MODULES, warm = Kit.warm }
 
@@ -29,7 +29,7 @@ function Fx.cast(character: Model, kind: string, slot: string, data: { [string]:
 		mine[slot] = nil -- its next steps are left out too
 		return
 	end
-	if p.range > 0 and p.radius and kind ~= "ice" and kind ~= "atom" and kind ~= "wind" and kind ~= "water" then Circle.place(data.at, kind, slot, p) end
+	if p.range > 0 and p.radius and kind ~= "ice" and kind ~= "atom" and kind ~= "wind" and kind ~= "water" and kind ~= "poison" then Circle.place(data.at, kind, slot, p) end
 	draw(c)
 end
 function Fx.cue(character: Model, kind: string, slot: string, ...)

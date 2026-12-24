@@ -1256,10 +1256,14 @@ Moves.SKY = { gather = 0.45, pierce = 1.3, calm = 1.75, draw = 2.95, cut = 3.5, 
 -- The water hero. WHIP, seconds since the release: the whips have reached them, up, down on the right, up again, down on the left, back over his head, they let go, he may move again.
 Moves.WHIP = { reach = 0.24, up = 0.56, one = 0.86, over = 1.2, two = 1.5, swing = 1.86, throw = 2.06, rest = 2.4 }
 -- SHARKS: the bites, how long and how high the great one leaps.
+Moves.STING = { one = 0.5, two = 0.95, three = 1.65, rest = 2.05 } -- the tail of the poison hero: when its three blows land
 Moves.SHARKS = { first = 0.8, second = 1.2, third = 1.75, carry = 0.8, high = 15 }
 -- OCEAN, the ultimate: the sea takes hold, falls over them, the shadow passes above, it comes out of the dark, the jaws close, the sea falls apart, they hit the floor, he may move again.
 -- mouth: how high over the floor the jaws close, back and aside: how far from the place he stands.
 Moves.OCEAN = { gather = 0.45, flood = 1.2, shade = 2.3, come = 3.55, bite = 4.75, drain = 5.95, land = 6.5, rest = 7.5, mouth = 13, back = 15, aside = 13 }
+-- BLOOM, the ultimate of poison: it holds them, the drop leaves his finger, touches the floor, stems break out of it, the flowers open, everybody falls apart, he may move again.
+-- back: how far from the middle he stands, high: how far the stems lift them, finger: how high over the floor the drop hangs.
+Moves.BLOOM = { gather = 0.45, drop = 1.5, touch = 1.95, root = 2.75, open = 4.1, wither = 5.4, rest = 7.6, back = 13, high = 1.7 }
 local BLOWS = {
 	J({ Root = { 4, 60, 0 }, P = { 0, 0, 0 }, W = { 10, 20, 0 }, N = { 0, -50, 0 }, RS = { 40, 0, 50 }, RE = 60, LS = { 30, 0, -70 }, LE = 40, RH = { 96, 0, 10 }, RK = -4, LH = { -10, 0, -6 }, LK = -70 }), -- a kick
 	J({ Root = { -10, 40, 0 }, P = { 0, 0, 0 }, W = { -6, 34, 0 }, N = { 6, -60, 0 }, RS = { 96, -40, 0 }, RE = 2, LS = { -30, 0, -40 }, LE = 80, RH = { -20, 0, 8 }, RK = -50, LH = { 60, 0, -4 }, LK = -90 }), -- a fist
@@ -1330,11 +1334,34 @@ local function tidelord(t: number): Pose
 	if age > s.shade then return mixed(COOL, CALLED, (age - s.come + 0.5) / 0.5) end
 	return mixed(TORN, COOL, (age - s.flood) / 0.6)
 end
+local OFFERED = J({ Root = { -2, 8, 0 }, P = { 0, 0, 0 }, W = { -4, 6, 0 }, N = { -14, -12, 0 }, RS = { 88, 4, 0 }, RE = 6, LS = { -6, 0, -10 }, LE = 12, RH = { -3, 0, 5 }, RK = -5, LH = { 6, 0, -5 }, LK = -8 }) -- one arm out, he looks at what hangs from the finger
+local OPENED = J({ Root = { 6, 0, 0 }, P = { 0, 0, 0 }, W = { 8, 0, 0 }, N = { 14, 0, 0 }, RS = { 18, 0, 48 }, RE = 12, LS = { 18, 0, -48 }, LE = 12, RH = { 0, 0, 5 }, RK = -4, LH = { 0, 0, -5 }, LK = -4 })
+local ARCHED = J({ Root = { 24, 0, 0 }, P = { 0, 0, 0 }, W = { 26, 0, 0 }, N = { 34, 0, 0 }, RS = { -34, 0, 74 }, RE = 26, LS = { -34, 0, -74 }, LE = 26, RH = { -22, 0, 6 }, RK = -34, LH = { -10, 0, -8 }, LK = -52 }) -- something grows out of his chest
+local STALKED = J({ Root = { -20, 0, 0 }, P = { 0, -0.75, 0 }, W = { -16, 0, 0 }, N = { 30, 0, 0 }, RS = { 34, 0, 58 }, RE = 70, LS = { 34, 0, -58 }, LE = 70, RH = { 58, 0, 26 }, RK = -74, LH = { 26, 0, -26 }, LK = -72 }) -- low and wide like the animal whose tail he has
+local LUNGED = J({ Root = { -30, 0, 0 }, P = { 0, -0.9, 0 }, W = { -24, 0, 0 }, N = { 40, 0, 0 }, RS = { -30, 0, 52 }, RE = 30, LS = { -30, 0, -52 }, LE = 30, RH = { 78, 0, 24 }, RK = -88, LH = { 10, 0, -26 }, LK = -60 })
+local function dropping(t: number): Pose
+	local s = Moves.BLOOM
+	local age = t + s.gather
+	if age > s.open then return mixed(COOL, OPENED, (age - s.open) / 0.5) end
+	if age > s.touch then return mixed(OFFERED, COOL, (age - s.touch - 0.35) / 0.7) end
+	return mixed(COOL, OFFERED, t / 0.45)
+end
+local function stinging(t: number): Pose
+	local s = Moves.STING
+	for _, moment in { s.one, s.two, s.three } do
+		if t < moment + 0.2 then return mixed(STALKED, LUNGED, if t < moment then (t - moment + 0.12) / 0.12 else (moment + 0.2 - t) / 0.18) end
+	end
+	return mixed(STALKED, COOL, (t - s.three - 0.2) / 0.2)
+end
 function Moves.held(kind: string, t: number, number: number): Pose
 	if kind == "statue" then return STATUES[number % 3 + 1] elseif kind == "flit" then return FLIT elseif kind == "snap" then return snapwalk(t) elseif kind == "crush" then return crushing(t) elseif kind == "reach" then return REACH end
 	if kind == "skydance" then return skydance(t) elseif kind == "skylord" then return skylord(t) elseif kind == "dive" then return mixed(PLUNGE, CROUCH, (t - 0.42) / 0.1) end
-	if kind == "whip" then return whipping(t) elseif kind == "tidelord" then return tidelord(t) end
+	if kind == "whip" then return whipping(t) elseif kind == "tidelord" then return tidelord(t) elseif kind == "drop" then return dropping(t) elseif kind == "sting" then return stinging(t) end
 	if kind == "drown" then kind = "float" end
+	if kind == "bloom" then
+		local s = Moves.BLOOM
+		return mixed(STATUES[number % 3 + 1], ARCHED, (t + s.gather - s.root - 0.2) / 1)
+	end
 	if kind == "finger" then return mixed(FLIT, POINTED, (t - 0.06) / 0.1) end
 	if kind == "struck" then
 		if t < Moves.FINGER.still then return STRUCK end

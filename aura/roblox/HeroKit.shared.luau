@@ -1,5 +1,5 @@
 -- What the effects of the newer heroes are built of: shapes, ropes, serpents, lightning, smoke, floor pictures, auras. Client-side visuals only.
--- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py and src/atom_meshes.py and src/wind_meshes.py and src/water_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
+-- Shapes come from src/hero_meshes.py and src/titan_meshes.py and src/wave_dragon.py and src/ice_meshes.py and src/atom_meshes.py and src/wind_meshes.py and src/water_meshes.py and src/venom_meshes.py (folder ReplicatedStorage.Shapes), pictures from src/hero_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -32,6 +32,8 @@ ID.Lines, ID.Leaf, ID.Scarf = fresh("__WINDLINES__", ID.Stream), fresh("__WINDLE
 ID.SkyA, ID.SkyB, ID.SkyC, ID.Deck = fresh("__SKYPARTA__", ID.Flow), fresh("__SKYPARTB__", ID.Flow), fresh("__SKYPARTC__", ID.Flow), fresh("__CLOUDDECK__", ID.Flow) -- src/sky_pictures.py
 ID.CloudA, ID.CloudB, ID.CloudC, ID.CloudD = fresh("__CLOUDPICA__", ID.Dust), fresh("__CLOUDPICB__", ID.Dust), fresh("__CLOUDPICC__", ID.Dust), fresh("__CLOUDPICD__", ID.Dust)
 ID.Run, ID.Spray, ID.Net, ID.SeaFar, ID.Wet, ID.SeaRim = fresh("__WATERFLOW__", ID.Stream), fresh("__WATERSPRAY__", ID.Splash), fresh("__SEANET__", ID.Flow), fresh("__SEAFAR__", ID.Flow), fresh("__WATERWET__", ID.Puddle), fresh("__SEARIM__", ID.Halo) -- src/water_textures.py
+ID.Venom, ID.Veins, ID.Hide = fresh("__VENOMFLOW__", ID.Stream), fresh("__VENOMVEINS__", ID.Vine), fresh("__VIPERSKIN__", ID.Scales) -- src/venom_textures.py
+ID.Mirror, ID.Petal, ID.Shed, ID.NightFar = fresh("__VENOMPOOL__", ID.Puddle), fresh("__NIGHTPETAL__", ID.Feather), fresh("__SHEDSKIN__", ID.Scales), fresh("__NIGHTFAR__", ID.Flow)
 task.spawn(function()
 	local list: { Instance } = {}
 	for _, texture in ID do
@@ -101,7 +103,7 @@ function Kit.ring(at: Vector3, from: number, to: number, time: number, a: Color3
 -- What the shared parts of an ultimate need to know about the newer heroes.
 local FIRE, FROST = id("__BOOMFIRE__"), id("__BOOMICE__")
 local BOOMS: { [string]: { any } } = { -- coloured explosions have depth, a grey one that is only dyed looks flat
-	demon = { FIRE, Color3.fromRGB(255, 96, 150) }, earth = { FIRE, Color3.fromRGB(232, 188, 150) }, bolt = { FROST, Color3.fromRGB(205, 180, 255) }, poison = { FROST, Color3.fromRGB(170, 255, 78) },
+	demon = { FIRE, Color3.fromRGB(255, 96, 150) }, earth = { FIRE, Color3.fromRGB(232, 188, 150) }, bolt = { FROST, Color3.fromRGB(205, 180, 255) }, poison = { FROST, Color3.fromRGB(150, 96, 210) },
 	water = { FROST, Color3.fromRGB(150, 230, 255) }, wind = { FROST, Color3.fromRGB(128, 190, 176) }, light = { FIRE, Color3.fromRGB(255, 240, 190) },
 }
 for kind, hero in Heroes.list do
@@ -202,6 +204,13 @@ local OFFSET: { [string]: Vector3 } = {
 	WhaleFinL = Vector3.new(-0.748, -0.060, 0.141),
 	OceanWave = Vector3.new(0.000, 0.542, 0.527),
 	SeaDrop = Vector3.new(0.007, 0.117, 0.000),
+	ViperTop = Vector3.new(0.000, 0.010, -0.105),
+	ViperJaw = Vector3.new(0.000, -0.088, -0.415),
+	StingLink = Vector3.new(0.000, 0.068, -0.583),
+	StingTip = Vector3.new(0.000, 0.120, -0.894),
+	NightPetal = Vector3.new(0.000, 0.368, -0.366),
+	NightBloom = Vector3.new(0.000, 0.428, 0.000),
+	NightBud = Vector3.new(0.000, 0.479, -0.009),
 	WyrmBody = Vector3.new(0, 0.156, -0.060),
 	WyrmBodyCore = Vector3.new(0, 0, 0),
 	WyrmClaw = Vector3.new(0, -0.378, 0.061),
@@ -237,7 +246,7 @@ local USES: { [string]: { string } } = {
 	dragon = { "Drop", "Torus", "LeviTop", "LeviJaw", "IceSpireA", "Thorn", "Boulder", "WyrmHead", "WyrmHeadCore", "WyrmJaw", "WyrmJawCore", "WyrmBody", "WyrmBodyCore", "WyrmClaw", "WyrmTail" }, ice = { "FrostBall", "IceSpireA", "IceSpireB", "IcePauldron", "IceGauntlet", "IceCrown", "IceWave", "IceSpear", "IceMirror", "IceMirrorGlass", "IceBall", "IceBlade", "IceBladeCore", "IceTomb", "IceBurst" }, atom = { "Torus" }, wind = { "Crescent", "Torus" },
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
-	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "VineCoil", "SnakeTop", "SnakeJaw", "Drop", "Thorn" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
+	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "StonePillar", "Boulder", "StoneFist", "StonePalm", "StonePalmL" },
 	bolt = { "Drop", "LightSpear", "Torus" }, light = { "HolySword", "LightSpear", "ShieldBall", "Torus", "Wing", "Drop" }, demon = { "Drop", "DemonHand", "DemonGrip", "Thorn", "AbyssEye", "EyeLid", "Horns" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
@@ -246,7 +255,7 @@ local USES: { [string]: { string } } = {
 local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true, Spray = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
 	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Spray", "Bubble", "Dust" },
-	poison = { "Wasp", "Smoke", "Splash", "Bubble", "Wisp", "Dust" }, earth = { "Smoke", "Ring", "Dust" }, bolt = { "Arc", "Ring", "Smoke" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
+	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "Smoke", "Ring", "Dust" }, bolt = { "Arc", "Ring", "Smoke" }, light = { "Star", "Feather", "Halo" }, demon = { "Smoke", "Splash", "Claw" },
 }
 local specks: { [string]: BasePart } = {}
 local gallery: Part? = nil

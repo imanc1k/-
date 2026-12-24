@@ -296,7 +296,7 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		return
 	end
-	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water") and Heroes.slot(index) -- these four gather their powers in a way of their own, without circles
+	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison") and Heroes.slot(index) -- these five gather their powers in a way of their own, without circles
 	if cold then
 		HeroFX.modules[kind].charge(character, root, cold, move.impact)
 		if cold == "four" or cold == "five" then return end
@@ -605,7 +605,7 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 		if a then Status.set(a, b, c) end
 	elseif kind == "tick" then -- burning, or c: poison
 		local root = a and a:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if root then FX.damageNumber(root.Position, b, false, if c == "poison" then Color3.fromRGB(150, 235, 45) else Color3.fromRGB(255, 140, 40)) end
+		if root then FX.damageNumber(root.Position, b, false, if c == "poison" then Color3.fromRGB(196, 132, 255) else Color3.fromRGB(255, 140, 40)) end
 	elseif kind == "sky" then -- the rain opens its magic circle. a: place, b: mode
 		local rain = Moves.rainOf(b)
 		local time = rain.open + rain.count * rain.interval * 1.1 + 0.9 -- closes behind the last blow

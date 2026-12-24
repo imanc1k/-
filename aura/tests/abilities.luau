@@ -54,7 +54,7 @@ local function reset(kind: string, name: string?) -- the hero in front of the pl
 	for other, h in Heroes.list do if other ~= kind then tags:RemoveTag(hero, h.tag) end end
 	if kind ~= "normal" and not tags:HasTag(hero, Heroes.list[kind].tag) then tags:AddTag(hero, Heroes.list[kind].tag) end
 	local p = if name and kind ~= "normal" then Heroes.list[kind].powers[name] else nil
-	local near = p and p.hit and p.range == 0 and not p.length
+	local near = p and p.hit and (p.range == 0 and not p.length or kind == "poison" and (name == "four" or name == "skill"))
 	root.CFrame, root.AssemblyLinearVelocity, humanoid.Health = CF.new(0, 3, if near then -14 else 6), V3.zero, 100
 	player:SetAttribute("Ult", Moves.ult.need)
 	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:GetAttribute("Peaceful") == false then m:SetAttribute("Stunned", true) end end -- a blow of a dummy would break off the cast
@@ -114,10 +114,10 @@ if film then
 		if process.env.MORTAL then -- the training dummy that never dies would spoil the film of an ultimate
 			for _, m in dummies do m:FindFirstChildOfClass("Humanoid"):SetAttribute("Immortal", nil) end
 		end
-		if process.env.CROWD then -- all of them in one place
+		if process.env.CROWD then -- all of them in one place; CROWD=11: ten studs nearer than CROWD=1
 			for i, m in dummies do
 				local r = m:FindFirstChild("HumanoidRootPart")
-				r.CFrame, r.Anchored = CF.new(({ 0, -4.5, 4 })[i], 3, ({ -22, -25, -26 })[i]) * CF.Angles(0, math.pi, 0), true
+				r.CFrame, r.Anchored = CF.new(({ 0, -4.5, 4 })[i], 3, ({ -22, -25, -26 })[i] + tonumber(process.env.CROWD) - 1) * CF.Angles(0, math.pi, 0), true
 			end
 		end
 		Sim.advance(3)
@@ -574,6 +574,16 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 		local sent, most, dots, swung = #Sim.sent + 1, 0, 0, #Sim.errors
 		press(name)
 		if kind == "wind" and name == "four" then Sim.task.delay(0.45, press, name) end -- the second press: down
+		if kind == "poison" and name == "skill" then -- somebody walks into the empty skin
+			Sim.task.delay(1.2, function()
+				local skin, dummy = Sim.workspace:FindFirstChild("ShedSkin"), Sim.workspace:FindFirstChild("Бессмертный")
+				if not (skin and dummy) then return end
+				local body = dummy:FindFirstChild("HumanoidRootPart")
+				local home = body.CFrame
+				body.CFrame = skin:GetPivot() * CF.new(2, 0, 0)
+				Sim.task.delay(1, function() body.CFrame = home end)
+			end)
+		end
 		if kind == "ice" and name == "rain" then for i = 1, 6 do Sim.task.delay(0.8 + i * 0.4, press, name) end end -- each press sends one spear off
 		Sim.advance(lengthOf(kind, name), function()
 			most = math.max(most, count() - before)
@@ -885,6 +895,95 @@ local function water()
 	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
 	Sim.errors = {}
 end
+local function poison()
+	local list = Heroes.list.poison.powers
+	local fixed, dummies = {}, {}
+	for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:FindFirstChild("HumanoidRootPart") then table.insert(dummies, m) end end
+	for i, m in dummies do
+		local body = m:FindFirstChild("HumanoidRootPart")
+		table.insert(fixed, { body = body, cf = body.CFrame, anchored = body.Anchored, spot = CF.new(({ 0, -5, 5 })[i] or i * 30, 3, 2 - i) * CF.Angles(0, math.pi, 0) })
+		body.Anchored = false
+	end
+	local light = Sim.game:GetService("Lighting")
+	local function call(slot: string, z: number): number
+		reset("poison")
+		Sim.advance(list[slot].cd + 1)
+		reset("poison")
+		root.CFrame, humanoid.Health = CF.new(0, 3, z), 100
+		for _, f in fixed do f.body.CFrame, f.body.AssemblyLinearVelocity = f.spot, V3.zero end
+		for _, m in dummies do
+			local h = m:FindFirstChildOfClass("Humanoid")
+			if h then h.Health = h.MaxHealth end
+		end
+		local from = #Sim.sent + 1
+		press(slot)
+		Sim.advance(Moves.get("poison", Heroes.index(slot)).impact + 0.1)
+		return from
+	end
+	local function told(from: number, what: string): number
+		local n = 0
+		for i = from, #Sim.sent do for _, x in Sim.sent[i] do if x == what or type(x) == "table" and table.find(x, what) then n += 1 end end end
+		return n
+	end
+	local function loose(what: string)
+		check(`{what}: the hero is free again`, not root.Anchored and not hero:GetAttribute("Held"))
+		local held = 0
+		for _, m in dummies do if m:GetAttribute("Held") then held += 1 end end
+		check(`{what}: nobody is left held`, held == 0)
+	end
+	local from = call("wave", 16)
+	Sim.advance(2)
+	check("fang: the bite and the wound", hurtSince(from) >= 2, hurtSince(from))
+	from = call("rain", 16)
+	Sim.advance(2.8)
+	check("nest: holds and bites", hurtSince(from) >= 4, hurtSince(from))
+	from = call("skill", 5)
+	Sim.advance(0.4)
+	check("shedding: he is away, the skin is there", math.abs(root.Position.Z - 5) > 8 and Sim.workspace:FindFirstChild("ShedSkin") ~= nil, root.Position)
+	fixed[1].body.CFrame = CF.new(0, 3, 6)
+	Sim.advance(1)
+	check("shedding: whoever comes near is hurt, the skin is gone", hurtSince(from) >= 1 and Sim.workspace:FindFirstChild("ShedSkin") == nil, hurtSince(from))
+	from = call("skill", 60)
+	Sim.advance(9)
+	check("shedding: nobody came, nobody is hurt, nothing is left", hurtSince(from) == 0 and Sim.workspace:FindFirstChild("ShedSkin") == nil, hurtSince(from))
+	from = call("four", 14)
+	Sim.advance(3)
+	check("sting: three blows", hurtSince(from) >= 3 and told(from, "strike") == 3, hurtSince(from))
+	loose("sting")
+	from = call("five", 12)
+	for _, f in fixed do f.body.Anchored = true end -- the dummies walk home otherwise
+	Sim.advance(5.5)
+	for _, f in fixed do f.body.Anchored = false end
+	local hits, total = hurtSince(from)
+	check("plague: it jumps to the others and gets weaker", told(from, "infect") >= 2 and hits >= 3 and total < 4 + 20 * 3, `{hits} hits, {total}`)
+	from = call("five", 60)
+	Sim.advance(3)
+	check("plague: nobody there, nothing happens", hurtSince(from) == 0)
+	local bright, ambient = light.Brightness, light.OutdoorAmbient
+	call("ult", 14)
+	Sim.advance(Moves.BLOOM.open - 0.5)
+	local caught = {}
+	for _, m in dummies do if m:GetAttribute("Held") then table.insert(caught, m) end end
+	check("drop: they hang in the stems", #caught > 0 and caught[1]:FindFirstChild("HumanoidRootPart").Position.Y > 4, #caught)
+	check("drop: it is night", Sim.workspace:FindFirstChild("NightField") ~= nil)
+	Sim.advance(Moves.BLOOM.wither - Moves.BLOOM.open + 0.6)
+	for _, m in caught do
+		local h = m:FindFirstChildOfClass("Humanoid")
+		check(`drop: {m.Name} is dead or cannot die`, not h or h.Health <= 0 or h:GetAttribute("Immortal"), h and h.Health)
+	end
+	Sim.advance(4)
+	loose("drop")
+	local flowers = 0
+	for _, x in Sim.workspace:GetChildren() do if x.Name == "NightBloom" or x.Name == "NightShade" then flowers += 1 end end
+	check("drop: nothing of it is left", Sim.workspace:FindFirstChild("NightField") == nil and flowers == 0, flowers)
+	check("drop: the light is as it was", light.Brightness == bright and light.OutdoorAmbient == ambient, light.Brightness)
+	check("drop: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
+	for _, e in Sim.errors do print("ERROR", e) end
+	check("poison: no script errors", #Sim.errors == 0)
+	for _, f in fixed do f.body.CFrame, f.body.Anchored = f.cf, f.anchored end
+	Sim.errors = {}
+end
+if process.args[1] == "poison" and not process.args[2] then poison() end
 if process.args[1] == "water" and not process.args[2] then water() end
 
 

@@ -8,6 +8,7 @@ local Nucleus = require(ReplicatedStorage:WaitForChild("HeroAtom")) :: any
 local Frost = require(ReplicatedStorage:WaitForChild("HeroFrost")) :: any
 local Gale = require(ReplicatedStorage:WaitForChild("HeroGale")) :: any
 local Tide = require(ReplicatedStorage:WaitForChild("HeroTide")) :: any
+local Venom = require(ReplicatedStorage:WaitForChild("HeroVenom")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
 local Powers = {}
@@ -133,7 +134,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 
 	local tools = table.clone(api)
 	tools.send, tools.cue, tools.area, tools.near, tools.hit, tools.hold, tools.letGo = send, cue, area, near, hit, hold, letGo
-	local doubles, ride, frost, nucleus, gale, tide = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools), Tide.bind(tools)
+	local doubles, ride, frost, nucleus, gale, tide, venom = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools), Tide.bind(tools), Venom.bind(tools)
 	POWERS.dragon = {
 		four = doubles.cast,
 		five = ride.cast,
@@ -448,74 +449,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 			end
 		end,
 	}
-	POWERS.poison = {
-		wave = function(c, p)
-			send(c)
-			task.wait(p.time)
-			area(c, c.at, p.radius, c.hit)
-			for _ = 1, p.ticks do
-				task.wait(p.stay / p.ticks)
-				area(c, c.at, p.radius * 0.9, c.last, same(Vector3.zero))
-			end
-		end,
-		rain = function(c, p)
-			local list = near(c, c.at, p.radius, p.most)
-			local targets = {}
-			for _, t in list do table.insert(targets, t.target) end
-			send(c, { list = targets })
-			for _, t in list do api.bind(t.target, t.humanoid, p.time) end
-			for _ = 1, p.ticks do
-				task.wait(p.time / p.ticks)
-				for _, t in list do
-					if t.humanoid.Health > 0 and t.root.Parent then hit(c, t, c.hit, Vector3.zero) end
-				end
-			end
-			area(c, c.at, p.radius, c.last)
-		end,
-		skill = function(c, p)
-			send(c)
-			for _ = 1, p.ticks do
-				area(c, c.at, p.radius, c.hit, same(Vector3.zero))
-				for _, t in near(c, c.at, p.radius) do api.slow(t.target, t.humanoid, 8, 1) end
-				task.wait(p.time / p.ticks)
-			end
-		end,
-		four = function(c, p)
-			send(c)
-			run(c, c.origin, p.length, p.width, p.time, c.hit)
-		end,
-		five = function(c, p)
-			send(c)
-			local place = c.origin.Position + UP * 2
-			local goal = near(c, c.at, 18, 1)[1]
-			for _ = 1, p.ticks do
-				if not goal or goal.humanoid.Health <= 0 or not goal.root.Parent then goal = near(c, place, 34, 1)[1] end
-				local to = if goal then goal.root.Position else c.at + UP * 3
-				local way = to - place
-				place += if way.Magnitude > 0.1 then way.Unit * math.min(way.Magnitude, p.speed * p.time / p.ticks) else Vector3.zero
-				cue(c, place, p.time / p.ticks)
-				task.wait(p.time / p.ticks)
-				area(c, place - UP * 3, p.radius, c.hit)
-			end
-		end,
-		ult = function(c, p)
-			send(c)
-			task.wait(0.9)
-			for i = 1, p.ticks do -- the heads bite in turn
-				local list = near(c, c.at, p.radius)
-				local angle = i * 2.1
-				local spot = c.at + Vector3.new(math.cos(angle), 0, math.sin(angle)) * p.radius * 0.55
-				if #list > 0 then spot = api.floorAt(list[(i - 1) % #list + 1].root.Position) end
-				cue(c, (i - 1) % 3 + 1, spot)
-				task.wait(0.22)
-				area(c, spot, 8, c.hit)
-				task.wait(math.max((p.time - 0.9) / p.ticks - 0.22, 0.05))
-			end
-			cue(c, 0, c.at)
-			task.wait(0.3)
-			area(c, c.at, p.radius, c.last)
-		end,
-	}
+	POWERS.poison = venom.cast
 
 	-- The ultimate of fire (DiveFX): whoever is still there when the dragon breaks out goes up with him in his jaws, the hero on his head, and down into the ground, which nobody survives.
 	local function dive(character: Model, root: BasePart, origin: CFrame, p: any)

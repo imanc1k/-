@@ -157,15 +157,21 @@ Heroes.list = {
 		},
 	},
 	poison = {
-		tag = "PoisonMode", name = "ЯД", price = 100000, title = "ТРЁХГОЛОВАЯ ГИДРА", about = "Каждый удар отравляет: урон идёт сам.",
-		pale = rgb(220, 255, 140), main = rgb(130, 230, 30), deep = rgb(110, 30, 160), dark = rgb(20, 34, 8), trait = "Отрава",
+		tag = "PoisonMode", name = "ЯД", price = 100000, title = "ПОСЛЕДНЯЯ КАПЛЯ", about = "Каждый удар отравляет: урон идёт сам. По плечам ползает живая змея.",
+		pale = rgb(206, 180, 232), main = rgb(116, 74, 160), deep = rgb(64, 24, 104), dark = rgb(12, 7, 20), trait = "Отрава",
 		powers = {
-			wave = P("ПЛЕВОК", "Кислотная бомба и едкая лужа", 6, { "throw", 0.7, 0.28, 0.6 }, { 14, 30, 26 }, { 2, 0, 0 }, { range = 50, radius = 10, time = 0.5, stay = 3.6, ticks = 6, softLast = true }),
-			rain = P("ЛОЗЫ", "Колючие лозы держат врагов на месте", 12, { "kneel", 1.1, 0.42, 0.9 }, { 5, 0, 0 }, { 9, 30, 40, true }, { range = 46, radius = 14, time = 2.2, ticks = 4, most = 6, soft = true }),
-			skill = P("ТУМАН", "Ядовитое облако травит и замедляет", 14, { "ward", 0.9, 0.3, 0.6 }, { 3, 0, 0 }, nil, { range = 42, radius = 16, time = 5, ticks = 10, soft = true }),
-			four = P("ЗМЕЯ", "Гигантская змея бросается вперёд", 8, { "point", 0.8, 0.2, 0.65 }, { 24, 50, 34, true }, nil, { length = 40, width = 9, time = 0.28 }),
-			five = P("РОЙ", "Рой ос гонится за врагом", 15, { "command", 1, 0.42, 0.7 }, { 3, 2, 0 }, nil, { range = 52, time = 3.8, ticks = 10, radius = 7, speed = 24, soft = true }),
-			ult = P("ГИДРА", "Три головы гидры встают из болота", 1, { "command", 1.7, 0.6, 1.5 }, { 7, 14, 14 }, { 44, 70, 60, true }, { range = 60, radius = 23, time = 4.8, ticks = 7 }),
+			-- fly: until the snake bites, wait: until the wound bursts, big: radius of that
+			wave = P("КЛЫК", "Змея из яда кусает врага, через секунду рана лопается", 8, { "throw", 0.75, 0.3, 0.55 }, { 9, 8, 0 }, { 15, 36, 30, true }, { range = 46, radius = 6, fly = 0.3, wait = 1, big = 8 }),
+			-- creep: until the snakes have them, time: how long they hold
+			rain = P("ГНЕЗДО", "Из пола лезут змеи и держат врагов за ноги", 14, { "kneel", 0.95, 0.36, 0.7 }, { 3, 0, 0 }, { 12, 30, 34, true }, { range = 44, radius = 11, creep = 0.45, time = 1.7, ticks = 3, most = 5, soft = true }),
+			-- length and time: of the dash, stay: how long the empty skin waits, touch: how close somebody must come, radius: of the blast
+			skill = P("ЛИНЬКА", "Сбрасываешь кожу и ускользаешь. Кто тронет кожу, того взорвёт", 13, { "dash", 0.6, 0.1, 0.45 }, { 22, 50, 38, true }, nil, { length = 30, time = 0.3, stay = 6, arm = 0.5, touch = 5, radius = 9 }),
+			-- the times are in Moves.STING. reach: of the tail
+			four = P("ЖАЛО", "Хвост скорпиона бьёт трижды, последний удар пробивает пол", 13, { "command", 0.7, 0.26, 0.26 + Moves.STING.rest }, { 8, 6, 0 }, { 18, 50, 46, true }, { range = 20, radius = 5, reach = 18, big = 9 }),
+			-- reach: how far he leaps, time: until the plague jumps on, jump: how far, weaker: each time, times: how often
+			five = P("ЗАРАЗА", "Заражаешь врага. Через 2 секунды зараза прыгает на соседей", 16, { "palm", 0.7, 0.2, 0.5 }, { 4, 0, 0 }, { 20, 26, 26, true }, { reach = 16, time = 2, jump = 12, weaker = 0.7, times = 3, most = 3, radius = 1 }),
+			-- the times are in Moves.BLOOM
+			ult = P("КАПЛЯ", "Тишина. Падает одна капля, и сквозь врагов растут чёрные цветы", 1, { "command", 0.9, 0.4, 0.4 + Moves.BLOOM.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 46, radius = 22, most = 10, time = Moves.BLOOM.wither }),
 		},
 	},
 } :: { [string]: any }
