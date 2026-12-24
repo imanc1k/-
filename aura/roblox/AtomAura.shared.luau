@@ -27,7 +27,7 @@ local Aura = Kit.aura("atom", function(character: Model, root: BasePart, limbs: 
 		if not arm then continue end
 		local s = arm.Size
 		local part = keep(Kit.mesh("AtomVeins", arm.CFrame, V(s.X * 1.95, s.Y * 0.98, s.Z * 1.95), 1e6, Kit.with(Kit.neon(PINK), { TextureID = "" })))
-		table.insert(veins, { arm = arm, part = part, flip = if string.find(name, "Left") then C() else A(0, math.pi, 0), late = #veins * 0.9 })
+		table.insert(veins, { arm = arm, part = part, size = part.Size, flip = if string.find(name, "Left") then C() else A(0, math.pi, 0), late = #veins * 0.9 })
 	end
 	local electrons = {}
 	for i = 1, 3 do
@@ -50,7 +50,10 @@ local Aura = Kit.aura("atom", function(character: Model, root: BasePart, limbs: 
 			c.halo.Enabled = not gone
 		end
 		arcs.Enabled = not gone
+		local sleeves = character:FindFirstChild("Costume") ~= nil -- the cracks shine on them, not under them
 		for _, v in veins do
+			local size = if sleeves then v.size * V(1.17, 1, 1.17) else v.size
+			if v.part.Size ~= size then v.part.Size = size end
 			local dark = gone or v.arm.Transparency > 0.9 or v.arm.LocalTransparencyModifier > 0.9
 			v.part.CFrame = if dark then C(0, -500, 0) else v.arm.CFrame * v.flip
 			v.part.Color = VIOLET:Lerp(PALE, 0.25 + 0.6 * (0.5 + 0.5 * math.sin(now * 5.2 - v.late)) ^ 2) -- the light runs from the core into the hands

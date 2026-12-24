@@ -28,6 +28,76 @@ local OFFSET = { -- middles of the shapes, written by src/costume_meshes.py
 	SuitIceTail1 = Vector3.new(-0.000, -0.430, 0.046),
 	SuitIceTail2 = Vector3.new(-0.000, -0.430, 0.013),
 	SuitIceTail3 = Vector3.new(-0.001, -0.743, 0.013),
+	SuitAtomPlate = Vector3.new(-0.000, 0.135, -0.002),
+	SuitAtomBelt = Vector3.new(-0.000, 0.030, 0.008),
+	SuitAtomThigh = Vector3.new(-0.087, -0.020, 0.000),
+	SuitAtomShin = Vector3.new(-0.000, -0.114, 0.053),
+	SuitAtomShoe = Vector3.new(0.000, -0.003, 0.008),
+	SuitAtomSleeve = Vector3.new(0.000, -0.040, 0.000),
+	SuitAtomCuff = Vector3.new(-0.000, -0.055, 0.000),
+	SuitAtomShoulder = Vector3.new(-0.065, 0.140, 0.000),
+	SuitAtomTail1 = Vector3.new(-0.000, -0.430, 0.056),
+	SuitAtomTail2 = Vector3.new(-0.000, -0.430, 0.057),
+	SuitAtomTail3 = Vector3.new(0.000, -0.487, 0.013),
+	SuitWindPlate = Vector3.new(0.013, -0.030, 0.050),
+	SuitWindBelt = Vector3.new(0.001, -0.230, 0.071),
+	SuitWindThigh = Vector3.new(-0.189, -0.020, 0.000),
+	SuitWindShin = Vector3.new(-0.000, 0.055, -0.000),
+	SuitWindShoe = Vector3.new(0.000, -0.003, 0.008),
+	SuitWindSleeve = Vector3.new(0.000, -0.040, 0.000),
+	SuitWindCuff = Vector3.new(-0.005, -0.055, 0.000),
+	SuitWaterPlate = Vector3.new(0.001, 0.221, -0.083),
+	SuitWaterBelt = Vector3.new(-0.000, -0.472, 0.055),
+	SuitWaterThigh = Vector3.new(-0.142, -0.020, 0.000),
+	SuitWaterShin = Vector3.new(-0.000, -0.077, 0.080),
+	SuitWaterShoe = Vector3.new(0.000, -0.003, 0.008),
+	SuitWaterSleeve = Vector3.new(0.000, -0.040, 0.000),
+	SuitWaterCuff = Vector3.new(-0.004, -0.055, -0.000),
+	SuitWaterShoulder = Vector3.new(-0.160, 0.407, 0.000),
+	SuitWaterHead = Vector3.new(-0.000, 0.364, 0.065),
+	SuitWaterTail1 = Vector3.new(-0.000, -0.430, 0.045),
+	SuitWaterTail2 = Vector3.new(-0.000, -0.430, 0.021),
+	SuitWaterTail3 = Vector3.new(-0.002, -0.552, 0.016),
+	SuitPoisonPlate = Vector3.new(-0.000, 0.111, -0.209),
+	SuitPoisonBelt = Vector3.new(-0.001, -0.056, 0.090),
+	SuitPoisonThigh = Vector3.new(-0.187, -0.024, 0.000),
+	SuitPoisonShin = Vector3.new(-0.000, -0.114, -0.001),
+	SuitPoisonShoe = Vector3.new(0.000, -0.003, 0.008),
+	SuitPoisonSleeve = Vector3.new(0.000, -0.040, 0.000),
+	SuitPoisonCuff = Vector3.new(-0.168, -0.055, 0.000),
+	SuitPoisonShoulder = Vector3.new(-0.305, 0.468, 0.000),
+	SuitPoisonTail1 = Vector3.new(-0.000, -0.430, 0.050),
+	SuitPoisonTail2 = Vector3.new(-0.000, -0.430, 0.029),
+	SuitPoisonTail3 = Vector3.new(-0.000, -0.719, 0.033),
+	SuitEarthPlate = Vector3.new(-0.025, 0.188, -0.021),
+	SuitEarthBelt = Vector3.new(-0.000, -0.424, 0.066),
+	SuitEarthThigh = Vector3.new(-0.178, -0.090, 0.027),
+	SuitEarthShin = Vector3.new(0.014, -0.064, 0.027),
+	SuitEarthShoe = Vector3.new(0.000, -0.003, 0.008),
+	SuitEarthSleeve = Vector3.new(0.000, -0.040, 0.000),
+	SuitEarthCuff = Vector3.new(-0.000, -0.055, 0.000),
+	SuitBoltPlate = Vector3.new(0.000, 0.176, -0.031),
+	SuitBoltBelt = Vector3.new(-0.000, -0.195, 0.041),
+	SuitBoltThigh = Vector3.new(-0.175, -0.020, 0.000),
+	SuitBoltShin = Vector3.new(-0.000, -0.002, 0.080),
+	SuitBoltShoe = Vector3.new(0.000, -0.003, 0.008),
+	SuitBoltSleeve = Vector3.new(0.000, -0.040, 0.000),
+	SuitBoltTail1 = Vector3.new(-0.000, -0.430, 0.049),
+	SuitBoltTail2 = Vector3.new(-0.000, -0.430, 0.009),
+	SuitBoltTail3 = Vector3.new(-0.000, -0.551, 0.012),
+	SuitLightPlate = Vector3.new(-0.000, 0.073, 0.086),
+	SuitLightBelt = Vector3.new(-0.000, -0.542, 0.086),
+	SuitLightThigh = Vector3.new(-0.195, -0.040, 0.000),
+	SuitLightShin = Vector3.new(-0.000, 0.011, 0.068),
+	SuitLightShoe = Vector3.new(0.000, -0.003, 0.008),
+	SuitLightSleeve = Vector3.new(0.000, -0.040, 0.000),
+	SuitLightCuff = Vector3.new(-0.000, -0.220, 0.000),
+	SuitDemonPlate = Vector3.new(-0.000, 0.245, -0.083),
+	SuitDemonBelt = Vector3.new(-0.000, -0.445, 0.020),
+	SuitDemonThigh = Vector3.new(-0.158, -0.052, -0.048),
+	SuitDemonShin = Vector3.new(0.002, 0.068, 0.147),
+	SuitDemonShoe = Vector3.new(0.000, -0.003, 0.118),
+	SuitDemonSleeve = Vector3.new(0.000, -0.040, 0.000),
 }
 -- The limb of both kinds of bodies a piece hangs on, the size it was made for, and where it is on the limb. A body of six parts has one part for a whole leg or arm.
 type Place = { limb: string, old: string, made: Vector3, at: CFrame, low: CFrame, long: number, side: number? }
@@ -51,9 +121,24 @@ local PLACES: { [string]: { [string]: Place } } = {
 	Cuff = both("Cuff", "LowerArm", "Arm", V(1, 1.05, 1), C(), C(0, -0.4, 0), 0.5, true),
 	Shoulder = both("Shoulder", "UpperArm", "Arm", V(1, 1.17, 1), C(0, 0.2, 0), C(0, 0.6, 0), 0.5, true),
 }
+local BASIC = { "Plate", "Belt", "Thigh", "Shin", "Shoe", "Sleeve" }
+local function with(...: string): { string }
+	local all = table.clone(BASIC)
+	for _, name in { ... } do table.insert(all, name) end
+	return all
+end
+-- What a hero does not have here he gets from his aura: a crown, a cloak, horns, bracers. tails: the coat behind the legs.
 Costume.list = {
-	dragon = { name = "Воин дракона", mesh = "SuitFire", pieces = { "Plate", "Belt", "Head", "Thigh", "Shin", "Shoe", "Sleeve", "Cuff", "Shoulder" } },
-	ice = { name = "Повелитель мороза", mesh = "SuitIce", pieces = { "Plate", "Belt", "Thigh", "Shin", "Shoe", "Sleeve", "Cuff" }, without = { CuffRight = true } }, -- the aura gives him a gauntlet of ice there, and a crown
+	dragon = { name = "Воин дракона", mesh = "SuitFire", pieces = with("Head", "Cuff", "Shoulder"), tails = true },
+	ice = { name = "Повелитель мороза", mesh = "SuitIce", pieces = with("Cuff"), without = { CuffRight = true }, tails = true },
+	atom = { name = "Хранитель ядра", mesh = "SuitAtom", pieces = with("Cuff", "Shoulder"), tails = true },
+	wind = { name = "Странник бурь", mesh = "SuitWind", pieces = with("Cuff") },
+	water = { name = "Владыка морей", mesh = "SuitWater", pieces = with("Head", "Cuff", "Shoulder"), tails = true },
+	poison = { name = "Ночной цветок", mesh = "SuitPoison", pieces = with("Cuff", "Shoulder"), tails = true },
+	earth = { name = "Страж гор", mesh = "SuitEarth", pieces = with("Cuff"), without = { CuffRight = true } },
+	bolt = { name = "Громовержец", mesh = "SuitBolt", pieces = BASIC, tails = true },
+	light = { name = "Хранитель рассвета", mesh = "SuitLight", pieces = with("Cuff") },
+	demon = { name = "Владыка бездны", mesh = "SuitDemon", pieces = BASIC },
 } :: { [string]: any }
 
 local function piece(folder: Instance, shapes: Instance, name: string, scale: Vector3): (BasePart?, CFrame)
@@ -84,6 +169,7 @@ function Costume.wear(character: Model, kind: string): boolean
 	local folder = Instance.new("Folder")
 	folder.Name = Costume.FOLDER
 	folder:SetAttribute("Kind", kind)
+	folder:SetAttribute("Tails", if suit.tails then Costume.TAILS else 0)
 	for _, what in suit.pieces do
 		for name, place in PLACES[what] do
 			if suit.without and suit.without[name] then continue end
@@ -101,7 +187,7 @@ function Costume.wear(character: Model, kind: string): boolean
 	end
 	-- the coat behind the legs: every piece hangs on the one above it
 	local waist = character:FindFirstChild("LowerTorso") or character:FindFirstChild("Torso")
-	if waist and waist:IsA("BasePart") then
+	if suit.tails and waist and waist:IsA("BasePart") then
 		local wide = waist.Size.X / 2
 		local leg = character:FindFirstChild("RightUpperLeg")
 		local scale = V(wide, if leg and leg:IsA("BasePart") then leg.Size.Y / 1.2 else 1, wide)

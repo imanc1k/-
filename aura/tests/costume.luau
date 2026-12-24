@@ -42,13 +42,13 @@ for kind, suit in Costume.list do
 			print("  far from its limb:", p.Name)
 		end
 	end
-	local all = #suit.pieces * 2 - 2 - (if table.find(suit.pieces, "Head") then 1 else 0) + Costume.TAILS -- chest, belt and head are single
+	local all = #suit.pieces * 2 - 2 - (if table.find(suit.pieces, "Head") then 1 else 0) + (if suit.tails then Costume.TAILS else 0) -- chest, belt and head are single
 	for _ in suit.without or {} do all -= 1 end
 	check(kind .. ": every piece is there", #list == all, #list .. " of " .. all)
 	check(kind .. ": they hang on the limbs and are in nobody's way", loose == 0)
 	for _, what in suit.pieces do if not shapes:FindFirstChild(suit.mesh .. what) then check("shape " .. suit.mesh .. what, false) end end
 end
-player:SetAttribute("Hero", "water")
+player:SetAttribute("Hero", "nobody")
 Sim.advance(0.3)
 check("a hero without a costume takes it off", #pieces() == 0)
 

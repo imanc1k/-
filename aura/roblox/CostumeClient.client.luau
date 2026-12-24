@@ -28,9 +28,9 @@ local function coatOf(player: Player): Coat?
 		coats[player] = nil
 		return nil
 	end
-	if old and old.folder == folder and #old.joints == Costume.TAILS then return old end
+	if old and old.folder == folder and #old.joints == (folder:GetAttribute("Tails") or 0) then return old end
 	local coat: Coat = { folder = folder, root = root, joints = {}, lift = {}, sway = {}, look = root.CFrame.LookVector }
-	for i = 1, Costume.TAILS do
+	for i = 1, folder:GetAttribute("Tails") or 0 do
 		local joint = folder:FindFirstChild("CoatTail" .. i, true) :: Motor6D?
 		if not joint then break end -- it comes over the network piece by piece
 		coat.joints[i], coat.lift[i], coat.sway[i] = joint, 0.1, 0
