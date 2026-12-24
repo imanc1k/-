@@ -631,7 +631,8 @@ local function floorAt(at: Vector3): Vector3
 		if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(ignore, item) end
 	end
 	params.FilterDescendantsInstances = ignore
-	local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+	local roof = workspace:Raycast(at, Vector3.new(0, 30, 0), params) -- inside a house: the floor he stands on, not the roof
+	local hit = workspace:Raycast(if roof then roof.Position - Vector3.new(0, 0.2, 0) else at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
 	return if hit then hit.Position else at - Vector3.new(0, 2.9, 0)
 end
 local function aimed(character: Model, root: BasePart, aim: any, range: number): Vector3 -- the client only suggests a place: check it and put it on the floor

@@ -1,11 +1,17 @@
--- The tycoon: what can be built, what it costs, what it gives. x/z are studs inside the base: -z is the entrance, +z the back wall.
+-- The tycoon: what can be built, what it costs, what it gives. x/z are studs inside the base: -z is the entrance, +z the back wall; level is the storey (none: the ground).
 local Data = {}
 
-export type Item = { id: string, name: string, price: number, needs: string?, income: number?, unlock: string?, times: number?, x: number, z: number, pad: { number } }
+export type Item = { id: string, name: string, price: number, needs: string?, income: number?, unlock: string?, times: number?, help: string?, x: number, z: number, level: number?, pad: { number } } -- pad: x, z, storey
 
 Data.BASES = 8
 Data.RING = 135 -- distance of the bases from the arena
-Data.SIZE = 60
+Data.SIZE = 60 -- width; the entrance is SIZE / 2 in front of the middle
+Data.BACK = 46 -- the back wall is so far behind the middle
+Data.LEVEL = 15 -- height of a storey
+Data.FRONT = -14 -- here the house begins, in front of it is the open yard
+Data.STAIRS = { { foot = { 0, 22 }, top = { 0, 41.5 }, wide = 9 }, { foot = { 8, 36 }, top = { 24.5, 36 }, wide = 6.4 } } -- from each storey to the next
+Data.CORNER = { 7.4, 43 } -- the first stairs end behind a railing: round this corner to the rest of the second floor
+Data.PORTAL = { -18, 36 } -- a ring on every storey
 Data.COLLECT = { 0, 8 } -- pad in front of the vault
 Data.VAULT = { 0, 16 }
 Data.BELT = 16 -- z of the conveyor
@@ -13,22 +19,45 @@ Data.BELT = 16 -- z of the conveyor
 -- Prices follow the simulation in tests/balance.luau: the first power after a minute, all six after about an hour and a half, everything after an evening or two.
 -- The ids are in the saves: never rename them.
 Data.ITEMS = {
-	{ id = "gen1", name = "Источник силы", price = 0, income = 2, x = -11, z = 24, pad = { -11, 9 } },
-	{ id = "gen2", name = "Источник силы II", price = 60, needs = "gen1", income = 3, x = 11, z = 24, pad = { 11, 9 } },
+	-- the yard and the ground floor
+	{ id = "gen1", name = "Источник силы", price = 0, income = 2, x = -13, z = 24, pad = { -11, 9 } },
+	{ id = "gen2", name = "Источник силы II", price = 60, needs = "gen1", income = 3, x = 13, z = 24, pad = { 11, 9 } },
 	{ id = "wave", name = "1-я способность", price = 180, needs = "gen2", unlock = "wave", x = -21, z = 2, pad = { -11, 0 } },
 	{ id = "walls", name = "Стены", price = 400, needs = "gen2", income = 1, x = 0, z = 0, pad = { -8, -20 } },
-	{ id = "gen3", name = "Источник силы III", price = 600, needs = "wave", income = 6, x = -22, z = 24, pad = { -22, 11 } },
+	{ id = "gen3", name = "Источник силы III", price = 600, needs = "wave", income = 6, x = -22.5, z = 24, pad = { -22, 11 } },
 	{ id = "gate", name = "Врата", price = 1500, needs = "walls", income = 3, x = 0, z = -29, pad = { 8, -20 } },
 	{ id = "rain", name = "2-я способность", price = 2000, needs = "gen3", unlock = "rain", x = 21, z = 2, pad = { 11, 0 } },
-	{ id = "gen4", name = "Источник силы IV", price = 4000, needs = "rain", income = 14, x = 22, z = 24, pad = { 22, 11 } },
+	{ id = "path", name = "Дорога фонарей", price = 2800, needs = "gate", income = 2, x = 0, z = 0, pad = { 8, -20 } },
+	{ id = "gen4", name = "Источник силы IV", price = 4000, needs = "rain", income = 14, x = 22.5, z = 24, pad = { 22, 11 } },
+	{ id = "heal", name = "Источник жизни", price = 5000, needs = "gen4", help = "Встань в источник, и он вылечит", x = 18, z = 36, pad = { 18, 36 } },
 	{ id = "towers", name = "Башни", price = 7500, needs = "gate", income = 8, x = 0, z = 0, pad = { -8, -20 } },
 	{ id = "skill", name = "3-я способность", price = 10000, needs = "gen4", unlock = "skill", x = -21, z = -10.5, pad = { -11, -8 } },
-	{ id = "boost", name = "Ускоритель: доход x1,5", price = 18000, needs = "skill", times = 1.5, x = 0, z = 16, pad = { 0, 0 } },
+	{ id = "bowls", name = "Огненные чаши", price = 12000, needs = "path", income = 3, x = 0, z = -34, pad = { 8, -20 } },
+	{ id = "garden", name = "Сад сакуры", price = 16000, needs = "towers", income = 4, x = 0, z = 0, pad = { -8, -20 } },
+	{ id = "boost", name = "Ускоритель: доход x1,5", price = 18000, needs = "skill", times = 1.5, help = "Доход базы вырос в полтора раза!", x = 0, z = 16, pad = { 0, 0 } },
 	{ id = "four", name = "4-я способность", price = 30000, needs = "boost", unlock = "four", x = 21, z = -10.5, pad = { 11, -8 } },
-	{ id = "gen5", name = "Великий источник", price = 48000, needs = "four", income = 40, x = 0, z = 24, pad = { 0, 0 } },
+	{ id = "floor2", name = "ВТОРОЙ ЭТАЖ", price = 36000, needs = "four", help = "Второй этаж открыт! Поднимись по лестнице", x = 0, z = 0, pad = { 0, 0 } },
 	{ id = "five", name = "5-я способность", price = 80000, needs = "gen5", unlock = "five", x = -17.5, z = -22.5, pad = { -9.5, -14 } },
 	{ id = "ult", name = "УЛЬТА", price = 110000, needs = "five", unlock = "ult", x = 17.5, z = -22.5, pad = { 9.5, -14 } },
-	{ id = "heart", name = "Сердце базы: доход x2", price = 280000, needs = "ult", times = 2, x = 0, z = -8, pad = { 0, -18 } },
+	{ id = "heart", name = "Сердце базы: доход x2", price = 280000, needs = "ult", times = 2, help = "Доход базы вырос в 2 раза!", x = 0, z = -8, pad = { 0, -18 } },
+	-- the second floor
+	{ id = "gen5", name = "Великий источник", price = 48000, needs = "floor2", income = 40, x = -13, z = 24, level = 2, pad = { -11, 9, 2 } },
+	{ id = "rooms", name = "Колонны и балкон", price = 60000, needs = "floor2", income = 5, x = 0, z = 0, level = 2, pad = { 0, 4, 2 } },
+	{ id = "hall", name = "Зал стихий", price = 90000, needs = "rooms", income = 5, help = "Зал стихий: здесь загорается каждая твоя стихия", x = 0, z = 0, level = 2, pad = { 0, 4, 2 } },
+	{ id = "gen6", name = "Великий источник II", price = 150000, needs = "gen5", income = 25, x = 13, z = 24, level = 2, pad = { 11, 9, 2 } },
+	{ id = "banners", name = "Знамёна", price = 130000, needs = "rooms", income = 5, x = 0, z = 0, level = 2, pad = { -10, -4, 2 } },
+	{ id = "throne", name = "Трон", price = 200000, needs = "hall", income = 8, x = 0, z = -6, level = 2, pad = { 0, 4, 2 } },
+	{ id = "gen7", name = "Великий источник III", price = 260000, needs = "gen6", income = 30, x = -22.5, z = 24, level = 2, pad = { -19, 11.5, 2 } },
+	{ id = "roof", name = "КРЫША", price = 320000, needs = "gen6", help = "Крыша открыта! Поднимись по второй лестнице", x = 0, z = 0, level = 2, pad = { 10, -4, 2 } },
+	{ id = "gen8", name = "Великий источник IV", price = 400000, needs = "gen7", income = 40, x = 22.5, z = 24, level = 2, pad = { 19, 11.5, 2 } },
+	-- the roof
+	{ id = "portal", name = "Портал между этажами", price = 240000, needs = "roof", help = "Встань в кольцо, и окажешься этажом выше", x = -18, z = 36, pad = { -18, 36 } },
+	{ id = "launch", name = "Прыжок на арену", price = 350000, needs = "roof", help = "Встань на круг, и полетишь прямо на арену!", x = 0, z = -9, level = 3, pad = { 0, -9, 3 } },
+	{ id = "pagoda", name = "Пагода", price = 600000, needs = "roof", income = 20, x = 0, z = 8, level = 3, pad = { 0, 26, 3 } },
+	{ id = "gen9", name = "Небесный источник", price = 750000, needs = "pagoda", income = 50, x = -23, z = 8, level = 3, pad = { -23, 0, 3 } },
+	{ id = "gen10", name = "Небесный источник II", price = 950000, needs = "gen9", income = 60, x = 23, z = 8, level = 3, pad = { 23, 0, 3 } },
+	{ id = "beam", name = "Небесный луч", price = 1200000, needs = "pagoda", income = 20, help = "Твой луч видит вся карта!", x = 0, z = 8, level = 3, pad = { 0, 26, 3 } },
+	{ id = "core", name = "Небесное ядро: доход x2", price = 2500000, needs = "gen10", times = 2, help = "База достроена до конца! Доход вырос ещё в 2 раза!", x = 0, z = 8, level = 3, pad = { 10, 26, 3 } },
 } :: { Item }
 
 Data.byId = {} :: { [string]: Item }
@@ -51,6 +80,44 @@ end
 
 function Data.open(item: Item, owned: { [string]: boolean }): boolean -- may be bought now
 	return not owned[item.id] and (item.needs == nil or owned[item.needs] == true)
+end
+
+function Data.whole(owned: { [string]: boolean }): { [string]: boolean } -- an older save may hold a thing without what it stands on today (a second floor): that is a present
+	for id in table.clone(owned) do
+		local item = Data.byId[id]
+		while item and item.needs do
+			owned[item.needs] = true
+			item = Data.byId[item.needs]
+		end
+	end
+	return owned
+end
+
+function Data.high(level: number?): number return ((level or 1) - 1) * Data.LEVEL end -- floor of a storey
+
+-- The next place to walk to on the way to another storey, nil if it is the one he is on. `at`: the middle of the body inside the base.
+function Data.way(at: Vector3, level: number): Vector3?
+	local feet = at.Y - 3
+	local mine = math.clamp(math.floor((feet + 1.5) / Data.LEVEL) + 1, 1, #Data.STAIRS + 1)
+	for i, s in Data.STAIRS do -- on the steps, or right in front of their end: on to the other one
+		local low = Data.high(i)
+		local foot, top = Vector3.new(s.foot[1], low, s.foot[2]), Vector3.new(s.top[1], low + Data.LEVEL, s.top[2])
+		local along = (top - foot) * Vector3.new(1, 0, 1)
+		local from = (at - foot) * Vector3.new(1, 0, 1)
+		local t = from:Dot(along.Unit) / along.Magnitude
+		if (from - along * t).Magnitude > s.wide / 2 + 1 or t < -0.15 or t > 1.15 or math.abs(feet - low - math.clamp(t, 0, 1) * Data.LEVEL) > 1.5 then continue end
+		if level > i then
+			if t < 1 then return top + along.Unit * 2 end
+		elseif t > 0 then
+			return foot - along.Unit * 2
+		end
+	end
+	local corner = Vector3.new(Data.CORNER[1], Data.LEVEL, Data.CORNER[2])
+	if mine == 2 and level > 1 and math.abs(at.X) < 6.5 and at.Z > 40.5 then return corner end
+	if mine == 2 and level == 1 and at.Z < 41.8 then return corner end
+	if mine == level then return nil end
+	local s = Data.STAIRS[if level > mine then mine else mine - 1]
+	return if level > mine then Vector3.new(s.foot[1], Data.high(mine), s.foot[2]) else Vector3.new(s.top[1], Data.high(mine), s.top[2])
 end
 
 function Data.text(value: number): string -- 12500 -> "12 500"

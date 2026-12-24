@@ -1,4 +1,4 @@
--- The base with the real server and client scripts in the pretend world (sim.luau): coins, all sixteen things, heroes, settings, saves. Run from aura/:
+-- The base with the real server and client scripts in the pretend world (sim.luau): coins, everything on three storeys, heroes, settings, saves. Run from aura/:
 --   lune run tests/tycoon.luau        (PLACE as in abilities.luau)
 local process, R, fs = require("@lune/process"), require("@lune/roblox"), require("@lune/fs")
 local Sim = require("./sim")
@@ -13,7 +13,7 @@ for _, name in { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep" } do
 end
 Sim.modules()
 local Data, Heroes = Sim.module("server", "TycoonData"), Sim.module("server", "HeroData")
-Sim.floor = 0.5 -- the bases stand a little higher
+Sim.floor = 0.5 -- the bases stand a little higher. The pretend world has only one floor: `stand` moves it to the storey
 
 local fails = 0
 local function check(what: string, ok: any, extra: any?)
@@ -48,7 +48,8 @@ local function join(): any
 end
 local function index(): number return player:GetAttribute("Base") end
 local function stand(spot: { number }) -- on a pad of the own base
-	root.CFrame, root.AssemblyLinearVelocity = Data.origin(index()) * CF.new(spot[1], 3, spot[2]), V3.zero
+	Sim.floor = 0.5 + Data.high(spot[3])
+	root.CFrame, root.AssemblyLinearVelocity = Data.origin(index()) * CF.new(spot[1], Data.high(spot[3]) + 3, spot[2]), V3.zero
 	Sim.advance(0.5)
 end
 local function built(): number return #workspace:FindFirstChild("Tycoon"):FindFirstChild("Base" .. index()):FindFirstChild("Builds"):GetChildren() end
@@ -97,29 +98,92 @@ player:SetAttribute("Trained", 1)
 Sim.advance(0.2)
 local reward = told("reward", n)
 check("a dummy pays less than a player", reward and reward[4] == Data.reward(11, true) and Data.reward(11, true) < Data.reward(11), reward and reward[4])
-gift(200000)
+gift(2000000)
 Sim.advance(0.2)
 local rich = coins()
 local paid, slowest = 0, 0
-for _ = 1, 3 do -- some open only after others
+for _ = 1, 12 do -- some open only after others
 	for _, item in Data.ITEMS do
 		local pads = workspace:FindFirstChild("Tycoon"):FindFirstChild("Base" .. index()):FindFirstChild("Pads")
 		if not pads:FindFirstChild(item.id) then continue end
+		root.CFrame = Data.origin(index()) * CF.new(0, 3, -25) -- off the last pad: two things in the same place are two visits
+		Sim.advance(0.2)
 		local clock = os.clock()
 		stand(item.pad)
 		slowest = math.max(slowest, os.clock() - clock)
 		paid += item.price
 	end
 end
-check("all sixteen things stand", built() == #Data.ITEMS, built())
+check("all 36 things stand", built() == #Data.ITEMS, built())
 check("each was paid once", rich - coins() == paid, `{rich - coins()} of {paid}`)
 local owned = {}
 for _, item in Data.ITEMS do owned[item.id] = true end
-check("income with everything", player:GetAttribute("Income") == Data.income(owned) and Data.income(owned) > 200, player:GetAttribute("Income"))
+check("income with everything", player:GetAttribute("Income") == Data.income(owned) and Data.income(owned) > 2000, player:GetAttribute("Income"))
 local slots = 0
 for _, slot in { "wave", "rain", "skill", "four", "five", "ult" } do if player:GetAttribute("Has_" .. slot) == true then slots += 1 end end
 check("six powers are open", slots == 6, slots)
 Sim.advance(5)
+errors()
+
+-- What the house does for its owner ------------------------------------------------------------------------------------
+local humanoid = hero:FindFirstChildOfClass("Humanoid")
+local function inside(): Vector3 return Data.origin(index()):PointToObjectSpace(root.CFrame.Position) end
+stand({ 0, -25 })
+humanoid.Health = 20
+Sim.advance(0.5)
+stand(Data.byId.heal.pad)
+Sim.advance(2)
+check("the pool does not heal right after a blow", humanoid.Health < 40, humanoid.Health)
+Sim.advance(9)
+check("then it does", humanoid.Health > 70, humanoid.Health)
+stand({ 0, -25 })
+for level = 1, 3 do
+	Sim.floor = 0.5 + Data.high(level % 3 + 1)
+	root.CFrame = Data.origin(index()) * CF.new(Data.PORTAL[1], Data.high(level) + 3, Data.PORTAL[2])
+	Sim.advance(1.5) -- longer than one look of the server: it must not take him twice
+	check(`the portal of storey {level} leads one up`, math.abs(inside().Y - Data.high(level % 3 + 1) - 3) < 1.5, inside().Y)
+	stand({ 0, -25 })
+end
+Sim.floor = 0.5 + Data.high(3)
+root.CFrame = Data.origin(index()) * CF.new(0, Data.high(3) + 3, -9)
+Sim.advance(0.4)
+Sim.floor = 0
+local peak = 0
+Sim.advance(2.4, function() peak = math.max(peak, inside().Y) end)
+check("the pad on the roof throws him to the arena", peak > 40 and inside().Z < -85 and math.abs(inside().X) < 4 and root:FindFirstChildOfClass("LinearVelocity") == nil, `{math.floor(peak)} high, {math.floor(-inside().Z)} far`)
+local stones = 0
+for _, d in workspace:GetDescendants() do if d.Name == "Stone" and d.Material == R.Enum.Material.Neon then stones += 1 end end
+check("the hall shows the three free elements", stones == 3, stones)
+for _, item in Data.ITEMS do -- the pads can be reached: nothing solid stands on them (checked against the real parts)
+	local spot = V3.new(item.pad[1], Data.high(item.pad[3]) + 3.2, item.pad[2])
+	for _, part in workspace:FindFirstChild("Tycoon"):FindFirstChild("Base" .. index()):GetDescendants() do
+		if not part:IsA("BasePart") or not part.CanCollide then continue end
+		local at = part.CFrame:PointToObjectSpace(Data.origin(index()) * spot)
+		if math.abs(at.X) < part.Size.X / 2 and math.abs(at.Y) < part.Size.Y / 2 and math.abs(at.Z) < part.Size.Z / 2 then check(`nothing stands on the pad of {item.id}`, false, part.Parent.Name) end
+	end
+end
+do -- the way over the stairs: whoever follows the guide gets to every storey and back
+	for _, trip in { { 1, 3 }, { 3, 1 }, { 1, 2 }, { 2, 3 }, { 2, 1 } } do
+		local at, steps = V3.new(-20, Data.high(trip[1]) + 3, 5), 0
+		while steps < 3000 do
+			local goal = Data.way(at, trip[2])
+			if not goal then break end
+			steps += 1
+			local way = (goal - at) * V3.new(1, 0, 1)
+			at += (if way.Magnitude > 0.1 then way.Unit * 0.5 else V3.zero)
+			for _, s in Data.STAIRS do -- the ramp under his feet
+				local foot, top = V3.new(s.foot[1], 0, s.foot[2]), V3.new(s.top[1], 0, s.top[2])
+				local low = Data.high(table.find(Data.STAIRS, s))
+				local t = ((at - foot) * V3.new(1, 0, 1)):Dot((top - foot).Unit) / (top - foot).Magnitude
+				local off = ((at - foot) * V3.new(1, 0, 1) - (top - foot) * t).Magnitude
+				if off < s.wide / 2 and t > -0.05 and t < 1.05 and math.abs(at.Y - 3 - low - t * Data.LEVEL) < 2 then at = V3.new(at.X, low + math.clamp(t, 0, 1) * Data.LEVEL + 3, at.Z) end
+			end
+		end
+		check(`guide from storey {trip[1]} to {trip[2]}`, steps < 3000, steps)
+	end
+end
+Sim.floor = 0.5
+stand({ 0, -25 })
 errors()
 
 -- Heroes ------------------------------------------------------------------------------------------------------------------
@@ -130,7 +194,7 @@ remote:FireServer("hero")
 remote:FireServer()
 Sim.advance(0.5)
 errors()
-gift(20000) -- some millions
+gift(200) -- some millions
 Sim.advance(0.3)
 rich = coins()
 for _, kind in Heroes.order do
@@ -157,7 +221,7 @@ check("settings are kept, nonsense is not", player:GetAttribute("Set_quality") =
 -- Saving --------------------------------------------------------------------------------------------------------------------
 Sim.advance(62)
 local save = Sim.saves.p1
-check("saved every minute", save.coins >= coins() and #save.items == 16 and #save.heroes >= 7 and save.session == "here", save.coins)
+check("saved every minute", save.coins >= coins() and #save.items == #Data.ITEMS and #save.heroes >= 7 and save.session == "here", save.coins)
 stand({ 0, -25 })
 local all = coins() + player:GetAttribute("Bank")
 Sim.leave(player)
@@ -168,12 +232,20 @@ check("the lock is open again", save.session == nil)
 local taken = 0
 for _, base in workspace:FindFirstChild("Tycoon"):GetChildren() do if base:GetAttribute("Owner") then taken += 1 end end
 check("the base is free and empty", taken == 0)
+do -- a full base from the time of the sixteen things: what holds the old things up today comes as a present
+	local old = {}
+	for _, id in { "gen1", "gen2", "wave", "walls", "gen3", "gate", "rain", "gen4", "towers", "skill", "boost", "four", "gen5", "five", "ult", "heart" } do old[id] = true end
+	Data.whole(old)
+	local n = 0
+	for _ in old do n += 1 end
+	check("an old full base gets the second floor as a present, nothing else", n == 17 and old.floor2, n)
+end
 errors()
 
 -- Back again ----------------------------------------------------------------------------------------------------------------
 join()
 Sim.advance(3)
-check("everything is back", coins() == save.coins and built() == 16 and player:GetAttribute("Own_demon") == true and player:GetAttribute("Set_quality") == "LOW", `{coins()}, {built()} things`)
+check("everything is back", coins() == save.coins and built() == #Data.ITEMS and player:GetAttribute("Own_demon") == true and player:GetAttribute("Set_quality") == "LOW", `{coins()}, {built()} things`)
 Sim.saves.p1.session, Sim.saves.p1.coins, Sim.saves.p1.time = "another server", 5, os.time()
 Sim.leave(player)
 Sim.advance(6)

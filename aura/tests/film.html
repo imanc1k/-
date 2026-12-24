@@ -109,7 +109,10 @@ function shapes() { // the plain bodies, size 1 round the middle
   meshes.corner = make([...quad(v(0,0,0),v(1,0,0),v(1,0,1),v(0,0,1)), [v(1,0,0),v(0,0,0),v(1,1,0)], [v(1,0,1),v(1,0,0),v(1,1,0)], [v(0,0,1),v(1,0,1),v(1,1,0)], [v(0,0,0),v(0,0,1),v(1,1,0)]])
   const ball = { p: [], n: [] }, at = (i, j) => { const a = i / 12 * Math.PI, b = j / 20 * 2 * Math.PI; return [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)] }
   for (let i = 0; i < 12; i++) for (let j = 0; j < 20; j++) for (const q of [at(i, j), at(i + 1, j + 1), at(i + 1, j), at(i, j), at(i, j + 1), at(i + 1, j + 1)]) { ball.p.push(...q.map(x => x / 2)); ball.n.push(...q) }
-  meshes.ball = ball; meshes.cylinder = ball
+  meshes.ball = ball
+  const tube = [], rim = j => [Math.cos(j * Math.PI / 12) / 2, Math.sin(j * Math.PI / 12) / 2] // lies along x, as in Roblox
+  for (let j = 0; j < 24; j++) { const [a, b] = rim(j), [c, d] = rim(j + 1); tube.push(...quad([-.5, a, b], [-.5, c, d], [.5, c, d], [.5, a, b]).map(t => [...t].reverse()), [[.5, 0, 0], [.5, a, b], [.5, c, d]], [[-.5, 0, 0], [-.5, c, d], [-.5, a, b]]) }
+  meshes.cylinder = make(tube)
 }
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l) }
 function draw(index) {

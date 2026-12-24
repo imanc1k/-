@@ -139,6 +139,7 @@ path.Color = ColorSequence.new(GOLD)
 path.Enabled = false
 path.Parent = guide
 local goalAt: Vector3? = nil
+local goalLevel = 1 -- its storey
 
 local function refresh()
 	local base = myBase()
@@ -153,7 +154,7 @@ local function refresh()
 			if b then b.Enabled = false end
 		end
 	end
-	goalAt = nil
+	goalAt, goalLevel = nil, 1
 	goalLabel.Text = ""
 	if not base then return end
 	local best: BasePart?, price = nil, math.huge
@@ -193,12 +194,30 @@ local function refresh()
 	goalLabel.Text = if coins >= price then `Можно строить: {Data.byId[best.Name].name}` else `Цель: {Data.byId[best.Name].name} — {Data.text(price)}`
 	goalLabel.TextColor3 = if coins >= price then Color3.fromRGB(150, 255, 170) else Color3.new(1, 1, 1)
 	local go = if coins >= price then best elseif coins + bank >= price then collect else nil
-	if go then goalAt = go.Position end
+	if go then
+		goalAt = go.Position
+		goalLevel = if go == best then Data.byId[best.Name].pad[3] or 1 else 1
+	end
 	path.Color = ColorSequence.new(if go == collect then GOLD else GREEN)
+end
+local lit: { [Instance]: string } = {}
+local function lamps() -- those of far bases are out: eight full bases have more than two hundred
+	local eye = workspace.CurrentCamera.CFrame.Position
+	for i = 1, Data.BASES do
+		local base = world:FindFirstChild("Base" .. i)
+		local builds = base and base:FindFirstChild("Builds")
+		if not builds then continue end
+		local near = (Data.origin(i).Position - eye).Magnitude < 130
+		local state = `{near} {#builds:GetChildren()}`
+		if lit[base] == state then continue end
+		lit[base] = state
+		for _, l in base:GetDescendants() do if l:IsA("PointLight") then l.Enabled = near end end
+	end
 end
 task.spawn(function()
 	while true do
 		refresh()
+		lamps()
 		task.wait(0.25)
 	end
 end)
@@ -225,6 +244,7 @@ local function emit(origin: CFrame, item: any, color: Color3)
 	p.Material = Enum.Material.Neon
 	p.Color = color
 	p.Transparency = 0
+	origin *= CFrame.new(0, Data.high(item.level), 0)
 	local y = 0.75 + size / 2
 	table.insert(orbs, { part = p, t = 0, points = { origin * Vector3.new(item.x, 2.4 + size / 2, item.z - 3.5), origin * Vector3.new(item.x, y, Data.BELT), origin * Vector3.new(if item.x == 0 then 0 else math.sign(item.x) * 2.4, y, Data.BELT) } })
 end
@@ -257,7 +277,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		if not builds or (origin.Position - eye).Magnitude > 110 then continue end
 		for _, m in builds:GetChildren() do
 			local item = Data.byId[m.Name]
-			if not item or not item.income or string.sub(m.Name, 1, 3) ~= "gen" or now < (nextOrb[m] or 0) then continue end
+			if not item or string.sub(m.Name, 1, 3) ~= "gen" or item.level == 3 or now < (nextOrb[m] or 0) then continue end
 			nextOrb[m] = now + (if builds:FindFirstChild("boost") then 0.8 else 1.3)
 			local crystal = m:FindFirstChildOfClass("Part")
 			for _, p in m:GetChildren() do
@@ -283,6 +303,11 @@ RunService.RenderStepped:Connect(function(dt: number)
 	end
 	local root = rootOf()
 	local at = goalAt
+	if at and root then -- another storey: first to the stairs
+		local origin = Data.origin(player:GetAttribute("Base") or 1)
+		local step = Data.way(origin:PointToObjectSpace(root.Position), goalLevel)
+		if step then at = origin * step end
+	end
 	path.Enabled = at ~= nil and root ~= nil and (at - root.Position).Magnitude > 6 and not Scene.running()
 	if at and root then
 		from.WorldPosition = root.Position - Vector3.new(0, 2, 0)
@@ -295,21 +320,26 @@ local function rise(m: Instance)
 	task.wait() -- all parts have arrived
 	if not m:GetAttribute("Fresh") or not m.Parent then return end
 	rising[m] = true
-	local low, sum, count = math.huge, Vector3.zero, 0
+	local item = Data.byId[m.Name]
+	local floor = Data.high(item and item.level) -- of the storey it stands on
+	local sum, count = Vector3.zero, 0
 	for _, p in m:GetChildren() do
 		if not p:IsA("BasePart") then continue end
-		local goal = p.CFrame
-		local height = goal.Position.Y
-		low, sum, count = math.min(low, height), sum + goal.Position, count + 1
-		p.CFrame = goal - Vector3.new(0, height + 6, 0)
-		task.delay(height * 0.035, function() -- the lower parts come first
+		local goal, solid = p.CFrame, p.CanCollide
+		local height = math.max(goal.Position.Y - floor, 0)
+		sum, count = sum + goal.Position, count + 1
+		p.CanCollide = false -- whoever stands there is not carried up or squeezed
+		p.CFrame = goal - Vector3.new(0, math.min(height, 20) + 6, 0)
+		task.delay(math.min(height * 0.035, 0.8), function() -- the lower parts come first
 			tween(p, 0.55, { CFrame = goal }, Enum.EasingStyle.Back)
+			task.wait(0.55)
+			p.CanCollide = solid
 		end)
 	end
-	task.delay(1.4, function() rising[m] = nil end)
+	task.delay(1.45, function() rising[m] = nil end)
 	if count == 0 then return end
 	local at = sum / count
-	local spot = FX.anchor(CFrame.new(at.X, 0.8, at.Z), Vector3.new(9, 0.2, 9), 3)
+	local spot = FX.anchor(CFrame.new(at.X, floor + 0.8, at.Z), Vector3.new(9, 0.2, 9), 3)
 	FX.sound(spot, "Thunder", 0.5, 1.7)
 	FX.sound(spot, "Whoosh", 0.8, 0.8)
 	FX.burst(spot, 2, { Texture = RING, Color = ColorSequence.new(GOLD), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Speed = NumberRange.new(0.05), Lifetime = NumberRange.new(0.5, 0.8), Size = NumberSequence.new(4, 30), Transparency = NumberSequence.new(0, 1), Brightness = 2 })
@@ -323,17 +353,53 @@ for i = 1, Data.BASES do
 	end)
 end
 
-local HELP = { boost = "Доход базы вырос в полтора раза!", heart = "Доход базы вырос в 2 раза!" }
 local function opened(slot: string): string -- the name of the power of the hero who is played now
 	local hero = Heroes.list[player:GetAttribute("Hero") or ""]
 	local name = if hero then hero.powers[slot].name elseif Heroes.has("normal", slot) then nil else "способность стихии"
 	if slot == "ult" then return `Открыта УЛЬТА{if hero then " " .. name else ""}! Бей врагов, чтобы её зарядить` end
 	return `Открыто: {name or "новая способность"}! Жми кнопку или {Heroes.KEYS[slot]}`
 end
+-- The pad on the roof: a high arc from the edge down to the arena. The LinearVelocity tells Movement to keep its hands off.
+local FLIGHT, FAR = 1.7, -104 -- seconds, the place in front of the own base (z) where he lands
+local flying = false
+local function launch(index: number)
+	local root = rootOf()
+	local humanoid = root and (root.Parent :: Model):FindFirstChildOfClass("Humanoid")
+	if flying or not root or not humanoid or root.Anchored or Scene.running() then return end
+	flying = true
+	local from_ = root.Position
+	local way = Data.origin(index) * Vector3.new(0, 3.5, FAR) - from_
+	local g = workspace.Gravity * 0.45 -- slower than a fall: he flies
+	local up = way.Y / FLIGHT + g * FLIGHT / 2
+	local hold = Instance.new("Attachment")
+	hold.Parent = root
+	local push = Instance.new("LinearVelocity")
+	push.Attachment0 = hold
+	push.RelativeTo = Enum.ActuatorRelativeTo.World
+	push.MaxForce = 1e6
+	push.VectorVelocity = Vector3.new(way.X / FLIGHT, up, way.Z / FLIGHT)
+	push.Parent = root
+	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+	FX.shake(0.4, 0.35)
+	local puff = FX.anchor(CFrame.new(from_ - Vector3.new(0, 2.6, 0)), Vector3.new(6, 0.2, 6), 2)
+	FX.sound(puff, "Whoosh", 0.9, 0.7)
+	FX.burst(puff, 2, { Texture = RING, Color = ColorSequence.new(GOLD), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Speed = NumberRange.new(0.05), Lifetime = NumberRange.new(0.4, 0.7), Size = NumberSequence.new(2, 16), Transparency = NumberSequence.new(0, 1), Brightness = 2 })
+	local began = os.clock()
+	while push.Parent and os.clock() - began < FLIGHT and humanoid.Health > 0 and not root.Anchored and not (root.Parent :: Model):GetAttribute("Stunned") do
+		local t = os.clock() - began
+		push.VectorVelocity = Vector3.new(way.X / FLIGHT, up - g * t, way.Z / FLIGHT)
+		if t > 0.4 and humanoid.FloorMaterial ~= Enum.Material.Air then break end -- he has come down on something
+		RunService.Heartbeat:Wait()
+	end
+	push:Destroy()
+	hold:Destroy()
+	flying = false
+end
+
 local events: { [string]: (any) -> () } = {
 	bought = function(id)
 		local item = Data.byId[id]
-		local help = if item.unlock then opened(item.unlock) else HELP[id]
+		local help = if item.unlock then opened(item.unlock) else item.help
 		say(help or (if item.income then `{item.name}: +{item.income} в секунду` else `Построено: {item.name}`), Color3.fromRGB(255, 225, 130), if help then 3.2 else 1.8)
 		FX.shake(0.4, 0.35)
 	end,
@@ -365,6 +431,15 @@ local events: { [string]: (any) -> () } = {
 		FX.sound(at, "Whoosh", 0.7, 1.6)
 		FX.burst(at, 2, { Texture = RING, Color = ColorSequence.new(GOLD), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Speed = NumberRange.new(0.05), Lifetime = NumberRange.new(0.5, 0.9), Size = NumberSequence.new(1, 11), Transparency = NumberSequence.new(0, 1), Brightness = 2.2 })
 		FX.burst(at, 40, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), GOLD), Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(12, 28), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -24, 0), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
+	end,
+	launch = launch,
+	portal = function(level)
+		local root = rootOf()
+		if not root then return end
+		local at = FX.anchor(root.CFrame, Vector3.new(4, 1, 4), 1.5)
+		FX.sound(at, "Whoosh", 0.6, 1.8)
+		FX.burst(at, 24, { Texture = GLOW, Color = ColorSequence.new(GOLD), Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(8, 18), SpreadAngle = Vector2.new(40, 40), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
+		say(if level > #Data.STAIRS then "Крыша" else `Этаж {level}`, Color3.new(1, 1, 1), 1)
 	end,
 	reward = function(sum) say(`Победа! +{Data.text(sum)}`, GOLD, 1.2) end,
 	poor = function(missing) say(`Не хватает {Data.text(missing)}`, Color3.fromRGB(255, 130, 120), 1.2) end,

@@ -26,7 +26,8 @@ local function floorAt(at: Vector3, character: Model): Vector3
 		if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(ignore, item) end
 	end
 	params.FilterDescendantsInstances = ignore
-	local hit = workspace:Raycast(at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
+	local roof = workspace:Raycast(at, Vector3.new(0, 30, 0), params) -- as on the server: under a ceiling the floor below it counts
+	local hit = workspace:Raycast(if roof then roof.Position - Vector3.new(0, 0.2, 0) else at + Vector3.new(0, 30, 0), Vector3.new(0, -120, 0), params)
 	return if hit then hit.Position else at - Vector3.new(0, 2.9, 0)
 end
 
