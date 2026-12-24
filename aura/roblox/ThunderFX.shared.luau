@@ -32,8 +32,11 @@ local function storm(ground: Vector3, look: Vector3): any
 		local wide, thick = if picture then own + 2 else own, if picture then 0.4 else 0.05 -- see-through walls must not lie over each other
 		for i = 1, WALLS do
 			local wall = Sky.plate(V(wide, TOP + LOW, thick), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -far), NIGHT, folder)
+			if not picture then
+				table.insert(fading, { Sky.veil(wall, Enum.NormalId.Back, NIGHT, clear), "BackgroundTransparency", clear })
+				continue
+			end
 			table.insert(fading, { wall, "Transparency", clear })
-			if not picture then continue end
 			local gui = Sky.screen(wall, Enum.NormalId.Back, 320, 320)
 			local image = Sky.image(gui, ID.StormFar, 1, WHITE, 0, 1)
 			Sky.slice(image, 3 - i % 4, own, 2)
@@ -144,8 +147,14 @@ local function watch(f: any)
 	Later:AddItem(tone, S.rest + 1.5)
 	Kit.tween(tone, 0.6, { Saturation = -0.15, Contrast = 0.14, TintColor = rgb(236, 238, 255) })
 	f.world = storm(ground, look)
-	f.world.show(true, 0.55)
-	Sky.day(true, 0, LIGHT)
+	-- The storm comes in one dark blink: half there, the corners of its walls would be seen
+	Kit.tween(tone, 0.14, { Brightness = -0.42 })
+	task.delay(0.15, function()
+		if not f.world.folder.Parent then return end
+		f.world.show(true, 0.01)
+		Sky.day(true, 0, LIGHT)
+		Kit.tween(tone, 0.22, { Brightness = 0 })
+	end)
 	later(S.freeze, function() -- time stands still: the colours leave, only gold is left
 		if FX.flashes then tone.Contrast, tone.Brightness = 0.5, 0.06 end
 		f.world.tint(rgb(255, 244, 220))

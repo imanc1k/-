@@ -582,7 +582,7 @@ local function coil(m: Instance, o: CFrame, at: Vector3, high: number, wide: num
 	end
 end
 Styles.bolt = {
-	rgb(235, 180, 20), rgb(255, 235, 110), rgb(72, 54, 164), rgb(34, 34, 60), rgb(88, 92, 132), rgb(186, 192, 222), rgb(66, 62, 100),
+	rgb(118, 72, 255), rgb(255, 222, 60), rgb(66, 44, 160), rgb(24, 22, 46), rgb(62, 60, 104), rgb(92, 88, 146), rgb(50, 44, 88), -- the violet of a thundercloud, only the bolts are yellow: the cathedral of the light has the gold
 	rough = M.Metal, fine = M.Metal, square = true,
 	dim = 0.5,
 	bay = function(m, o, w) -- a current runs from holder to holder
@@ -661,7 +661,7 @@ local function halo(m: Instance, o: CFrame, at: CFrame, radius: number, count: n
 	end
 end
 Styles.light = {
-	rgb(240, 178, 60), rgb(255, 232, 150), rgb(196, 146, 62), rgb(164, 124, 66), rgb(226, 220, 208), rgb(250, 247, 238), rgb(214, 186, 138),
+	rgb(232, 146, 34), rgb(255, 196, 72), rgb(196, 146, 62), rgb(164, 124, 66), rgb(226, 220, 208), rgb(250, 247, 238), rgb(214, 186, 138),
 	rough = M.Marble, gem = "splinter",
 	dim = 0.35,
 	bay = function(m, o, w) -- a pointed arch

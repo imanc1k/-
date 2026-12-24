@@ -533,6 +533,7 @@ game_._p.JobId, game_._p.CreatorId, game_._p.CreatorType = "here", 1, Enum.Creat
 local players = service("Players")
 function M:GetPlayers() local list = {} for _, p in players._kids do if p._class.name == "Player" then table.insert(list, p) end end return list end
 function M:GetPlayerFromCharacter(c) for _, p in players:GetPlayers() do if p.Character == c then return p end end return nil end
+function M:GetPlayerByUserId(id) for _, p in players:GetPlayers() do if p.UserId == id then return p end end return nil end
 Sim.mouse = V2.new(640, 360)
 function M:GetMouseLocation() return Sim.mouse end
 function M:GetLastInputType() return Enum.UserInputType.MouseMovement end

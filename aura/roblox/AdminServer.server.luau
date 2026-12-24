@@ -5,6 +5,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local desk = ServerStorage:WaitForChild("TycoonAdmin") :: BindableFunction
 local combat = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
@@ -38,6 +39,9 @@ local function carry(player: Player, to: (BasePart) -> CFrame): string?
 	task.spawn(function() pcall(function() player:RequestStreamAroundAsync(place.Position, 3) end) end)
 	humanoid.Sit = false
 	root.AssemblyLinearVelocity = Vector3.zero
+	local guest = nil -- the shield of this base lets him be until he leaves it (TycoonServer, HillClient)
+	for i = 1, Data.BASES do if Hill.inside(Data.origin(i):PointToObjectSpace(place.Position)) then guest = i end end
+	player:SetAttribute("Guest", guest)
 	character:PivotTo(place)
 	return nil
 end
