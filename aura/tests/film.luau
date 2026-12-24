@@ -92,7 +92,7 @@ return function(Sim: any, args: { string }, prepare: () -> (), press: (string) -
 				local n = if grad then 12 else 1
 				for i = 1, n do
 					local color = if grad then along(grad.Color, (i - 0.5) / n) else o.BackgroundColor3
-					picture(cf, w, h, "", color, 1 - o.BackgroundTransparency, 0, bright, { x / canvas.X, (y + sy * (i - 1) / n) / canvas.Y, (x + sx) / canvas.X, (y + sy * i / n) / canvas.Y, 0, 0, 1, 1 })
+					picture(cf, w, h, "", color, (1 - o.BackgroundTransparency) * (if grad then 1 - along(grad.Transparency, (i - 0.5) / n) else 1), 0, bright, { x / canvas.X, (y + sy * (i - 1) / n) / canvas.Y, (x + sx) / canvas.X, (y + sy * i / n) / canvas.Y, 0, 0, 1, 1 })
 				end
 			end
 			if o.ClassName == "ImageLabel" and o.ImageTransparency < 0.996 then
