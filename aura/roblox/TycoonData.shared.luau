@@ -47,6 +47,7 @@ Data.ITEMS = {
 	{ id = "gen6", name = "Великий источник II", price = 15000, needs = "gen5", income = 25, x = 13, z = 24, level = 2, pad = { 11, 9, 2 } },
 	{ id = "banners", name = "Знамёна", price = 12000, needs = "rooms", income = 5, x = 0, z = 0, level = 2, pad = { -10, -4, 2 } },
 	{ id = "throne", name = "Трон", price = 18000, needs = "hall", income = 8, x = 0, z = -6, level = 2, pad = { 0, 4, 2 } },
+	{ id = "suit", name = "Костюм героя", price = 45000, needs = "throne", help = "Костюм надет! Встань в арку ещё раз, чтобы снять его", x = -13, z = -9.4, level = 2, pad = { -13, -9.4, 2 } }, -- only looks: no income, no strength
 	{ id = "gen7", name = "Великий источник III", price = 24000, needs = "gen6", income = 30, x = -22.5, z = 24, level = 2, pad = { -19, 11.5, 2 } },
 	{ id = "roof", name = "КРЫША", price = 30000, needs = "gen6", help = "Крыша открыта! Поднимись по второй лестнице", x = 0, z = 0, level = 2, pad = { 10, -4, 2 } },
 	{ id = "gen8", name = "Великий источник IV", price = 36000, needs = "gen7", income = 40, x = 22.5, z = 24, level = 2, pad = { 19, 11.5, 2 } },
@@ -65,16 +66,16 @@ for _, item in Data.ITEMS do Data.byId[item.id] = item end
 
 -- Each element has its own buildings, so some things are called differently there.
 Data.NAMES = {
-	dragon = { towers = "Рогатые башни", garden = "Горящий сад", bowls = "Чаши лавы", pagoda = "Вулкан" },
-	ice = { towers = "Ледяные шпили", garden = "Снежные ели", bowls = "Кристаллы льда", pagoda = "Ледяной дворец" },
-	atom = { towers = "Башни реактора", garden = "Сад атомов", bowls = "Чистая плазма", pagoda = "Реактор" },
-	wind = { towers = "Башни ветров", garden = "Сад ветров", bowls = "Вихри", pagoda = "Небесный храм" },
-	water = { towers = "Морские башни", garden = "Коралловый сад", bowls = "Фонтаны", pagoda = "Морской дворец" },
-	poison = { towers = "Башни-грибы", garden = "Грибной лес", bowls = "Котлы с ядом", pagoda = "Колба с ядом" },
-	earth = { towers = "Каменные стражи", garden = "Сад кактусов", bowls = "Кристаллы земли", pagoda = "Пирамида" },
-	bolt = { towers = "Мачты молний", garden = "Сад молний", bowls = "Катушки молний", pagoda = "Громовая башня" },
-	light = { towers = "Золотые шпили", garden = "Золотой сад", bowls = "Священные огни", pagoda = "Собор света" },
-	demon = { towers = "Башни когтей", garden = "Мёртвый сад", bowls = "Руки бездны", pagoda = "Замок демона" },
+	dragon = { towers = "Рогатые башни", garden = "Горящий сад", bowls = "Чаши лавы", pagoda = "Вулкан", suit = "Костюм: Воин дракона" },
+	ice = { towers = "Ледяные шпили", garden = "Снежные ели", bowls = "Кристаллы льда", pagoda = "Ледяной дворец", suit = "Костюм: Повелитель мороза" },
+	atom = { towers = "Башни реактора", garden = "Сад атомов", bowls = "Чистая плазма", pagoda = "Реактор", suit = "Костюм: Хранитель ядра" },
+	wind = { towers = "Башни ветров", garden = "Сад ветров", bowls = "Вихри", pagoda = "Небесный храм", suit = "Костюм: Странник бурь" },
+	water = { towers = "Морские башни", garden = "Коралловый сад", bowls = "Фонтаны", pagoda = "Морской дворец", suit = "Костюм: Владыка морей" },
+	poison = { towers = "Башни-грибы", garden = "Грибной лес", bowls = "Котлы с ядом", pagoda = "Колба с ядом", suit = "Костюм: Ночной цветок" },
+	earth = { towers = "Каменные стражи", garden = "Сад кактусов", bowls = "Кристаллы земли", pagoda = "Пирамида", suit = "Костюм: Страж гор" },
+	bolt = { towers = "Мачты молний", garden = "Сад молний", bowls = "Катушки молний", pagoda = "Громовая башня", suit = "Костюм: Громовержец" },
+	light = { towers = "Золотые шпили", garden = "Золотой сад", bowls = "Священные огни", pagoda = "Собор света", suit = "Костюм: Хранитель рассвета" },
+	demon = { towers = "Башни когтей", garden = "Мёртвый сад", bowls = "Руки бездны", pagoda = "Замок демона", suit = "Костюм: Владыка бездны" },
 } :: { [string]: { [string]: string } }
 function Data.name(item: Item, kind: string?): string -- kind: the element of the owner
 	local own = Data.NAMES[kind or ""]

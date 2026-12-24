@@ -445,6 +445,7 @@ local events: { [string]: (any) -> () } = {
 		FX.burst(at, 40, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), GOLD), Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(12, 28), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -24, 0), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
 	end,
 	launch = launch,
+	suit = function(on) say(if on then Data.name(Data.byId.suit, player:GetAttribute("Hero")) else "Костюм снят", Color3.fromRGB(255, 225, 130), 1.8) end,
 	portal = function(level)
 		local root = rootOf()
 		if not root then return end
