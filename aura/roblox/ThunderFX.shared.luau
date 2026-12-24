@@ -33,13 +33,17 @@ local function storm(ground: Vector3, look: Vector3): any
 			table.insert(fading, { wall, "Transparency", clear })
 			if not picture then continue end
 			local image = Sky.image(Sky.screen(wall, Enum.NormalId.Back, 320, 320), ID.StormFar, 1, WHITE, 0, 1)
-			image.AnchorPoint, image.Position, image.Size = Vector2.zero, UDim2.fromScale(-(i % 4), 0), UDim2.fromScale(4, 1)
+			image.AnchorPoint, image.Position, image.Size = Vector2.zero, UDim2.fromScale(-(3 - i % 4), 0), UDim2.fromScale(4, 1)
 			table.insert(fading, { image, "ImageTransparency", 0 })
 			table.insert(pictures, image)
 		end
 	end
 	ring(FAR, 0, true)
-	ring(if FX.quality < 0.6 then 100 else 92, 0.62, false) -- haze: what stands on the arena sinks into it
+	local near = if FX.quality < 0.6 then 100 else 92
+	ring(near, 0.62, false) -- haze: what stands on the arena sinks into it
+	local over = Sky.plate(V(0.2, near * 2.07, near * 2.07), C(ground + up(TOP - 0.6)) * A(0, 0, math.pi / 2), rgb(15, 17, 26), folder) -- and above as well, or its corners stand against the clouds
+	over.Shape = Enum.PartType.Cylinder
+	table.insert(fading, { over, "Transparency", 0.62 })
 	local lid = Sky.plate(V(2 * FAR + 60, 0.4, 2 * FAR + 60), C(ground + up(TOP)), rgb(20, 22, 32), folder)
 	table.insert(fading, { lid, "Transparency", 0 })
 	local gui = Sky.screen(lid, Enum.NormalId.Bottom, 1024, 1024)
@@ -336,7 +340,7 @@ function Thunder.bind(Storm: any): ((any) -> (), (any, string, { Model }) -> ())
 				local way = (floor - f.face * Moves.trunk(1)) * FLAT
 				way = if way.Magnitude > 1 then way.Unit else -f.look
 				local LONG = 11
-				local part = FX.anchor(CFrame.lookAlong(floor + way * (LONG * 0.46) + up(0.2 + 0.012 * (i % 5)), way), V(6, 0.05, LONG), S.rest - S.flash + 0.6)
+				local part = FX.anchor(CFrame.lookAlong(floor + way * (LONG * 0.46) + up(0.2 + 0.012 * (i % 5)), -way), V(6, 0.05, LONG), S.rest - S.flash + 0.6)
 				local decal = Instance.new("Decal")
 				decal.Face, decal.Texture, decal.Color3 = Enum.NormalId.Top, ID.Shade, WHITE
 				decal.Parent = part

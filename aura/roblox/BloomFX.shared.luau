@@ -31,7 +31,7 @@ local function night(ground: Vector3, look: Vector3): any
 			table.insert(fading, { wall, "Transparency", clear })
 			if not picture then continue end
 			local image = Sky.image(Sky.screen(wall, Enum.NormalId.Back, 320, 256), ID.NightFar, 1, WHITE, 0, 1)
-			image.AnchorPoint, image.Position, image.Size = Vector2.zero, UDim2.fromScale(-(i % 4), 0), UDim2.fromScale(4, 1)
+			image.AnchorPoint, image.Position, image.Size = Vector2.zero, UDim2.fromScale(-(3 - i % 4), 0), UDim2.fromScale(4, 1)
 			table.insert(fading, { image, "ImageTransparency", 0 })
 		end
 	end

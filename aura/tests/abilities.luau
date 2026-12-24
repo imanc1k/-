@@ -61,7 +61,7 @@ local function reset(kind: string, name: string?) -- the hero in front of the pl
 end
 local function count(): number -- what the effects have in the world right now
 	local n = 0
-	for _, d in Sim.workspace:GetDescendants() do if d.ClassName == "Part" or d.ClassName == "MeshPart" or d.ClassName == "WedgePart" or d.ClassName == "CornerWedgePart" then n += 1 end end
+	for _, d in Sim.workspace:GetDescendants() do if d.Parent.Name == "ShapeSpecks" then continue end if d.ClassName == "Part" or d.ClassName == "MeshPart" or d.ClassName == "WedgePart" or d.ClassName == "CornerWedgePart" then n += 1 end end
 	return n
 end
 local function particles(): number
@@ -1374,8 +1374,18 @@ local function earth()
 	from = call("five", 70)
 	Sim.advance(3)
 	check("weight: nobody there, nothing happens", hurtSince(from) == 0)
+	local arena, rugs = Sim.new("Folder"), {} -- the discs of the arena lie on the real floor, as in TycoonServer
+	arena.Name, arena.Parent = "Tycoon", Sim.workspace
+	for i, wide in { 84, 86 } do
+		local disc = Sim.new("Part")
+		disc.Anchored, disc.Size, disc.CFrame = true, V3.new(0.1, wide, wide), CF.new(hero:FindFirstChild("HumanoidRootPart").Position * V3.new(1, 0, 1) + V3.new(0, 0.03 - i * 0.01, 0)) * CF.Angles(0, 0, math.pi / 2)
+		disc.Parent = arena
+		table.insert(rugs, disc)
+	end
+	Sim.rugs = rugs
 	call("ult", 14)
 	Sim.advance(S.down - 0.1)
+	check("canyon: the discs of the arena are gone too", rugs[1].LocalTransparencyModifier == 1 and rugs[2].LocalTransparencyModifier == 1)
 	local caught, low = {}, 0
 	for _, m in dummies do if m:GetAttribute("Held") then table.insert(caught, m) low = math.min(low, m:FindFirstChild("HumanoidRootPart").Position.Y) end end
 	check("canyon: they have fallen in", #caught > 0 and low < -30, `{#caught} caught, {low}`)
@@ -1390,6 +1400,9 @@ local function earth()
 	Sim.advance(4)
 	loose("canyon")
 	check("canyon: the ground is whole again", Sim.workspace:FindFirstChild("Canyon") == nil and base.LocalTransparencyModifier == 0, base.LocalTransparencyModifier)
+	check("canyon: the discs lie there again", rugs[1].LocalTransparencyModifier == 0 and rugs[2].LocalTransparencyModifier == 0)
+	arena:Destroy()
+	Sim.rugs = {}
 	check("canyon: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)
 	for _, e in Sim.errors do print("ERROR", e) end
 	check("earth: no script errors", #Sim.errors == 0)

@@ -81,7 +81,7 @@ local function ocean(ground: Vector3, look: Vector3, side: Vector3): any
 	take(ring(folder, face, FAR, INK, 0, function(wall, i)
 		local gui = Sky.screen(wall, Enum.NormalId.Back, 320, 256)
 		local far = Sky.image(gui, ID.SeaFar, 1, WHITE, 0, 1)
-		far.AnchorPoint, far.Position, far.Size = Vector2.zero, UDim2.fromScale(-(i % 4), 0), UDim2.fromScale(4, 1)
+		far.AnchorPoint, far.Position, far.Size = Vector2.zero, UDim2.fromScale(-(3 - i % 4), 0), UDim2.fromScale(4, 1)
 	end))
 	-- the water itself: the farther something is, the more of it lies in between
 	for i, far in if FX.quality < 0.6 then { 90 } else { 75, 110 } do take(ring(folder, face, far, DARK, if FX.quality < 0.6 then 0.55 else 0.72 - i * 0.06)) end

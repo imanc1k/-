@@ -151,11 +151,12 @@ local function heaven(cloud: Vector3, look: Vector3, side: Vector3): any
 	for k = -1, 1, 2 do
 		for row = 0, 7 do
 			local z = 95 - row * LONG
-			local bed = plate(V(DECK, 1, LONG + 0.2), face * C(k * DECK / 2, -9, z), rgb(104, 108, 138), sea, Enum.Material.SmoothPlastic)
+			local bed = plate(V(LONG + 0.2, 1, DECK), face * C(k * DECK / 2, -9, z) * A(0, -math.pi / 2, 0), -- on a floor the width of a SurfaceGui runs along Z
+				 rgb(104, 108, 138), sea, Enum.Material.SmoothPlastic)
 			for _, under in { false, true } do
 				local gui = screen(bed, if under then Enum.NormalId.Bottom else Enum.NormalId.Top, 600, 100)
 				local top = image(gui, ID.Deck, 1, if under then rgb(58, 64, 92) else rgb(255, 250, 246), if under then 0.55 else 0, 1)
-				top.AnchorPoint, top.Size, top.Position = Vector2.zero, UDim2.fromScale(1, 6), UDim2.fromScale(0, -(if under then 5 - row % 6 else row % 6))
+				top.AnchorPoint, top.Size, top.Position = Vector2.zero, UDim2.fromScale(1, 6), UDim2.fromScale(0, -(if under then row % 6 else 5 - row % 6))
 			end
 			table.insert(pieces, { part = bed, cf = bed.CFrame, side = k, ahead = -z, far = 0, more = 70 })
 		end
