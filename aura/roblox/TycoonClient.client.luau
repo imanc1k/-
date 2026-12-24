@@ -213,19 +213,24 @@ local function lamps() -- far bases without their lamps and their smallest parts
 		local base = world:FindFirstChild("Base" .. i)
 		local builds = base and base:FindFirstChild("Builds")
 		if not builds then continue end
-		local near = (Data.origin(i).Position - eye).Magnitude < 130
-		local state = `{near} {#builds:GetChildren()} {base:GetAttribute("Kind")} {base:GetAttribute("Owner")}`
+		local gone = world:GetAttribute("Elsewhere") == true -- HillClient: an ultimate has put a world of its own over the arena, there stands no base
+		local near = not gone and (Data.origin(i).Position - eye).Magnitude < 130
+		local state = `{gone} {near} {#builds:GetChildren()} {base:GetAttribute("Kind")} {base:GetAttribute("Owner")}`
 		if lit[base] == state then continue end
 		lit[base] = state
 		for _, d in base:GetDescendants() do
 			if d:IsA("PointLight") then
 				d.Enabled = near
-			elseif d:IsA("BasePart") and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL then
-				d.LocalTransparencyModifier = if near then 0 else 1
+			elseif d:IsA("BillboardGui") then
+				d.Enabled = not gone
+			elseif d:IsA("BasePart") then
+				local clear = if gone or not near and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL then 1 else 0
+				if d.LocalTransparencyModifier ~= clear then d.LocalTransparencyModifier = clear end
 			end
 		end
 	end
 end
+world:GetAttributeChangedSignal("Elsewhere"):Connect(lamps)
 task.spawn(function()
 	while true do
 		refresh()

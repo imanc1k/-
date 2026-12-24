@@ -72,9 +72,22 @@ local function line(y: number, high: number, color: Color3): TextLabel
 	return l
 end
 local title, under = line(0, 0.55, GOLD), line(0.55, 0.4, Color3.new(1, 1, 1))
+-- Some ultimates put a world of their own over the arena: there the hill, the crates and the bases have no place.
+local WORLDS = { "StormField", "WindSky", "WaterDeep", "DrownField", "DuskField", "NightField" } -- the folders of ThunderFX, SkyFX, OceanFX, DrownFX, DuskFX, BloomFX
+local inside = false
+local function elsewhere(): boolean
+	for _, name in WORLDS do if workspace:FindFirstChild(name) then return true end end
+	return false
+end
+local function veil(root: Instance?)
+	for _, d in if root then root:GetDescendants() else {} do
+		if d:IsA("BasePart") then d.LocalTransparencyModifier = if inside then 1 else 0 elseif d:IsA("Beam") then d.Enabled = not inside end
+	end
+end
+
 local shownProgress = 0
 local function paintHill(hill: Instance?)
-	gui.Enabled = hill ~= nil
+	gui.Enabled = hill ~= nil and not inside
 	if not hill then
 		shownProgress = 0
 		return
@@ -171,8 +184,8 @@ local function shields()
 		end
 		local hero = Heroes.list[base:GetAttribute("Kind") or ""]
 		for k, beam in c.beams do
-			beam.Enabled = shut
 			beam.Color = ColorSequence.new(if hero then hero.main else GOLD)
+			beam.Enabled = shut and not world:GetAttribute("Elsewhere")
 			local clear = (if k == 1 then 0.5 else 0.78) + (if mine then 0.14 else 0)
 			beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, clear), NumberSequenceKeypoint.new(0.88, clear), NumberSequenceKeypoint.new(1, 1) })
 		end
@@ -215,10 +228,25 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local now, server = os.clock(), workspace:GetServerTimeNow()
 	local character = player.Character
 	touch(character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
+	local other = elsewhere()
+	if (world:GetAttribute("Elsewhere") == true) ~= other then world:SetAttribute("Elsewhere", if other then true else nil) end -- only on this screen: TycoonClient hides the bases
+	other = other or workspace:FindFirstChild("Canyon") ~= nil -- the ground of the arena opens: the bases stay, the hill would hang over the gap
+	if other ~= inside then
+		inside, checked = other, 0
+		disc.LocalTransparencyModifier = if inside then 1 else 0
+		if not inside then
+			veil(world:FindFirstChild("Hill"))
+			veil(yard)
+		end
+	end
 	if now > checked then
 		checked = now + 0.2
 		local hill = world:FindFirstChild("Hill")
 		paintHill(hill)
+		if inside then -- again and again: a crate may come down meanwhile
+			veil(hill)
+			veil(yard)
+		end
 		local king = hill and Players:GetPlayerByUserId(hill:GetAttribute("King") or 0)
 		if king ~= wearer then wearer = king end
 		shields()
