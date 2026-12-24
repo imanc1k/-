@@ -189,7 +189,7 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	local lock = drum(m, o, 0.3, 4.4, V(Hill.GUARD[1], 0.15, Hill.GUARD[2]), Color3.fromRGB(70, 170, 255), Enum.Material.Neon)
 	lock.Name = "Guard"
 	lock.CastShadow = false
-	board(lock, "ЩИТ БАЗЫ", "ВКЛЮЧЁН", 7, 4.2, false)
+	board(lock, "ЩИТ БАЗЫ", "ВКЛЮЧЁН", 3.4, 2.2, false) -- small: at the entrance it is close to the camera
 	-- The walls of the shield. Here nobody bumps into them: every client makes them solid for itself, except at the own base (HillClient).
 	local w, wall = Hill.WALL, Instance.new("Folder")
 	wall.Name = "Shield"

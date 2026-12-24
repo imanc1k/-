@@ -197,5 +197,23 @@ check("walking out does not switch it", baseA:GetAttribute("Shut") == true)
 Sim.leave(b)
 Sim.advance(1)
 check("the base of somebody who has left has no shield", baseB:GetAttribute("Shut") == nil and baseB:FindFirstChild("Core") == nil)
+local function seen(): (number, number) -- parts of the hill, the crates and a base
+	local clear, all = 0, 0
+	for _, root in { world:FindFirstChild("Hill"), yard, baseA } do
+		for _, d in root:GetDescendants() do if d:IsA("BasePart") then all += 1 if (d.LocalTransparencyModifier or 0) == 0 then clear += 1 end end end
+	end
+	return clear, all
+end
+local storm = Sim.new("Folder")
+storm.Name, storm.Parent = "StormField", workspace
+Sim.advance(0.5)
+local clear, all = seen()
+check("in the world of an ultimate there is no hill and no base", clear == 0 and all > 200 and not workspace:FindFirstChild("HillBoard"):FindFirstChildOfClass("BillboardGui").Enabled, `{clear} of {all}`)
+local home = originA * V3.new(0, 20, -20)
+Sim.look = function() return CF.new(home) end
+storm:Destroy()
+Sim.advance(0.5)
+clear, all = seen()
+check("afterwards it is there again", clear == all and workspace:FindFirstChild("HillBoard"):FindFirstChildOfClass("BillboardGui").Enabled, `{clear} of {all}`)
 errors()
 print(if fails == 0 then "ALL PASSED" else fails .. " FAILED")
