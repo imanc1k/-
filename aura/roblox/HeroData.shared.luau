@@ -73,7 +73,7 @@ Heroes.list = {
 		},
 	},
 	demon = {
-		tag = "DemonMode", name = "ДЕМОН", price = 900000, title = "РУКИ БЕЗДНЫ", about = "Чёрная плоть и шесть красных щупалец. Каждый удар возвращает немного здоровья.",
+		tag = "DemonMode", name = "ДЕМОН", price = 0, title = "РУКИ БЕЗДНЫ", about = "Чёрная плоть и шесть красных щупалец. Каждый удар возвращает немного здоровья.",
 		pale = rgb(255, 150, 140), main = rgb(226, 34, 48), deep = rgb(120, 6, 20), dark = rgb(14, 5, 10), trait = "Вампир", calm = true, lamp = rgb(255, 226, 214), -- no red light on the floor
 		powers = {
 			-- catch: how close to the aim an enemy has to be, fly: until the arm is there, stay: how long it holds him, high: how far up, throw: how far, time: how long he flies, radius: of the landing
@@ -91,7 +91,7 @@ Heroes.list = {
 		},
 	},
 	bolt = {
-		tag = "BoltMode", name = "МОЛНИЯ", price = 350000, title = "БЫСТРЕЕ ГРОМА", about = "Самый быстрый. От ударов молния бьёт и по соседям.",
+		tag = "BoltMode", name = "МОЛНИЯ", price = 0, title = "БЫСТРЕЕ ГРОМА", about = "Самый быстрый. От ударов молния бьёт и по соседям.",
 		pale = rgb(255, 246, 214), main = rgb(255, 200, 84), deep = rgb(150, 96, 22), dark = rgb(16, 18, 28), trait = "Скорость",
 		powers = {
 			-- catch: how close to the aim an enemy has to be, fly: until the rod bites, stay: how long it waits for the second press, call: from the press to the bolt, radius: of the bolt
@@ -109,7 +109,7 @@ Heroes.list = {
 		},
 	},
 	water = {
-		tag = "WaterMode", name = "ВОДА", price = 60000, title = "ДНО ОКЕАНА", about = "Вода течёт по его рукам и слушается. Режет, топит и зовёт акул.",
+		tag = "WaterMode", name = "ВОДА", price = 0, title = "ДНО ОКЕАНА", about = "Вода течёт по его рукам и слушается. Режет, топит и зовёт акул.",
 		pale = rgb(206, 236, 244), main = rgb(58, 156, 196), deep = rgb(14, 74, 116), dark = rgb(6, 20, 36), trait = "Живая вода",
 		powers = {
 			-- cut: the jet runs along the floor, wait: nothing happens, time: the water comes out
@@ -127,7 +127,7 @@ Heroes.list = {
 		},
 	},
 	earth = {
-		tag = "EarthMode", name = "ЗЕМЛЯ", price = 150000, title = "КАНЬОН", about = "Медленный, но крепкий. Правая рука в каменной перчатке, пол проседает под шагами.",
+		tag = "EarthMode", name = "ЗЕМЛЯ", price = 0, title = "КАНЬОН", about = "Медленный, но крепкий. Правая рука в каменной перчатке, пол проседает под шагами.",
 		pale = rgb(226, 206, 176), main = rgb(168, 132, 92), deep = rgb(92, 66, 44), dark = rgb(34, 27, 23), trait = "Каменная кожа",
 		powers = {
 			-- time: how long the slab flies, big: radius of the place where it breaks
@@ -145,7 +145,7 @@ Heroes.list = {
 		},
 	},
 	wind = {
-		tag = "WindMode", name = "ВЕТЕР", price = 30000, title = "ВЫШЕ ОБЛАКОВ", about = "Парит над землёй в плаще бури. Плащ умеет быть ястребом и крыльями.",
+		tag = "WindMode", name = "ВЕТЕР", price = 0, title = "ВЫШЕ ОБЛАКОВ", about = "Парит над землёй в плаще бури. Плащ умеет быть ястребом и крыльями.",
 		pale = rgb(236, 250, 244), main = rgb(120, 206, 190), deep = rgb(34, 116, 120), dark = rgb(10, 40, 48), trait = "Лёгкий шаг",
 		powers = {
 			-- out, turn, back: the hawk flies there, turns over, flies home
@@ -164,7 +164,7 @@ Heroes.list = {
 		},
 	},
 	light = {
-		tag = "LightMode", name = "СВЕТ", price = 550000, title = "ОТРЕЗАННАЯ ТЕНЬ", about = "Белый фарфор, золото и цветное стекло. Понемногу лечится сам.",
+		tag = "LightMode", name = "СВЕТ", price = 0, title = "ОТРЕЗАННАЯ ТЕНЬ", about = "Белый фарфор, золото и цветное стекло. Понемногу лечится сам.",
 		pale = rgb(255, 244, 214), main = rgb(255, 196, 92), deep = rgb(176, 112, 30), dark = rgb(26, 24, 38), trait = "Благодать", calm = true, -- wears white himself: his aura adds hardly any light
 		powers = {
 			-- radius: whom the rays find, most: rays for one enemy, out: how far before him the prism hangs, split: until the ray breaks, gap: from ray to ray, fly: until one lands
@@ -182,7 +182,7 @@ Heroes.list = {
 		},
 	},
 	poison = {
-		tag = "PoisonMode", name = "ЯД", price = 100000, title = "ПОСЛЕДНЯЯ КАПЛЯ", about = "Каждый удар отравляет: урон идёт сам. По плечам ползает живая змея.",
+		tag = "PoisonMode", name = "ЯД", price = 0, title = "ПОСЛЕДНЯЯ КАПЛЯ", about = "Каждый удар отравляет: урон идёт сам. По плечам ползает живая змея.",
 		pale = rgb(206, 180, 232), main = rgb(116, 74, 160), deep = rgb(64, 24, 104), dark = rgb(12, 7, 20), trait = "Отрава",
 		powers = {
 			-- fly: until the snake bites, wait: until the wound bursts, big: radius of that

@@ -156,7 +156,7 @@ Sim.advance(2.4, function() peak = math.max(peak, inside().Y) end)
 check("the pad on the roof throws him to the arena", peak > 40 and inside().Z < -85 and math.abs(inside().X) < 4 and root:FindFirstChildOfClass("LinearVelocity") == nil, `{math.floor(peak)} high, {math.floor(-inside().Z)} far`)
 local stones = 0
 for _, d in workspace:GetDescendants() do if d.Name == "Stone" and d.Material == R.Enum.Material.Neon then stones += 1 end end
-check("the hall shows the three free elements", stones == 3, stones)
+check("the hall shows all ten elements", stones == 10, stones)
 for _, item in Data.ITEMS do -- the pads can be reached: nothing solid stands on them (checked against the real parts)
 	local spot = V3.new(item.pad[1], Data.high(item.pad[3]) + 3.2, item.pad[2])
 	for _, part in workspace:FindFirstChild("Tycoon"):FindFirstChild("Base" .. index()):GetDescendants() do
@@ -229,10 +229,10 @@ end
 local mine = 0
 for _, kind in Heroes.order do if Heroes.list[kind].price == 0 or player:GetAttribute("Own_" .. kind) == true then mine += 1 end end
 check("all ten heroes", mine == 10, mine)
-check("each hero was paid once", rich - coins() == cost, `{rich - coins()} of {cost}`)
+check("no hero takes coins", rich - coins() == cost, `{rich - coins()} of {cost}`)
 storage:FindFirstChild("Combat"):FireServer("demon")
 Sim.advance(1)
-check("the bought hero can be played", player:GetAttribute("Hero") == "demon", player:GetAttribute("Hero"))
+check("a hero that used to cost coins can be played", player:GetAttribute("Hero") == "demon", player:GetAttribute("Hero"))
 errors()
 
 -- Settings ------------------------------------------------------------------------------------------------------------------
@@ -245,7 +245,7 @@ check("settings are kept, nonsense is not", player:GetAttribute("Set_quality") =
 -- Saving --------------------------------------------------------------------------------------------------------------------
 Sim.advance(62)
 local save = Sim.saves.p1
-check("saved every minute", save.coins >= coins() and #save.items == #Data.ITEMS and #save.heroes >= 7 and save.session == "here", save.coins)
+check("saved every minute", save.coins >= coins() and #save.items == #Data.ITEMS and save.session == "here", save.coins)
 stand({ 0, -25 })
 local all = coins() + player:GetAttribute("Bank")
 Sim.leave(player)
@@ -269,7 +269,7 @@ errors()
 -- Back again ----------------------------------------------------------------------------------------------------------------
 join()
 Sim.advance(3)
-check("everything is back", coins() == save.coins and built() == #Data.ITEMS and player:GetAttribute("Own_demon") == true and player:GetAttribute("Set_quality") == "LOW", `{coins()}, {built()} things`)
+check("everything is back", coins() == save.coins and built() == #Data.ITEMS and Heroes.owns(player, "demon") and player:GetAttribute("Set_quality") == "LOW", `{coins()}, {built()} things`)
 Sim.saves.p1.session, Sim.saves.p1.coins, Sim.saves.p1.time = "another server", 5, os.time()
 Sim.leave(player)
 Sim.advance(6)
