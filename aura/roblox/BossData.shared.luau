@@ -2,7 +2,7 @@
 -- Positions are written as in the Blender sources: x to its left, y forward, z up. `v` turns them into Roblox axes (forward = -Z).
 local Data = {}
 
-Data.CAVE = CFrame.new(0, 0, -250) * CFrame.Angles(0, math.pi, 0) -- the dragon looks at the arena
+Data.CAVE = CFrame.new(0, 0, -320) * CFrame.Angles(0, math.pi, 0) -- the dragon looks at the arena
 Data.RADIUS = 46 -- of the cave floor
 Data.BODY = 11 -- nobody can walk closer than this
 Data.HEALTH, Data.MORE = 900, 500 -- alone, and for every further player in the cave

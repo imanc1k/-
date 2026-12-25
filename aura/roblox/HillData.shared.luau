@@ -14,7 +14,7 @@ function Data.hill(income: number, alone: boolean): number return math.floor(Dat
 -- The crates
 Data.FIRST, Data.EVERY = 25, { 30, 50 } -- seconds until the first one, and between two
 Data.MOST = 5 -- lie about at the same time
-Data.NEAR, Data.FAR = 48, 90 -- between the arena and the bases
+Data.NEAR, Data.FAR = 48, 125 -- between the arena and the bases
 Data.FALL, Data.LIFE = 1.8, 120 -- seconds on the way down, and until it vanishes
 Data.REACH = 5.5
 Data.GOLD, Data.RICH = 6, 4 -- every so many is a golden one, worth so many plain ones
@@ -22,10 +22,10 @@ Data.WORTH = { 60, 22 } -- coins for everybody, and seconds of the own income
 function Data.crate(income: number, gold: boolean): number return math.floor((Data.WORTH[1] + income * Data.WORTH[2]) * (if gold then Data.RICH else 1)) end
 
 -- The shield of a base: x, z and height inside the base (TycoonData). The owner walks through it, nobody else does.
-Data.WALL = { x = 31, front = -31.5, back = 47.5, top = 72 }
-Data.GUARD = { -6, -27.2 } -- the pad that opens and closes it, beside the way out; smaller than the others, or he would step on it whenever he leaves
+Data.WALL = { x = 43.4, front = -44, back = 66.5, top = 135 }
+Data.GUARD = { -8.4, -38 } -- the pad that opens and closes it, beside the way out; smaller than the others, or he would step on it whenever he leaves
 Data.CALM = 5 -- seconds after the last blow, given or taken, until it covers its owner: nobody runs home in the middle of a fight
-Data.OUT = Vector3.new(0, 3.5, -42) -- where a stranger finds himself again
+Data.OUT = Vector3.new(0, 3.5, -58) -- where a stranger finds himself again
 function Data.inside(at: Vector3): boolean
 	local w = Data.WALL
 	return math.abs(at.X) < w.x and at.Z > w.front and at.Z < w.back and at.Y > -4 and at.Y < w.top

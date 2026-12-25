@@ -13,7 +13,7 @@ local WHITE, PALE, VIOLET, INK, TOXIC = Color3.new(1, 1, 1), rgb(214, 184, 244),
 local FLAT, HIDDEN = Kit.FLAT, C(0, -500, 0)
 local S = Moves.BLOOM
 local DUSK = { Color = rgb(178, 160, 190) } -- the flowers are nearly black
-local LIGHT = { Ambient = rgb(112, 96, 136), OutdoorAmbient = rgb(132, 112, 160), Brightness = 1.5 }
+local LIGHT = { Ambient = rgb(112, 96, 136), OutdoorAmbient = rgb(132, 112, 160), Brightness = 1.5, ClockTime = 19.5 }
 local function during(time: number, step: (number, number) -> (), done: (() -> ())?) Kit.during(time, step, done or function() end) end
 
 -- Night all round ---------------------------------------------------------------------------------------------------------------------------

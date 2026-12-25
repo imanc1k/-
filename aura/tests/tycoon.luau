@@ -138,15 +138,17 @@ check("the pool does not heal right after a blow", humanoid.Health < 40, humanoi
 Sim.advance(9)
 check("then it does", humanoid.Health > 70, humanoid.Health)
 stand({ 0, -25 })
-for level = 1, 3 do
-	Sim.floor = 0.5 + Data.high(level % 3 + 1)
+for level = 1, 4 do
+	Sim.floor = 0.5 + Data.high(level)
 	root.CFrame = Data.origin(index()) * CF.new(Data.PORTAL[1], Data.high(level) + 3, Data.PORTAL[2])
+	Sim.advance(0.2)
+	Sim.floor = 0.5 + Data.high(level % 4 + 1)
 	Sim.advance(1.5) -- longer than one look of the server: it must not take him twice
-	check(`the portal of storey {level} leads one up`, math.abs(inside().Y - Data.high(level % 3 + 1) - 3) < 1.5, inside().Y)
+	check(`the portal of storey {level} leads one up`, math.abs(inside().Y - Data.high(level % 4 + 1) - 3) < 1.5, inside().Y)
 	stand({ 0, -25 })
 end
-Sim.floor = 0.5 + Data.high(3)
-root.CFrame = Data.origin(index()) * CF.new(0, Data.high(3) + 3, -9)
+Sim.floor = 0.5 + Data.high(4)
+root.CFrame = Data.origin(index()) * CF.new(0, Data.high(4) + 3, -9)
 Sim.advance(0.4)
 Sim.floor = 0
 local peak = 0
@@ -164,7 +166,7 @@ for _, item in Data.ITEMS do -- the pads can be reached: nothing solid stands on
 	end
 end
 do -- the way over the stairs: whoever follows the guide gets to every storey and back
-	for _, trip in { { 1, 3 }, { 3, 1 }, { 1, 2 }, { 2, 3 }, { 2, 1 } } do
+	for _, trip in { { 1, 3 }, { 3, 1 }, { 1, 2 }, { 2, 3 }, { 2, 1 }, { 1, 4 }, { 4, 1 }, { 3, 4 }, { 4, 3 } } do
 		local at, steps = V3.new(-20, Data.high(trip[1]) + 3, 5), 0
 		while steps < 3000 do
 			local goal = Data.way(at, trip[2])

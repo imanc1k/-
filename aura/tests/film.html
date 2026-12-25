@@ -176,7 +176,7 @@ function draw(index) {
   let total = 0; for (const i of items) total += i[1].length
   const clear = new Float32Array(total); total = 0; for (const i of items) { clear.set(i[1], total); total += i[1].length }
 
-  const m = fbo.main; gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.viewport(0, 0, m.w, m.h); gl.depthMask(true); gl.clearColor(.012, .012, .035, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+  const m = fbo.main; gl.bindFramebuffer(gl.FRAMEBUFFER, m.f); gl.viewport(0, 0, m.w, m.h); gl.depthMask(true); gl.clearColor(...(f.sky || [.012, .012, .035]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
   gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE)
   let p = prog.solid; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u('vp'), false, vp); gl.uniform3fv(p.u('eye'), eye)
   const lights = f.l.sort((a, b) => b[6] * Math.min(b[7], 8) - a[6] * Math.min(a[7], 8)).slice(0, 10), lp = new Float32Array(40), lc = new Float32Array(40)

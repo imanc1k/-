@@ -12,7 +12,7 @@ local V, C, A, TAU, rgb = Vector3.new, CFrame.new, CFrame.Angles, 2 * math.pi, C
 local WHITE = Color3.new(1, 1, 1)
 local FLAT, HIDDEN = Kit.FLAT, C(0, -500, 0)
 local S = Moves.DROWN
-local LIGHT = { Ambient = rgb(92, 62, 70), OutdoorAmbient = rgb(92, 62, 70), Brightness = 0.8 }
+local LIGHT = { Ambient = rgb(92, 62, 70), OutdoorAmbient = rgb(92, 62, 70), Brightness = 0.8, ClockTime = 19.5 }
 local function during(time: number, step: (number, number) -> (), done: (() -> ())?) Kit.during(time, step, done or function() end) end
 
 -- The dark room: black water to the horizon, a red line of light over it, and rows of arms that rise out of it ------------------------------------------------------

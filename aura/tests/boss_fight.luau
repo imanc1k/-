@@ -79,6 +79,7 @@ services.Players.GetPlayerFromCharacter = function(_, c) for _, p in players do 
 services.CollectionService.HasTag = function() return false end
 services.CollectionService.AddTag = function() end
 services.CollectionService.RemoveTag = function() end
+workspace_.DescendantAdded = { Connect = function() end } -- the training yards of the bases are tested in dojo.luau
 workspace_.GetServerTimeNow = function() return now end
 workspace_.GetPartBoundsInBox = function() return {} end
 local function makeInstance(class, parent) local o = new(class) if parent then o.Parent = parent end return o end

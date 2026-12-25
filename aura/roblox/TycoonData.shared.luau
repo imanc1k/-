@@ -4,12 +4,14 @@ local Data = {}
 export type Item = { id: string, name: string, price: number, needs: string?, income: number?, unlock: string?, times: number?, help: string?, x: number, z: number, level: number?, pad: { number } } -- pad: x, z, storey
 
 Data.BASES = 8
-Data.RING = 135 -- distance of the bases from the arena
+Data.RING = 195 -- distance of the bases from the arena
+Data.GROW = 1.4 -- the base is drawn on a small plan and stands so much larger: wide ways, high rooms. Everything below is the plan, `Data.plan` keeps it for BaseShapes; at the end of the list it grows
+Data.THING = 1.2 -- the things that stand in the rooms grow less, so there is more room round them (BaseShapes)
 Data.SIZE = 60 -- width; the entrance is SIZE / 2 in front of the middle
 Data.BACK = 46 -- the back wall is so far behind the middle
 Data.LEVEL = 15 -- height of a storey
 Data.FRONT = -14 -- here the house begins, in front of it is the open yard
-Data.STAIRS = { { foot = { 0, 22 }, top = { 0, 41.5 }, wide = 9 }, { foot = { 8, 36 }, top = { 24.5, 36 }, wide = 6.4 } } -- from each storey to the next
+Data.STAIRS = { { foot = { 0, 22 }, top = { 0, 41.5 }, wide = 9 }, { foot = { 8, 36 }, top = { 24.5, 36 }, wide = 6.4 }, { foot = { 24.6, 25 }, top = { 24.6, 8.5 }, wide = 5.6 } } -- from each storey to the next
 Data.CORNER = { 7.4, 43 } -- the first stairs end behind a railing: round this corner to the rest of the second floor
 Data.PORTAL = { -18, 36 } -- a ring on every storey
 Data.COLLECT = { 0, 8 } -- pad in front of the vault
@@ -40,6 +42,11 @@ Data.ITEMS = {
 	{ id = "five", name = "5-я способность", price = 11000, needs = "gen5", unlock = "five", x = -17.5, z = -22.5, pad = { -9.5, -14 } },
 	{ id = "ult", name = "УЛЬТА", price = 16000, needs = "five", unlock = "ult", x = 17.5, z = -22.5, pad = { 9.5, -14 } },
 	{ id = "heart", name = "Сердце базы: доход x2", price = 30000, needs = "ult", times = 2, help = "Доход базы вырос в 2 раза!", x = 0, z = -8, pad = { 0, -18 } },
+	{ id = "statues", name = "Стражи дороги", price = 8000, needs = "garden", income = 6, x = 0, z = -56, pad = { -8, -20 } },
+	{ id = "arches", name = "Аллея арок", price = 10000, needs = "bowls", income = 6, x = 0, z = 0, pad = { 8, -20 } },
+	{ id = "dojo", name = "Тренировочный двор", price = 9000, needs = "four", income = 5, help = "Слева от ворот тебя ждёт свой манекен!", x = -30, z = -52, pad = { 11, 0 } },
+	{ id = "pond", name = "Священный пруд", price = 14000, needs = "statues", income = 8, x = 30, z = -52, pad = { -8, -20 } },
+	{ id = "beacons", name = "Огни на башнях", price = 18000, needs = "arches", income = 8, x = 0, z = 0, pad = { 8, -20 } },
 	-- the second floor
 	{ id = "gen5", name = "Великий источник", price = 6000, needs = "floor2", income = 40, x = -13, z = 24, level = 2, pad = { -11, 9, 2 } },
 	{ id = "rooms", name = "Колонны и балкон", price = 7000, needs = "floor2", income = 5, x = 0, z = 0, level = 2, pad = { 0, 4, 2 } },
@@ -49,17 +56,40 @@ Data.ITEMS = {
 	{ id = "throne", name = "Трон", price = 18000, needs = "hall", income = 8, x = 0, z = -6, level = 2, pad = { 0, 4, 2 } },
 	{ id = "suit", name = "Костюм героя", price = 45000, needs = "throne", help = "Костюм надет! Встань в арку ещё раз, чтобы снять его", x = -13, z = -9.4, level = 2, pad = { -13, -9.4, 2 } }, -- only looks: no income, no strength
 	{ id = "gen7", name = "Великий источник III", price = 24000, needs = "gen6", income = 30, x = -22.5, z = 24, level = 2, pad = { -19, 11.5, 2 } },
-	{ id = "roof", name = "КРЫША", price = 30000, needs = "gen6", help = "Крыша открыта! Поднимись по второй лестнице", x = 0, z = 0, level = 2, pad = { 10, -4, 2 } },
+	{ id = "roof", name = "ТРЕТИЙ ЭТАЖ", price = 30000, needs = "gen6", help = "Третий этаж открыт! Поднимись по второй лестнице", x = 0, z = 0, level = 2, pad = { 10, -4, 2 } },
 	{ id = "gen8", name = "Великий источник IV", price = 36000, needs = "gen7", income = 40, x = 22.5, z = 24, level = 2, pad = { 19, 11.5, 2 } },
+	-- the third floor
+	{ id = "rooms3", name = "Витражи", price = 32000, needs = "roof", income = 10, x = 0, z = 0, level = 3, pad = { 0, 4, 3 } },
+	{ id = "gen11", name = "Звёздный источник", price = 36000, needs = "rooms3", income = 30, x = -22.5, z = 22, level = 3, pad = { -14.5, 20, 3 } },
+	{ id = "lamps", name = "Люстры", price = 34000, needs = "rooms3", income = 10, x = 0, z = 0, level = 3, pad = { 0, -8, 3 } },
+	{ id = "library", name = "Библиотека стихий", price = 40000, needs = "rooms3", income = 15, x = -25, z = 4, level = 3, pad = { -18, 4, 3 } },
+	{ id = "trove", name = "Сокровищница", price = 45000, needs = "rooms3", income = 20, x = 0, z = 37, level = 3, pad = { 0, 28.5, 3 } },
+	{ id = "forge", name = "Кузница стихий", price = 50000, needs = "lamps", income = 20, x = 14, z = -6, level = 3, pad = { 7.5, -2, 3 } },
+	{ id = "globe", name = "Обсерватория", price = 55000, needs = "library", income = 20, x = -14, z = -6, level = 3, pad = { -7.5, -2, 3 } },
+	{ id = "gen12", name = "Звёздный источник II", price = 60000, needs = "gen11", income = 35, x = 10, z = 24, level = 3, pad = { 3, 20, 3 } },
+	{ id = "pets", name = "Питомник духов", price = 60000, needs = "trove", income = 20, x = 13, z = 9, level = 3, pad = { 5.5, 10, 3 } },
+	{ id = "sky", name = "КРЫША", price = 70000, needs = "gen12", help = "Крыша открыта! Поднимись по третьей лестнице", x = 0, z = 0, level = 3, pad = { 0, -8, 3 } },
 	-- the roof
-	{ id = "portal", name = "Портал между этажами", price = 24000, needs = "roof", help = "Встань в кольцо, и окажешься этажом выше", x = -18, z = 36, pad = { -18, 36 } },
-	{ id = "launch", name = "Прыжок на арену", price = 30000, needs = "roof", help = "Встань на круг, и полетишь прямо на арену!", x = 0, z = -9, level = 3, pad = { 0, -9, 3 } },
-	{ id = "pagoda", name = "Пагода", price = 55000, needs = "roof", income = 20, x = 0, z = 8, level = 3, pad = { 0, 26, 3 } },
-	{ id = "gen9", name = "Небесный источник", price = 75000, needs = "pagoda", income = 50, x = -23, z = 8, level = 3, pad = { -23, 0, 3 } },
-	{ id = "gen10", name = "Небесный источник II", price = 100000, needs = "gen9", income = 60, x = 23, z = 8, level = 3, pad = { 23, 0, 3 } },
-	{ id = "beam", name = "Небесный луч", price = 110000, needs = "pagoda", income = 20, help = "Твой луч видит вся карта!", x = 0, z = 8, level = 3, pad = { 0, 26, 3 } },
-	{ id = "core", name = "Небесное ядро: доход x2", price = 250000, needs = "gen10", times = 2, help = "База достроена до конца! Доход вырос ещё в 2 раза!", x = 0, z = 8, level = 3, pad = { 10, 26, 3 } },
+	{ id = "portal", name = "Портал между этажами", price = 24000, needs = "sky", help = "Встань в кольцо, и окажешься этажом выше", x = -18, z = 36, pad = { -18, 36 } },
+	{ id = "launch", name = "Прыжок на арену", price = 30000, needs = "sky", help = "Встань на круг, и полетишь прямо на арену!", x = 0, z = -9, level = 4, pad = { 0, -9, 4 } },
+	{ id = "pagoda", name = "Пагода", price = 55000, needs = "sky", income = 20, x = 0, z = 8, level = 4, pad = { 0, 26, 4 } },
+	{ id = "gen9", name = "Небесный источник", price = 75000, needs = "pagoda", income = 50, x = -23, z = 8, level = 4, pad = { -23, 0, 4 } },
+	{ id = "gen10", name = "Небесный источник II", price = 100000, needs = "gen9", income = 60, x = 22.5, z = -7, level = 4, pad = { 15.5, -7, 4 } },
+	{ id = "beam", name = "Небесный луч", price = 110000, needs = "pagoda", income = 20, help = "Твой луч видит вся карта!", x = 0, z = 8, level = 4, pad = { 0, 26, 4 } },
+	{ id = "flags", name = "Флаги базы", price = 85000, needs = "sky", income = 15, x = 0, z = 0, level = 4, pad = { -10, 26, 4 } },
+	{ id = "terrace", name = "Сад на крыше", price = 90000, needs = "flags", income = 20, x = 0, z = 0, level = 4, pad = { -10, 26, 4 } },
+	{ id = "halo", name = "Кольцо силы", price = 130000, needs = "beam", income = 30, x = 0, z = 8, level = 4, pad = { 0, 26, 4 } },
+	{ id = "core", name = "Небесное ядро: доход x2", price = 250000, needs = "gen10", times = 2, help = "База достроена до конца! Доход вырос ещё в 2 раза!", x = 0, z = 8, level = 4, pad = { 10, 26, 4 } },
 } :: { Item }
+
+Data.plan = { SIZE = Data.SIZE, BACK = Data.BACK, LEVEL = Data.LEVEL, FRONT = Data.FRONT, STAIRS = Data.STAIRS, BELT = Data.BELT }
+local function grown(list: { number }): { number } return { list[1] * Data.GROW, list[2] * Data.GROW, list[3] } end -- the third number is a storey
+for _, name in { "SIZE", "BACK", "LEVEL", "FRONT", "BELT" } do Data[name] *= Data.GROW end
+for _, name in { "CORNER", "PORTAL", "COLLECT", "VAULT" } do Data[name] = grown(Data[name]) end
+local stairs = {}
+for i, s in Data.STAIRS do stairs[i] = { foot = grown(s.foot), top = grown(s.top), wide = s.wide * Data.GROW } end
+Data.STAIRS = stairs
+for _, item in Data.ITEMS do item.x, item.z, item.pad = item.x * Data.GROW, item.z * Data.GROW, grown(item.pad) end
 
 Data.byId = {} :: { [string]: Item }
 for _, item in Data.ITEMS do Data.byId[item.id] = item end
@@ -114,6 +144,10 @@ end
 
 function Data.high(level: number?): number return ((level or 1) - 1) * Data.LEVEL end -- floor of a storey
 
+local function beyond(s: any, high: number): Vector3 -- just behind the upper end of the stairs: from there one walks down straight, not round the railing
+	local foot, top = Vector3.new(s.foot[1], high, s.foot[2]), Vector3.new(s.top[1], high, s.top[2])
+	return top + (top - foot).Unit * 2
+end
 -- The next place to walk to on the way to another storey, nil if it is the one he is on. `at`: the middle of the body inside the base.
 function Data.way(at: Vector3, level: number): Vector3?
 	local feet = at.Y - 3
@@ -124,7 +158,7 @@ function Data.way(at: Vector3, level: number): Vector3?
 		local along = (top - foot) * Vector3.new(1, 0, 1)
 		local from = (at - foot) * Vector3.new(1, 0, 1)
 		local t = from:Dot(along.Unit) / along.Magnitude
-		if (from - along * t).Magnitude > s.wide / 2 + 1 or t < -0.15 or t > 1.15 or math.abs(feet - low - math.clamp(t, 0, 1) * Data.LEVEL) > 1.5 then continue end
+		if (from - along * t).Magnitude > s.wide / 2 + (if t > 1 then -1 else 1) or t < -0.15 or t > 1.15 or math.abs(feet - low - math.clamp(t, 0, 1) * Data.LEVEL) > 1.5 then continue end
 		if level > i then
 			if t < 1 then return top + along.Unit * 2 end
 		elseif t > 0 then
@@ -132,11 +166,11 @@ function Data.way(at: Vector3, level: number): Vector3?
 		end
 	end
 	local corner = Vector3.new(Data.CORNER[1], Data.LEVEL, Data.CORNER[2])
-	if mine == 2 and level > 1 and math.abs(at.X) < 6.5 and at.Z > 40.5 then return corner end
-	if mine == 2 and level == 1 and at.Z < 41.8 then return corner end
+	if mine == 2 and level > 1 and math.abs(at.X) < 6.5 * Data.GROW and at.Z > 40.5 * Data.GROW then return corner end
+	if mine == 2 and level == 1 and at.Z < 41.8 * Data.GROW then return corner end
 	if mine == level then return nil end
 	local s = Data.STAIRS[if level > mine then mine else mine - 1]
-	return if level > mine then Vector3.new(s.foot[1], Data.high(mine), s.foot[2]) else Vector3.new(s.top[1], Data.high(mine), s.top[2])
+	return if level > mine then Vector3.new(s.foot[1], Data.high(mine), s.foot[2]) else beyond(s, Data.high(mine))
 end
 
 function Data.text(value: number): string -- 12500 -> "12 500"

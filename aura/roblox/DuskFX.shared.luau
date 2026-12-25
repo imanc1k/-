@@ -13,7 +13,7 @@ local WHITE, PALE, GOLD = Color3.new(1, 1, 1), rgb(255, 238, 200), rgb(255, 184,
 local HOT = colors(WHITE, PALE, GOLD)
 local FLAT, HIDDEN = Kit.FLAT, C(0, -500, 0)
 local S = Moves.DUSK
-local LIGHT = { Ambient = rgb(74, 66, 84), OutdoorAmbient = rgb(84, 74, 92), Brightness = 0.7 }
+local LIGHT = { Ambient = rgb(74, 66, 84), OutdoorAmbient = rgb(84, 74, 92), Brightness = 0.7, ClockTime = 19.5 }
 local function during(time: number, step: (number, number) -> (), done: (() -> ())?) Kit.during(time, step, done or function() end) end
 
 -- The dark, the horizon and the sun -----------------------------------------------------------------------------------------------------------

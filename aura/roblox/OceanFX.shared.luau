@@ -14,7 +14,7 @@ local DROPS, MIST = colors(WHITE, FOAM, PALE), colors(rgb(214, 232, 238), rgb(14
 local HIDDEN = C(0, -500, 0)
 local S = Moves.OCEAN
 local BIG = 14 -- the whale: about seventy studs
-local LIGHT = { Ambient = rgb(104, 150, 168), OutdoorAmbient = rgb(136, 184, 198), Brightness = 1.7 }
+local LIGHT = { Ambient = rgb(104, 150, 168), OutdoorAmbient = rgb(136, 184, 198), Brightness = 1.7, ClockTime = 19.5 }
 local DARK = rgb(5, 34, 58) -- what is far away looks like this
 
 -- The whale in its pieces. set(frame, how far the jaws are open in degrees, beat of the tail, how bright 0..1)

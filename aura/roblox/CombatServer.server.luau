@@ -929,7 +929,7 @@ bossStrike.Event:Connect(function(boss: Model, character: Model, direction: Vect
 end)
 
 -- Training dummies -----------------------------------------------------------
-type Dummy = { name: string, x: number, immortal: boolean, fights: boolean, color: Color3 }
+type Dummy = { home: Vector3?, wanted: (() -> boolean)?, name: string, x: number, immortal: boolean, fights: boolean, color: Color3 }
 local DUMMIES: { Dummy } = {
 	{ name = "Бессмертный", x = -18, immortal = true, fights = true, color = Color3.fromRGB(205, 150, 40) },
 	{ name = "Обычный", x = 0, immortal = false, fights = true, color = Color3.fromRGB(170, 50, 45) },
@@ -991,7 +991,8 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 end
 
 local function spawnDummy(info: Dummy)
-	local home = Vector3.new(info.x, 4, workspace:GetAttribute("DummyRow") or -33) -- so far from the hill in the middle that he leaves its king alone. The attribute is for the tests
+	if info.wanted and not info.wanted() then return end
+	local home = info.home or Vector3.new(info.x, 4, workspace:GetAttribute("DummyRow") or -33) -- so far from the hill in the middle that he leaves its king alone. The attribute is for the tests
 	local description = Instance.new("HumanoidDescription")
 	local skin, cloth = Color3.fromRGB(214, 170, 120), info.color
 	description.HeadColor, description.LeftArmColor, description.RightArmColor = skin, skin, skin
@@ -1028,3 +1029,15 @@ local function spawnDummy(info: Dummy)
 end
 
 for _, info in DUMMIES do task.spawn(spawnDummy, info) end
+workspace.DescendantAdded:Connect(function(m) -- the training yard of a base (BaseShapes) has a dummy of its own
+	if m.Name ~= "dojo" or not m:IsA("Model") or not m.Parent or m.Parent.Name ~= "Builds" then return end
+	local yard = m:GetAttribute("Middle") :: Vector3
+	local function wanted(): boolean return m:IsDescendantOf(workspace) end
+	spawnDummy({ name = "Мой манекен", x = 0, immortal = false, fights = false, color = Color3.fromRGB(90, 96, 150), home = yard + Vector3.new(0, 3.5, 0), wanted = wanted })
+	m.Destroying:Once(function()
+		for dummy in dummies do
+			local root = dummy:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if dummy.Name == "Мой манекен" and root and (root.Position - yard).Magnitude < 40 then dummy:Destroy() end
+		end
+	end)
+end)

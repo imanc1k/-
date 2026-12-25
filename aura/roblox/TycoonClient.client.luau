@@ -206,7 +206,8 @@ local function refresh()
 	path.Color = ColorSequence.new(if go == collect then GOLD else GREEN)
 end
 local lit: { [Instance]: string } = {}
-local SMALL = 1.7 -- studs: from the arena such a part is a few points on a phone
+local INSIDE = { library = true, forge = true, trove = true, globe = true, pets = true, lamps = true, throne = true, suit = true, hall = true, heal = true, heart = true } -- stands in the rooms: nobody sees it from another base
+local SMALL = 3 -- studs: from the arena such a part is a few points on a phone
 local function lamps() -- far bases without their lamps and their smallest parts: eight full ones have more than two hundred lamps and fifteen thousand parts
 	local eye = workspace.CurrentCamera.CFrame.Position
 	for i = 1, Data.BASES do
@@ -214,7 +215,7 @@ local function lamps() -- far bases without their lamps and their smallest parts
 		local builds = base and base:FindFirstChild("Builds")
 		if not builds then continue end
 		local gone = world:GetAttribute("Elsewhere") == true -- HillClient: an ultimate has put a world of its own over the arena, there stands no base
-		local near = not gone and (Data.origin(i).Position - eye).Magnitude < 130
+		local near = not gone and (Data.origin(i).Position - eye).Magnitude < 165
 		local state = `{gone} {near} {#builds:GetChildren()} {base:GetAttribute("Kind")} {base:GetAttribute("Owner")}`
 		if lit[base] == state then continue end
 		lit[base] = state
@@ -224,7 +225,7 @@ local function lamps() -- far bases without their lamps and their smallest parts
 			elseif d:IsA("BillboardGui") then
 				d.Enabled = not gone
 			elseif d:IsA("BasePart") then
-				local clear = if gone or not near and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL then 1 else 0
+				local clear = if gone or not near and (math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL or INSIDE[d.Parent.Name]) then 1 else 0
 				if d.LocalTransparencyModifier ~= clear then d.LocalTransparencyModifier = clear end
 			end
 		end
@@ -262,8 +263,8 @@ local function emit(origin: CFrame, item: any, color: Color3)
 	p.Color = color
 	p.Transparency = 0
 	origin *= CFrame.new(0, Data.high(item.level), 0)
-	local y = 0.75 + size / 2
-	table.insert(orbs, { part = p, t = 0, points = { origin * Vector3.new(item.x, 2.4 + size / 2, item.z - 3.5), origin * Vector3.new(item.x, y, Data.BELT), origin * Vector3.new(if item.x == 0 then 0 else math.sign(item.x) * 2.4, y, Data.BELT) } })
+	local y = 1.05 + size / 2
+	table.insert(orbs, { part = p, t = 0, points = { origin * Vector3.new(item.x, 2.4 + size / 2, item.z - 4.2), origin * Vector3.new(item.x, y, Data.BELT), origin * Vector3.new(if item.x == 0 then 0 else math.sign(item.x) * 3.4, y, Data.BELT) } })
 end
 
 local nextOrb: { [Instance]: number } = {}
@@ -277,7 +278,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local now = os.clock()
 	for _, m in movers do
-		if (m.home.Position - eye).Magnitude > 150 or rising[m.part.Parent] then continue end
+		if (m.home.Position - eye).Magnitude > 170 or rising[m.part.Parent] then continue end
 		local turn = CFrame.Angles(0, now * m.spin % (2 * math.pi), 0)
 		local lift = Vector3.new(0, m.bob * math.sin(now * 2 + m.phase), 0)
 		if m.around then
@@ -291,10 +292,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 		local base = world:FindFirstChild("Base" .. index)
 		local builds = base and base:FindFirstChild("Builds")
 		local origin = Data.origin(index)
-		if not builds or (origin.Position - eye).Magnitude > 110 then continue end
+		if not builds or (origin.Position - eye).Magnitude > 140 then continue end
 		for _, m in builds:GetChildren() do
 			local item = Data.byId[m.Name]
-			if not item or string.sub(m.Name, 1, 3) ~= "gen" or item.level == 3 or now < (nextOrb[m] or 0) then continue end
+			if not item or string.sub(m.Name, 1, 3) ~= "gen" or (item.level or 1) >= 3 or now < (nextOrb[m] or 0) then continue end
 			nextOrb[m] = now + (if builds:FindFirstChild("boost") then 0.8 else 1.3)
 			local crystal = m:FindFirstChildOfClass("Part")
 			for _, p in m:GetChildren() do
@@ -377,7 +378,7 @@ local function opened(slot: string): string -- the name of the power of the hero
 	return `Открыто: {name or "новая способность"}! Жми кнопку или {Heroes.KEYS[slot]}`
 end
 -- The pad on the roof: a high arc from the edge down to the arena. The LinearVelocity tells Movement to keep its hands off.
-local FLIGHT, FAR = 1.7, -104 -- seconds, the place in front of the own base (z) where he lands
+local FLIGHT, FAR = 2.1, -150 -- seconds, the place in front of the own base (z) where he lands
 local flying = false
 local function launch(index: number)
 	local root = rootOf()
@@ -471,7 +472,7 @@ local events: { [string]: (any) -> () } = {
 	full = function() say("Все базы заняты. Как только одна освободится, она твоя", Color3.new(1, 1, 1), 5) end,
 	home = function(index) -- look into the base
 		local o = Data.origin(index)
-		workspace.CurrentCamera.CFrame = CFrame.lookAt(o * Vector3.new(0, 10, -34), o * Vector3.new(0, 4, 0))
+		workspace.CurrentCamera.CFrame = CFrame.lookAt(o * Vector3.new(0, 11, -46), o * Vector3.new(0, 4, 0))
 	end,
 }
 remote.OnClientEvent:Connect(function(what: string, value: any)

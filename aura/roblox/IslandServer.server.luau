@@ -1,0 +1,40 @@
+-- Puts the island together and gives every base the land of its owner's element (IslandShapes).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+local Island = require(ReplicatedStorage:WaitForChild("IslandShapes")) :: any
+
+-- By day the island is at its brightest. The ultimates with a world of their own and the eclipse bring their evening along (ClockTime in SkyFX, TitanSky and the others).
+local Lighting = game:GetService("Lighting") :: any
+Lighting.ClockTime, Lighting.Brightness = 14.2, 2.4
+Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 116, 132), Color3.fromRGB(148, 154, 170)
+
+local world = Instance.new("Folder")
+world.Name = "Island" -- HillClient and CanyonFX know this name
+world.Parent = workspace
+local common = Instance.new("Model")
+common.Name = "Common"
+Island.world(common, workspace:FindFirstChild("Baseplate"))
+common.Parent = world
+
+local tycoon = workspace:WaitForChild("Tycoon")
+for i = 1, Data.BASES do
+	task.spawn(function()
+		local base = tycoon:WaitForChild("Base" .. i)
+		local shown: string?, land: Model? = nil, nil
+		local function dress()
+			local kind: string? = if base:GetAttribute("Owner") then base:GetAttribute("Kind") else nil
+			local key = kind or "none"
+			if key == shown then return end
+			shown = key
+			if land then land:Destroy() end
+			local new = Instance.new("Model")
+			new.Name = "Land" .. i
+			Island.land(kind, new, Data.origin(i))
+			new.Parent = world
+			land = new
+		end
+		base:GetAttributeChangedSignal("Kind"):Connect(dress)
+		base:GetAttributeChangedSignal("Owner"):Connect(dress)
+		dress()
+	end)
+end

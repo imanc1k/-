@@ -56,7 +56,7 @@ end
 
 -- The world above the clouds ------------------------------------------------------------------------------------------------------
 local FAR, TALL, WALLS, DOWN = 430, 424, 12, 80
-local LOOK = { Ambient = rgb(128, 132, 156), OutdoorAmbient = rgb(196, 190, 196), Brightness = 2.6 } :: { [string]: any }
+local LOOK = { Ambient = rgb(128, 132, 156), OutdoorAmbient = rgb(196, 190, 196), Brightness = 2.6, ClockTime = 19.5 } :: { [string]: any }
 local before: { [string]: any }? = nil
 local function day(on: boolean, time: number, look: { [string]: any }?) -- `look`: another light than that of the sky (OceanFX)
 	if on then

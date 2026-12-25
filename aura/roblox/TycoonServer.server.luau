@@ -139,7 +139,7 @@ local function pads(base: Base, owned: { [string]: boolean })
 		local open = Data.open(item, owned)
 		if old and not open then old:Destroy() end
 		if old or not open then continue end
-		local pad = drum(base.pads, base.origin, 0.3, 6, V(item.pad[1], Data.high(item.pad[3]) + 0.15, item.pad[2]), Color3.fromRGB(200, 60, 60), Enum.Material.Neon)
+		local pad = drum(base.pads, base.origin, 0.3, 7.4, V(item.pad[1], Data.high(item.pad[3]) + 0.15, item.pad[2]), Color3.fromRGB(200, 60, 60), Enum.Material.Neon)
 		pad.CastShadow = false
 		pad.Name = item.id
 		pad:SetAttribute("Price", item.price)
@@ -154,9 +154,9 @@ local function ground(index: number): Base -- an empty plot
 	local long, middle = H + Data.BACK, (Data.BACK - H) / 2
 	tone(block(model, origin, V(Data.SIZE, 1, long), C(0, -0.5, middle), DARK), 4)
 	tone(block(model, origin, V(Data.SIZE - 5, 0.1, long - 5), C(0, 0.01, middle), STONE, Enum.Material.Marble), 5)
-	tone(block(model, origin, V(9, 0.1, 34), C(0, 0.06, -13), DARK), 4) -- carpet from the entrance
+	tone(block(model, origin, V(12.6, 0.1, 47.6), C(0, 0.06, -18.2), DARK), 4) -- carpet from the entrance
 	for i = -1, 1, 2 do
-		glow(block(model, origin, V(0.3, 0.12, 34), C(i * 4.7, 0.06, -13), DARK), 1)
+		glow(block(model, origin, V(0.4, 0.12, 47.6), C(i * 6.6, 0.06, -18.2), DARK), 1)
 		glow(block(model, origin, V(0.4, 0.14, long - 5), C(i * (H - 2.5), 0.05, middle), DARK), 1)
 		glow(block(model, origin, V(Data.SIZE - 5, 0.14, 0.4), C(0, 0.05, if i < 0 then 2.5 - H else Data.BACK - 2.5), DARK), 1)
 	end
@@ -171,18 +171,18 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	local m = Instance.new("Model")
 	m.Name = "Core"
 	local o = base.origin
-	block(m, o, V(48, 0.7, 3.4), C(0, 0.35, Data.BELT), DARK, Enum.Material.Metal)
-	for i = -1, 1, 2 do glow(block(m, o, V(48, 0.25, 0.3), C(0, 0.8, Data.BELT + i * 1.7), DARK), 1) end
+	block(m, o, V(67.2, 0.98, 4.8), C(0, 0.49, Data.BELT), DARK, Enum.Material.Metal)
+	for i = -1, 1, 2 do glow(block(m, o, V(67.2, 0.35, 0.4), C(0, 1.12, Data.BELT + i * 2.4), DARK), 1) end
 	local v = o * C(Data.VAULT[1], 0, Data.VAULT[2])
-	block(m, v, V(5, 1, 5), C(0, 0.5, 0), DARK)
-	block(m, v, V(4.4, 3, 4.4), C(0, 2.4, 0), Color3.fromRGB(196, 138, 38), Enum.Material.Metal)
-	block(m, v, V(4.8, 0.7, 4.8), C(0, 4.1, 0), DARK)
-	light(float(glow(block(m, v, Vector3.one * 1.5, C(0, 6.2, 0) * DIAMOND, DARK), 2), 1.6, 0.3), 14)
-	local pad = drum(m, o, 0.3, 7, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(235, 180, 40), Enum.Material.Neon)
+	block(m, v, V(7, 1.4, 7), C(0, 0.7, 0), DARK)
+	block(m, v, V(6.2, 4.2, 6.2), C(0, 3.4, 0), Color3.fromRGB(196, 138, 38), Enum.Material.Metal)
+	block(m, v, V(6.8, 1, 6.8), C(0, 5.8, 0), DARK)
+	light(float(glow(block(m, v, Vector3.one * 2.1, C(0, 8.7, 0) * DIAMOND, DARK), 2), 1.6, 0.3), 14)
+	local pad = drum(m, o, 0.3, 9, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(235, 180, 40), Enum.Material.Neon)
 	pad.Name = "Collect"
 	pad.CastShadow = false
 	board(pad, "ЗАБРАТЬ", "0", 9, 4.6, true)
-	local sign = block(m, o, V(1, 1, 1), C(0, 21, -H), DARK) -- over the gate
+	local sign = block(m, o, V(1, 1, 1), C(0, 29, -H), DARK) -- over the gate
 	sign.Name = "Sign"
 	sign.Transparency, sign.CanCollide = 1, false
 	board(sign, "БАЗА", player.DisplayName, 9.5, 3, false)
@@ -253,7 +253,7 @@ end
 
 local function under(at: Vector3, spot: { number }): boolean -- spot: x, z, storey
 	local high = at.Y - Data.high(spot[3])
-	return high > 0 and high < 7 and math.abs(at.X - spot[1]) < 3.3 and math.abs(at.Z - spot[2]) < 3.3
+	return high > 0 and high < 7 and math.abs(at.X - spot[1]) < 4 and math.abs(at.Z - spot[2]) < 4
 end
 
 local HEAL, CALM = 0.08, 5 -- part of the health for each second in the pool; not so soon after a blow, or nobody could be beaten there
@@ -411,7 +411,7 @@ end
 local function home(p: Profile, character: Model)
 	local base = p.base
 	if not base then return end
-	character:PivotTo(base.origin * C(0, 3.5, -22) * CFrame.Angles(0, math.pi, 0))
+	character:PivotTo(base.origin * C(0, 3.5, -31) * CFrame.Angles(0, math.pi, 0))
 	remote:FireClient(p.player, "home", base.index)
 end
 

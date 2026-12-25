@@ -156,7 +156,7 @@ local function strike(from: any, body: any, target: any)
 	storage:FindFirstChild("Combat").OnServerEvent:Fire(from, "hit")
 	Sim.advance(0.6)
 end
-put(bodyA, originA * V3.new(29, 3.5, -10)) -- close to the wall, the other one stands behind it
+put(bodyA, originA * V3.new(41.4, 3.5, -10)) -- close to the wall, the other one stands behind it
 Sim.advance(1)
 local dir = originA:VectorToWorldSpace(V3.new(1, 0, 0))
 local function through(from: any, body: any, target: any, side: number)
