@@ -8,7 +8,7 @@ local M = Enum.Material
 local function rgb(r: number, g: number, b: number): Color3 return Color3.fromRGB(r, g, b) end
 
 local Island = {}
-Island.HALF = 400 -- of the square of firm ground
+Island.HALF = 460 -- of the square of firm ground
 Island.SEA = -2.4 -- the water is so low that everybody can jump back
 Island.GRASS = rgb(74, 128, 72)
 local SAND, ROCK, SNOW = rgb(214, 192, 142), rgb(98, 104, 126), rgb(226, 234, 246)
@@ -262,18 +262,19 @@ function Island.world(m: Instance, ground: BasePart?) -- what is the same for ev
 	for q = 0, 3 do -- the beach slopes into it
 		local side = A(0, q * math.pi / 2, 0)
 		block(m, o, V(half * 2 + 70, 2, 46), side * C(0, -2.2, -half - 21) * A(-0.075, 0, 0), SAND, M.Sand)
-		for i, at in { -300, -210, 205, 310 } do boulder(m, o * side, at, -half - 14 - i * 3, 5 + i, ROCK) end
+		for i, at in { -345, -240, 235, 355 } do boulder(m, o * side, at, -half - 14 - i * 3, 5 + i, ROCK) end
 	end
-	for q = 0, 3 do -- a massif in every corner, exactly between two bases
-		local way = A(0, q * math.pi / 2 + math.pi / 4, 0)
-		range(m, o * way, 0, -418, 150, 0.3, ROCK, SNOW)
-		range(m, o * way, 88, -376, 84, 1, ROCK, SNOW)
-		range(m, o * way, -90, -380, 92, 0.1, ROCK, SNOW)
+	for i = 1, 9 do -- mountains exactly between two bases, the biggest in the corners. The tenth gap belongs to the dragon
+		local way, corner = A(0, i * math.pi / 5, 0), i == 1 or i == 4 or i == 6 or i == 9
+		range(m, o * way, 0, if corner then -470 else -400, if corner then 150 else 88, i * 0.3, ROCK, SNOW)
+		if corner then
+			range(m, o * way, 84, -500, 84, 1, ROCK, SNOW)
+			range(m, o * way, -84, -496, 92, 0.1, ROCK, SNOW)
+		end
 	end
-	for q = 1, 3 do range(m, o * A(0, q * math.pi / 2, 0), 0, -352, 84, 0.6, ROCK, SNOW) end -- the fourth side belongs to the dragon
-	for i = 0, 7 do -- small woods between the bases
-		local way = A(0, i * math.pi / 4, 0)
-		for n, t in { { -9, -206, 1.2 }, { 11, -222, 1.5 }, { -14, -246, 1.6 }, { 19, -262, 1.4 }, { 2, -284, 1.8 } } do
+	for i = 0, 9 do -- small woods between the bases
+		local way = A(0, i * math.pi / 5, 0)
+		for n, t in { { -9, -246, 1.2 }, { 11, -262, 1.5 }, { -14, -286, 1.6 }, { 19, -302, 1.4 }, { 2, -322, 1.8 } } do
 			local x = if i == 0 then (t[1] :: number) + (if t[1] > 0 then 9 else -9) else t[1] -- the road to the dragon stays free
 			tree(m, o * way, x, t[2], t[3], if (i + n) % 3 == 0 then rgb(236, 142, 178) elseif n % 2 == 0 then rgb(88, 156, 82) else rgb(66, 134, 78))
 		end

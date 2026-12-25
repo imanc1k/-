@@ -10,7 +10,7 @@ Sim.floor = 0.5
 local KINDS = string.split(process.args[2], ",")
 local items = {}
 for _, item in Data.ITEMS do table.insert(items, item.id) end
-for i = 1, 8 do Sim.saves["p" .. i] = { coins = 0, items = items, heroes = { KINDS[i] }, time = 0 } end
+for i = 1, 10 do Sim.saves["p" .. i] = { coins = 0, items = items, heroes = { KINDS[i] }, time = 0 } end
 Sim.start("server", "TycoonServer.server.luau")
 Sim.start("server", "IslandServer.server.luau")
 local function join(i: number): any
