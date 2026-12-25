@@ -5,10 +5,10 @@ export type Good = { key: string, pass: boolean, id: number, name: string, about
 -- pass: bought once, for ever. The others work for `minutes` of play and can be bought again: the time adds up and waits while the player is away.
 -- picture: the element and the power whose painted icon is shown (HeroIcons).
 Shop.GOODS = {
-	{ key = "Double", pass = true, id = 0, name = "МОНЕТЫ x2", about = "База и победы приносят вдвое больше. Навсегда", sign = "x2" },
-	{ key = "Auto", pass = true, id = 0, name = "АВТОСБОР", about = "Монеты сами идут из кассы к тебе. Навсегда", picture = { "bolt", "four" } },
-	{ key = "Power", pass = false, id = 0, name = "УРОН x2", about = "Бьёшь вдвое сильнее 15 минут", picture = { "wind", "skill" }, minutes = 15 },
-	{ key = "Life", pass = false, id = 0, name = "ЖИЗНИ x2", about = "Вдвое больше здоровья 15 минут", picture = { "demon", "rain" }, minutes = 15 },
+	{ key = "Double", pass = true, id = 2133131171, name = "МОНЕТЫ x2", about = "База и победы приносят вдвое больше. Навсегда", sign = "x2" },
+	{ key = "Auto", pass = true, id = 2132857543, name = "АВТОСБОР", about = "Монеты сами идут из кассы к тебе. Навсегда", picture = { "bolt", "four" } },
+	{ key = "Power", pass = false, id = 3751919090, name = "УРОН x2", about = "Бьёшь вдвое сильнее 15 минут", picture = { "wind", "skill" }, minutes = 15 },
+	{ key = "Life", pass = false, id = 3751919195, name = "ЖИЗНИ x2", about = "Вдвое больше здоровья 15 минут", picture = { "demon", "rain" }, minutes = 15 },
 } :: { Good }
 
 function Shop.byKey(key: any): Good?
