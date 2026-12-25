@@ -6,6 +6,8 @@ local ServerStorage = game:GetService("ServerStorage")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
+local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shapes = require(ReplicatedStorage:WaitForChild("BaseShapes")) :: any
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
@@ -28,7 +30,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean }
+type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string } }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -227,7 +229,7 @@ local function show(p: Profile)
 end
 
 local function unlock(p: Profile)
-	p.income = Data.income(p.owned)
+	p.income = Data.income(p.owned) * (if p.passes.Double then 2 else 1) -- the rewards of the fight, the hill and the crates follow the income
 	for _, item in Data.ITEMS do
 		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true) end
 	end
@@ -386,25 +388,29 @@ local function load(player: Player): (any, boolean) -- data, may be saved later
 	return nil, false
 end
 
-local function save(p: Profile, leaving: boolean)
-	if not p.canSave then return end
+local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
+	if not p.canSave then return false end
 	local list, heroes = {}, {}
 	for id in p.owned do table.insert(list, id) end
 	for kind in p.heroes do table.insert(heroes, kind) end
-	local coins = p.coins + math.floor(p.bank)
+	local coins, receipts = p.coins + math.floor(p.bank), table.clone(p.receipts)
 	for _ = 1, if leaving then 3 else 1 do
+		local mine = false
 		local ok, why = pcall(function()
 			store:UpdateAsync("p" .. p.player.UserId, function(old: any)
-				if type(old) ~= "table" or old.session ~= game.JobId then return nil end -- another server has taken over
+				mine = type(old) == "table" and old.session == game.JobId
+				if not mine then return nil end -- another server has taken over
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
+				old.receipts = receipts
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
 		end)
-		if ok then return end
+		if ok then return mine end
 		warn("Tycoon save: " .. tostring(why))
 		if leaving then task.wait(1) end
 	end
+	return false
 end
 
 -- Players -----------------------------------------------------------------------------------------
@@ -466,10 +472,75 @@ local function sell(p: Profile, kind: any) -- a hero
 	task.spawn(save, p, false) -- a big one: do not wait for the next round
 end
 
+-- Robux -------------------------------------------------------------------------------------------------------------
+local RECEIPTS = 60 -- so many payments are remembered in the save: Roblox may report the same one again
+local function owns(player: Player, good: any): boolean
+	local ok, mine = pcall(function() return MarketplaceService:UserOwnsGamePassAsync(player.UserId, good.id) end)
+	return ok and mine == true
+end
+local function pass(p: Profile, good: any)
+	if p.passes[good.key] then return end
+	p.passes[good.key] = true
+	p.player:SetAttribute("Pass_" .. good.key, true)
+	unlock(p)
+	show(p)
+end
+local function passes(p: Profile) -- what he has bought before
+	for _, good in Shop.GOODS do
+		if not good.pass or good.id == 0 then continue end
+		task.spawn(function()
+			for try = 1, 4 do
+				if owns(p.player, good) then pass(p, good) return end
+				task.wait(try * 5) -- Roblox may not have answered
+				if profiles[p.player] ~= p or p.passes[good.key] then return end
+			end
+		end)
+	end
+end
+local function offer(p: Profile, key: any)
+	local good = Shop.byKey(key)
+	if not good or p.passes[good.key] then return end
+	if not good.pass and not p.canSave then remote:FireClient(p.player, "nosave") return end -- his coins would be lost
+	if good.pass then MarketplaceService:PromptGamePassPurchase(p.player, good.id) else MarketplaceService:PromptProductPurchase(p.player, good.id) end
+end
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, id: number, bought: boolean)
+	local p, good = profiles[player], Shop.byId(id, true)
+	if not bought or not p or not good or p.passes[good.key] then return end
+	for _ = 1, 6 do -- the message comes from the client: only Roblox's own list counts
+		if owns(player, good) then
+			if profiles[player] ~= p or p.passes[good.key] then return end
+			pass(p, good)
+			remote:FireClient(player, "paid", { name = good.name })
+			return
+		end
+		task.wait(2)
+	end
+	remote:FireClient(player, "paidLater")
+end)
+MarketplaceService.ProcessReceipt = function(receipt: any): Enum.ProductPurchaseDecision
+	local later = Enum.ProductPurchaseDecision.NotProcessedYet -- Roblox asks again at the next visit
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local p, good = player and profiles[player], Shop.byId(receipt.ProductId, false)
+	if not player or not p or not good then return later end
+	local waited = 0
+	while not p.ready and waited < 60 do waited += task.wait(0.5) end
+	if not p.ready or not p.canSave or profiles[player] ~= p then return later end
+	local id = tostring(receipt.PurchaseId)
+	if not table.find(p.receipts, id) then
+		local sum = Shop.coins(good, p.income)
+		p.coins = math.min(p.coins + sum, MOST)
+		table.insert(p.receipts, id)
+		if #p.receipts > RECEIPTS then table.remove(p.receipts, 1) end
+		show(p)
+		remote:FireClient(player, "paid", { name = good.name, sum = sum })
+	end
+	return if save(p, false) then Enum.ProductPurchaseDecision.PurchaseGranted else later -- the coins and the receipt lie in the same save
+end
+
 remote.OnServerEvent:Connect(function(player: Player, what: any, value: any)
 	local p = profiles[player]
 	if not p or not p.ready then return end
-	if what == "hero" then sell(p, value) elseif what == "settings" then configure(p, value) end
+	if what == "hero" then sell(p, value) elseif what == "settings" then configure(p, value) elseif what == "shop" then offer(p, value) end
 end)
 
 -- What the owner of the game can do for somebody (AdminServer asks). -------------------------------------------------
@@ -551,7 +622,7 @@ till.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false }
+	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, passes = {}, receipts = {} }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -595,6 +666,7 @@ local function join(player: Player)
 		for _, kind in if type(data.heroes) == "table" then data.heroes else {} do
 			if Heroes.list[kind] then own(p, kind) end
 		end
+		for _, id in if type(data.receipts) == "table" then data.receipts else {} do table.insert(p.receipts, id) end
 		configure(p, data.settings)
 		if type(data.settings) == "table" and data.settings.costume == false then p.settings.costume = false end
 	end
@@ -603,6 +675,7 @@ local function join(player: Player)
 	unlock(p)
 	show(p)
 	settle(p)
+	passes(p)
 	if not canSave then remote:FireClient(player, "nosave") end
 end
 
@@ -655,6 +728,12 @@ task.spawn(function()
 			p.bank += p.income * dt
 			walk(p, base, dt)
 			watchGate(p, base)
+			if refresh and p.passes.Auto and p.bank >= 1 then
+				local sum = math.floor(p.bank)
+				p.bank -= sum
+				p.coins += sum
+				show(p)
+			end
 			if refresh then p.player:SetAttribute("Bank", math.floor(p.bank)) end
 		end
 	end
