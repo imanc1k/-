@@ -6,7 +6,6 @@ local UserInputService = game:GetService("UserInputService")
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 if not Shop.open() then return end
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
-local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local Parts = (require(ReplicatedStorage:WaitForChild("CombatHud")) :: any).parts
 local remote = ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
@@ -37,7 +36,7 @@ for i, good in shown do
 	shade(card, if good.pass then rgb(92, 62, 168) else rgb(150, 98, 26), rgb(26, 24, 44))
 	stroke(card, if good.pass then rgb(170, 140, 255) else GOLD, 2)
 	local picture = make("Frame", card, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(1, -16, 0.36, -8), BackgroundTransparency = 1 })
-	for n = if Icons.good(picture, good.key) then 0 else good.coins, 1, -1 do -- a heap of coins, the lowest row is the longest
+	for n = good.coins, 1, -1 do -- a heap of coins, the lowest row is the longest
 		local row = if n <= 3 then 1 elseif n <= 5 then 2 else 3
 		local place = if row == 1 then n - 2 elseif row == 2 then n - 4.5 else 0
 		local one = good.coins == 1

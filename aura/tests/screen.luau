@@ -26,7 +26,6 @@ end
 if process.args[2] then -- the pictures are drawn elsewhere
 	local Icons = Sim.module("client", "HeroIcons")
 	Icons.icon = function(frame, kind, slot) frame:SetAttribute("Icon", `{kind}_{slot}`) end
-	Icons.good = function() return false end
 	Icons.other = function(frame, name) frame:SetAttribute("Icon", `other_{name}`) end
 	Icons.badge = function(frame, kind) frame:SetAttribute("Icon", `{kind}_ult`) end
 	Icons.face = function(frame, kind) frame:SetAttribute("Icon", `face_{kind}`) end
