@@ -29,7 +29,7 @@ for i = 1, Data.BASES do
 			if land then land:Destroy() end
 			local new = Instance.new("Model")
 			new.Name = "Land" .. i
-			Island.land(kind, new, Data.origin(i))
+			Island.land(kind, new, Data.origin(i), i)
 			new.Parent = world
 			land = new
 		end
