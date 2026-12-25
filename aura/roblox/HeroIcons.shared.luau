@@ -344,16 +344,48 @@ function Icons.fade(frame: GuiObject, clear: number)
 		if item:IsA("Frame") then item.BackgroundTransparency = value else (item :: any).ImageTransparency = value end
 	end
 end
+-- Painted pictures: 60 powers (8 in a row, 128 pixels each) and the big ones (4 in a row, 256 pixels). Without them (id 0) the pictures put together from layers are shown.
+local PAINTED = { small = { "__ICONSA__", 8, 128 }, big = { "__ICONSB__", 4, 256 } }
+local BIG_ONES = { "punch", "dash", "gear", "Double", "Bag", "Chest" } -- after the ten elements
+local function painted(frame: GuiObject, sheet: string, index: number?): boolean
+	local at = PAINTED[sheet]
+	local number = tonumber(at[1])
+	if not index or not number or number == 0 then return false end
+	for _, old in frame:GetChildren() do if old.Name == "Layer" then old:Destroy() end end
+	local item = Instance.new("ImageLabel")
+	item.Name = "Layer"
+	item.BackgroundTransparency = 1
+	item.AnchorPoint, item.Position, item.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
+	item.ScaleType = Enum.ScaleType.Fit
+	item.Image = id(at[1] :: string)
+	item.ImageRectSize = Vector2.new(at[3] :: number, at[3] :: number)
+	item.ImageRectOffset = Vector2.new((index - 1) % (at[2] :: number), (index - 1) // (at[2] :: number)) * (at[3] :: number)
+	item:SetAttribute("Clear", 0)
+	item.Parent = frame
+	return true
+end
+local function element(kind: string): number? return table.find(Heroes.order, kind) end
+local function big(name: string): number?
+	local place = table.find(BIG_ONES, name)
+	return place and place + #Heroes.order
+end
+function Icons.good(frame: GuiObject, name: string): boolean return painted(frame, "big", big(name)) end -- a thing of the shop; false: there is no picture of it
+
 function Icons.icon(frame: GuiObject, kind: string, slot: string)
 	if not once(frame, kind .. slot) then return end
+	local row = element(kind)
+	if painted(frame, "small", row and (row - 1) * #Heroes.SLOTS + table.find(Heroes.SLOTS, slot)) then
+		frame:SetAttribute("Fade", nil)
+		return
+	end
 	draw(frame, Icons.list[kind][slot], palettes[kind], 1)
 	frame:SetAttribute("Fade", nil)
 end
 function Icons.other(frame: GuiObject, name: string, kind: string?) -- the buttons that every hero has, in the colours of the hero
-	if once(frame, name .. (kind or "")) then draw(frame, Icons.list.other[name], palettes[kind or "other"], 1) end
+	if once(frame, name .. (kind or "")) and not painted(frame, "big", big(name)) then draw(frame, Icons.list.other[name], palettes[kind or "other"], 1) end
 end
 function Icons.badge(frame: GuiObject, kind: string)
-	if once(frame, "badge" .. kind) then draw(frame, Icons.badges[kind] or Icons.list[kind].ult, palettes[kind], 1) end
+	if once(frame, "badge" .. kind) and not painted(frame, "big", element(kind)) then draw(frame, Icons.badges[kind] or Icons.list[kind].ult, palettes[kind], 1) end
 end
 function Icons.face(frame: GuiObject, kind: string) -- `frame`: as wide as the card and as high as wide
 	if once(frame, "face" .. kind) then draw(frame, Icons.faces[kind], palettes[kind], 2.2) end

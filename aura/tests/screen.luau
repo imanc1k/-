@@ -26,6 +26,7 @@ end
 if process.args[2] then -- the pictures are drawn elsewhere
 	local Icons = Sim.module("client", "HeroIcons")
 	Icons.icon = function(frame, kind, slot) frame:SetAttribute("Icon", `{kind}_{slot}`) end
+	Icons.good = function() return false end
 	Icons.other = function(frame, name) frame:SetAttribute("Icon", `other_{name}`) end
 	Icons.badge = function(frame, kind) frame:SetAttribute("Icon", `{kind}_ult`) end
 	Icons.face = function(frame, kind) frame:SetAttribute("Icon", `face_{kind}`) end
@@ -42,6 +43,9 @@ Sim.start("client", "CombatClient.client.luau")
 Sim.start("client", "TycoonClient.client.luau")
 for _, side in { "server", "client" } do for i, good in Sim.module(side, "ShopData").GOODS do good.id = 100 + i end end -- as if everything were on sale
 Sim.start("client", "ShopClient.client.luau")
+local Lang = Sim.module("client", "Lang")
+local english = process.env.LOCALE ~= nil and process.env.LOCALE ~= "ru-ru" -- LOCALE=en-us: everything has to be English
+Sim.start("client", "LangClient.client.luau")
 Sim.start("client", "ShiftLock.client.luau")
 Sim.look = function() return CF.new(root.CFrame.Position + V3.new(0, 1.5, 0)) * CF.Angles(-0.2, 0, 0) * CF.new(0, 0, 12.5) end
 local home = player:FindFirstChild("PlayerGui")
@@ -102,6 +106,7 @@ local function look(moment: string, body: boolean)
 		if (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) and shown(o) ~= "" and o.TextTransparency < 0.9 then
 			local x, y, w, h = words(o, r)
 			if o:IsA("TextButton") then check(`{moment}: "{o.Text}" fits into its button`, w <= r.w - 6 and h <= r.h - 2, `{w // 1}x{h // 1} in {r.w // 1}x{r.h // 1}`) end
+			if english then check(`{moment}: "{o.Text}" is English`, modal == "AdminMenu" or not Lang.russian(shown(o))) end
 			table.insert(texts, { o = o, x = x, y = y, w = w, h = h, r = r })
 		end
 	end
@@ -233,7 +238,7 @@ local other = Bar.bar("ГРОЗОВОЙ ДРАКОН", R.Color3.new(0.8, 0.9, 1)
 other(0.4, false)
 set(0.7, false)
 other(nil)
-Bar.say("Небо раскалывается. Беги к арене!", 4, R.Color3.new(1, 0.7, 0.8))
+Bar.say("Небо темнеет… Приближается затмение!", 4, R.Color3.new(1, 0.7, 0.8))
 settle(1)
 moment("boss", true)
 settle(6)

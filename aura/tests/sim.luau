@@ -506,6 +506,7 @@ own.CollectionService = {
 	GetInstanceAddedSignal = function(_, tag) tagSignals.added[tag] = tagSignals.added[tag] or signal() return tagSignals.added[tag] end,
 	GetInstanceRemovedSignal = function(_, tag) tagSignals.removed[tag] = tagSignals.removed[tag] or signal() return tagSignals.removed[tag] end,
 }
+own.LocalizationService = { RobloxLocaleId = process.env.LOCALE or "ru-ru" }
 -- Robux: what Roblox says is owned, which windows were opened
 Sim.market = { owned = {} :: { [number]: boolean }, prompts = {} :: { number } }
 own.MarketplaceService = {

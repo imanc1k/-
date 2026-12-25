@@ -224,7 +224,7 @@ local function show(p: Profile)
 	player:SetAttribute("Bank", math.floor(p.bank))
 	player:SetAttribute("Income", p.income)
 	local stats = player:FindFirstChild("leaderstats")
-	local coins = stats and stats:FindFirstChild("Монеты")
+	local coins = stats and stats:FindFirstChild("Coins")
 	if coins then (coins :: IntValue).Value = p.coins end
 end
 
@@ -627,7 +627,7 @@ local function join(player: Player)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local coins = Instance.new("IntValue")
-	coins.Name = "Монеты"
+	coins.Name = "Coins"
 	coins.Parent = stats
 	stats.Parent = player
 	player.CharacterAdded:Connect(function(character)
