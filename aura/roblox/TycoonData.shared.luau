@@ -3,8 +3,8 @@ local Data = {}
 
 export type Item = { id: string, name: string, price: number, needs: string?, income: number?, unlock: string?, times: number?, help: string?, x: number, z: number, level: number?, pad: { number } } -- pad: x, z, storey
 
-Data.BASES = 8
-Data.RING = 195 -- distance of the bases from the arena
+Data.BASES = 10
+Data.RING = 240 -- distance of the bases from the arena
 Data.GROW = 1.4 -- the base is drawn on a small plan and stands so much larger: wide ways, high rooms. Everything below is the plan, `Data.plan` keeps it for BaseShapes; at the end of the list it grows
 Data.THING = 1.2 -- the things that stand in the rooms grow less, so there is more room round them (BaseShapes)
 Data.SIZE = 60 -- width; the entrance is SIZE / 2 in front of the middle
