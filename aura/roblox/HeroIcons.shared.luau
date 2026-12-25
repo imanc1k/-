@@ -344,8 +344,41 @@ function Icons.fade(frame: GuiObject, clear: number)
 		if item:IsA("Frame") then item.BackgroundTransparency = value else (item :: any).ImageTransparency = value end
 	end
 end
+-- Painted pictures of the powers (made with ForgeGUI), two sheets of 1024 pixels: a row for each element, six powers in a row.
+-- Without them (id 0) the pictures put together from layers are shown.
+local PAINTED = { "__ICONSA__", "__ICONSB__" }
+local ROWS = { -- sheet, top of the row, height
+	dragon = { 1, 2, 166 }, ice = { 1, 173, 166 }, atom = { 1, 514, 166 }, wind = { 1, 685, 166 }, water = { 1, 856, 166 },
+	poison = { 2, 24, 164 }, earth = { 2, 228, 164 }, bolt = { 2, 430, 164 }, light = { 2, 634, 164 }, demon = { 2, 824, 168 },
+} :: { [string]: { number } }
+local LEFT = { { 3, 174, 345, 515, 686, 857 }, { 9, 178, 347, 516, 686, 855 } }
+local SIGNS = { dragon = "wave", ice = "four", atom = "wave", wind = "four", water = "five", poison = "five", earth = "four", bolt = "ult", light = "five", demon = "five" } :: { [string]: string } -- the power whose picture stands for the element
+local function painted(frame: GuiObject, kind: string, slot: string): boolean
+	local row, column = ROWS[kind], table.find(Heroes.SLOTS, slot)
+	local number = row and tonumber(PAINTED[row[1]])
+	if not column or not number or number == 0 then return false end
+	for _, old in frame:GetChildren() do if old.Name == "Layer" then old:Destroy() end end
+	local item = Instance.new("ImageLabel")
+	item.Name = "Layer"
+	item.BackgroundTransparency = 1
+	item.AnchorPoint, item.Position, item.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.92, 0.92)
+	item.ScaleType = Enum.ScaleType.Fit
+	item.Image = id(tostring(number))
+	item.ImageRectOffset, item.ImageRectSize = Vector2.new(LEFT[row[1]][column], row[2]), Vector2.new(if row[1] == 1 then 164 else 160, row[3])
+	item:SetAttribute("Clear", 0)
+	item.Parent = frame
+	local corner = Instance.new("UICorner") -- a few pictures fill their square: the buttons are round
+	corner.CornerRadius = UDim.new(0.34, 0)
+	corner.Parent = item
+	return true
+end
+
 function Icons.icon(frame: GuiObject, kind: string, slot: string)
 	if not once(frame, kind .. slot) then return end
+	if painted(frame, kind, slot) then
+		frame:SetAttribute("Fade", nil)
+		return
+	end
 	draw(frame, Icons.list[kind][slot], palettes[kind], 1)
 	frame:SetAttribute("Fade", nil)
 end
@@ -353,7 +386,7 @@ function Icons.other(frame: GuiObject, name: string, kind: string?) -- the butto
 	if once(frame, name .. (kind or "")) then draw(frame, Icons.list.other[name], palettes[kind or "other"], 1) end
 end
 function Icons.badge(frame: GuiObject, kind: string)
-	if once(frame, "badge" .. kind) then draw(frame, Icons.badges[kind] or Icons.list[kind].ult, palettes[kind], 1) end
+	if once(frame, "badge" .. kind) and not painted(frame, kind, SIGNS[kind]) then draw(frame, Icons.badges[kind] or Icons.list[kind].ult, palettes[kind], 1) end
 end
 function Icons.face(frame: GuiObject, kind: string) -- `frame`: as wide as the card and as high as wide
 	if once(frame, "face" .. kind) then draw(frame, Icons.faces[kind], palettes[kind], 2.2) end

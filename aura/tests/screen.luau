@@ -40,6 +40,11 @@ local root = hero:FindFirstChild("HumanoidRootPart")
 Sim.start("client", "EntryClient.client.luau")
 Sim.start("client", "CombatClient.client.luau")
 Sim.start("client", "TycoonClient.client.luau")
+for _, side in { "server", "client" } do for i, good in Sim.module(side, "ShopData").GOODS do good.id = 100 + i end end -- as if everything were on sale
+Sim.start("client", "ShopClient.client.luau")
+local Lang = Sim.module("client", "Lang")
+local english = process.env.LOCALE ~= nil and process.env.LOCALE ~= "ru-ru" -- LOCALE=en-us: everything has to be English
+Sim.start("client", "LangClient.client.luau")
 Sim.start("client", "ShiftLock.client.luau")
 Sim.look = function() return CF.new(root.CFrame.Position + V3.new(0, 1.5, 0)) * CF.Angles(-0.2, 0, 0) * CF.new(0, 0, 12.5) end
 local home = player:FindFirstChild("PlayerGui")
@@ -80,11 +85,11 @@ end
 local function over(ax, ay, aw, ah, bx, by, bw, bh): boolean return ax < bx + bw - 0.5 and bx < ax + aw - 0.5 and ay < by + bh - 0.5 and by < ay + ah - 0.5 end
 local function look(moment: string, body: boolean)
 	local buttons, texts, hidden = {}, {}, 0
-	local modal = if home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" else nil
+	local modal = if home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" else nil
 	for _, o in home:GetDescendants() do
 		if not o:IsA("GuiObject") or not Layout.visible(o) then continue end
 		local g = o:FindFirstAncestorOfClass("ScreenGui")
-		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu") then continue end
+		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu" or g.Name == "ShopMenu") then continue end
 		local r = Layout.rect(o)
 		if o:IsA("GuiButton") and r.w * r.h > 0.4 * screen.w * screen.h then continue end -- the dark curtain behind the menu
 		local window = o:FindFirstAncestorOfClass("ScrollingFrame")
@@ -100,6 +105,7 @@ local function look(moment: string, body: boolean)
 		if (o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox")) and shown(o) ~= "" and o.TextTransparency < 0.9 then
 			local x, y, w, h = words(o, r)
 			if o:IsA("TextButton") then check(`{moment}: "{o.Text}" fits into its button`, w <= r.w - 6 and h <= r.h - 2, `{w // 1}x{h // 1} in {r.w // 1}x{r.h // 1}`) end
+			if english then check(`{moment}: "{o.Text}" is English`, modal == "AdminMenu" or not Lang.russian(shown(o))) end
 			table.insert(texts, { o = o, x = x, y = y, w = w, h = h, r = r })
 		end
 	end
@@ -214,6 +220,13 @@ for _, slot in Heroes.SLOTS do player:SetAttribute("Has_" .. slot, true) end
 player:SetAttribute("Ult", 100)
 settle(3)
 moment("playing", true)
+player:SetAttribute("Income", 5200)
+home:FindFirstChild("TycoonGui"):FindFirstChild("Purse"):FindFirstChild("ShopButton").Activated:Fire()
+settle(1)
+moment("shop")
+home:FindFirstChild("ShopMenu").Enabled = false
+player:SetAttribute("Menu", nil)
+settle(0.5)
 tycoon:FireAllClients("bought", "ult")
 settle(1)
 moment("message", true)
@@ -224,7 +237,7 @@ local other = Bar.bar("ГРОЗОВОЙ ДРАКОН", R.Color3.new(0.8, 0.9, 1)
 other(0.4, false)
 set(0.7, false)
 other(nil)
-Bar.say("Небо раскалывается. Беги к арене!", 4, R.Color3.new(1, 0.7, 0.8))
+Bar.say("Небо темнеет… Приближается затмение!", 4, R.Color3.new(1, 0.7, 0.8))
 settle(1)
 moment("boss", true)
 settle(6)

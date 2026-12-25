@@ -36,6 +36,7 @@ local function label(parent: Instance, position: UDim2, size: UDim2, textSize: n
 	return l
 end
 local panel = Instance.new("Frame")
+panel.Name = "Purse"
 panel.Position = UDim2.fromOffset(14, 8)
 panel.Size = UDim2.fromOffset(196, 62)
 panel.BackgroundColor3 = Color3.fromRGB(16, 19, 30)
@@ -107,7 +108,7 @@ bell.Parent = gui
 local target, shown = 0, 0 -- the number rolls up to the real one
 local function coinsChanged()
 	local new = player:GetAttribute("Coins") or 0
-	if new > target then
+	if new - target > (if player:GetAttribute("Pass_Auto") then (player:GetAttribute("Income") or 0) else 0) then -- not at every step of the automatic collecting
 		pop.Scale = 1.35
 		tween(pop, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	end
@@ -274,7 +275,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		shown = if math.abs(target - shown) < 1 then target else shown + step
 	end
 	coinsLabel.Text = Data.text(shown + 0.5)
-	coinsLabel.TextSize = math.min(24, 240 // #coinsLabel.Text) -- a billion has to fit in as well
+	coinsLabel.TextSize = math.min(24, 240 * (panel:GetAttribute("Room") or 144) / 144 // #coinsLabel.Text) -- a billion has to fit in as well
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local now = os.clock()
 	for _, m in movers do
@@ -460,6 +461,16 @@ local events: { [string]: (any) -> () } = {
 		FX.burst(at, 24, { Texture = GLOW, Color = ColorSequence.new(GOLD), Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(8, 18), SpreadAngle = Vector2.new(40, 40), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
 		say(if level > #Data.STAIRS then "Крыша" else `Этаж {level}`, Color3.new(1, 1, 1), 1)
 	end,
+	paid = function(g) -- for Robux
+		say(if g.minutes then `Спасибо! {g.name}: {g.minutes} минут` else `Спасибо! {g.name} теперь твоё навсегда`, Color3.fromRGB(255, 225, 130), 3.5)
+		local root = rootOf()
+		if not root then return end
+		local at = FX.anchor(root.CFrame, Vector3.new(4, 1, 4), 2.5)
+		FX.sound(at, "Whoosh", 0.7, 1.6)
+		FX.burst(at, 40, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), GOLD), Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(12, 28), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -24, 0), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
+	end,
+	faded = function(key) say(if key == "Power" then "Урон x2 закончился" else "Жизни x2 закончились", Color3.new(1, 1, 1), 2.5) end,
+	paidLater = function() say("Покупка прошла. Если она не появилась, зайди в игру ещё раз", Color3.new(1, 1, 1), 5) end,
 	reward = function(sum) say(`Победа! +{Data.text(sum)}`, GOLD, 1.2) end,
 	crown = function(sum) say(`Царь горы свергнут! +{Data.text(sum)}`, GOLD, 2) end,
 	guard = function(on)

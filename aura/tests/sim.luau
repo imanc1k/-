@@ -506,6 +506,17 @@ own.CollectionService = {
 	GetInstanceAddedSignal = function(_, tag) tagSignals.added[tag] = tagSignals.added[tag] or signal() return tagSignals.added[tag] end,
 	GetInstanceRemovedSignal = function(_, tag) tagSignals.removed[tag] = tagSignals.removed[tag] or signal() return tagSignals.removed[tag] end,
 }
+own.LocalizationService = { RobloxLocaleId = process.env.LOCALE or "ru-ru" }
+-- Robux: what Roblox says is owned, which windows were opened
+Sim.market = { owned = {} :: { [number]: boolean }, prompts = {} :: { number } }
+own.MarketplaceService = {
+	PromptGamePassPurchaseFinished = signal(),
+	UserOwnsGamePassAsync = function(_, _user, id) task_.wait(0.1) return Sim.market.owned[id] == true end,
+	PromptGamePassPurchase = function(_, _player, id) table.insert(Sim.market.prompts, id) end,
+	PromptProductPurchase = function(_, _player, id) table.insert(Sim.market.prompts, id) end,
+	GetProductInfo = function(_, id) task_.wait(0.1) return { PriceInRobux = id } end,
+}
+Sim.shop = own.MarketplaceService
 -- The saves of the players. Sim.saves is what the cloud holds; with Sim.offline every call fails.
 Sim.saves, Sim.offline, Sim.closing = {} :: { [string]: any }, false, {} :: { () -> () }
 local function plain(v: any): any -- a copy; only what fits into a save
