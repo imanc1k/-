@@ -178,7 +178,7 @@ if framing then
 	return
 end
 
-for kind, words in { demon = "НУЖНО ЕЩЁ 830 000", water = "КУПИТЬ ЗА 60 000", wind = "ИГРАТЬ" } do
+for kind, words in { demon = "ИГРАТЬ", water = "ИГРАТЬ", wind = "ИГРАТЬ" } do
 	look(kind)
 	Sim.advance(1.5)
 	check(`button of {kind}`, find("Go").Text == words, find("Go").Text)
@@ -218,18 +218,16 @@ workspace:SetAttribute("Cutscene", nil)
 Sim.advance(1.5)
 check("afterwards the choice goes on", camera.CameraType == Enum.CameraType.Scriptable and camera.CFrame.Position.Y > 1000)
 
--- too dear, then one that can be paid
+-- every hero is free, the dearest of old too
 look("demon")
 Sim.advance(0.5)
-key(Enum.KeyCode.Return)
-Sim.advance(1)
-check("a hero that is too dear cannot be played", player:GetAttribute("Hero") == nil and player:GetAttribute("Coins") == 70000, player:GetAttribute("Coins"))
+check("nothing has to be paid", find("Go").Text == "ИГРАТЬ", find("Go").Text)
 look("water")
 Sim.advance(0.5)
 root.CFrame = CF.new(80, 3.5, 0)
 find("Go").Activated:Fire()
 Sim.advance(0.5)
-check("bought and picked with one press", player:GetAttribute("Hero") == "water" and player:GetAttribute("Coins") == 10000, `{player:GetAttribute("Hero")} {player:GetAttribute("Coins")}`)
+check("picked with one press, no coins taken", player:GetAttribute("Hero") == "water" and player:GetAttribute("Coins") == 70000, `{player:GetAttribute("Hero")} {player:GetAttribute("Coins")}`)
 Sim.advance(1.5)
 errors()
 local o = Data.origin(player:GetAttribute("Base"))

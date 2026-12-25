@@ -10,7 +10,7 @@ for kind, name, price in string.gmatch(fs.readFile("roblox/HeroData.shared.luau"
 	if tonumber(price) :: number > 0 then table.insert(prices, { kind = kind, name = name, price = tonumber(price) }) end
 end
 table.sort(prices, function(a, b) return a.price < b.price end)
-assert(#prices == 7, "seven heroes are for sale")
+assert(#prices == 0, "every hero is free")
 
 local function clock(t: number): string return string.format("%d:%02d:%02d", t // 3600, t % 3600 // 60, t % 60) end
 local function play(name: string, share: number, quiet: boolean?): { [string]: number } -- share: part of the time spent on beating dummies, one in 9 s
@@ -58,5 +58,5 @@ check("the first power within two minutes", idle.wave < 130 and idle.wave > 45)
 check("three powers within ten minutes", idle.skill < 600)
 check("the ultimate within half an hour", idle.ult > 900 and idle.ult < 1800)
 check("the whole base within an hour, but not at once", idle.base < 3600 and fighter.base > 1800)
-check("everything, the heroes too: less than an hour and a half", idle.all < 5400)
+check("no hero makes it longer", idle.all == idle.base)
 print(if fails == 0 then "\nall good" else "\nsomething fails")

@@ -66,8 +66,7 @@ Sim.advance(1)
 check("the button does not give it", has(me) == nil)
 pick(me, "dragon")
 check("nor does the server", has(me) == nil, has(me))
-pick(me, "demon")
-check("nor one that is not his", has(me) == nil, has(me))
+check("every element is open without paying", (function() for _, kind in Heroes.order do if not Heroes.owns(me, kind) then return false end end return true end)())
 
 button("Choice"):FindFirstChild("ice").Activated:Fire()
 Sim.advance(1)
@@ -81,21 +80,20 @@ check("the open menu knows at once", string.find(button("Go").Text, "ЗАНЯТ�
 local fourth = guest(4)
 pick(fourth, "atom")
 check("all three free ones are taken now", has(fourth) == "atom")
-check("then the cheapest one that is left is lent", Heroes.lent(me) == "wind", Heroes.lent(me))
-check("nothing for somebody who still has one of his own", Heroes.lent(second) == nil)
+check("nothing has to be lent", Heroes.lent(me) == nil, Heroes.lent(me))
 button("Choice"):FindFirstChild("wind").Activated:Fire()
 Sim.advance(1)
-check("the button says so", button("Go").Text == "ИГРАТЬ В ЭТОТ РАЗ", button("Go").Text)
-pick(me, "water")
-check("only that one", has(me) == nil, has(me))
+check("an element that used to cost coins can be played", button("Go").Text == "ИГРАТЬ", button("Go").Text)
 button("Go").Activated:Fire()
 Sim.advance(2)
-check("he plays the lent one without paying", has(me) == "wind" and me:GetAttribute("Coins") >= 90000 and not me:GetAttribute("Own_wind"), `{has(me)} {me:GetAttribute("Coins")}`)
+check("he plays it without paying", has(me) == "wind" and me:GetAttribute("Coins") >= 90000 and not me:GetAttribute("Own_wind"), `{has(me)} {me:GetAttribute("Coins")}`)
 errors()
 
 for n = 5, 8 do
 	local player = guest(n)
-	pick(player, Heroes.lent(player) or "nothing")
+	for _, kind in Heroes.order do
+		if not Heroes.holder(kind, player) then pick(player, kind) break end
+	end
 	check(`player {n} is not left without an element`, has(player) ~= nil, has(player))
 end
 local seen, twice = {}, false
@@ -127,7 +125,7 @@ Sim.advance(0.3)
 check("another one of his own waits for the next visit", words()["ВЫБОР ПРИ ВХОДЕ"])
 tycoon:FireServer("hero", "water")
 Sim.advance(1)
-check("he can buy one meanwhile and keeps his own", me:GetAttribute("Own_water") == true and has(me) == "wind", has(me))
+check("nothing is sold any more", me:GetAttribute("Coins") >= 90000 and has(me) == "wind", has(me))
 hero:FindFirstChildOfClass("Humanoid").Health = 0
 Sim.advance(1)
 spawnBody()
