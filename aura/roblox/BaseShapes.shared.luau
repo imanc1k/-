@@ -8,6 +8,7 @@ local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
 local Styles = require(ReplicatedStorage:WaitForChild("BaseStyles")) :: any
 local P, block, drum, glow, float, light, gem = Kit.P, Kit.block, Kit.drum, Kit.glow, Kit.float, Kit.light, Kit.gem
 local V, C = Vector3.new, CFrame.new
+local Plan = Data.plan -- everything here is drawn on the small plan, `Shapes.build` makes it as large as it stands
 local function roof(m: Instance, o: CFrame, size: Vector3, at: CFrame): Part return block(m, o, size, at, P[3]) end
 
 local function generator(m: Instance, o: CFrame, tier: number)
@@ -100,7 +101,7 @@ local function shrine(m: Instance, o: CFrame, kind: string)
 	EMBLEM[kind](m, o)
 end
 
-local H, BACK, FRONT, LEVEL = Data.SIZE / 2, Data.BACK, Data.FRONT, Data.LEVEL
+local H, BACK, FRONT, LEVEL = Plan.SIZE / 2, Plan.BACK, Plan.FRONT, Plan.LEVEL
 local TALL = LEVEL * 2 + 1 -- the towers at the back
 
 -- A floor of the house, its top at the height of `o`, with one hole for the stairs {x0, x1, z0, z1}.
@@ -180,7 +181,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 			roof(m, o, V(length, 0.5, 1.8), cf * C(0, 5.2, 0))
 			glow(block(m, o, V(length, 0.25, 1.35), cf * C(0, 3.7, 0), P[4]), 1)
 		end
-		wall(C(0, 0, BACK - 0.6), Data.SIZE)
+		wall(C(0, 0, BACK - 0.6), Plan.SIZE)
 		for i = -1, 1, 2 do
 			wall(C(i * (H - 0.6), 0, (BACK - H) / 2) * CFrame.Angles(0, math.pi / 2, 0), H + BACK)
 			wall(C(i * 19.5, 0, 0.6 - H), 21)
@@ -314,7 +315,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 	floor2 = function(m, o)
 		local up = o * C(0, LEVEL, 0)
 		slab(m, up, { -4.9, 4.9, 31.5, 41.5 }, P[7], Enum.Material.WoodPlanks)
-		stairs(m, o, Data.STAIRS[1])
+		stairs(m, o, Plan.STAIRS[1])
 		rail(m, up, V(-4.9, 0, 31.5), V(4.9, 0, 31.5))
 		for i = -1, 1, 2 do
 			rail(m, up, V(i * 5.2, 0, 31.5), V(i * 5.2, 0, 41))
@@ -324,9 +325,9 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 				glow(block(m, o, V(2.3, 0.4, 2.3), C(i * spot[1], LEVEL - 1.6, spot[2]), P[4]), 1)
 			end
 		end
-		block(m, up, V(48, 0.7, 3.4), C(0, 0.35, Data.BELT), P[4], Enum.Material.Metal) -- a second belt, its light falls down into the vault
-		for i = -1, 1, 2 do glow(block(m, up, V(48, 0.25, 0.3), C(0, 0.8, Data.BELT + i * 1.7), P[4]), 1) end
-		local fall = glow(drum(m, o, LEVEL - 5, 1.6, V(0, LEVEL / 2 + 2.4, Data.BELT), P[4]), 2)
+		block(m, up, V(48, 0.7, 3.4), C(0, 0.35, Plan.BELT), P[4], Enum.Material.Metal) -- a second belt, its light falls down into the vault
+		for i = -1, 1, 2 do glow(block(m, up, V(48, 0.25, 0.3), C(0, 0.8, Plan.BELT + i * 1.7), P[4]), 1) end
+		local fall = glow(drum(m, o, LEVEL - 5, 1.6, V(0, LEVEL / 2 + 2.4, Plan.BELT), P[4]), 2)
 		fall.Transparency, fall.CanCollide = 0.35, false
 	end,
 	rooms = function(m, o) -- open walls: columns, a balcony, beams
@@ -406,7 +407,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 	roof = function(m, o)
 		local up = o * C(0, LEVEL, 0)
 		slab(m, up, { 15.6, 24.5, 32.4, 39.6 }, P[5], P.fine)
-		stairs(m, o, Data.STAIRS[2])
+		stairs(m, o, Plan.STAIRS[2])
 		rail(m, up, V(15.4, 0, 32.2), V(15.4, 0, 39.8))
 		rail(m, up, V(15.4, 0, 32.2), V(24.1, 0, 32.2))
 		rail(m, up, V(15.4, 0, 39.8), V(24.1, 0, 39.8))
@@ -424,7 +425,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		rail(m, up, V(5 - H, 0, z1), V(H - 5, 0, z1))
 	end,
 	portal = function(m, o) -- a ring on every storey (TycoonServer moves whoever stands in it)
-		for k = 0, #Data.STAIRS do
+		for k = 0, #Plan.STAIRS do
 			local at = o * C(0, k * LEVEL, 0)
 			drum(m, at, 0.4, 9, V(0, 0.2, 0), P[4])
 			glow(drum(m, at, 0.2, 7.4, V(0, 0.38, 0), P[4]), 1)
@@ -494,9 +495,19 @@ for i = 1, 10 do SHAPES["gen" .. i] = function(m, o) generator(m, o, math.min(i,
 for kind in EMBLEM do SHAPES[kind] = function(m, o) shrine(m, o, kind) end end
 
 local Shapes = { styles = Styles, list = SHAPES }
+local THINGS = { heal = true, heart = true, suit = true, launch = true, throne = true } -- they stand in a room; the rest is the house itself
 function Shapes.build(kind: string?, id: string, m: Instance, o: CFrame) -- one thing in the style of an element
 	Kit.use(Styles[kind])
-	SHAPES[id](m, o)
+	SHAPES[id](m, CFrame.identity)
 	Kit.use(nil)
+	local grow = if THINGS[id] or EMBLEM[id] or string.match(id, "^gen%d") then Data.THING else Data.GROW
+	for _, p in m:GetDescendants() do
+		if p:IsA("PointLight") then p.Range = math.min(p.Range * grow, 60) end
+		if not p:IsA("BasePart") then continue end
+		local cf, around = p.CFrame, p:GetAttribute("Around")
+		p.Size *= grow
+		p.CFrame = o * (cf.Rotation + cf.Position * grow)
+		if around then p:SetAttribute("Around", o * (around * grow)) end
+	end
 end
 return Shapes

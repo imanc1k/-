@@ -4,7 +4,9 @@ local Data = {}
 export type Item = { id: string, name: string, price: number, needs: string?, income: number?, unlock: string?, times: number?, help: string?, x: number, z: number, level: number?, pad: { number } } -- pad: x, z, storey
 
 Data.BASES = 8
-Data.RING = 135 -- distance of the bases from the arena
+Data.RING = 195 -- distance of the bases from the arena
+Data.GROW = 1.4 -- the base is drawn on a small plan and stands so much larger: wide ways, high rooms. Everything below is the plan, `Data.plan` keeps it for BaseShapes; at the end of the list it grows
+Data.THING = 1.2 -- the things that stand in the rooms grow less, so there is more room round them (BaseShapes)
 Data.SIZE = 60 -- width; the entrance is SIZE / 2 in front of the middle
 Data.BACK = 46 -- the back wall is so far behind the middle
 Data.LEVEL = 15 -- height of a storey
@@ -60,6 +62,15 @@ Data.ITEMS = {
 	{ id = "beam", name = "Небесный луч", price = 110000, needs = "pagoda", income = 20, help = "Твой луч видит вся карта!", x = 0, z = 8, level = 3, pad = { 0, 26, 3 } },
 	{ id = "core", name = "Небесное ядро: доход x2", price = 250000, needs = "gen10", times = 2, help = "База достроена до конца! Доход вырос ещё в 2 раза!", x = 0, z = 8, level = 3, pad = { 10, 26, 3 } },
 } :: { Item }
+
+Data.plan = { SIZE = Data.SIZE, BACK = Data.BACK, LEVEL = Data.LEVEL, FRONT = Data.FRONT, STAIRS = Data.STAIRS, BELT = Data.BELT }
+local function grown(list: { number }): { number } return { list[1] * Data.GROW, list[2] * Data.GROW, list[3] } end -- the third number is a storey
+for _, name in { "SIZE", "BACK", "LEVEL", "FRONT", "BELT" } do Data[name] *= Data.GROW end
+for _, name in { "CORNER", "PORTAL", "COLLECT", "VAULT" } do Data[name] = grown(Data[name]) end
+local stairs = {}
+for i, s in Data.STAIRS do stairs[i] = { foot = grown(s.foot), top = grown(s.top), wide = s.wide * Data.GROW } end
+Data.STAIRS = stairs
+for _, item in Data.ITEMS do item.x, item.z, item.pad = item.x * Data.GROW, item.z * Data.GROW, grown(item.pad) end
 
 Data.byId = {} :: { [string]: Item }
 for _, item in Data.ITEMS do Data.byId[item.id] = item end
@@ -124,7 +135,7 @@ function Data.way(at: Vector3, level: number): Vector3?
 		local along = (top - foot) * Vector3.new(1, 0, 1)
 		local from = (at - foot) * Vector3.new(1, 0, 1)
 		local t = from:Dot(along.Unit) / along.Magnitude
-		if (from - along * t).Magnitude > s.wide / 2 + 1 or t < -0.15 or t > 1.15 or math.abs(feet - low - math.clamp(t, 0, 1) * Data.LEVEL) > 1.5 then continue end
+		if (from - along * t).Magnitude > s.wide / 2 + (if t > 1 then -1 else 1) or t < -0.15 or t > 1.15 or math.abs(feet - low - math.clamp(t, 0, 1) * Data.LEVEL) > 1.5 then continue end
 		if level > i then
 			if t < 1 then return top + along.Unit * 2 end
 		elseif t > 0 then
@@ -132,8 +143,8 @@ function Data.way(at: Vector3, level: number): Vector3?
 		end
 	end
 	local corner = Vector3.new(Data.CORNER[1], Data.LEVEL, Data.CORNER[2])
-	if mine == 2 and level > 1 and math.abs(at.X) < 6.5 and at.Z > 40.5 then return corner end
-	if mine == 2 and level == 1 and at.Z < 41.8 then return corner end
+	if mine == 2 and level > 1 and math.abs(at.X) < 6.5 * Data.GROW and at.Z > 40.5 * Data.GROW then return corner end
+	if mine == 2 and level == 1 and at.Z < 41.8 * Data.GROW then return corner end
 	if mine == level then return nil end
 	local s = Data.STAIRS[if level > mine then mine else mine - 1]
 	return if level > mine then Vector3.new(s.foot[1], Data.high(mine), s.foot[2]) else Vector3.new(s.top[1], Data.high(mine), s.top[2])

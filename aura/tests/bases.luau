@@ -17,7 +17,7 @@ for _, item in Data.ITEMS do table.insert(spots, { "pad of " .. item.id, item.pa
 table.insert(spots, { "vault", Data.COLLECT[1], 0, Data.COLLECT[2] })
 local Hill = Sim.module("server", "HillData")
 table.insert(spots, { "the pad of the shield", Hill.GUARD[1], 0, Hill.GUARD[2] })
-for x = -4, 4, 4 do for z = -95, -20, 1.5 do table.insert(spots, { "road", x, 0, z }) end end
+for x = -4, 4, 4 do for z = -135, -28, 1.5 do table.insert(spots, { "road", x, 0, z }) end end
 for level, s in Data.STAIRS do
 	for k = 0, 10 do
 		local t = k / 10
@@ -25,8 +25,8 @@ for level, s in Data.STAIRS do
 	end
 end
 for level = 1, #Data.STAIRS + 1 do table.insert(spots, { `portal {level}`, Data.PORTAL[1], Data.high(level) + 0.4, Data.PORTAL[2] }) end
-table.insert(spots, { "the jump", 0, Data.high(3), -13 })
-for z = 21, 30, 1.5 do table.insert(spots, { "round the house on the roof", -8, Data.high(3), z }) end
+table.insert(spots, { "the jump", 0, Data.high(3), -18.2 })
+for z = 29.4, 42, 1.5 do table.insert(spots, { "round the house on the roof", -11.2, Data.high(3), z }) end
 for _, kind in Heroes.order do
 	local folder = Sim.new("Folder")
 	local parts, solid = 0, {}
@@ -38,7 +38,7 @@ for _, kind in Heroes.order do
 		for _, p in m:GetChildren() do
 			parts += 1
 			local size, at = p.Size, p.CFrame.Position
-			check(`{kind}: {item.id} has sound numbers`, size.X == size.X and size.X > 0 and size.X < 200 and at.X == at.X and math.abs(at.X) < 60 and math.abs(at.Z) < 110, `{size} {at}`)
+			check(`{kind}: {item.id} has sound numbers`, size.X == size.X and size.X > 0 and size.X < 240 and at.X == at.X and math.abs(at.X) < 84 and math.abs(at.Z) < 154, `{size} {at}`)
 			if p.CanCollide then table.insert(solid, { p = p, x = at.X, y = at.Y, z = at.Z, far = size.Magnitude / 2 + 1.3 }) end
 		end
 	end

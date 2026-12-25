@@ -79,9 +79,10 @@ local function elsewhere(): boolean
 	for _, name in WORLDS do if workspace:FindFirstChild(name) then return true end end
 	return false
 end
-local function veil(root: Instance?)
+local function veil(root: Instance?, gone: boolean?)
+	local hide = if gone == nil then inside else gone
 	for _, d in if root then root:GetDescendants() else {} do
-		if d:IsA("BasePart") then d.LocalTransparencyModifier = if inside then 1 else 0 elseif d:IsA("Beam") then d.Enabled = not inside end
+		if d:IsA("BasePart") then d.LocalTransparencyModifier = if hide then 1 else 0 elseif d:IsA("Beam") then d.Enabled = not hide end
 	end
 end
 
@@ -229,7 +230,10 @@ RunService.RenderStepped:Connect(function(dt: number)
 	local character = player.Character
 	touch(character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
 	local other = elsewhere()
-	if (world:GetAttribute("Elsewhere") == true) ~= other then world:SetAttribute("Elsewhere", if other then true else nil) end -- only on this screen: TycoonClient hides the bases
+	if (world:GetAttribute("Elsewhere") == true) ~= other then
+		world:SetAttribute("Elsewhere", if other then true else nil)
+		veil(workspace:FindFirstChild("Island"), other)
+	end -- only on this screen: TycoonClient hides the bases
 	other = other or workspace:FindFirstChild("Canyon") ~= nil -- the ground of the arena opens: the bases stay, the hill would hang over the gap
 	if other ~= inside then
 		inside, checked = other, 0

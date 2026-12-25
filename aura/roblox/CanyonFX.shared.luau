@@ -33,7 +33,7 @@ local rugs: { BasePart } = {} -- thin discs and roads that lay on it, hidden wit
 local ROOM, REACH = 80, 125 -- half of the square that is taken out of the floor; how far the moving plates go under what is left of it
 local function thin(part: BasePart): boolean -- a disc or a road of the tycoon that only lies on the real floor
 	local f, s = part.CFrame, part.Size
-	return part.Parent ~= nil and (part.Parent.Name == "Tycoon" or part.Parent.Name == "BossCave") and math.abs(f.RightVector.Y) * s.X + math.abs(f.UpVector.Y) * s.Y + math.abs(f.LookVector.Y) * s.Z < 0.3
+	return part.Parent ~= nil and (part.Parent.Name == "Tycoon" or part.Parent.Name == "BossCave" or part:FindFirstAncestor("Island") ~= nil) and math.abs(f.RightVector.Y) * s.X + math.abs(f.UpVector.Y) * s.Y + math.abs(f.LookVector.Y) * s.Z < 0.3
 end
 local function fits(ground: Vector3, look: Vector3, length: number): BasePart? -- one great flat part, and the same height all the way
 	if cut then return nil end
@@ -57,9 +57,11 @@ local function fits(ground: Vector3, look: Vector3, length: number): BasePart? -
 	if base.CFrame.UpVector.Y < 0.999 or math.min(base.Size.X, base.Size.Z) < 60 or base.Transparency > 0.1 then return nil end
 	table.clear(rugs)
 	local middle, reach = ground + look * (S.start + length / 2), length / 2 + 25
-	for _, name in { "Tycoon", "BossCave" } do -- also those that lie beside the rays, or they would hang over the gap
-		local home = workspace:FindFirstChild(name)
-		for _, item in if home then home:GetChildren() else {} do
+	local homes = { workspace:FindFirstChild("Tycoon"), workspace:FindFirstChild("BossCave") }
+	local island = workspace:FindFirstChild("Island")
+	for _, land in if island then island:GetChildren() else {} do table.insert(homes, land) end
+	for _, home in homes do -- also those that lie beside the rays, or they would hang over the gap
+		for _, item in home:GetChildren() do
 			if item:IsA("BasePart") and math.abs(item.Position.Y - ground.Y) < 0.5 and item.Transparency < 1 and thin(item) then
 				local off = item.CFrame:PointToObjectSpace(middle)
 				local x, y, z = math.max(math.abs(off.X) - item.Size.X / 2, 0), math.max(math.abs(off.Y) - item.Size.Y / 2, 0), math.max(math.abs(off.Z) - item.Size.Z / 2, 0)

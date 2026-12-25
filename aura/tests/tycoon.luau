@@ -139,8 +139,10 @@ Sim.advance(9)
 check("then it does", humanoid.Health > 70, humanoid.Health)
 stand({ 0, -25 })
 for level = 1, 3 do
-	Sim.floor = 0.5 + Data.high(level % 3 + 1)
+	Sim.floor = 0.5 + Data.high(level)
 	root.CFrame = Data.origin(index()) * CF.new(Data.PORTAL[1], Data.high(level) + 3, Data.PORTAL[2])
+	Sim.advance(0.2)
+	Sim.floor = 0.5 + Data.high(level % 3 + 1)
 	Sim.advance(1.5) -- longer than one look of the server: it must not take him twice
 	check(`the portal of storey {level} leads one up`, math.abs(inside().Y - Data.high(level % 3 + 1) - 3) < 1.5, inside().Y)
 	stand({ 0, -25 })
