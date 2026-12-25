@@ -30,7 +30,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string } }
+type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number } }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -394,6 +394,8 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 	for id in p.owned do table.insert(list, id) end
 	for kind in p.heroes do table.insert(heroes, kind) end
 	local coins, receipts = p.coins + math.floor(p.bank), table.clone(p.receipts)
+	local boosts = {} -- seconds left
+	for key, ends in p.boosts do boosts[key] = math.max(math.floor(ends - os.clock()), 0) end
 	for _ = 1, if leaving then 3 else 1 do
 		local mine = false
 		local ok, why = pcall(function()
@@ -401,7 +403,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 				mine = type(old) == "table" and old.session == game.JobId
 				if not mine then return nil end -- another server has taken over
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
-				old.receipts = receipts
+				old.receipts, old.boosts = receipts, boosts
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -485,6 +487,31 @@ local function pass(p: Profile, good: any)
 	unlock(p)
 	show(p)
 end
+local function life(p: Profile) -- twice as much health while it lasts
+	local character = p.player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then return end
+	local most = if p.boosts.Life then 200 else 100
+	if humanoid.MaxHealth == most then return end
+	local part = humanoid.Health / humanoid.MaxHealth
+	humanoid.MaxHealth = most
+	humanoid.Health = most * part
+end
+local function boost(p: Profile, key: string, seconds: number)
+	local now = os.clock()
+	local ends = math.max(p.boosts[key] or 0, now) + seconds
+	p.boosts[key] = ends
+	p.player:SetAttribute("Boost_" .. key, workspace:GetServerTimeNow() + ends - now) -- CombatServer doubles the blows, the shop shows the time
+end
+local function boosts(p: Profile) -- twice a second
+	for key, ends in table.clone(p.boosts) do
+		if ends > os.clock() then continue end
+		p.boosts[key] = nil
+		p.player:SetAttribute("Boost_" .. key, nil)
+		remote:FireClient(p.player, "faded", key)
+	end
+	life(p)
+end
 local function passes(p: Profile) -- what he has bought before
 	for _, good in Shop.GOODS do
 		if not good.pass or good.id == 0 then continue end
@@ -500,7 +527,7 @@ end
 local function offer(p: Profile, key: any)
 	local good = Shop.byKey(key)
 	if not good or p.passes[good.key] then return end
-	if not good.pass and not p.canSave then remote:FireClient(p.player, "nosave") return end -- his coins would be lost
+	if not good.pass and not p.canSave then remote:FireClient(p.player, "nosave") return end -- what he pays for would be lost
 	if good.pass then MarketplaceService:PromptGamePassPurchase(p.player, good.id) else MarketplaceService:PromptProductPurchase(p.player, good.id) end
 end
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player: Player, id: number, bought: boolean)
@@ -527,14 +554,13 @@ MarketplaceService.ProcessReceipt = function(receipt: any): Enum.ProductPurchase
 	if not p.ready or not p.canSave or profiles[player] ~= p then return later end
 	local id = tostring(receipt.PurchaseId)
 	if not table.find(p.receipts, id) then
-		local sum = Shop.coins(good, p.income)
-		p.coins = math.min(p.coins + sum, MOST)
+		boost(p, good.key, (good.minutes or 0) * 60)
 		table.insert(p.receipts, id)
 		if #p.receipts > RECEIPTS then table.remove(p.receipts, 1) end
-		show(p)
-		remote:FireClient(player, "paid", { name = good.name, sum = sum })
+		boosts(p)
+		remote:FireClient(player, "paid", { name = good.name, minutes = good.minutes })
 	end
-	return if save(p, false) then Enum.ProductPurchaseDecision.PurchaseGranted else later -- the coins and the receipt lie in the same save
+	return if save(p, false) then Enum.ProductPurchaseDecision.PurchaseGranted else later -- the time and the receipt lie in the same save
 end
 
 remote.OnServerEvent:Connect(function(player: Player, what: any, value: any)
@@ -622,7 +648,7 @@ till.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, passes = {}, receipts = {} }
+	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, passes = {}, receipts = {}, boosts = {} }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -667,6 +693,9 @@ local function join(player: Player)
 			if Heroes.list[kind] then own(p, kind) end
 		end
 		for _, id in if type(data.receipts) == "table" then data.receipts else {} do table.insert(p.receipts, id) end
+		for key, left in if type(data.boosts) == "table" then data.boosts else {} do
+			if type(left) == "number" and left > 0 then boost(p, key, left) end
+		end
 		configure(p, data.settings)
 		if type(data.settings) == "table" and data.settings.costume == false then p.settings.costume = false end
 	end
@@ -728,6 +757,7 @@ task.spawn(function()
 			p.bank += p.income * dt
 			walk(p, base, dt)
 			watchGate(p, base)
+			if refresh then boosts(p) end
 			if refresh and p.passes.Auto and p.bank >= 1 then
 				local sum = math.floor(p.bank)
 				p.bank -= sum

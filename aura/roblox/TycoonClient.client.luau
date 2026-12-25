@@ -462,13 +462,14 @@ local events: { [string]: (any) -> () } = {
 		say(if level > #Data.STAIRS then "Крыша" else `Этаж {level}`, Color3.new(1, 1, 1), 1)
 	end,
 	paid = function(g) -- for Robux
-		say(if g.sum then `Спасибо! +{Data.text(g.sum)} монет` else `Спасибо! {g.name} теперь твоё навсегда`, Color3.fromRGB(255, 225, 130), 3.5)
+		say(if g.minutes then `Спасибо! {g.name}: {g.minutes} минут` else `Спасибо! {g.name} теперь твоё навсегда`, Color3.fromRGB(255, 225, 130), 3.5)
 		local root = rootOf()
 		if not root then return end
 		local at = FX.anchor(root.CFrame, Vector3.new(4, 1, 4), 2.5)
 		FX.sound(at, "Whoosh", 0.7, 1.6)
 		FX.burst(at, 40, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), GOLD), Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(12, 28), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -24, 0), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
 	end,
+	faded = function(key) say(if key == "Power" then "Урон x2 закончился" else "Жизни x2 закончились", Color3.new(1, 1, 1), 2.5) end,
 	paidLater = function() say("Покупка прошла. Если она не появилась, зайди в игру ещё раз", Color3.new(1, 1, 1), 5) end,
 	reward = function(sum) say(`Победа! +{Data.text(sum)}`, GOLD, 1.2) end,
 	crown = function(sum) say(`Царь горы свергнут! +{Data.text(sum)}`, GOLD, 2) end,

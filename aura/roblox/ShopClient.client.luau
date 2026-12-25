@@ -5,7 +5,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local UserInputService = game:GetService("UserInputService")
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 if not Shop.open() then return end
-local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local Parts = (require(ReplicatedStorage:WaitForChild("CombatHud")) :: any).parts
 local remote = ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
@@ -36,15 +36,22 @@ for i, good in shown do
 	shade(card, if good.pass then rgb(92, 62, 168) else rgb(150, 98, 26), rgb(26, 24, 44))
 	stroke(card, if good.pass then rgb(170, 140, 255) else GOLD, 2)
 	local picture = make("Frame", card, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(1, -16, 0.36, -8), BackgroundTransparency = 1 })
-	for n = good.coins, 1, -1 do -- a heap of coins, the lowest row is the longest
-		local row = if n <= 3 then 1 elseif n <= 5 then 2 else 3
-		local place = if row == 1 then n - 2 elseif row == 2 then n - 4.5 else 0
-		local one = good.coins == 1
-		local coin = make("Frame", picture, { AnchorPoint = Vector2.new(0.5, 0.5), Position = if one then UDim2.fromScale(0.5, 0.5) else UDim2.fromScale(0.5 + place * 0.24, 0.95 - row * 0.24), Size = if one then UDim2.fromScale(0.96, 0.96) else UDim2.fromScale(0.44, 0.44), BackgroundColor3 = GOLD })
-		make("UIAspectRatioConstraint", coin, { AspectRatio = 1 })
-		round(coin)
-		stroke(coin, rgb(170, 110, 20), 2.5)
-		if good.sign then text(coin, good.sign, if #good.sign > 4 then 15 else 26, rgb(110, 66, 8), { Font = BLACK }) end
+	if good.picture then
+		local icon = make("Frame", picture, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+		make("UIAspectRatioConstraint", icon, { AspectRatio = 1 })
+		Icons.icon(icon, good.picture[1], good.picture[2])
+	else
+		for n = 1, 2 do -- two coins, one behind the other
+			local coin = make("Frame", picture, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if n == 1 then 0.58 else 0.44, if n == 1 then 0.42 else 0.54), Size = UDim2.fromScale(0.84, 0.84), BackgroundColor3 = if n == 1 then rgb(225, 150, 35) else GOLD, ZIndex = n })
+			make("UIAspectRatioConstraint", coin, { AspectRatio = 1 })
+			round(coin)
+			stroke(coin, rgb(120, 68, 8), 3)
+			if n == 1 then continue end
+			local inner = make("Frame", coin, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78), BackgroundColor3 = rgb(255, 224, 120), ZIndex = n })
+			round(inner)
+			stroke(inner, rgb(214, 140, 30), 2)
+			text(inner, good.sign or "", 26, rgb(120, 68, 8), { Font = BLACK, ZIndex = n })
+		end
 	end
 	text(card, good.name, 14, WHITE, { Position = UDim2.new(0, 6, 0.36, 4), Size = UDim2.new(1, -12, 0, 32), Font = BLACK, TextWrapped = true })
 	local about = text(card, good.about, 12, SOFT, { Position = UDim2.new(0, 6, 0.36, 38), Size = UDim2.new(1, -12, 0.64, -88), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
@@ -63,10 +70,10 @@ local function refresh()
 		local mine = good.pass and player:GetAttribute("Pass_" .. good.key) == true
 		card.buy.Text = if mine then "ТВОЁ" elseif card.price then `{card.price} R$` else "КУПИТЬ"
 		card.buy.BackgroundColor3 = if mine then GREY else GREEN
-		if not good.pass then card.about.Text = `+{Data.text(Shop.coins(good, player:GetAttribute("Income") or 0))}\n{good.about}` end
+		local left = math.floor((player:GetAttribute("Boost_" .. good.key) or 0) - workspace:GetServerTimeNow())
+		card.about.Text = if left > 0 then `{good.about}\nОсталось {left // 60}:{string.format("%02d", left % 60)}` else good.about
 	end
 end
-player:GetAttributeChangedSignal("Income"):Connect(refresh)
 for _, good in shown do
 	if good.pass then player:GetAttributeChangedSignal("Pass_" .. good.key):Connect(refresh) end
 	task.spawn(function() -- the price of this player: Roblox may show different ones
@@ -92,6 +99,12 @@ local function open(on: boolean)
 end
 player:GetAttributeChangedSignal("Menu"):Connect(function() -- another window has come instead
 	if player:GetAttribute("Menu") ~= menu.Name then menu.Enabled = false end
+end)
+task.spawn(function() -- the time that is left
+	while true do
+		task.wait(1)
+		if menu.Enabled then refresh() end
+	end
 end)
 plus.Activated:Connect(function() open(not menu.Enabled) end)
 sheet.close.Activated:Connect(function() open(false) end)

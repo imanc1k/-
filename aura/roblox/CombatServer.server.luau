@@ -89,6 +89,10 @@ local function hurt(humanoid: Humanoid, damage: number)
 	end)
 end
 
+local function strength(player: Player?): number -- twice as strong for a while: bought in the shop (TycoonServer)
+	return if player and player:GetAttribute("Boost_Power") then 2 else 1
+end
+
 local function thaw(target: Model, humanoid: Humanoid, how: any)
 	local s = statuses[humanoid]
 	if not s or not s.frozen then return end
@@ -137,8 +141,9 @@ local function poison(target: Model, humanoid: Humanoid, s: Status)
 			task.wait(Moves.poison.interval)
 			if humanoid.Health <= 0 or not target.Parent then break end
 			s.poisonTicks -= 1
-			hurt(humanoid, Moves.poison.damage)
-			remote:FireAllClients("tick", target, Moves.poison.damage, "poison")
+			local damage = Moves.poison.damage * strength(s.by)
+			hurt(humanoid, damage)
+			remote:FireAllClients("tick", target, damage, "poison")
 		end
 		s.poisonTicks = 0
 		if target.Parent then remote:FireAllClients("status", target, "poison", false) end
@@ -185,8 +190,8 @@ local function setOnFire(target: Model, humanoid: Humanoid, s: Status)
 			task.wait(Moves.burn.interval)
 			if humanoid.Health <= 0 or not target.Parent then break end
 			s.burnTicks -= 1
-			hurt(humanoid, Moves.burn.damage)
-			remote:FireAllClients("tick", target, Moves.burn.damage)
+			hurt(humanoid, Moves.burn.damage * strength(s.by))
+			remote:FireAllClients("tick", target, Moves.burn.damage * strength(s.by))
 		end
 		s.burnTicks = 0
 		if target.Parent then remote:FireAllClients("status", target, "burn", false) end
@@ -286,10 +291,12 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 		s.charges = 0
 	end
 
+	local strong = strength(s.by)
+	damage *= strong
 	hurt(humanoid, damage)
 	damage = math.floor(softened(humanoid, damage) + 0.5)
 	for _, count in table.clone(scales[humanoid] or {}) do count(attacker, damage) end
-	if not Heroes.isUlt(index) then fillUlt(attacker, damage) end
+	if not Heroes.isUlt(index) then fillUlt(attacker, damage / strong) end
 	local wide = target:GetAttribute("Radius") -- only the boss has one: it cannot be stunned, frozen or thrown
 	local point = targetRoot.Position - direction * 0.8 + Vector3.new(0, 0.6, 0)
 	if wide then -- show the hit on its skin, on the side of the attacker

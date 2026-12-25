@@ -4,7 +4,7 @@ local Sim = require("./sim")
 Sim.modules()
 local Lang = Sim.module("client", "Lang")
 local missing, seen = 0, { ["сохранение ещё загружается"] = true, ["Открыта УЛЬТА7! Бей врагов, чтобы её зарядить"] = true } -- for the owner; put together without the gap
-for line, right in { ["Ян открывает тебе все стихии!"] = "Ян unlocks all elements for you!", ["Открыта УЛЬТА ДРАКОН! Бей врагов, чтобы её зарядить"] = "ULTIMATE unlocked: DRAGON! Hit enemies to charge it", ["Ян дарит тебе 1 000 монет!"] = "Ян gives you 1 000 coins!", ["Спасибо! +5 монет"] = "Thank you! +5 coins" } do
+for line, right in { ["Ян открывает тебе все стихии!"] = "Ян unlocks all elements for you!", ["Открыта УЛЬТА ДРАКОН! Бей врагов, чтобы её зарядить"] = "ULTIMATE unlocked: DRAGON! Hit enemies to charge it", ["Ян дарит тебе 1 000 монет!"] = "Ян gives you 1 000 coins!", ["Спасибо! УРОН x2: 15 минут"] = "Thank you! DAMAGE x2: 15 minutes" } do
 	if Lang.english(line) ~= right then missing += 1 print("WRONG", Lang.english(line)) end
 end
 local function check(text: string, file: string)
