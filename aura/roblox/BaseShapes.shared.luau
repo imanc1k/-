@@ -102,7 +102,7 @@ local function shrine(m: Instance, o: CFrame, kind: string)
 end
 
 local H, BACK, FRONT, LEVEL = Plan.SIZE / 2, Plan.BACK, Plan.FRONT, Plan.LEVEL
-local TALL = LEVEL * 2 + 1 -- the towers at the back
+local TALL = LEVEL * 3 + 1 -- the towers at the back
 
 -- A floor of the house, its top at the height of `o`, with one hole for the stairs {x0, x1, z0, z1}.
 local function slab(m: Instance, o: CFrame, hole: { number }, color: Color3, material: Enum.Material)
@@ -172,6 +172,24 @@ local function ring(m: Instance, o: CFrame, at: CFrame, radius: number, count: n
 		local link = float(glow(block(m, o, V(thick, thick, radius * 2 * math.pi / count * 0.82), at * CFrame.Angles(0, i * 2 * math.pi / count, 0) * C(radius, 0, 0), P[4]), tone), spin, 0)
 		link:SetAttribute("Around", o * V(0, 0, 0))
 	end
+end
+local function open(m: Instance, o: CFrame) -- open walls of a storey: columns, a balcony, beams
+	local z1 = BACK - 1.8
+	for i = -1, 1, 2 do
+		local x = i * (H - 1.8)
+		rail(m, o, V(x, 0, FRONT + 0.6), V(x, 0, z1 - 4))
+		for _, z in { FRONT + 0.8, 1, 15, 29 } do
+			drum(m, o, LEVEL - 1, 1.5, V(x, LEVEL / 2 - 0.5, z), P[6], P.fine)
+			glow(block(m, o, V(2.1, 0.4, 2.1), C(x, LEVEL - 2.4, z), P[4]), 1)
+		end
+		block(m, o, V(1.2, 1.2, z1 - FRONT), C(x, LEVEL - 1.6, (z1 + FRONT) / 2), P[4])
+		drum(m, o, LEVEL - 1, 1.5, V(i * 10, LEVEL / 2 - 0.5, FRONT + 0.8), P[6], P.fine)
+		glow(block(m, o, V(2.1, 0.4, 2.1), C(i * 10, LEVEL - 2.4, FRONT + 0.8), P[4]), 1)
+	end
+	rail(m, o, V(1.8 - H, 0, FRONT + 0.6), V(H - 1.8, 0, FRONT + 0.6))
+	rail(m, o, V(5 - H, 0, z1), V(H - 5, 0, z1))
+	block(m, o, V(H * 2 - 3, 1.2, 1.2), C(0, LEVEL - 1.6, FRONT + 0.8), P[4])
+	block(m, o, V(H * 2 - 3, 1.2, 1.2), C(0, LEVEL - 1.6, z1), P[4])
 end
 local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 	walls = function(m, o)
@@ -330,25 +348,22 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		local fall = glow(drum(m, o, LEVEL - 5, 1.6, V(0, LEVEL / 2 + 2.4, Plan.BELT), P[4]), 2)
 		fall.Transparency, fall.CanCollide = 0.35, false
 	end,
-	rooms = function(m, o) -- open walls: columns, a balcony, beams
-		local z1 = BACK - 1.8
-		for i = -1, 1, 2 do
-			local x = i * (H - 1.8)
-			rail(m, o, V(x, 0, FRONT + 0.6), V(x, 0, z1 - 4))
-			for _, z in { FRONT + 0.8, 1, 15, 29 } do
-				drum(m, o, LEVEL - 1, 1.5, V(x, LEVEL / 2 - 0.5, z), P[6], P.fine)
-				glow(block(m, o, V(2.1, 0.4, 2.1), C(x, LEVEL - 2.4, z), P[4]), 1)
-			end
-			block(m, o, V(1.2, 1.2, z1 - FRONT), C(x, LEVEL - 1.6, (z1 + FRONT) / 2), P[4])
-			drum(m, o, LEVEL - 1, 1.5, V(i * 10, LEVEL / 2 - 0.5, FRONT + 0.8), P[6], P.fine)
-			glow(block(m, o, V(2.1, 0.4, 2.1), C(i * 10, LEVEL - 2.4, FRONT + 0.8), P[4]), 1)
-		end
-		rail(m, o, V(1.8 - H, 0, FRONT + 0.6), V(H - 1.8, 0, FRONT + 0.6))
-		rail(m, o, V(5 - H, 0, z1), V(H - 5, 0, z1))
-		block(m, o, V(H * 2 - 3, 1.2, 1.2), C(0, LEVEL - 1.6, FRONT + 0.8), P[4])
-		block(m, o, V(H * 2 - 3, 1.2, 1.2), C(0, LEVEL - 1.6, z1), P[4])
+	rooms = function(m, o)
+		open(m, o)
 		block(m, o, V(9, 0.12, 24), C(0, 0.06, -1), P[4], Enum.Material.Fabric) -- carpet
 		for i = -1, 1, 2 do glow(block(m, o, V(0.3, 0.14, 24), C(i * 4.7, 0.07, -1), P[4]), 1) end
+	end,
+	rooms3 = function(m, o) -- the same with coloured glass between the columns
+		open(m, o)
+		for i = -1, 1, 2 do
+			for n, z in { -5.6, 8, 22 } do
+				for k = 0, 2 do
+					local pane = glow(block(m, o, V(0.2, 8 - k * 2.2, 3.4 - k * 0.8), C(i * (H - 1.9), 8.6 + k * 0.5, z + (k - 1) * 3.7), P[4]), 1 + (n + k) % 2)
+					pane.Transparency, pane.CanCollide = 0.5, false
+				end
+				block(m, o, V(0.4, 0.4, 11.4), C(i * (H - 1.9), 4.2, z), P[6], P.fine)
+			end
+		end
 	end,
 	hall = function(m, o) -- ten stones, one for each element: TycoonServer lights those the owner has
 		for n, kind in Heroes.order do
@@ -404,13 +419,20 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		block(m, o, V(4.6, 0.4, 0.6), C(0, 7.5, -2.6), P[4])
 		light(float(gem(m, o, 1.1, C(0, 9.9, -2.6), 2), 1, 0.2), 12)
 	end,
-	roof = function(m, o)
+	roof = function(m, o) -- the third floor: it was the roof before the house grew, the saves know it by this name
 		local up = o * C(0, LEVEL, 0)
-		slab(m, up, { 15.6, 24.5, 32.4, 39.6 }, P[5], P.fine)
+		slab(m, up, { 15.6, 24.5, 32.4, 39.6 }, P[7], Enum.Material.WoodPlanks)
 		stairs(m, o, Plan.STAIRS[2])
 		rail(m, up, V(15.4, 0, 32.2), V(15.4, 0, 39.8))
 		rail(m, up, V(15.4, 0, 32.2), V(24.1, 0, 32.2))
 		rail(m, up, V(15.4, 0, 39.8), V(24.1, 0, 39.8))
+	end,
+	sky = function(m, o)
+		local up = o * C(0, LEVEL, 0)
+		slab(m, up, { 21.4, 27.8, 8.5, 17.6 }, P[5], P.fine)
+		stairs(m, o, Plan.STAIRS[3])
+		rail(m, up, V(21.2, 0, 8.9), V(21.2, 0, 17.8))
+		rail(m, up, V(21.2, 0, 17.8), V(27.8, 0, 17.8))
 		local x, z1 = H - 1.8, BACK - 1.8
 		for i = -1, 1, 2 do
 			rail(m, up, V(i * x, 0, FRONT + 0.6), V(i * x, 0, z1 - 4))
@@ -474,6 +496,189 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		light(glow(block(m, o, V(4, 0.4, 4), C(0, 9.1, 0), P[4]), 2), 26)
 		if P.extra then P.extra(m, o) end
 	end,
+	statues = function(m, o) -- two stone warriors with the crystal of the element
+		for i = -1, 1, 2 do
+			local at = o * C(i * 17, -0.5, 0) * CFrame.Angles(0, i * 0.35, 0)
+			block(m, at, V(7, 1.4, 7), C(0, 0.7, 0), P[4])
+			glow(block(m, at, V(6.2, 0.3, 6.2), C(0, 1.5, 0), P[4]), 1)
+			block(m, at, V(5.6, 1.2, 5.6), C(0, 2.1, 0), P[5])
+			for k = -1, 1, 2 do
+				block(m, at, V(1.7, 5, 1.9), C(k * 1.1, 5.1, 0), P[6], P.fine)
+				block(m, at, V(1.4, 4.6, 1.5), C(k * 2.9, 9.8, -0.5) * CFrame.Angles(-0.35, 0, k * 0.12), P[6], P.fine)
+				roof(m, at, V(2.4, 1.2, 2.6), C(k * 2.8, 12.6, 0) * CFrame.Angles(0, 0, k * -0.25))
+			end
+			block(m, at, V(4, 5, 2.3), C(0, 10, 0), P[6], P.fine)
+			roof(m, at, V(4.6, 6.5, 0.4), C(0, 8.8, 1.5) * CFrame.Angles(-0.12, 0, 0))
+			block(m, at, V(2.1, 2.2, 2.1), C(0, 13.8, 0), P[6], P.fine)
+			glow(block(m, at, V(1.5, 0.35, 0.2), C(0, 13.9, -1.05), P[4]), 2)
+			block(m, at, V(0.9, 9, 0.9), C(0, 6.4, -2.6), P[4]) -- the sword he leans on
+			block(m, at, V(3.4, 0.6, 0.9), C(0, 8.6, -2.6), P[4])
+			light(float(gem(m, at, 1.5, C(0, 11.8, -2.6), 2), 1.2, 0.2), 14)
+		end
+	end,
+	arches = function(m, o) -- over the road, between the lanterns
+		for k = 0, 2 do
+			local at = o * C(0, -0.5, -45.5 - k * 13)
+			for i = -1, 1, 2 do
+				block(m, at, V(2.2, 13, 2.2), C(i * 9.6, 6.5, 0), P[6], P.fine)
+				block(m, at, V(3, 1.2, 3), C(i * 9.6, 0.6, 0), P[4])
+				glow(block(m, at, V(2.4, 0.35, 2.4), C(i * 9.6, 10.4, 0), P[4]), 1)
+				roof(m, at, V(7, 0.9, 2.8), C(i * 7.6, 14.6, 0) * CFrame.Angles(0, 0, i * -0.42))
+			end
+			roof(m, at, V(9.4, 0.9, 2.8), C(0, 16, 0))
+			glow(block(m, at, V(17.6, 0.35, 0.6), C(0, 12.4, 0), P[4]), 1).CanCollide = false
+			float(gem(m, at, 1.3, C(0, 14, 0), 2), 1.4, 0.2)
+		end
+	end,
+	dojo = function(m, o) -- a floor to train on; CombatServer puts a dummy into its middle
+		block(m, o, V(15, 0.5, 15), C(0, -0.25, 0), P[4])
+		block(m, o, V(13.6, 0.1, 13.6), C(0, 0.05, 0), P[7], Enum.Material.WoodPlanks)
+		glow(drum(m, o, 0.06, 9, V(0, 0.12, 0), P[4]), 1)
+		drum(m, o, 0.08, 8.3, V(0, 0.13, 0), P[7], Enum.Material.WoodPlanks)
+		for i = -1, 1, 2 do
+			block(m, o, V(1.1, 9, 1.1), C(i * 6.6, 4.3, -6.6), P[6], P.fine)
+			gem(m, o, 0.9, C(i * 6.6, 9.6, -6.6), 2)
+			roof(m, o, V(3, 6, 0.2), C(i * 4.4, 5.2, -6.7)).Material = Enum.Material.Fabric
+		end
+		block(m, o, V(14.4, 0.8, 1), C(0, 8.4, -6.6), P[4])
+		for k = -1, 1 do -- blades on a rack
+			block(m, o, V(0.4, 4.6, 0.2), C(k * 1.1, 3, -6.5) * CFrame.Angles(0, 0, k * 0.16), P[6], Enum.Material.Metal)
+			glow(block(m, o, V(1.1, 0.3, 0.4), C(k * 1.1, 1.6, -6.5), P[4]), 2)
+		end
+	end,
+	pond = function(m, o)
+		drum(m, o, 0.9, 15, V(0, 0, 0), P[4])
+		local water = glow(drum(m, o, 0.2, 13, V(0, 0.45, 0), P[4]), 1)
+		water.Transparency = 0.35
+		for k = 0, 8 do
+			local a = k * 2 * math.pi / 9
+			block(m, o, V(2.4, 1.6 + k % 3 * 0.5, 2), C(math.cos(a) * 7.2, 0.4, math.sin(a) * 7.2) * CFrame.Angles(0.1, -a, 0.12), P[5])
+		end
+		for k = 0, 2 do drum(m, o, 1.6, 4.6 - k * 1.3, V(0, 1.2 + k * 1.6, 0), if k == 1 then P[4] else P[6], P.fine) end
+		light(float(gem(m, o, 2.4, C(0, 7.8, 0), 2), 1, 0.4), 22)
+		for i = 1, 5 do float(gem(m, o, 0.8, C(0, 5.4, 0) * CFrame.Angles(0, i * 1.2566, 0) * C(4.2, 0, 0), 1), -1.2, 0.4):SetAttribute("Around", o * V(0, 0, 0)) end
+	end,
+	beacons = function(m, o) -- great fires over the four towers
+		for i = -1, 1, 2 do
+			for j = -1, 1, 2 do
+				local at = C(i * (H - 2.5), (if j < 0 then 11 else TALL) + 13, if j < 0 then 2.5 - H else BACK - 2.5)
+				local fire = float(gem(m, o, if j < 0 then 2.2 else 3.4, at, 2), 0.9, 0.5)
+				if j > 0 then light(fire, 30) end
+				for k = 1, 4 do float(glow(block(m, o, V(0.5, 1.8, 0.5), at * CFrame.Angles(0, k * math.pi / 2, 0) * C(3.4, 0, 0), P[4]), 1), -1.2, 0.4):SetAttribute("Around", o * (at * V(0, 0, 0))) end
+			end
+		end
+	end,
+	lamps = function(m, o) -- they hang from the ceiling
+		for _, at in { { 0, 14 }, { -14, 11 }, { 0, -2 } } do
+			local c = C(at[1], LEVEL - 4.2, at[2])
+			block(m, o, V(0.3, 3.4, 0.3), c * C(0, 1.6, 0), P[4], Enum.Material.Metal).CanCollide = false
+			for k = 0, 7 do
+				local a = k * math.pi / 4
+				block(m, o, V(0.4, 0.4, 2.3), c * CFrame.Angles(0, a, 0) * C(2.7, 0, 0), P[6], P.fine).CanCollide = false
+				if k % 2 == 0 then gem(m, o, 0.7, c * CFrame.Angles(0, a, 0) * C(2.8, 0.9, 0), 2).CanCollide = false end
+			end
+			light(float(gem(m, o, 1.5, c * C(0, -0.6, 0), 2), 1, 0), 24, 0.5)
+		end
+	end,
+	library = function(m, o) -- shelves along the wall
+		for k = -1, 1 do
+			local at = C(0, 0, k * 6.4)
+			block(m, o, V(2, 9, 6), at * C(-0.6, 4.5, 0), P[7], Enum.Material.Wood)
+			block(m, o, V(2.8, 0.6, 6.5), at * C(-0.4, 9.2, 0), P[4])
+			for row = 0, 2 do
+				block(m, o, V(2.4, 0.3, 5.6), at * C(-0.3, 1.4 + row * 2.6, 0), P[4])
+				for n = -2, 2 do
+					local book = block(m, o, V(0.9, 1.5 + (n + row + k) % 3 * 0.3, 0.85), at * C(0.5, 2.4 + row * 2.6, n * 1.05), P[if (n + row) % 2 == 0 then 3 else 6])
+					if (n * 2 + row + k) % 5 == 0 then glow(book, 2) end
+				end
+			end
+		end
+		local page = float(glow(block(m, o, V(1.6, 0.2, 2.2), C(3, 5, 0), P[4]), 2), 0.8, 0.4) -- an open book in the air
+		light(page, 12)
+	end,
+	trove = function(m, o) -- heaps of gold between two chests
+		local GOLD = Color3.fromRGB(240, 180, 50)
+		block(m, o, V(11, 0.5, 8), C(0, 0.25, 0), P[4])
+		for i, b in { { 0, 1.4, 6.4 }, { 2.6, 0.7, 4.4 }, { -2.8, 0.8, 4.6 }, { 0.6, 0.4, 5.4 } } do
+			local heap = block(m, o, V(b[3], b[3] * 0.62, b[3]), C(b[1], b[2] * 0.5 + 0.4, if i == 4 then -2 else 0.8), GOLD, Enum.Material.Metal)
+			heap.Shape = Enum.PartType.Ball
+			heap.Size = Vector3.one * b[3] * 0.72
+		end
+		for i = -1, 1, 2 do
+			local at = C(i * 4, 0.5, -2.2) * CFrame.Angles(0, i * -0.3, 0)
+			block(m, o, V(3, 1.6, 2), at * C(0, 0.8, 0), P[7], Enum.Material.Wood)
+			block(m, o, V(3.1, 0.7, 2.1), at * C(0, 2.3, 1) * CFrame.Angles(0.9, 0, 0), P[7], Enum.Material.Wood)
+			glow(block(m, o, V(2.6, 0.3, 1.6), at * C(0, 1.65, 0), P[4]), 2)
+			block(m, o, V(0.6, 0.8, 0.2), at * C(0, 1.2, -1.05), GOLD, Enum.Material.Metal)
+		end
+		light(float(gem(m, o, 1.6, C(0, 6.4, 0.6), 2), 1.4, 0.3), 16)
+	end,
+	forge = function(m, o)
+		drum(m, o, 0.6, 10, V(0, 0.3, 0), P[4])
+		block(m, o, V(4.6, 3.6, 3.4), C(0, 2.4, 2.8), P[5])
+		glow(block(m, o, V(2.8, 1.8, 0.4), C(0, 2.2, 1.05), P[4]), 2)
+		block(m, o, V(3, 6, 2.4), C(0, 7, 3), P[4])
+		light(glow(block(m, o, V(2.2, 0.3, 1.6), C(0, 10.1, 3), P[4]), 1), 16)
+		block(m, o, V(1.4, 1.4, 1.2), C(0, 1.3, -1.6), P[4], Enum.Material.Metal) -- anvil
+		block(m, o, V(3, 0.8, 1.5), C(0, 2.3, -1.6), P[6], Enum.Material.Metal)
+		glow(block(m, o, V(2.4, 0.14, 0.4), C(0, 2.78, -1.6) * CFrame.Angles(0, 0.3, 0), P[4]), 2)
+		for k = 1, 3 do float(glow(block(m, o, V(0.35, 2.6, 0.35), C(0, 5, -1.6) * CFrame.Angles(0, k * 2.09, 0) * C(1.5, 0, 0), P[4]), 1), 1.8, 0.3):SetAttribute("Around", o * V(0, 0, -1.6)) end
+	end,
+	globe = function(m, o) -- a world with its rings
+		drum(m, o, 0.6, 9, V(0, 0.3, 0), P[4])
+		drum(m, o, 2.4, 2, V(0, 1.6, 0), P[6], P.fine)
+		local world = float(block(m, o, Vector3.one * 4.6, C(0, 6.6, 0), P[3]), 0.4, 0)
+		world.Shape = Enum.PartType.Ball
+		ring(m, o, C(0, 6.6, 0) * CFrame.Angles(0.4, 0, 0.3), 3.5, 12, 0.35, 2, 0.8)
+		ring(m, o, C(0, 6.6, 0) * CFrame.Angles(-0.7, 0, -0.3), 4.4, 14, 0.3, 1, -0.6)
+		light(float(gem(m, o, 0.9, C(0, 11.4, 0), 2), 1, 0.2), 14)
+	end,
+	pets = function(m, o) -- little spirits circle over their nest
+		drum(m, o, 0.6, 9, V(0, 0.3, 0), P[4])
+		drum(m, o, 1.2, 5, V(0, 1.1, 0), P[7], Enum.Material.Wood)
+		glow(drum(m, o, 0.3, 3.8, V(0, 1.75, 0), P[4]), 1)
+		for i = 0, 2 do
+			local way = CFrame.Angles(0, i * 2.094, 0)
+			local at = way * C(2.9, 4.2 + i * 1.1, 0)
+			local function piece(size: Vector3, cf: CFrame, tone: number, round: boolean?)
+				local p = float(glow(block(m, o, size, at * cf, P[4]), tone), 1.1, 0.35)
+				p:SetAttribute("Around", o * V(0, 0, 0))
+				if round then p.Shape = Enum.PartType.Ball end
+			end
+			piece(Vector3.one * 1.7, CFrame.identity, 1, true)
+			for k = -1, 1, 2 do
+				piece(V(0.4, 0.9, 0.4), C(k * 0.5, 1, 0) * CFrame.Angles(0, 0, k * -0.3), 2)
+				piece(V(1.3, 0.15, 0.8), C(k * 1.2, 0.1, 0.2) * CFrame.Angles(0, 0, k * 0.4), 2)
+			end
+			piece(V(0.5, 0.5, 1.6), C(0, -0.2, 1.3) * CFrame.Angles(-0.4, 0, 0), 2)
+		end
+		light(glow(block(m, o, V(1.4, 1.4, 1.4), C(0, 2.4, 0) * Kit.DIAMOND, P[4]), 2), 14)
+	end,
+	flags = function(m, o) -- great flags on both sides of the roof
+		for i = -1, 1, 2 do
+			for _, z in { FRONT + 4, 30 } do
+				local at = C(i * (H - 1), 0, z)
+				block(m, o, V(0.8, 22, 0.8), at * C(0, 11, 0), P[6], Enum.Material.Metal)
+				for k = 0, 3 do
+					local cloth = roof(m, o, V(0.2, 6.4 - k * 0.7, 3.1), at * C(k % 2 * 0.5 * i, 18 - k * 0.35, 1.9 + k * 2.9) * CFrame.Angles(0, (k % 2 * 2 - 1) * 0.24, 0))
+					cloth.Material, cloth.CanCollide = Enum.Material.Fabric, false
+				end
+				glow(block(m, o, V(0.3, 2.2, 2.2), at * C(0.25 * i, 17.8, 3.4) * CFrame.Angles(math.pi / 4, 0, 0), P[4]), 2).CanCollide = false
+				gem(m, o, 1.4, at * C(0, 23, 0), 2)
+			end
+		end
+	end,
+	terrace = function(m, o) -- trees on the roof
+		for i, spot in { { -7, 37, 0.62 }, { 7, 38, 0.7 }, { 22, 34, 0.75 }, { -23, 24, 0.6 } } do
+			local at = o * C(spot[1], 0, spot[2])
+			drum(m, at, 1, 5, V(0, 0.5, 0), P[4])
+			if P.tree then P.tree(m, at * C(0, 0.9, 0) * CFrame.Angles(0, i, 0), spot[3] * 0.7, if i % 2 == 0 then 1 else -1) end
+		end
+	end,
+	halo = function(m, o) -- two great rings turn round the building on the roof
+		ring(m, o, C(0, 17, 0) * CFrame.Angles(0.14, 0, 0.1), 21, 28, 1.1, 1, 0.35)
+		ring(m, o, C(0, 21, 0) * CFrame.Angles(-0.12, 0, -0.1), 17.5, 24, 0.7, 2, -0.5)
+	end,
 	beam = function(m, o)
 		for k, wide in { 1.4, 3.6 } do
 			local ray = glow(drum(m, o, 170, wide, V(0, 28 + 85, 0), P[4]), 3 - k)
@@ -491,15 +696,16 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		end
 	end,
 }
-for i = 1, 10 do SHAPES["gen" .. i] = function(m, o) generator(m, o, math.min(i, 5)) end end
+for i = 1, 12 do SHAPES["gen" .. i] = function(m, o) generator(m, o, math.min(i, 5)) end end
 for kind in EMBLEM do SHAPES[kind] = function(m, o) shrine(m, o, kind) end end
 
 local Shapes = { styles = Styles, list = SHAPES }
-local THINGS = { heal = true, heart = true, suit = true, launch = true, throne = true } -- they stand in a room; the rest is the house itself
+local THINGS = { heal = true, heart = true, suit = true, launch = true, throne = true, library = true, trove = true, forge = true, globe = true, pets = true } -- they stand in a room; the rest is the house itself
 function Shapes.build(kind: string?, id: string, m: Instance, o: CFrame) -- one thing in the style of an element
 	Kit.use(Styles[kind])
 	SHAPES[id](m, CFrame.identity)
 	Kit.use(nil)
+	m:SetAttribute("Middle", o.Position)
 	local grow = if THINGS[id] or EMBLEM[id] or string.match(id, "^gen%d") then Data.THING else Data.GROW
 	for _, p in m:GetDescendants() do
 		if p:IsA("PointLight") then p.Range = math.min(p.Range * grow, 60) end

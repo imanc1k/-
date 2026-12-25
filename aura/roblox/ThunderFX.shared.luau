@@ -13,7 +13,7 @@ local WHITE, PALE, GOLD = Color3.new(1, 1, 1), rgb(255, 240, 200), rgb(255, 190,
 local HOT = colors(WHITE, PALE, GOLD)
 local FLAT, HIDDEN = Kit.FLAT, C(0, -500, 0)
 local S = Moves.THUNDER
-local LIGHT = { Ambient = rgb(84, 88, 108), OutdoorAmbient = rgb(100, 104, 128), Brightness = 1.4 }
+local LIGHT = { Ambient = rgb(84, 88, 108), OutdoorAmbient = rgb(100, 104, 128), Brightness = 1.4, ClockTime = 19.5 }
 local FROZEN = { Material = Enum.Material.Neon, Color = rgb(255, 232, 178), TextureID = "" }
 local LIMBS = { "BoltLimbA", "BoltLimbB", "BoltLimbC" }
 local function during(time: number, step: (number, number) -> (), done: (() -> ())?) Kit.during(time, step, done or function() end) end

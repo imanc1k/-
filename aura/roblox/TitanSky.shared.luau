@@ -13,7 +13,7 @@ local FAR, TALL, WALLS = 520, 430, 12 -- the dome: how far, how high, how many s
 local AWAY, WIDE = 300, 396 -- the picture of the eclipse, well inside the dome: its walls would cover the edges of the picture; there is room round it for the glow
 local Sky = {}
 
-local LOOK = { Ambient = rgb(104, 42, 50), OutdoorAmbient = rgb(132, 50, 58), Brightness = 1.7 } :: { [string]: any }
+local LOOK = { Ambient = rgb(104, 42, 50), OutdoorAmbient = rgb(132, 50, 58), Brightness = 1.7, ClockTime = 19.5 } :: { [string]: any }
 local open: { [string]: any }? = nil
 local before: { [string]: any }? = nil
 

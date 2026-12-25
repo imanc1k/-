@@ -1,5 +1,5 @@
--- Pictures of the island for film.mjs: two players with whole bases. Run from aura/:
---   lune run tests/island_film.luau OUT.json HERO HERO2 "x,y,z,tx,ty,tz[,fov]" ...     inside the base of the first one; with a w in front: on the map        (PLACE as in abilities.luau)
+-- Pictures of the island for film.mjs: up to eight players with whole bases. Run from aura/:
+--   lune run tests/island_film.luau OUT.json HERO,HERO... "x,y,z,tx,ty,tz[,fov]" ...     inside the base of the first one; with a w in front: on the map        (PLACE as in abilities.luau)
 local process, R, fs, serde = require("@lune/process"), require("@lune/roblox"), require("@lune/fs"), require("@lune/serde")
 local Sim = require("./sim")
 local V3, CF = R.Vector3, R.CFrame
@@ -7,21 +7,22 @@ local workspace = Sim.workspace
 Sim.modules()
 local Data = Sim.module("server", "TycoonData")
 Sim.floor = 0.5
+local KINDS = string.split(process.args[2], ",")
 local items = {}
 for _, item in Data.ITEMS do table.insert(items, item.id) end
-for i = 1, 2 do Sim.saves["p" .. i] = { coins = 0, items = items, heroes = { process.args[1 + i] }, time = 0 } end
+for i = 1, 8 do Sim.saves["p" .. i] = { coins = 0, items = items, heroes = { KINDS[i] }, time = 0 } end
 Sim.start("server", "TycoonServer.server.luau")
 Sim.start("server", "IslandServer.server.luau")
 local function join(i: number): any
 	local player, spawnBody = Sim.join("Hero" .. i, CF.new(0, 3.5, 0), nil, i)
 	spawnBody()
 	Sim.advance(0.6)
-	player:SetAttribute("Hero", process.args[1 + i])
+	player:SetAttribute("Hero", KINDS[i])
 	Sim.advance(0.6)
 	return player
 end
 local player = join(1)
-join(2)
+for i = 2, #KINDS do join(i) end
 local origin = Data.origin(player:GetAttribute("Base"))
 local parts = {}
 for _, m in workspace:FindFirstChild("Island"):GetChildren() do table.insert(parts, `{m.Name} {#m:GetDescendants()}`) end
@@ -32,7 +33,7 @@ meadow.Name, meadow.Size, meadow.CFrame, meadow.Color, meadow.Material = "Meadow
 meadow.Anchored, meadow.Parent, floor.Transparency = true, workspace, 1
 local shot = require("./film_shot")
 local frames = {}
-for i = 4, #process.args do
+for i = 3, #process.args do
 	local text, onMap = string.gsub(process.args[i], "^w", "")
 	local n = {}
 	for _, x in string.split(text, ",") do table.insert(n, tonumber(x)) end

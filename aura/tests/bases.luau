@@ -25,8 +25,8 @@ for level, s in Data.STAIRS do
 	end
 end
 for level = 1, #Data.STAIRS + 1 do table.insert(spots, { `portal {level}`, Data.PORTAL[1], Data.high(level) + 0.4, Data.PORTAL[2] }) end
-table.insert(spots, { "the jump", 0, Data.high(3), -18.2 })
-for z = 29.4, 42, 1.5 do table.insert(spots, { "round the house on the roof", -11.2, Data.high(3), z }) end
+table.insert(spots, { "the jump", 0, Data.high(4), -18.2 })
+for z = 29.4, 42, 1.5 do table.insert(spots, { "round the house on the roof", -11.2, Data.high(4), z }) end
 for _, kind in Heroes.order do
 	local folder = Sim.new("Folder")
 	local parts, solid = 0, {}
@@ -64,7 +64,7 @@ for _, kind in Heroes.order do
 		end
 	end
 	check(`{kind} has its own names`, Data.name(Data.byId.pagoda, kind) ~= Data.byId.pagoda.name)
-	check(`{kind}: not too many parts`, parts < 2100, parts)
+	check(`{kind}: not too many parts`, parts < 3000, parts)
 	print(`{kind}: {parts} parts`)
 	folder:Destroy()
 end

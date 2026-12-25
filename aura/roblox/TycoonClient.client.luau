@@ -206,7 +206,8 @@ local function refresh()
 	path.Color = ColorSequence.new(if go == collect then GOLD else GREEN)
 end
 local lit: { [Instance]: string } = {}
-local SMALL = 1.7 -- studs: from the arena such a part is a few points on a phone
+local INSIDE = { library = true, forge = true, trove = true, globe = true, pets = true, lamps = true, throne = true, suit = true, hall = true, heal = true, heart = true } -- stands in the rooms: nobody sees it from another base
+local SMALL = 3 -- studs: from the arena such a part is a few points on a phone
 local function lamps() -- far bases without their lamps and their smallest parts: eight full ones have more than two hundred lamps and fifteen thousand parts
 	local eye = workspace.CurrentCamera.CFrame.Position
 	for i = 1, Data.BASES do
@@ -224,7 +225,7 @@ local function lamps() -- far bases without their lamps and their smallest parts
 			elseif d:IsA("BillboardGui") then
 				d.Enabled = not gone
 			elseif d:IsA("BasePart") then
-				local clear = if gone or not near and math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL then 1 else 0
+				local clear = if gone or not near and (math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL or INSIDE[d.Parent.Name]) then 1 else 0
 				if d.LocalTransparencyModifier ~= clear then d.LocalTransparencyModifier = clear end
 			end
 		end
@@ -294,7 +295,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		if not builds or (origin.Position - eye).Magnitude > 140 then continue end
 		for _, m in builds:GetChildren() do
 			local item = Data.byId[m.Name]
-			if not item or string.sub(m.Name, 1, 3) ~= "gen" or item.level == 3 or now < (nextOrb[m] or 0) then continue end
+			if not item or string.sub(m.Name, 1, 3) ~= "gen" or (item.level or 1) >= 3 or now < (nextOrb[m] or 0) then continue end
 			nextOrb[m] = now + (if builds:FindFirstChild("boost") then 0.8 else 1.3)
 			local crystal = m:FindFirstChildOfClass("Part")
 			for _, p in m:GetChildren() do

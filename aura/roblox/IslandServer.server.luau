@@ -3,6 +3,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Island = require(ReplicatedStorage:WaitForChild("IslandShapes")) :: any
 
+-- By day the island is at its brightest. The ultimates with a world of their own and the eclipse bring their evening along (ClockTime in SkyFX, TitanSky and the others).
+local Lighting = game:GetService("Lighting") :: any
+Lighting.ClockTime, Lighting.Brightness = 14.2, 2.4
+Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(112, 116, 132), Color3.fromRGB(148, 154, 170)
+
 local world = Instance.new("Folder")
 world.Name = "Island" -- HillClient and CanyonFX know this name
 world.Parent = workspace

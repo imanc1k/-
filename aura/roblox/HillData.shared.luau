@@ -22,7 +22,7 @@ Data.WORTH = { 60, 22 } -- coins for everybody, and seconds of the own income
 function Data.crate(income: number, gold: boolean): number return math.floor((Data.WORTH[1] + income * Data.WORTH[2]) * (if gold then Data.RICH else 1)) end
 
 -- The shield of a base: x, z and height inside the base (TycoonData). The owner walks through it, nobody else does.
-Data.WALL = { x = 43.4, front = -44, back = 66.5, top = 104 }
+Data.WALL = { x = 43.4, front = -44, back = 66.5, top = 135 }
 Data.GUARD = { -8.4, -38 } -- the pad that opens and closes it, beside the way out; smaller than the others, or he would step on it whenever he leaves
 Data.CALM = 5 -- seconds after the last blow, given or taken, until it covers its owner: nobody runs home in the middle of a fight
 Data.OUT = Vector3.new(0, 3.5, -58) -- where a stranger finds himself again
