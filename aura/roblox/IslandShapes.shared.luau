@@ -22,32 +22,55 @@ local function shine(p: Part): Part
 	p.Material, p.CastShadow = M.Neon, false
 	return p
 end
--- A mountain with four sides out of four corners; its top part may be snow, moss or fire.
-local function peak(m: Instance, o: CFrame, at: CFrame, wide: number, high: number, color: Color3, cap: Color3?, part: number?, hot: boolean?)
-	local function pyramid(w: number, h: number, y: number, tint: Color3): { Part }
-		local out = {}
-		for q = 0, 3 do
-			local p = Instance.new("CornerWedgePart") :: any
-			p.Anchored, p.CanTouch = true, false
-			p.Size = V(w / 2, h, w / 2)
-			p.CFrame = o * at * A(0, q * math.pi / 2, 0) * C(-w / 4, y + h / 2, w / 4)
-			p.Color, p.Material = tint, M.Slate
-			p.Parent = m
-			table.insert(out, p)
-		end
-		return out
-	end
-	pyramid(wide, high, 0, color)
-	if not cap then return end
-	local k = part or 0.34
-	local w, h = wide * k + 1.6, high * k * 1.04
-	for _, p in pyramid(w, h, high * (1 - k), cap) do if hot then shine(p) end end
+-- The ridge round the island: one surface of triangles, every base owns a tenth of it in the colours of its land.
+local STEPS, CAVE = 6, V(0, 0, -395) -- corners along a base, middle of the dragon's cave (BossData)
+local FEET = { { 330, -2 }, { 356, 15 }, { 386, 58 }, { 420, 0 }, { 454, 60 }, { 502, -9 } } -- distance from the arena and height, the crest is worked out
+local function chance(a: number, b: number): number -- the same for everybody: neighbours share their corners
+	local n = math.sin(a * 127.1 + b * 311.7) * 43758.5453
+	return n - math.floor(n)
 end
-local function range(m: Instance, o: CFrame, x: number, z: number, size: number, turn: number, color: Color3, cap: Color3?, part: number?, hot: boolean?) -- one high mountain and two lower ones
-	local way = o * C(x, 0, z) * A(0, turn, 0)
-	peak(m, way, CFrame.identity, size, size * 0.95, color, cap, part, hot)
-	peak(m, way, C(size * 0.52, 0, size * 0.1) * A(0, 0.5, 0), size * 0.66, size * 0.55, color:Lerp(Color3.new(0, 0, 0), 0.12), cap, part, hot)
-	peak(m, way, C(-size * 0.5, 0, size * 0.16) * A(0, 0.9, 0), size * 0.58, size * 0.42, color:Lerp(Color3.new(1, 1, 1), 0.06), if hot then nil else cap, part)
+local function corner(k: number, j: number): Vector3
+	k %= STEPS * 10
+	local angle = (k + (chance(k, j) - 0.5) * 0.5) / (STEPS * 10) * 2 * math.pi
+	local far = FEET[j][1] + (chance(j + 9, k) - 0.5) * 18
+	local high = FEET[j][2] * (0.65 + 0.7 * chance(k + 5, j))
+	if j == 4 then high = (if k % 2 == 0 then 112 else 66) + 52 * chance(k, 77) end
+	local at = V(math.sin(angle) * far, high, -math.cos(angle) * far)
+	if (V(at.X, 0, at.Z) - CAVE).Magnitude < 105 then at = V(at.X, -4, at.Z) end -- the way to the dragon stays open
+	return at
+end
+local function triangle(m: Instance, a: Vector3, b: Vector3, c: Vector3, color: Color3, hot: boolean) -- out of two wedges
+	local ab, ac, bc = (b - a).Magnitude, (c - a).Magnitude, (c - b).Magnitude
+	if ab > ac and ab > bc then a, c = c, a elseif ac > bc and ac > ab then a, b = b, a end
+	local side = (c - a):Cross(b - a).Unit
+	local back = (c - b).Unit
+	local up = back:Cross(side).Unit
+	local high = math.abs((b - a):Dot(up))
+	for n, p in { b, c } do
+		local w = Instance.new("WedgePart") :: any
+		local s = if n == 1 then 1 else -1
+		w.Anchored, w.CanTouch, w.CastShadow = true, false, false
+		w.Size = V(1.6, high, math.abs((p - a):Dot(back)))
+		w.CFrame = CFrame.fromMatrix((a + p) / 2, side * s, up, back * s)
+		w.Color, w.Material = color, if hot then M.Neon else M.Slate
+		w.Parent = m
+	end
+end
+local function ridge(m: Instance, index: number, rock: Color3, cap: Color3, part: number, hot: boolean?)
+	local limit = 122 * (1 - part)
+	for k = (index - 1) * STEPS, index * STEPS - 1 do
+		local own = 1 - math.abs((k % STEPS + 0.5) / STEPS - 0.5) * 1.3 -- towards the neighbour it turns into plain rock
+		for j = 1, #FEET - 1 do
+			local a, b, c, d = corner(k, j), corner(k + 1, j), corner(k, j + 1), corner(k + 1, j + 1)
+			for n, t in if (k + j) % 2 == 0 then { { a, b, c }, { b, d, c } } else { { a, b, d }, { a, d, c } } do
+				if math.max(t[1].Y, t[2].Y, t[3].Y) < 0 then continue end
+				local top = (t[1].Y + t[2].Y + t[3].Y) / 3 > limit
+				local tint = if top then cap else ROCK:Lerp(rock, own)
+				if not (top and hot) then tint = tint:Lerp(if n == 1 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.1 * chance(k * 3 + n, j)) end
+				triangle(m, t[1], t[2], t[3], tint, top and hot == true)
+			end
+		end
+	end
 end
 local function boulder(m: Instance, o: CFrame, x: number, z: number, size: number, color: Color3)
 	block(m, o, V(size * 1.3, size, size), C(x, size * 0.3, z) * A(0.3, x + z, 0.25), color, M.Slate)
@@ -229,12 +252,12 @@ local PATCHES = { { -44, -30, 44 }, { 48, 58, 52 }, { -40, 74, 46 }, { 26, 88, 4
 local TREES = { { -62, -2, 1.1 }, { 63, 8, 1 }, { -66, 58, 1.3 }, { 70, 62, 1.25 }, { 54, -36, 0.9 }, { 14, 82, 1.1 } }
 local STONES = { { -52, 34, 4 }, { 52, -8, 3.4 }, { -46, 80, 5 }, { 50, 76, 4.4 }, { -50, -36, 3 } }
 
-function Island.land(kind: string?, m: Instance, origin: CFrame) -- round one base; without an owner it is a plain meadow
+function Island.land(kind: string?, m: Instance, origin: CFrame, index: number) -- round one base; without an owner it is a plain meadow
 	local o = origin * C(0, -0.5, 0) -- the plot lies half a stud above the ground
 	local land = LANDS[kind or ""]
 	if not land then
 		disc(m, o, 0, 12, 148, 0.045, Island.GRASS:Lerp(Color3.new(1, 1, 1), 0.08))
-		range(m, o, 0, 130, 60, 0.4, ROCK, SNOW)
+		ridge(m, index, ROCK, SNOW, 0.34)
 		return
 	end
 	disc(m, o, 0, 12, 148, 0.045, land.ground, land.floor)
@@ -242,7 +265,7 @@ function Island.land(kind: string?, m: Instance, origin: CFrame) -- round one ba
 	for i = -1, 1, 2 do disc(m, o, i * 52, 92, 84, 0.035 + i * 0.003, land.ground, land.floor) end
 	disc(m, o, 0, -62, 66, 0.025, land.ground, land.floor)
 	for i, p in PATCHES do disc(m, o, p[1], p[2], p[3], 0.06 + i * 0.012, land.patch, land.floor) end
-	range(m, o, 0, 142, 124, 0.35, land.rock, land.cap, land.part, land.hot)
+	ridge(m, index, land.rock, land.cap, land.part or 0.34, land.hot)
 	for _, s in STONES do boulder(m, o, s[1], s[2], s[3], land.rock) end
 	Kit.use(Styles[kind])
 	for i, t in TREES do Kit.P.tree(m, o * C(t[1], 0, t[2]) * A(0, t[2], 0), t[3], if i % 2 == 0 then 1 else -1) end
@@ -264,14 +287,16 @@ function Island.world(m: Instance, ground: BasePart?) -- what is the same for ev
 		block(m, o, V(half * 2 + 70, 2, 46), side * C(0, -2.2, -half - 21) * A(-0.075, 0, 0), SAND, M.Sand)
 		for i, at in { -345, -240, 235, 355 } do boulder(m, o * side, at, -half - 14 - i * 3, 5 + i, ROCK) end
 	end
-	for i = 1, 9 do -- mountains exactly between two bases, the biggest in the corners. The tenth gap belongs to the dragon
-		local way, corner = A(0, i * math.pi / 5, 0), i == 1 or i == 4 or i == 6 or i == 9
-		range(m, o * way, 0, if corner then -470 else -400, if corner then 150 else 88, i * 0.3, ROCK, SNOW)
-		if corner then
-			range(m, o * way, 84, -500, 84, 1, ROCK, SNOW)
-			range(m, o * way, -84, -496, 92, 0.1, ROCK, SNOW)
-		end
+	local function wall(at: CFrame, wide: number) -- nobody leaves the island: unseen, and rays go through it
+		local p = block(m, at, V(wide, 420, 6), C(0, 190, 0), ROCK, M.SmoothPlastic)
+		p.Name, p.Transparency, p.CastShadow, p.CanQuery, p.CanTouch = "Edge", 1, false, false, false
 	end
+	for i = 0, 47 do
+		local angle = (i + 0.5) / 48 * 2 * math.pi
+		if math.min(angle, 2 * math.pi - angle) > math.rad(14) then wall(A(0, angle, 0) * C(0, 0, -424), 58) end
+	end
+	for i = -1, 1, 2 do wall(C(i * 104, 0, -436) * A(0, math.pi / 2, 0), 100) end -- the bay with the cave
+	wall(C(0, 0, -482), 214)
 	for i = 0, 9 do -- small woods between the bases
 		local way = A(0, i * math.pi / 5, 0)
 		for n, t in { { -9, -246, 1.2 }, { 11, -262, 1.5 }, { -14, -286, 1.6 }, { 19, -302, 1.4 }, { 2, -322, 1.8 } } do
