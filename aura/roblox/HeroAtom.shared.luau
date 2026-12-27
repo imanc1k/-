@@ -136,7 +136,7 @@ function Nucleus.bind(api: any)
 		local prey = api.near(c, c.at, p.catch, 1)[1]
 		if not prey then
 			api.send(c, { miss = true })
-			return
+			return api.missed(c)
 		end
 		local target, humanoid = prey.target, prey.humanoid
 		local owner = c.character

@@ -108,6 +108,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 	local POWERS: { [string]: { [string]: (Cast, any) -> () } } = {}
 
 	local tools = table.clone(api)
+	tools.missed = function(c: Cast) api.missed(c.player, c.character, c.kind, c.slot) end
 	tools.send, tools.cue, tools.area, tools.near, tools.hit, tools.hold, tools.letGo = send, cue, area, near, hit, hold, letGo
 	local doubles, ride, frost, nucleus, gale, tide, venom, stone, storm, dawn, fiend = Clones.bind(tools), Ride.bind(tools), Frost.bind(tools), Nucleus.bind(tools), Gale.bind(tools), Tide.bind(tools), Venom.bind(tools), Stone.bind(tools), Storm.bind(tools), Dawn.bind(tools), Fiend.bind(tools)
 	POWERS.dragon = {

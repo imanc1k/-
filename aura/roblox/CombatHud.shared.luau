@@ -600,7 +600,7 @@ function Hud.build(api: any): any
 	heroChanged()
 
 	-- Settings ----------------------------------------------------------------------------------------------------------------
-	local box = make("Frame", top, { Position = UDim2.fromOffset(220, 76), Size = UDim2.fromOffset(262, 168), BackgroundColor3 = PANEL, BackgroundTransparency = 0.05, Visible = false })
+	local box = make("Frame", top, { Position = UDim2.fromOffset(220, 76), Size = UDim2.fromOffset(262, 206), BackgroundColor3 = PANEL, BackgroundTransparency = 0.05, Visible = false })
 	round(box, 14)
 	stroke(box, Color3.fromRGB(95, 108, 150), 2)
 	text(box, "Качество эффектов", 13, WHITE, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 18), TextXAlignment = Enum.TextXAlignment.Left })
@@ -612,9 +612,9 @@ function Hud.build(api: any): any
 		b.Activated:Connect(function() api.set("quality", level[1]) end)
 	end
 	local switches = {}
-	for i, s in { { "shake", "Тряска камеры" }, { "flash", "Вспышки экрана" } } do
-		text(box, s[2], 13, WHITE, { Position = UDim2.fromOffset(12, 32 + i * 46), Size = UDim2.new(1, -96, 0, 34), TextXAlignment = Enum.TextXAlignment.Left })
-		local b = make("TextButton", box, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 32 + i * 46), Size = UDim2.fromOffset(74, 34), Font = BLACK, TextSize = 13, TextColor3 = WHITE, Text = "" })
+	for i, s in { { "shake", "Тряска камеры" }, { "flash", "Вспышки экрана" }, { "music", "Музыка" } } do
+		text(box, s[2], 13, WHITE, { Position = UDim2.fromOffset(12, 30 + i * 42), Size = UDim2.new(1, -96, 0, 34), TextXAlignment = Enum.TextXAlignment.Left })
+		local b = make("TextButton", box, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 30 + i * 42), Size = UDim2.fromOffset(74, 34), Font = BLACK, TextSize = 13, TextColor3 = WHITE, Text = "" })
 		round(b, 10)
 		switches[s[1]] = b
 		b.Activated:Connect(function() api.set(s[1], not api.settings[s[1]]) end)

@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local function module(name: string): any return require(ReplicatedStorage:WaitForChild(name)) :: any end
 local Data, Kit, Ui = module("TitanData"), module("HeroKit"), module("BossUi")
+local Wyrm = module("BossData")
 local shapes = ReplicatedStorage:WaitForChild("Shapes")
 if not shapes:WaitForChild("TitanTorso", 10) then return end
 local Sky = module("TitanSky")
@@ -40,6 +41,10 @@ local titan: Titan? = nil
 local FLAMES = { -- bone, place in its frame, width, how many, how big
 	{ "Head", V(0, 0.42, 0.18), 0.42, 12, 5.4 }, { "Torso", V(0.92, 1.42, 0.05), 0.42, 9, 4.6 }, { "Torso", V(-0.92, 1.42, 0.05), 0.42, 9, 4.6 }, { "ForearmR", V(0, -0.5, 0.2), 0.3, 7, 3.6 }, { "ForearmL", V(0, -0.5, 0.2), 0.3, 7, 3.6 },
 }
+-- The fire in his cracks is not the same everywhere: his face burns brightest, towards the hands and feet it cools down to violet. All in one colour nobody could tell where he looks.
+local HEAT: { [string]: Color3 } = {
+	Head = rgb(255, 176, 84), Torso = rgb(255, 64, 150), Arm = rgb(226, 40, 170), Forearm = rgb(255, 60, 176), Hand = rgb(255, 120, 190), Thigh = rgb(150, 26, 176), Shin = rgb(104, 20, 156),
+}
 local function shapeOf(bone: string): string return "Titan" .. string.gsub(bone, "[RL]$", "") end
 local function awake(place: Vector3, look: Vector3): Titan
 	if titan then return titan end
@@ -57,7 +62,7 @@ local function awake(place: Vector3, look: Vector3): Titan
 		local name = shapeOf(bone)
 		local plate, core = Kit.mesh(name, C(0, -300, 0), S, 1e6), Kit.mesh(name .. "Core", C(0, -300, 0), S, 1e6)
 		core.TextureID = ""
-		core.Material, core.Color = Enum.Material.Neon, CORE
+		core.Material, core.Color = Enum.Material.Neon, HEAT[string.gsub(bone, "[RL]$", "")] or CORE
 		plate.Parent, core.Parent = folder, folder
 		t.plates[bone], t.cores[bone] = plate, core
 	end
@@ -78,6 +83,12 @@ local function awake(place: Vector3, look: Vector3): Titan
 	}))
 	Kit.emitter(back, { Texture = ID.Glow, Color = FIRE, LightEmission = 1, Brightness = 4, Rate = 16 * FX.quality, Lifetime = range(1, 2.2), Speed = range(3, 12), SpreadAngle = Vector2.new(180, 180), Acceleration = up(7), Size = seq(0.55, 0), ZOffset = 1 })
 	table.insert(t.spots, { part = back, bone = "Torso", at = V(0, 0.8, 0.45) })
+	for i = -1, 1, 2 do -- his eyes
+		local eye = Kit.spot(C(0, -300, 0), 0.2, 1e6)
+		eye.Parent = folder
+		Kit.emitter(eye, { Texture = ID.Glow, Color = colors(rgb(255, 246, 214), rgb(255, 190, 90)), LightEmission = 1, LightInfluence = 0, Brightness = 3, Rate = 5, Lifetime = range(0.5), Speed = range(0), Size = seq(2.2, 2.8, 2.2), Transparency = seq(1, 0.05, 1), LockedToPart = true, ZOffset = 1.5 })
+		table.insert(t.spots, { part = eye, bone = "Head", at = V(i * 0.14, 0.1, -0.42) })
+	end
 	local front = Kit.spot(C(0, -300, 0), 0.2, 1e6)
 	front.Parent = folder
 	local lamp = Instance.new("PointLight")
@@ -661,8 +672,13 @@ RunService:BindToRenderStep("TitanBefore", Enum.RenderPriority.Camera.Value - 1,
 end)
 RunService:BindToRenderStep("TitanView", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
 	local camera = workspace.CurrentCamera
-	local t = titan
-	local close = t ~= nil and not Ui.running() and (camera.CFrame.Position - t.place).Magnitude < (if seen then 105 else 85)
+	local big: Vector3?, near_, off = nil, 85, 105 -- the giant himself, or the dragon in its cave: from the usual place only its belly could be seen
+	if titan then
+		big = titan.place
+	elseif workspace:GetAttribute("BossState") == "fight" then
+		big, near_, off = Wyrm.CAVE.Position, Wyrm.RADIUS + 12, Wyrm.RADIUS + 26
+	end
+	local close = big ~= nil and not Ui.running() and (camera.CFrame.Position - big).Magnitude < (if seen then off else near_)
 	if close ~= seen then
 		seen = close
 		FX.view(if close then WIDER else 0)

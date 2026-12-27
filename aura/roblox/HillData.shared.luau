@@ -27,6 +27,7 @@ Data.PIECES = {
 	{ name = "Hoard", at = Vector3.zero, plain = { "CrateHoard", Vector3.new(0.018, 1.644, 0.012) }, gold = { "CrateHoard", Vector3.new(0.018, 1.644, 0.012) } },
 }
 Data.GOLD, Data.RICH = 6, 4 -- every so many is a golden one, worth so many plain ones
+Data.ALOFT = 3 -- every so many lands on an island in the sky, the golden ones always
 Data.WORTH = { 60, 22 } -- coins for everybody, and seconds of the own income
 function Data.crate(income: number, gold: boolean): number return math.floor((Data.WORTH[1] + income * Data.WORTH[2]) * (if gold then Data.RICH else 1)) end
 

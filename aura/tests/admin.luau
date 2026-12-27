@@ -46,7 +46,10 @@ local menu = home:FindFirstChild("AdminMenu")
 local function root(body: any): any return body:FindFirstChild("HumanoidRootPart") end
 local function life(body: any): any return body:FindFirstChildOfClass("Humanoid") end
 local function coins(who: any): number return who:GetAttribute("Coins") end
-local function builds(who: any): number return #workspace:FindFirstChild("Tycoon"):FindFirstChild("Base" .. who:GetAttribute("Base")):FindFirstChild("Builds"):GetChildren() end
+local function builds(who: any): number -- without the building site (camp)
+	local all = workspace:FindFirstChild("Tycoon"):FindFirstChild("Base" .. who:GetAttribute("Base")):FindFirstChild("Builds")
+	return #all:GetChildren() - (if all:FindFirstChild("camp") then 1 else 0)
+end
 local function pads(who: any): number return #workspace:FindFirstChild("Tycoon"):FindFirstChild("Base" .. who:GetAttribute("Base")):FindFirstChild("Pads"):GetChildren() end
 local function slots(who: any): number
 	local n = 0

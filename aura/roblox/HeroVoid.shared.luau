@@ -74,7 +74,7 @@ function Void.bind(api: any)
 	function cast.wave(c, p)
 		local t = api.near(c, c.at, p.catch, 1)[1]
 		api.send(c, { target = t and t.target })
-		if not t then return end
+		if not t then return api.missed(c) end
 		task.wait(p.fly)
 		if not alive(c) or t.humanoid.Health <= 0 or not t.root.Parent then return end
 		local loot = lootOf(t)

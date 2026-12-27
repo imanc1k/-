@@ -336,6 +336,7 @@ function Stone.cast.rain(c: any)
 		end
 	end
 	crater(at, p.radius * 2.7, 2.6, p.fold)
+	Kit.mark(at, p.radius, p.fold + p.shut, AMBER) -- brown stone on brown stone: the edge of the trap has to be seen from afar
 	local gap, dark = strip(at, look, 5, wide * 2.1, ID.Riven, 2.4, WHITE, 1, 0.16)
 	Kit.tween(gap, p.fold, { Size = V(8, 0.05, wide * 2.2) })
 	dark.Parent = gap
@@ -475,6 +476,7 @@ end
 -- Z. The golem ------------------------------------------------------------------------------------------------------------------------------------------------
 local SIZE = 3.9
 local SHOULDER = 4.9 -- how high its shoulders are over the floor
+local SEAT = V(10.5, 0, -4.5)
 function Stone.cast.four(c: any)
 	local p, root = c.p, c.root :: BasePart
 	local time = p.time + 1.4
@@ -494,7 +496,7 @@ function Stone.cast.four(c: any)
 	for i = 1, 5 do rocks[i] = part("RockLump", rng:NextNumber(2.4, 3.8)) end
 	local floor = Kit.ground(root.Position)
 	local look = (root.CFrame.LookVector * FLAT).Unit
-	local seat = floor - look * 1.6 + look:Cross(up(1)) * 7.6 -- stands beside him: he himself stays in the picture
+	local seat = floor + look * SEAT.Z * -1 + look:Cross(up(1)) * SEAT.X -- stands beside him and a little ahead: he himself stays in the picture, and so do the enemies
 	slam(seat, 13, 2.4)
 	Kit.shake(floor, 1.8, 0.7)
 	Kit.sound(root, "StoneGolem", 1.3, 1)
@@ -513,7 +515,7 @@ function Stone.cast.four(c: any)
 		if want.Magnitude > 0.1 then yaw += ((Kit.yaw(want) - yaw + math.pi) % TAU - math.pi) * math.min(dt * 9, 1) end
 		local face = A(0, yaw, 0)
 		local ground = Kit.ground(root.Position, skip)
-		local goal = ground + face * V(7.6, 0, 1.6)
+		local goal = ground + face * SEAT
 		seat = seat:Lerp(goal, math.min(dt * 8, 1))
 		cloud.CFrame = C(seat + up(0.3))
 		if (seat - trail).Magnitude > 5 then trail = seat crater(seat, 9, 1.3) end
@@ -622,6 +624,7 @@ function Stone.cast.five(c: any)
 		local out = around(i / many * TAU + rng:NextNumber(-0.1, 0.1), 1)
 		rim[i] = { out = out, size = V(TAU * R / many * 1.25, rng:NextNumber(4.6, 6.4), 8), part = Kit.mesh("RockSlab", HIDDEN, 1, life, STONE), extra = rng:NextNumber(0.75, 1.25), way = out * rng:NextNumber(2, 7) + up(rng:NextNumber(34, 58)), spin = V(rng:NextNumber(-5, 5), rng:NextNumber(-5, 5), rng:NextNumber(-5, 5)) }
 	end
+	Kit.mark(at, R, p.time, AMBER)
 	local bed = strip(at, c.look, R * 2.2, R * 2.2, ID.Glow, p.time + 0.4, Color3.new(0, 0, 0), 1, 0.05) -- the deeper, the darker
 	local list = c.data.list or {}
 	local gap = (p.time - 0.5) / math.max(p.steps - 1, 1)

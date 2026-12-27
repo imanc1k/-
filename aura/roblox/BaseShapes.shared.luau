@@ -202,6 +202,52 @@ local function open(m: Instance, o: CFrame) -- open walls of a storey: columns, 
 	block(m, o, V(H * 2 - 3, 1.2, 1.2), C(0, LEVEL - 1.6, z1), P[4])
 end
 local SHAPES: { [string]: (Instance, CFrame) -> () } = {
+	camp = function(m, o) -- what stands on a plot from the first second until the second storey comes: a building site of this element, not an empty box
+		local hearth = o * C(0, 0, 33) -- the great fire behind the vault, everybody who comes in sees it
+		glow(drum(m, hearth, 0.12, 19, V(0, 0.08, 0), P[4]), 1)
+		drum(m, hearth, 0.14, 18, V(0, 0.09, 0), P[4])
+		glow(drum(m, hearth, 0.16, 13.4, V(0, 0.1, 0), P[4]), 2)
+		drum(m, hearth, 0.18, 12.8, V(0, 0.11, 0), P[5], P.fine)
+		drum(m, hearth, 1, 9, V(0, 0.5, 0), P[4])
+		drum(m, hearth, 0.8, 7.4, V(0, 1.4, 0), P[6], P.fine)
+		for k = 0, 2 do drum(m, hearth, 0.75, 4 + k * 1.3, V(0, 2.1 + k * 0.7, 0), if k == 2 then P[6] else P[4]) end
+		local coals = glow(drum(m, hearth, 0.3, 5.6, V(0, 4, 0), P[4]), 1)
+		coals.CanCollide = false
+		Kit.flames(coals, 6, 12)
+		light(coals, 26)
+		Kit.each(4, function(way)
+			local post = hearth * way * CFrame.Angles(0, math.pi / 4, 0)
+			Kit.horn(m, post, V(6.6, 0, 0), V(7.8, 5, 0), V(4.4, 8.6, 0), 5, 1.2, 0.4, 6, P.fine)
+		end)
+		for _, at in { { 14.5, 19 }, { 23.5, 19 }, { 21, 2 }, { 21, -10.5 }, { 17.5, -22.5 } } do -- a stone lies ready for everything that will be built
+			for i = -1, 1, 2 do
+				glow(drum(m, o, 0.12, 7.4, V(i * at[1], 0.08, at[2]), P[4]), 1)
+				drum(m, o, 0.16, 6.8, V(i * at[1], 0.09, at[2]), P[4])
+				drum(m, o, 0.18, 4.4, V(i * at[1], 0.1, at[2]), P[5], P.fine)
+			end
+		end
+		for i = -1, 1, 2 do
+			for k, z in { FRONT + 0.8, 1, 15, 29 } do -- the columns of the house, just begun
+				local high = ({ 6.6, 4.2, 5.6, 7.4 })[if i > 0 then k else 5 - k]
+				drum(m, o, high, 1.5, V(i * (H - 1.8), high / 2, z), P[6], P.fine)
+				block(m, o, V(2.3, 0.7, 2.3), C(i * (H - 1.8), 0.35, z), P[4])
+			end
+			for _, z in { -5, 9 } do -- flags of the element
+				local at = C(i * (H - 4), 0, z)
+				drum(m, o, 12.5, 0.5, at * V(0, 6.25, 0), P[4])
+				block(m, o, V(4.6, 0.4, 0.4), at * C(-i * 1.9, 11.8, 0), P[6], Enum.Material.Metal)
+				roof(m, o, V(3.4, 6.4, 0.16), at * C(-i * 2.2, 8.3, 0)).Material = Enum.Material.Fabric
+				for q = -1, 1, 2 do glow(block(m, o, V(0.2, 6.4, 0.22), at * C(-i * 2.2 + q * 1.4, 8.3, 0), P[4]), 1) end
+				glow(block(m, o, V(1.4, 1.4, 0.26), at * C(-i * 2.2, 8.6, 0) * CFrame.Angles(0, 0, math.pi / 4), P[4]), 2)
+				gem(m, o, 0.9, at * C(0, 13.2, 0), 2)
+			end
+			local pile = o * C(i * 17, 0, 39.5) * CFrame.Angles(0, i * 0.2, 0) -- cut stone and beams
+			for y = 0, 2 do
+				for x = 0, 2 - y do block(m, pile, V(2.9, 1.5, 2.2), C(x * 3.1 - (2 - y) * 1.55, 0.75 + y * 1.5, 0), P[if (x + y) % 2 == 0 then 6 else 5], P.fine) end
+			end
+			for k = 0, 3 do block(m, pile, V(0.7, 0.7, 9), C(6.4 + k % 2 * 0.9, 0.35 + math.floor(k / 2) * 0.75, 0), P[7], Enum.Material.Wood) end
+		end
+	end,
 	walls = function(m, o)
 		local function wall(cf: CFrame, length: number)
 			block(m, o, V(length, 5, 1.2), cf * C(0, 2.5, 0), P[6], P.fine)

@@ -608,6 +608,7 @@ function Fiend.cast.rain(c: any)
 	task.delay(p.fly * 0.75, function()
 		if not target.Parent then return end
 		Kit.sound(target, "FiendTear", 1.3, 1)
+		h.unmark = Kit.mark(target, 5, p.stay, MAIN, PALE)
 		ash(target.Position + up(0.4), 14, 0.5, 20, 0.8, { way = flat(root.Position - target.Position, -c.look), spread = 34 })
 		Fiend.spark(target.Position + up(0.4), 12, 26)
 		splash(target.Position + up(0.4), flat(root.Position - target.Position, -c.look), 10, Kit.ground(target.Position).Y)
@@ -634,6 +635,7 @@ function Fiend.cast.rain(c: any)
 	end)
 	h.drop = function()
 		h.over = true
+		if h.unmark then h.unmark() end
 		heart:Destroy()
 		thread.holder:Destroy()
 	end
@@ -768,6 +770,7 @@ function Fiend.cast.four(c: any)
 	local born = os.clock()
 	task.delay(0.22, function()
 		if s.over then return end
+		s.unmark = Kit.mark(target, 6, p.time - 0.2, MAIN, PALE)
 		print:Emit(1)
 		flame.Rate = 9 * FX.quality
 		Kit.sound(target, "FiendBurn", 1, 0.9)
@@ -796,6 +799,7 @@ function Fiend.cast.four(c: any)
 	s.close = function()
 		if s.over then return end
 		s.over = os.clock()
+		if s.unmark then s.unmark() end
 		flame.Rate = 0
 		print:Clear()
 	end

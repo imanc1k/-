@@ -53,7 +53,7 @@ function Fiend.bind(api: any)
 	function cast.wave(c, p)
 		local t = api.near(c, c.at, p.catch, 1)[1]
 		api.send(c, { target = t and t.target })
-		if not t then return end
+		if not t then return api.missed(c) end
 		task.wait(p.fly)
 		if not lives(t) or not alive(c) then
 			api.cue(c, "out")
@@ -120,7 +120,7 @@ function Fiend.bind(api: any)
 	function cast.rain(c, p)
 		local t = api.near(c, c.at, p.catch, 1)[1]
 		api.send(c, { target = t and t.target })
-		if not t then return end
+		if not t then return api.missed(c) end
 		local h = { c = c, t = t, left = p.count, next = 0, set = false }
 		hearts[c.character] = h
 		task.wait(p.fly)
@@ -199,7 +199,7 @@ function Fiend.bind(api: any)
 	function cast.four(c, p)
 		local t = api.near(c, c.at, p.catch, 1)[1]
 		api.send(c, { target = t and t.target })
-		if not t then return end
+		if not t then return api.missed(c) end
 		task.wait(0.22)
 		if not lives(t) or not alive(c) then
 			api.cue(c, "out")

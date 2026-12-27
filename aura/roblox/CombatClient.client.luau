@@ -325,7 +325,7 @@ local function swing(character: Model, index: number, kind: string)
 		if slot == "ult" then
 			Circle.cast(root, kind, move.impact)
 			if character == player.Character then FX.widen(10, move.impact + 0.6) end
-		else
+		elseif not (kind == "dragon" and slot == "four") then -- his doubles tear out of the fire, with the same circle as all the rest nobody would tell them apart
 			Circle.power(root, kind, Heroes.list[kind].powers[slot])
 		end
 		if kind == "dragon" and slot == "four" then
@@ -893,6 +893,11 @@ end
 local function loot() -- a new power in his hand rests from nothing
 	ready.stolen = 0
 end
+remote.OnClientEvent:Connect(function(event: string, press: any)
+	if event ~= "missed" then return end -- nobody was there to be caught: the button is free again
+	ready[press], total[press] = os.clock() + 0.7, 0.7
+	hud.say("Рядом нет врага. Способность не потрачена", Color3.fromRGB(255, 215, 120))
+end)
 local function hands(character: Model) character:GetAttributeChangedSignal("Stolen"):Connect(loot) end
 player.CharacterAdded:Connect(hands)
 if player.Character then hands(player.Character) end
@@ -964,7 +969,7 @@ end)
 
 -- Settings: how rich the effects are and what may shake or flash. "AUTO" steps down when the device cannot keep up.
 local LADDER = { "LOW", "MEDIUM", "HIGH", "ULTRA" }
-local settings = { quality = "AUTO", shake = true, flash = true, gift = 1 }
+local settings = { quality = "AUTO", shake = true, flash = true, music = true, gift = 1 } -- MusicClient listens to Set_music
 local auto = if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then 2 else 3
 local function apply()
 	FX.setQuality(if settings.quality == "AUTO" then LADDER[auto] else settings.quality)
