@@ -635,10 +635,20 @@ function Kit.mark(on: any, radius: number, time: number, main: Color3, pale: Col
 	stream.Color, stream.LightEmission, stream.LightInfluence, stream.Brightness = ColorSequence.new(light, main), 0.55, 0, 1.6
 	stream.Transparency = seq(0.3, 0.55, 1)
 	stream.Parent = foot
-	local over, born = false, os.clock()
+	-- light that winds up round the one who is held: he is small from afar, this is not
+	local rich = FX.quality >= 0.6
+	local bands = {}
+	for i = 1, if rich then 2 else 1 do
+		bands[i] = Kit.rope(9, floor, { texture = ID.Stream, width = function(k) return 1.1 * (1 - 0.75 * k) end, speed = 2.4, color = colors(light, main), life = time + 0.3, glow = 0.7, lit = 0, bright = 2, clear = 0.08 })
+	end
+	local motes = Kit.emitter(foot, { Texture = ID.Glow, Color = colors(light, main), LightEmission = 0.9, LightInfluence = 0, Brightness = 2.4, Rate = 26 * FX.quality, Lifetime = range(0.6, 1.1), Speed = range(5, 11), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(24, 24), Orientation = Enum.ParticleOrientation.VelocityParallel, Size = seq(0.15, 0.42, 0), Squash = seq(1.8) })
+	local over, born, beat = false, os.clock(), 0
+	local wide, tall = math.clamp(radius * 0.42, 2, 3.4), 7.5
 	local function off()
 		if over then return end
 		over = true
+		motes.Enabled = false
+		for _, band in bands do band.fade(0.2) end
 		for _, skin in { edgeSkin, clockSkin } do tween(skin, 0.2, { Transparency = 1 }) end
 		tween(stream, 0.2, { Width0 = 0, Width1 = 0 })
 	end
@@ -650,6 +660,20 @@ function Kit.mark(on: any, radius: number, time: number, main: Color3, pale: Col
 			floor = Vector3.new(at.X, floor.Y + (math.min(Kit.ground(at, Kit.people()).Y, at.Y) - floor.Y) * 0.4, at.Z)
 		end
 		foot.CFrame = C(floor)
+		local rise = math.min((os.clock() - born) / 0.35, 1)
+		for i, band in bands do
+			local points = {}
+			for n = 0, 9 do
+				local k = n / 9
+				local a = (os.clock() - born) * 3.4 + i * math.pi + k * 5.6
+				points[n + 1] = floor + Vector3.new(math.cos(a), 0, math.sin(a)) * wide * (1 - 0.35 * k) + up(0.4 + tall * rise * k)
+			end
+			band.set(points, rise)
+		end
+		if t * time > beat then -- it beats faster as the time runs out
+			beat = t * time + 0.75 - 0.4 * t
+			if rich then Kit.ring(floor + up(0.3), radius * 0.5, radius * 2, 0.4, light, main) end
+		end
 		edge.CFrame = C(floor + up(0.16)) * A(0, t * time * 0.8, 0)
 		clock.CFrame = C(floor + up(0.2)) * A(0, -t * time * 0.8, 0)
 		if os.clock() - born > 0.1 then

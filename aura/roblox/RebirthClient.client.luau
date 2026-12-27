@@ -108,6 +108,7 @@ local function celebrate(n: number)
 		if bell then bell:Fire(words, GOLD, 5) end
 		return
 	end
+	title.TextSize = if gui.AbsoluteSize.X <= 1000 then 32 else 44 -- in a small window the goal stands beside it
 	title.Text, under.Text = `ПЕРЕРОЖДЕНИЕ {n}`, words
 	gui.Enabled = true
 	for _, l in { title, under } do tween(l, 0.35, { TextTransparency = 0 }) end
