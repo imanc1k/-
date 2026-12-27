@@ -35,7 +35,10 @@ local LINES: { { caption: string, color: Color3, items: { Item } } } = {
 		{ words = "К ИГРОКУ", act = "go", who = "other", closes = true }, { words = "ИГРОКА\nКО МНЕ", act = "bring", who = "other", closes = true }, { words = "НА АРЕНУ", act = "arena", closes = true }, { words = "НА БАЗУ", act = "home", closes = true },
 		{ words = "НАЧАТЬ ЗАНОВО", act = "restart", who = "me", sure = true }, -- the hero menu comes instead of this window
 	} },
-	{ caption = "БОССЫ", color = BOSS, items = { { words = "ВЛАДЫКА\nЗАТМЕНИЯ", act = "eclipse", closes = true }, { words = "ГРОЗОВОЙ\nДРАКОН", act = "dragon", closes = true }, { words = "УБРАТЬ\nБОССА", act = "dismiss" } } },
+	{ caption = "ВЫЗВАТЬ", color = BOSS, items = { -- the bosses, then the events for everybody
+		{ words = "ЗАТМЕНИЕ", act = "eclipse", wide = 1.35, closes = true }, { words = "ДРАКОН", act = "dragon", closes = true },
+		{ words = "ДОЖДЬ", act = "rain", wide = 0.9, closes = true }, { words = "МОНЕТЫ\nX2", act = "double", closes = true }, { words = "БИТВА", act = "teams", wide = 0.9, closes = true }, { words = "УБРАТЬ", act = "dismiss", wide = 1.05 },
+	} },
 }
 
 -- The button beside the gear -------------------------------------------------------------------------------------------
@@ -163,7 +166,7 @@ local function fit()
 	for _, c in cards do c.name.TextSize, c.coins.TextSize = if large then 15 else 13, if large then 13 else 11 end
 	for _, row in rows do
 		row.caption.TextSize = if large then 12 else 11
-		for _, b in row.buttons do b.button.TextSize = if large then 16 else 12 end
+		for _, b in row.buttons do b.button.TextSize = if large then 16 elseif #row.buttons > 5 then 11 else 12 end
 	end
 	note.TextSize = if large then 16 else 13
 end

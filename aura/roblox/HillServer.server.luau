@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Players = game:GetService("Players")
 local Data = require(ReplicatedStorage:WaitForChild("HillData")) :: any
+local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
 local block, drum, glow, float = Kit.block, Kit.drum, Kit.glow, Kit.float
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -83,6 +84,15 @@ local function hold(dt: number)
 		if at and at.Y < Data.HIGH and V(at.X, 0, at.Z).Magnitude < Data.RADIUS then table.insert(here, player) end
 	end
 	local own = king
+	local side = here[1] and here[1]:GetAttribute("EventSide")
+	if side and #here > 1 then -- the two teams (EventServer): people of the same one do not dispute it
+		local one = here[1]
+		for _, player in here do
+			if player:GetAttribute("EventSide") ~= side then side = nil end
+			if player == own or player == claimer and one ~= own then one = player end
+		end
+		if side then here = { one } end
+	end
 	if own then
 		local body = own.Parent and bodyOf(own)
 		gone = if table.find(here, own) then 0 else gone + dt
@@ -180,11 +190,11 @@ local function spot(): Vector3?
 	end
 	return nil
 end
-local function drop()
+local function drop(rain: boolean?)
 	local at = spot()
 	if not at then return end
-	count += 1
-	local gold = count % Data.GOLD == 0
+	if not rain then count += 1 end
+	local gold = rain or count % Data.GOLD == 0
 	local m = Instance.new("Model")
 	m.Name = "Crate"
 	local place = CFrame.lookAt(at, V(0, at.Y, 0)) * A(0, rng:NextNumber(-0.9, 0.9), 0) -- the lock looks more or less towards the arena, where the heroes come from
@@ -223,6 +233,7 @@ local function gather()
 end
 
 local last, next = os.clock(), os.clock() + Data.FIRST
+local wet, fallen, many = 0, 0, 0 -- the golden rain: since when, how many have come down, how many there will be
 while true do
 	task.wait(0.2)
 	local now = os.clock()
@@ -241,6 +252,16 @@ while true do
 	end
 	if hill.Parent ~= world then hill.Parent = world end
 	hold(dt)
+	if workspace:GetAttribute("Event") == "rain" then -- only golden ones now (EventServer)
+		next = math.max(next, now + 10)
+		if not workspace:GetAttribute("EventLive") then
+			wet, fallen, many = now, 0, Event.crates(#Players:GetPlayers())
+		elseif fallen < many and now - wet >= fallen * Event.OVER / many then
+			fallen += 1
+			drop(true)
+		end
+		continue
+	end
 	if now >= next then
 		next = now + rng:NextNumber(Data.EVERY[1], Data.EVERY[2])
 		if #crates < Data.MOST and #Players:GetPlayers() > 0 then drop() end

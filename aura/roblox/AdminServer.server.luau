@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
@@ -71,6 +72,7 @@ local function switch(player: Player, name: string): boolean
 	return on
 end
 local function call(boss: string, words: string): (string?, string?)
+	if Event.list[workspace:GetAttribute("Event") or ""] then return nil, "Сейчас идёт событие. Сначала «Убрать»" end
 	if workspace:GetAttribute("Event") or workspace:GetAttribute("Call") then return nil, "Босс уже здесь. Сначала «Убрать босса»" end
 	workspace:SetAttribute("Call", boss)
 	return words, nil
@@ -147,14 +149,22 @@ local ACTS: { [string]: Act } = {
 	end,
 
 	eclipse = function() return call("eclipse", "Владыка Затмения идёт на арену") end,
+	rain = function() return call("rain", "Золотой дождь начинается") end,
+	double = function() return call("double", "Двойные монеты начинаются") end,
+	teams = function()
+		local many = 0
+		for _, player in Players:GetPlayers() do if Event.plays(player) then many += 1 end end
+		if many < Event.LEAST then return nil, "Для битвы команд нужны два игрока" end
+		return call("teams", "Битва команд начинается")
+	end,
 	dragon = function() return call("dragon", "Грозовой дракон просыпается в пещере") end,
 	dismiss = function()
-		if not workspace:GetAttribute("Event") then return nil, "Босса сейчас нет" end
+		if not workspace:GetAttribute("Event") then return nil, "Сейчас нет ни босса, ни события" end
 		workspace:SetAttribute("Dismiss", true)
-		return "Босс уходит", nil
+		return if Event.list[workspace:GetAttribute("Event")] then "Событие закончено" else "Босс уходит", nil
 	end,
 }
-local WORLD = { eclipse = true, dragon = true, dismiss = true } -- concerns everybody: no name in front
+local WORLD = { rain = true, double = true, teams = true, eclipse = true, dragon = true, dismiss = true } -- concerns everybody: no name in front
 
 remote.OnServerEvent:Connect(function(owner: Player, what: any, target: any, value: any)
 	if not owners[owner] or type(what) ~= "string" then return end
