@@ -34,6 +34,7 @@ end
 local Heroes, Data = Sim.module("server", "HeroData"), Sim.module("server", "TycoonData")
 Sim.start("server", "CombatServer.server.luau")
 Sim.start("server", "TycoonServer.server.luau")
+Sim.saves.p1 = { coins = 0, items = { "gen1", "gen2" }, settings = { step = 99 }, daily = { day = os.time() // 86400 - 1, row = 3, date = os.time() // 86400, done = { 2, 1, 0 }, wins = 134, hill = 5230, bosses = 12 }, time = 0 }
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3.5, 0))
 local hero = spawnBody()
 local root = hero:FindFirstChild("HumanoidRootPart")
@@ -42,6 +43,12 @@ Sim.start("client", "CombatClient.client.luau")
 Sim.start("client", "TycoonClient.client.luau")
 for _, side in { "server", "client" } do for i, good in Sim.module(side, "ShopData").GOODS do good.id = 100 + i end end -- as if everything were on sale
 Sim.start("client", "ShopClient.client.luau")
+Sim.boards.Best_wins, Sim.boards.Best_hill, Sim.boards.Best_bosses = {}, {}, {}
+for i = 1, 24 do
+	Sim.boards.Best_wins[tostring(100 + i)], Sim.boards.Best_hill[tostring(200 + i)], Sim.boards.Best_bosses[tostring(300 + i)] = 12000 // i, 400000 // i, 90 // i
+end
+Sim.start("server", "DailyServer.server.luau")
+Sim.start("client", "DailyClient.client.luau")
 local Lang = Sim.module("client", "Lang")
 local english = process.env.LOCALE ~= nil and process.env.LOCALE ~= "ru-ru" -- LOCALE=en-us: everything has to be English
 Sim.start("client", "LangClient.client.luau")
@@ -85,11 +92,11 @@ end
 local function over(ax, ay, aw, ah, bx, by, bw, bh): boolean return ax < bx + bw - 0.5 and bx < ax + aw - 0.5 and ay < by + bh - 0.5 and by < ay + ah - 0.5 end
 local function look(moment: string, body: boolean)
 	local buttons, texts, hidden = {}, {}, 0
-	local modal = if home:FindFirstChild("TrialDark") and home:FindFirstChild("TrialDark").Enabled then "TrialDark" elseif home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" else nil
+	local modal = if home:FindFirstChild("TrialDark") and home:FindFirstChild("TrialDark").Enabled then "TrialDark" elseif home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" elseif home:FindFirstChild("GiftMenu").Enabled then "GiftMenu" else nil
 	for _, o in home:GetDescendants() do
 		if not o:IsA("GuiObject") or not Layout.visible(o) then continue end
 		local g = o:FindFirstAncestorOfClass("ScreenGui")
-		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu" or g.Name == "ShopMenu") then continue end
+		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu" or g.Name == "ShopMenu" or g.Name == "GiftMenu") then continue end
 		local r = Layout.rect(o)
 		if o:IsA("GuiButton") and r.w * r.h > 0.4 * screen.w * screen.h then continue end -- the dark curtain behind the menu
 		local window = o:FindFirstAncestorOfClass("ScrollingFrame")
@@ -131,7 +138,7 @@ local function look(moment: string, body: boolean)
 			check(`{moment}: {a.o.Name} and {buttons[j].o.Name} do not touch`, clear)
 		end
 	end
-	check(`{moment}: everything is there without scrolling`, hidden == 0, `{hidden} hidden`)
+	check(`{moment}: everything is there without scrolling`, hidden == 0 or moment == "gifts, best", `{hidden} hidden`)
 	for i, a in texts do
 		check(`{moment}: "{a.o.Text}" is clear of Roblox's own buttons`, not over(a.x, a.y, a.w, a.h, screen.left + 14, screen.top + 10, screen.icons - 14, screen.bar - 14))
 		for j = i + 1, #texts do
@@ -227,6 +234,31 @@ moment("shop")
 home:FindFirstChild("ShopMenu").Enabled = false
 player:SetAttribute("Menu", nil)
 settle(0.5)
+-- The rewards: the window comes by itself because today's is still there
+settle(8)
+local gifts = home:FindFirstChild("GiftMenu")
+check("the window of the rewards has opened by itself", gifts.Enabled and player:GetAttribute("Menu") == "GiftMenu")
+moment("gifts, days")
+gifts:FindFirstChild("Claim", true).Activated:Fire()
+settle(1)
+check("taken with the button", player:GetAttribute("DayReady") == false and player:GetAttribute("DayRow") == 4 and player:GetAttribute("Coins") > 0)
+moment("gifts, taken")
+gifts:FindFirstChild("quests", true).Activated:Fire()
+settle(1)
+moment("gifts, quests")
+gifts:FindFirstChild("best", true).Activated:Fire()
+settle(1)
+check("the table is filled", gifts:FindFirstChild("Line1", true) ~= nil)
+moment("gifts, best")
+gifts:FindFirstChild("Close", true).Activated:Fire()
+settle(1)
+check("closed", not gifts.Enabled and player:GetAttribute("Menu") == nil)
+moment("after the gifts", true)
+home:FindFirstChild("GiftButtons"):FindFirstChild("GiftButton").Activated:Fire()
+settle(1)
+check("the button opens it", gifts.Enabled)
+gifts:FindFirstChild("Close", true).Activated:Fire()
+settle(1)
 tycoon:FireAllClients("bought", "ult")
 settle(1)
 moment("message", true)

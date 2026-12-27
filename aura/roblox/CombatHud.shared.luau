@@ -84,7 +84,7 @@ local function sheet(home: Instance, name: string, order: number, words: string,
 	stroke(window, Color3.fromRGB(95, 108, 150), 2)
 	local growth = make("UIScale", window, {})
 	local heading = text(window, words, 22, WHITE, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(0.5, 0, 0, 44), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
-	local close = make("TextButton", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(38, 34), BackgroundColor3 = Color3.fromRGB(150, 45, 50), Text = "X", Font = BLACK, TextSize = 18, TextColor3 = WHITE })
+	local close = make("TextButton", window, { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(38, 34), BackgroundColor3 = Color3.fromRGB(150, 45, 50), Text = "X", Font = BLACK, TextSize = 18, TextColor3 = WHITE })
 	round(close, 10)
 
 	local probe = home:FindFirstChild("TopbarProbe") or make("ScreenGui", home, { Name = "TopbarProbe", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets }) -- the part of Roblox's row at the top that its own buttons leave free
@@ -191,7 +191,7 @@ function Hud.build(api: any): any
 				put(if name == "punch" then punch elseif name == "dash" then dash else slots[name], table.unpack(spot))
 			end
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(1, 0), Enum.TextXAlignment.Right, Enum.TextYAlignment.Top -- above the buttons, right of the coins
-			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, if player:GetAttribute("Admin") then -414 else -370, 0, 60), if small then 15 else 18 -- the owner has one button more there
+			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, if player:GetAttribute("Admin") then -468 else -414, 0, 60), if small then 15 else 18 -- the owner has one button more there
 		else
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(0.5, 1), Enum.TextXAlignment.Center, Enum.TextYAlignment.Bottom
 			tip.Size, tip.TextSize = UDim2.fromOffset(460, 40), 16
