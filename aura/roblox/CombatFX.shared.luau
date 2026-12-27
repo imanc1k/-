@@ -857,12 +857,11 @@ end
 function FX.screenFlash() -- one soft pulse, no strobing
 	if not FX.flashes then return end
 	local c = Instance.new("ColorCorrectionEffect")
-	c.Brightness = 0.12
-	c.Contrast = 0.5
-	c.Saturation = -0.8
-	c.TintColor = Color3.fromRGB(205, 225, 255)
+	c.Brightness = 0.06
+	c.Contrast = 0.25
+	c.Saturation = 0.15 -- the colours stay: a white and grey screen hides the hit itself
 	c.Parent = Lighting
-	tween(c, 0.35, { Brightness = 0, Contrast = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1) })
+	tween(c, 0.3, { Brightness = 0, Contrast = 0, Saturation = 0 })
 	Later:AddItem(c, 0.4)
 end
 

@@ -96,8 +96,9 @@ local function startAura(character: Model, tag: string)
 		a.ImageRectSize, b.ImageRectSize = Vector2.new(CELL, CELL), Vector2.new(CELL, CELL)
 		return { part = part, a = a, b = b, offset = offset, alpha = alpha, width = style.width * scale, height = style.height * scale, side = side or 0 }
 	end
-	-- Fire burns low at both sides: the way ahead above the head stays free to look at.
-	local cards = if tag == FIRE_TAG then { card(-1.2, 0.95, 0.45, -2), card(-1.4, 0.95, 0.5, 2) } else if tag == ICE_TAG then { card(-1.3, 0.95, 1) } else { card(-1.3, 0.95, 1), card(1.5, 0.2, 0.86) }
+	-- It burns low at both sides, whatever the element: the way ahead above the head stays free to look at. Ice and atom wear armour of their own, so theirs is lower still.
+	local low, deep = if tag == FIRE_TAG then 0.45 else 0.32, if tag == FIRE_TAG then 0.95 else 0.7
+	local cards = { card(-1.2, deep, low, -2), card(-1.4, deep, low + 0.05, 2) }
 
 	local sigil: Part?, sigilImage: ImageLabel? = nil, nil
 	if style.sigil then

@@ -117,7 +117,25 @@ for _ = 1, 300 do
 	most = math.max(most, #yard:GetChildren())
 end
 check("crates fall, never too many", most >= 3 and most <= Data.MOST, most)
-local crate = yard:GetChildren()[1]
+local crate, high
+for _ = 1, 400 do -- one on the meadow, one on an island in the sky
+	for _, m in yard:GetChildren() do
+		if m:GetAttribute("At") and m:GetAttribute("High") then high = m elseif m:GetAttribute("At") then crate = m end
+	end
+	if crate and high and crate.Parent and high.Parent then break end
+	Sim.advance(1)
+end
+do -- the wind carries him up to it
+	local place, up = high:GetAttribute("At"), nil
+	for _, pad in Sim.module("server", "IslandShapes").pads() do if (pad.middle - place).Magnitude < 1 then up = pad end end
+	check("a crate in the sky lies above a column of wind", up ~= nil and place.Y > 40, place.Y)
+	local had = a:GetAttribute("Coins")
+	put(bodyA, place + V3.new(2, 3.5, 0))
+	Sim.advance(0.5)
+	check("it can be opened up there", a:GetAttribute("Coins") > had and high:GetAttribute("Opened") ~= nil)
+	put(bodyA, AWAY)
+	Sim.advance(0.5)
+end
 local at = crate:GetAttribute("At")
 local far = V3.new(at.X, 0, at.Z).Magnitude
 local free = true

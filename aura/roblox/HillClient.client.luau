@@ -93,8 +93,17 @@ local function veil(root: Instance?, gone: boolean?)
 end
 
 local shownProgress = 0
+local beneath = false -- the own hero stands in the ring: the crown and the letters would hang right before his aim
+local function clearView(hill: Instance?, body: BasePart?)
+	local at = body and body.Position
+	beneath = at ~= nil and at.Y < Data.HIGH and V(at.X, 0, at.Z).Magnitude < Data.RADIUS + 7
+	if inside then return end
+	for _, p in if hill then hill:GetChildren() else {} do
+		if p.Name == "Crown" then p.LocalTransparencyModifier += ((if beneath then 1 else 0) - p.LocalTransparencyModifier) * 0.5 end
+	end
+end
 local function paintHill(hill: Instance?)
-	gui.Enabled = hill ~= nil and not inside
+	gui.Enabled = hill ~= nil and not inside and not beneath -- the ring itself tells him the rest: it grows, and it is red as long as somebody fights for it
 	if not hill then
 		shownProgress = 0
 		return
@@ -161,7 +170,13 @@ local function arrive(m: Instance)
 	ray.Color, ray.Transparency = ColorSequence.new(color), NumberSequence.new(if gold then 0.1 else 0.25, 1)
 	ray.Width1 = 1.5
 	table.insert(chests, { model = m, pieces = pieces, place = place, born = m:GetAttribute("Born"), at = at, gold = gold, color = color, lamp = lamp, ray = ray, landed = false, burst = false, phase = at.X })
-	if gold and workspace:GetAttribute("Event") ~= "rain" and workspace:GetServerTimeNow() - m:GetAttribute("Born") < 2 then say("Упал золотой ящик! Ищи жёлтый луч", GOLD, 2.6) end
+	if workspace:GetAttribute("Event") ~= "rain" and workspace:GetServerTimeNow() - m:GetAttribute("Born") < 2 then
+		if m:GetAttribute("High") then
+			say(if gold then "Золотой ящик на небесном острове! Встань в столб ветра" else "Ящик на небесном острове! Встань в столб ветра", if gold then GOLD else BLUE, 3)
+		elseif gold then
+			say("Упал золотой ящик! Ищи жёлтый луч", GOLD, 2.6)
+		end
+	end
 end
 yard.ChildAdded:Connect(arrive)
 for _, m in yard:GetChildren() do task.spawn(arrive, m) end
@@ -412,6 +427,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if now > checked then
 		checked = now + 0.2
 		local hill = world:FindFirstChild("Hill")
+		clearView(hill, character and character:FindFirstChild("HumanoidRootPart") :: BasePart?)
 		paintHill(hill)
 		if inside then -- again and again: a crate may come down meanwhile
 			veil(hill)

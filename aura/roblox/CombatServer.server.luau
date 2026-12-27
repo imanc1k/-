@@ -735,6 +735,13 @@ local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, d
 		local state = player and states[player]
 		if state then state.ready.stolen = 0 end
 	end,
+	missed = function(player: Player?, character: Model, kind: string, slot: string) -- nobody was there to be caught: he gets the power back
+		local state = player and states[player]
+		if not player or not state then return end
+		local press = if modeOf(character) == kind then slot else "stolen"
+		state.ready[press] = os.clock() + 0.7
+		remote:FireClient(player, "missed", press)
+	end,
 	ownerOf = function(model: Model): Model? return masters[model] end,
 	adopt = function(model: Model, owner: Model) masters[model] = owner end,
 	forget = function(model: Model) masters[model] = nil end,
@@ -992,11 +999,11 @@ bossStrike.Event:Connect(function(boss: Model, character: Model, direction: Vect
 end)
 
 -- Training dummies -----------------------------------------------------------
-type Dummy = { once: boolean?, sight: number?, health: number?, home: Vector3?, wanted: (() -> boolean)?, name: string, x: number, immortal: boolean, fights: boolean, color: Color3 }
+type Dummy = { title: string?,  once: boolean?, sight: number?, health: number?, home: Vector3?, wanted: (() -> boolean)?, name: string, x: number, immortal: boolean, fights: boolean, color: Color3 }
 local DUMMIES: { Dummy } = {
-	{ name = "Бессмертный", x = -18, immortal = true, fights = true, color = Color3.fromRGB(205, 150, 40) },
-	{ name = "Обычный", x = 0, immortal = false, fights = true, color = Color3.fromRGB(170, 50, 45) },
-	{ name = "Мирный (бессмертный)", x = 26, immortal = true, fights = false, color = Color3.fromRGB(60, 150, 80) },
+	{ name = "Бессмертный", title = "Тренер", x = -18, immortal = true, fights = true, color = Color3.fromRGB(205, 150, 40) },
+	{ name = "Обычный", title = "Ученик", x = 0, immortal = false, fights = true, color = Color3.fromRGB(170, 50, 45) },
+	{ name = "Мирный (бессмертный)", title = "Мишень", x = 26, immortal = true, fights = false, color = Color3.fromRGB(60, 150, 80) },
 }
 local SIGHT, LEASH, RANGE = 14, 18, 5.5 -- when it notices a player, how far from its place it follows, when it hits
 local dummies: { [Model]: boolean } = {}
@@ -1070,11 +1077,46 @@ local function glare(dummy: Model) -- red eyes
 	end
 end
 
+-- A figure of wood and straw in a sash of its colour, or it would be a bare doll of the engine. Who fights wears a hat and a headband, who only stands there carries a target.
+local WOODEN, STRAW = Color3.fromRGB(150, 108, 70), Color3.fromRGB(222, 188, 112)
+local function dress(dummy: Model, info: Dummy)
+	for _, p in dummy:GetChildren() do if p:IsA("MeshPart") or p:IsA("Part") then p.Material = Enum.Material.Wood end end
+	local function wear(on: string, size: Vector3, at: CFrame, color: Color3, material: Enum.Material, round: boolean?)
+		local limb = dummy:FindFirstChild(on) :: BasePart?
+		if not limb then return end
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Color, p.Material = "Gear", size, color, material
+		if round then p.Shape = Enum.PartType.Cylinder end
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+		p.CFrame = limb.CFrame * at
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1, weld.C0, weld.Parent = limb, p, at, p
+		p.Parent = dummy
+	end
+	local head, chest = dummy:FindFirstChild("Head") :: BasePart?, dummy:FindFirstChild("UpperTorso") :: BasePart?
+	if not head or not chest then return end
+	local h, t = head.Size, chest.Size
+	local flat, cloth, straw = CFrame.Angles(0, 0, math.pi / 2), Enum.Material.Fabric, Enum.Material.Grass
+	wear("UpperTorso", Vector3.new(t.X * 1.06, 0.3, t.Z * 1.12), CFrame.new(0, -t.Y / 2 + 0.1, 0), info.color, cloth) -- the sash
+	wear("UpperTorso", Vector3.new(0.34, t.Y * 1.2, t.Z * 1.1), CFrame.Angles(0, 0, 0.75), info.color:Lerp(Color3.new(), 0.25), cloth)
+	for _, side in { "Left", "Right" } do
+		local arm, leg = dummy:FindFirstChild(side .. "LowerArm") :: BasePart?, dummy:FindFirstChild(side .. "LowerLeg") :: BasePart?
+		if arm then wear(arm.Name, Vector3.new(arm.Size.X * 1.18, 0.34, arm.Size.Z * 1.18), CFrame.new(0, -arm.Size.Y * 0.2, 0), STRAW, straw) end
+		if leg then wear(leg.Name, Vector3.new(leg.Size.X * 1.18, 0.34, leg.Size.Z * 1.18), CFrame.new(0, leg.Size.Y * 0.2, 0), STRAW, straw) end
+	end
+	if info.fights then
+		wear("Head", Vector3.new(h.X * 1.05, 0.24, h.Z * 1.05), CFrame.new(0, h.Y * 0.2, 0), info.color, cloth)
+		for i = 0, 3 do wear("Head", Vector3.new(0.24, 2.9 - i * 0.72, 2.9 - i * 0.72), CFrame.new(0, h.Y * 0.42 + i * 0.22, 0) * flat, STRAW:Lerp(Color3.new(), i % 2 * 0.1), straw, true) end -- the hat
+	else
+		for i = 0, 2 do wear("UpperTorso", Vector3.new(0.1, 1.5 - i * 0.52, 1.5 - i * 0.52), CFrame.new(0, 0.05, -t.Z / 2 - 0.06 - i * 0.04) * CFrame.Angles(0, math.pi / 2, 0), if i == 1 then Color3.fromRGB(244, 238, 224) else Color3.fromRGB(204, 48, 44), Enum.Material.SmoothPlastic, true) end
+	end
+end
+
 local function spawnDummy(info: Dummy): Model?
 	if info.wanted and not info.wanted() then return nil end
 	local home = info.home or Vector3.new(info.x, 4, workspace:GetAttribute("DummyRow") or -33) -- so far from the hill in the middle that he leaves its king alone. The attribute is for the tests
 	local description = Instance.new("HumanoidDescription")
-	local skin, cloth = if info.once then info.color else Color3.fromRGB(214, 170, 120), info.color
+	local skin, cloth = if info.once then info.color else WOODEN, if info.once then info.color else WOODEN:Lerp(Color3.new(), 0.18)
 	description.HeadColor, description.LeftArmColor, description.RightArmColor = skin, skin, skin
 	description.TorsoColor, description.LeftLegColor, description.RightLegColor = cloth, cloth, cloth
 
@@ -1082,12 +1124,12 @@ local function spawnDummy(info: Dummy): Model?
 	dummy.Name = info.name
 	dummy:SetAttribute("Peaceful", not info.fights)
 	local humanoid = dummy:FindFirstChildOfClass("Humanoid") :: Humanoid
-	humanoid.DisplayName = info.name
+	humanoid.DisplayName = info.title or info.name
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
 	humanoid:SetAttribute("Immortal", info.immortal)
 	humanoid:SetAttribute("Speed", 11)
 	if info.health then humanoid.MaxHealth, humanoid.Health = info.health, info.health end
-	if info.once then glare(dummy) end
+	if info.once then glare(dummy) else dress(dummy, info) end
 	setSpeed(humanoid)
 	dummy:PivotTo(CFrame.new(home) * CFrame.Angles(0, math.pi, 0))
 	dummy.Parent = workspace

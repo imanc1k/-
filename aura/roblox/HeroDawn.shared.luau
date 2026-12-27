@@ -234,7 +234,7 @@ function Dawn.bind(api: any)
 	function cast.four(c, p)
 		local t = api.near(c, c.at, p.radius, 1)[1]
 		api.send(c, { target = t and t.target })
-		if not t then return end
+		if not t then return api.missed(c) end
 		local sum = 0
 		local function count(attacker: Model, damage: number)
 			if attacker ~= c.character and api.ownerOf(attacker) ~= c.character then return end

@@ -92,6 +92,7 @@ local WORDS = [==[
 Поворачивай волну ходьбой. {}: удар=Steer the wave by walking. {1}: strike
 Пока нить горит, часть урона по тебе получает он=While the thread burns, he takes part of your damage
 Бей: лапы достают далеко и лечат тебя=Attack: your claws reach far and heal you
+Рядом нет врага. Способность не потрачена=No enemy nearby. The ability is not spent
 Ульта заряжается от твоих ударов=Your hits charge the ultimate
 Голем бьёт вместе с тобой. Рывка пока нет=The golem fights with you. No dash for now
 Без ноги рывка нет=No dash without a leg
@@ -139,10 +140,14 @@ local WORDS = [==[
 Ультра=Ultra
 Тряска камеры=Camera shake
 Вспышки экрана=Screen flashes
+Музыка=Music
 ВКЛ=ON
 ВЫКЛ=OFF
 Бессмертный=Immortal
 Обычный=Ordinary
+Тренер=Trainer
+Ученик=Student
+Мишень=Target
 Мирный (бессмертный)=Peaceful (immortal)
 Мой манекен=My dummy
 Воин дракона=Dragon Warrior
@@ -328,6 +333,8 @@ local WORDS = [==[
 Царь горы свергнут! +{}=King of the hill defeated! +{1}
 Ты больше не царь горы. Заработано {}=You are no longer king of the hill. Earned {1}
 Встань в круг и стой 3 секунды=Stand in the circle for 3 seconds
+Золотой ящик на небесном острове! Встань в столб ветра=A golden crate on a sky island! Step into a wind column
+Ящик на небесном острове! Встань в столб ветра=A crate on a sky island! Step into a wind column
 Упал золотой ящик! Ищи жёлтый луч=A golden crate has fallen! Look for the yellow beam
 Золотой ящик: +{}=Golden crate: +{1}
 Ящик: +{}=Crate: +{1}

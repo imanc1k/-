@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local function module(name: string): any return require(ReplicatedStorage:WaitForChild(name)) :: any end
 local Data, Kit, Ui = module("TitanData"), module("HeroKit"), module("BossUi")
+local Wyrm = module("BossData")
 local shapes = ReplicatedStorage:WaitForChild("Shapes")
 if not shapes:WaitForChild("TitanTorso", 10) then return end
 local Sky = module("TitanSky")
@@ -661,8 +662,13 @@ RunService:BindToRenderStep("TitanBefore", Enum.RenderPriority.Camera.Value - 1,
 end)
 RunService:BindToRenderStep("TitanView", Enum.RenderPriority.Camera.Value + 2, function(dt: number)
 	local camera = workspace.CurrentCamera
-	local t = titan
-	local close = t ~= nil and not Ui.running() and (camera.CFrame.Position - t.place).Magnitude < (if seen then 105 else 85)
+	local big: Vector3?, near_, off = nil, 85, 105 -- the giant himself, or the dragon in its cave: from the usual place only its belly could be seen
+	if titan then
+		big = titan.place
+	elseif workspace:GetAttribute("BossState") == "fight" then
+		big, near_, off = Wyrm.CAVE.Position, Wyrm.RADIUS + 12, Wyrm.RADIUS + 26
+	end
+	local close = big ~= nil and not Ui.running() and (camera.CFrame.Position - big).Magnitude < (if seen then off else near_)
 	if close ~= seen then
 		seen = close
 		FX.view(if close then WIDER else 0)

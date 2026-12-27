@@ -324,7 +324,7 @@ local function waterfall(m: Instance, at: CFrame, high: number) -- from an islan
 	for k = 0, 5 do round(m, at * V(math.sin(k * 1.05) * 5, 0.8, 2 + math.cos(k * 1.05) * 3.4), 3.4, rgb(240, 250, 255), M.SmoothPlastic) end
 end
 local function islet(m: Instance, at: CFrame, wide: number)
-	soft(drum(m, at, 3, wide, rgb(116, 188, 84), M.Grass))
+	soft(drum(m, at, 3, wide, rgb(116, 188, 84), M.Grass)).Name = "IsletTop"
 	for k = 1, 4 do soft(drum(m, at * C(chance(k, wide) * 2 - 1, wide * 0.02 - k * wide * 0.12, 0) * A(0.05, k, 0.04), wide * 0.13, wide * (1.03 - k * 0.2), rgb(150, 126, 112):Lerp(Color3.new(0, 0, 0), k % 2 * 0.12))) end
 	for k = 1, 4 do
 		local a = k * 1.571 + chance(k, wide + 3)
@@ -359,11 +359,75 @@ local function pavement(m: Instance) -- flat, or the fights would stumble. Every
 		end
 	end
 end
+local ISLETS = 9 -- between the bases; the road to the dragon (0) stays open
+local function lie(i: number): (CFrame, number, number, number) -- where an island hangs: the way there, its height, how far away its pond is, how wide it is
+	return A(0, i * math.pi / 5, 0), 48 + (i * 37) % 34, 136 + i % 3 * 12, 38 + i % 3 * 9
+end
+-- The columns of wind that carry a hero up: where he steps in, where he comes down, and the middle of that island (the place for a crate).
+function Island.pads(): { { at: Vector3, goal: Vector3, middle: Vector3 } }
+	local list = {}
+	for i = 1, ISLETS do
+		local way, high, far, wide = lie(i)
+		table.insert(list, { at = way * V(0, 0, -far + 24), goal = way * V(0, high + 1.5, -far - 20 + wide / 2 - 8), middle = way * V(0, high + 1.5, -far - 20) })
+	end
+	return list
+end
+local function windpad(m: Instance, at: Vector3)
+	local o = C(at)
+	disc(m, o, 0, 0, 11, 0.2, STONE, M.Marble)
+	disc(m, o, 0, 0, 9.4, 0.24, rgb(126, 206, 214), M.SmoothPlastic)
+	disc(m, o, 0, 0, 5, 0.28, PALE, M.Marble)
+	for k, wide in { 7, 4 } do -- the wind itself
+		local foot = soft(block(m, o, V(0.2, 0.2, 0.2), C(0, 0.3, 0), PALE))
+		foot.Transparency = 1
+		local low, top = Instance.new("Attachment"), Instance.new("Attachment")
+		top.Position = V(0, 30 - k * 8, 0)
+		low.Parent, top.Parent = foot, foot
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = low, top
+		beam.Width0, beam.Width1, beam.Segments, beam.FaceCamera = wide, wide * 0.6, 1, true
+		beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = FLOW, Enum.TextureMode.Wrap, 14, 1.1 + k * 0.4
+		beam.Color, beam.Transparency = ColorSequence.new(rgb(214, 250, 246)), NumberSequence.new(0.35, 1)
+		beam.LightInfluence, beam.LightEmission, beam.Parent = 0.3, 0.4, foot
+	end
+end
+-- Old ruins on the meadow: something to hide behind and to run round. Out of the arena, beside the roads.
+local function ruins(m: Instance)
+	for i = 1, 9 do
+		local o = A(0, i * math.pi / 5 + (chance(i, 71) - 0.5) * 0.1, 0) * C(0, 0, -84) * A(0, chance(i, 72) * 6.28, 0)
+		local moss = STONE:Lerp(Island.GRASS, 0.12 + chance(i, 73) * 0.16)
+		local function column(x: number, z: number, high: number)
+			block(m, o, V(4, 1, 4), C(x, 0.5, z), moss, M.Slate)
+			drum(m, o * C(x, 1 + high / 2, z), high, 2.7, PALE:Lerp(moss, 0.4), M.Marble)
+			if high > 9 then block(m, o, V(3.8, 1, 3.8), C(x, 1.5 + high, z), moss, M.Slate) end
+		end
+		if i % 3 == 0 then -- an arch
+			column(-5, 0, 11)
+			column(5, 0, 11)
+			block(m, o, V(15, 1.8, 3.4), C(0, 13.9, 0), PALE:Lerp(moss, 0.4), M.Marble)
+			block(m, o, V(3, 2.4, 4), C(0, 14, 0), GOLD, M.Marble)
+		elseif i % 3 == 1 then -- a corner of a wall
+			block(m, o, V(13, 5, 2.2), C(0, 2.5, 5), moss, M.Slate)
+			block(m, o, V(6, 3, 2.2), C(-3, 6.4, 5), moss, M.Slate)
+			block(m, o, V(2.2, 3.4, 8), C(-6, 1.7, 0.4), moss, M.Slate)
+			column(6, -3, 6)
+		else -- columns, one of them has fallen
+			column(-6, 3, 9.5)
+			column(5, 4, 4.5)
+			column(-1, 8, 6.5)
+			block(m, o, V(4, 1, 4), C(4, 0.5, -5), moss, M.Slate)
+			drum(m, o * C(-3, 1.3, -5) * A(0, 0.25, math.pi / 2), 9, 2.7, PALE:Lerp(moss, 0.4), M.Marble)
+		end
+		for k = 1, 5 do -- bushes and flowers grow round it
+			local a, far = k * 1.256 + chance(i, k), 8 + chance(k, i) * 3
+			round(m, o * V(math.sin(a) * far, 0.6, math.cos(a) * far), 2.6 + chance(i, k + 40) * 2, if k == 5 then PINK else Island.GRASS:Lerp(Color3.new(0, 0, 0), 0.16 + 0.05 * k))
+		end
+	end
+end
 local function heavens(m: Instance)
-	for i = 1, 9 do -- between the bases; the road to the dragon (0) stays open
-		local way = A(0, i * math.pi / 5, 0)
-		local high, far = 48 + (i * 37) % 34, 136 + i % 3 * 12
-		islet(m, way * C(0, high, -far - 20), 38 + i % 3 * 9)
+	for i = 1, ISLETS do
+		local way, high, far, wide = lie(i)
+		islet(m, way * C(0, high, -far - 20), wide)
 		waterfall(m, way * C(0, 0, -far), high)
 		for x = -1, 1, 2 do blossom(m, way * C(x * 25, 0, -156) * A(0, i + x, 0), 0.9 + i % 2 * 0.15) end
 	end
@@ -402,7 +466,10 @@ function Island.world(m: Instance, ground: BasePart?) -- what is the same for ev
 		for _, d in ground:GetChildren() do if d:IsA("Texture") then d:Destroy() end end
 	end
 	pavement(m)
+	ruins(m)
 	heavens(m)
+	for _, p in m:GetChildren() do if p.Name == "IsletTop" then (p :: Part).CanCollide, (p :: Part).CanQuery = true, true end end -- somebody may stand up there
+	for _, pad in Island.pads() do windpad(m, pad.at) end
 	local sea = block(m, o, V(2048, 1, 2048), C(0, Island.SEA - 0.5, 0), rgb(38, 128, 190), M.SmoothPlastic)
 	sea.Name, sea.CastShadow, sea.Reflectance = "Sea", false, 0.12
 	for q = 0, 3 do -- the beach slopes into it

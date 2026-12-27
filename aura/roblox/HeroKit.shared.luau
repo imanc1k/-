@@ -614,6 +614,51 @@ function Kit.floor(at: Vector3, texture: string, from: number, to: number, grow:
 	end
 	return plate, decal
 end
+-- The mark of a hero on whomever his power holds: a ring on the floor that closes while the time runs out and a thin stream of light above him.
+-- Most of these powers sit on one body thirty steps away, without it the player does not see from his own camera whom he has got and for how long.
+-- Gives back what takes it off before its time.
+function Kit.mark(on: any, radius: number, time: number, main: Color3, pale: Color3?): () -> ()
+	local body = typeof(on) == "Instance" and (on :: BasePart) or nil
+	local place = if body then (body :: BasePart).Position else on :: Vector3
+	local floor = Kit.ground(place, Kit.people())
+	local light = main:Lerp(pale or Color3.new(1, 1, 1), 0.35)
+	local edge, edgeSkin = Kit.floor(floor, ID.Ring, radius, radius * 2, 0.18, time, main, { bright = 1.2, high = 0.16, close = 0.25 })
+	local clock, clockSkin = Kit.floor(floor, ID.Ring, radius * 2, radius * 2, 0.05, time, light, { bright = 1.25, high = 0.2, close = 0.2 })
+	local foot = Kit.spot(floor, 0.2, time + 0.4)
+	local low, top = Instance.new("Attachment"), Instance.new("Attachment")
+	top.Position = up(15)
+	low.Parent, top.Parent = foot, foot
+	local stream = Instance.new("Beam")
+	stream.Attachment0, stream.Attachment1, stream.FaceCamera, stream.Segments = low, top, true, 1
+	stream.Width0, stream.Width1 = math.clamp(radius * 0.5, 1.8, 3.6), 0.8
+	stream.Texture, stream.TextureMode, stream.TextureLength, stream.TextureSpeed = ID.Flow, Enum.TextureMode.Wrap, 9, 0.9
+	stream.Color, stream.LightEmission, stream.LightInfluence, stream.Brightness = ColorSequence.new(light, main), 0.55, 0, 1.6
+	stream.Transparency = seq(0.3, 0.55, 1)
+	stream.Parent = foot
+	local over, born = false, os.clock()
+	local function off()
+		if over then return end
+		over = true
+		for _, skin in { edgeSkin, clockSkin } do tween(skin, 0.2, { Transparency = 1 }) end
+		tween(stream, 0.2, { Width0 = 0, Width1 = 0 })
+	end
+	during(time, function(t)
+		if over then return end
+		if body then
+			if not body.Parent then off() return end
+			local at = body.Position
+			floor = Vector3.new(at.X, floor.Y + (math.min(Kit.ground(at, Kit.people()).Y, at.Y) - floor.Y) * 0.4, at.Z)
+		end
+		foot.CFrame = C(floor)
+		edge.CFrame = C(floor + up(0.16)) * A(0, t * time * 0.8, 0)
+		clock.CFrame = C(floor + up(0.2)) * A(0, -t * time * 0.8, 0)
+		if os.clock() - born > 0.1 then
+			local wide = radius * 2 * (1 - 0.72 * t)
+			clock.Size = Vector3.new(wide, 0.05, wide)
+		end
+	end, off)
+	return off
+end
 function Kit.crack(at: Vector3, size: number, life: number, glow: Color3) -- the floor breaks, the light in the cracks goes out later
 	Kit.floor(at, ID.Crack, size * 0.3, size, 0.14, life, Color3.new(0.1, 0.09, 0.1), { bright = 1, high = 0.08, turn = 0 })
 	Kit.floor(at, ID.Crack, size * 0.3, size * 0.96, 0.14, life * 0.6, glow, { bright = 2.6, high = 0.11, turn = 0 })

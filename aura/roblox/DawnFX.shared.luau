@@ -521,6 +521,7 @@ function Dawn.cast.four(c: any)
 	local s = { weight = 0, shown = 0, tilt = 0, kick = 0, root = root } :: any
 	c.scales = s
 	local side = c.look:Cross(up(1))
+	Kit.mark(root, 6, p.time, GOLD, PALE)
 	local born, seat = os.clock(), root.Position
 	local load = Kit.spot(HIDDEN, V(2, 0.3, 2), life) -- what lies in the pan: light that gets more and more
 	local glow = Kit.emitter(load, { Texture = ID.DawnChip, Color = HOT, LightEmission = 0.7, LightInfluence = 0, Brightness = 2.2, Rate = 0, Lifetime = range(0.5, 0.9), Speed = range(0.5, 2.5), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(30, 30), Rotation = range(0, 360), Size = seq(0.6, 0.4, 0) })

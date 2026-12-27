@@ -316,15 +316,17 @@ function Venom.cast.wave(c: any)
 		if s >= p.fly and not bitten then
 			bitten = true
 			splash(goal - up(1.2), 7, { dry = true, drops = 18 })
-			gush(goal - up(1), 3.5, 3.5, 0.6)
+			gush(goal - up(1), 5, 5.5, 0.7)
+			local mark = Kit.mark(prey or goal, p.big, p.wait, VIOLET, PALE)
 			Kit.star(goal, 5, 0.16, colors(PALE, VIOLET))
 			Kit.shake(goal, 1, 0.2)
 			if c.data.target then
 				local sick = infest(c.data.target, p.wait + 0.2, { bright = 2.2 })
 				local free = Venom.coil(prey, 2, 1.5, p.wait + 0.15)
-				c.ends = function() sick() free() end
+				c.ends = function() sick() free() mark() end
 			else
 				pool(Kit.ground(goal), 6, p.wait + 0.3)
+				c.ends = mark
 			end
 		end
 	end, function()
@@ -653,10 +655,11 @@ function Venom.cue.five(c: any, what: string, list: { Model }, more: any, streng
 			c.sick[target] = infest(target, c.p.time + 0.1, { bright = 2.2 })
 			splash(root.Position - up(1), 5.5, { dry = true })
 			Kit.sound(root, "VenomPlague", 0.9, 1)
-			gush(Kit.ground(root.Position), 3.5, 5, 0.7)
+			gush(Kit.ground(root.Position), 5, 7, 0.8)
+			local mark = Kit.mark(root, c.p.jump, c.p.time, VIOLET, PALE)
 			local free = Venom.coil(root, 3, 1.35, c.p.time + 0.05, rng:NextNumber(0, TAU))
 			local sick = c.sick[target]
-			c.sick[target] = function() sick() free() end
+			c.sick[target] = function() sick() free() mark() end
 			-- black veins of it creep over the floor as far as it will jump: run
 			local arms, many = {}, if FX.quality < 0.6 then 5 else 9
 			for i = 1, many do arms[i] = { a = i / many * TAU + rng:NextNumber(-0.2, 0.2), far = rng:NextNumber(0.75, 1), wave = rng:NextNumber(0, TAU), rope = stream(7, root.Position, function(k) return 1.5 * (1 - 0.85 * k) end, c.p.time + 0.2, { speed = -1.2 }) } end

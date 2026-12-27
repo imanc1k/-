@@ -313,7 +313,8 @@ function Storm.cast.wave(c: any)
 		if s.over then return end
 		local at = if root and root.Parent then root.Position else s.foot
 		Kit.sparks(at, 14, 34, 0.45, 0.4, HOT)
-		Kit.star(at, 3.4, 0.12, colors(PALE))
+		Kit.star(at, 5, 0.14, colors(PALE))
+		s.unmark = Kit.mark(root or s.foot, p.radius, p.stay, GOLD, PALE) -- here the bolt will come down
 		if root then Kit.debris(at, 3, 0.25, 18, 0.5, rgb(60, 60, 70)) else landing(s.foot, 3) end
 		Kit.shake(at, 0.9, 0.2)
 		local draw, holders = nil, {}
@@ -351,6 +352,7 @@ function Storm.cue.wave(c: any, what: string)
 	if not s then return end
 	if what == "out" then
 		s.fall = os.clock()
+		if s.unmark then s.unmark() end
 		for _, h in s.holders or {} do h:Destroy() end
 		return
 	end
@@ -368,6 +370,7 @@ function Storm.cue.wave(c: any, what: string)
 		local top = s.top()
 		local floor = Kit.ground(if s.root and s.root.Parent then s.root.Position else s.foot + up(2))
 		s.over = true
+		if s.unmark then s.unmark() end
 		s.wire.holder:Destroy()
 		for _, h in s.holders or {} do h:Destroy() end
 		bolt(above + up(6), top, 0.5, { width = 20, bright = 4.5 })
@@ -570,7 +573,7 @@ function Storm.cast.four(c: any)
 		Kit.burst(one.sign, 1, { Texture = if one.plus then ID.Plus else ID.Minus, Color = colors(color), LightEmission = 1, LightInfluence = 0, Brightness = 2.6, Lifetime = range(time), Speed = range(0), Size = seq(5, 2.5, 2.7, 2.9, 1.6), Transparency = seq(0.6, 0, 0, 0, 0), LockedToPart = true, ZOffset = 2 })
 		if one.root then
 			Kit.sparks(one.root.Position, 8, 20, 0.4, 0.4, colors(WHITE, color))
-			Kit.floor(Kit.ground(one.root.Position), ID.Burn, 2, 6, 0.1, time, color, { bright = 1.3 })
+			Kit.mark(one.root, 5, time, if one.plus then GOLD else COLD, WHITE)
 		end
 	end
 	local function where(one: any): Vector3 return if one.root and one.root.Parent then one.root.Position else one.spot or at + up(3) end

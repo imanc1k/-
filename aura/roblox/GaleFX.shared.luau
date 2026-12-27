@@ -96,7 +96,7 @@ function Gale.cast.wave(c: any)
 	local ribbons = {} -- streams that come off the wings and the tail
 	for i, at in { V(-1.15, 0.04, 0.5), V(1.15, 0.04, 0.5), V(-0.5, 0.05, 0.9), V(0.5, 0.05, 0.9) } do
 		local part = Kit.spot(start, 0.2, all + 0.8)
-		ribbons[i] = { part = part, at = at, streak = Kit.streak(part, if i < 3 then 0.8 else 0.5, 0.42, PALE, STORM) }
+		ribbons[i] = { part = part, at = at, streak = Kit.streak(part, if i < 3 then 1.7 else 0.9, 0.5, JADE, STORM) }
 	end
 	local cone = Kit.hoop(all + 0.1, WHITE, 1.2)
 	Cloak.feathers(start, 16, 22, 1)

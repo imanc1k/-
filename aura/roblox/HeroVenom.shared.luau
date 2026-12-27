@@ -116,7 +116,7 @@ function Venom.bind(api: any)
 			if not prey and math.abs(t.root.Position.Y - c.root.Position.Y) < 8 then prey = t end
 		end
 		api.send(c, { target = prey and prey.target })
-		if not prey then return end
+		if not prey then return api.missed(c) end
 		task.wait(0.16)
 		if not lives(prey) then return end
 		api.hit(c, prey, c.hit, Vector3.zero)

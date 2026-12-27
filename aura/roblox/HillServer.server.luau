@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 local Players = game:GetService("Players")
 local Data = require(ReplicatedStorage:WaitForChild("HillData")) :: any
+local Island = require(ReplicatedStorage:WaitForChild("IslandShapes")) :: any
 local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
 local block, drum, glow, float = Kit.block, Kit.drum, Kit.glow, Kit.float
@@ -40,7 +41,11 @@ Kit.each(4, function(way: CFrame)
 	block(hill, o, V(2, 4.6, 2), at * C(0, 3, 0), STONE)
 	block(hill, o, V(2.6, 0.6, 2.6), at * C(0, 5.5, 0), DARK)
 	for i = -1, 1, 2 do glow(block(hill, o, V(0.24, 3.4, 0.4), at * C(i * 1.02, 3, 0), DARK), 1).Name = "Ring" end
-	glow(float(block(hill, o, Vector3.one * 1.3, at * C(0, 7.4, 0) * Kit.DIAMOND, DARK), 1.2, 0.3), 2).Name = "Ring"
+	for i = 0, 2 do -- a small bunch of crystals in a golden setting
+		local stem = at * A(0, i * math.pi * 2 / 3 + 0.4, 0) * C(0.34, 6.2, 0) * A(0, 0, -0.3)
+		glow(block(hill, o, V(0.42, if i == 0 then 2 else 1.4, 0.42), stem * C(0, if i == 0 then 0.6 else 0.35, 0), DARK), 1).Name = "Ring"
+	end
+	drum(hill, o, 0.4, 1.7, V(0, 0, 0), GOLD, Enum.Material.Metal).CFrame = at * C(0, 5.95, 0) * A(0, 0, math.pi / 2)
 end)
 local MIDDLE = 15 -- height of the crown: a hero below it never touches it with his effects
 Kit.each(10, function(way: CFrame, i: number)
@@ -50,7 +55,7 @@ Kit.each(10, function(way: CFrame, i: number)
 		block(hill, o, V(0.9, if i % 2 == 0 then 2.4 else 1.5, 0.4), at * C(0, if i % 2 == 0 then 1.4 else 1, 2.6), GOLD, Enum.Material.Metal),
 		glow(block(hill, o, Vector3.one * (if i % 2 == 0 then 0.8 else 0.55), at * C(0, if i % 2 == 0 then 3 else 2.1, 2.6) * Kit.DIAMOND, DARK), 2),
 	} do
-		Kit.around(p, V(0, MIDDLE, 0), 0.6)
+		Kit.around(p, V(0, MIDDLE, 0), 0.6).Name = "Crown" -- HillClient hides it from whoever stands below
 	end
 end)
 for _, p in hill:GetChildren() do p.CanQuery = false end -- the floor below is what the powers look for
@@ -190,10 +195,21 @@ local function spot(): Vector3?
 	end
 	return nil
 end
+local function aloft(): Vector3? -- on one of the islands in the sky, the wind carries the heroes up there
+	local pads = Island.pads()
+	for _ = 1, 6 do
+		local at = pads[rng:NextInteger(1, #pads)].middle
+		local alone = true
+		for _, c in crates do if (c.at - at).Magnitude < 14 then alone = false end end
+		if alone then return at end
+	end
+	return nil
+end
 local function drop(rain: boolean?)
-	local at = spot()
-	if not at then return end
 	if not rain then count += 1 end
+	local high = not rain and count % Data.ALOFT == 0
+	local at = if high then aloft() else spot()
+	if not at then return end
 	local gold = rain or count % Data.GOLD == 0
 	local m = Instance.new("Model")
 	m.Name = "Crate"
@@ -204,8 +220,9 @@ local function drop(rain: boolean?)
 	m:SetAttribute("Gold", gold)
 	m:SetAttribute("Born", workspace:GetServerTimeNow())
 	m:SetAttribute("At", at)
+	if high then m:SetAttribute("High", true) end
 	m.Parent = yard
-	table.insert(crates, { model = m, at = at, gold = gold, open = os.clock() + Data.FALL, till = os.clock() + Data.LIFE })
+	table.insert(crates, { model = m, at = at, gold = gold, open = os.clock() + Data.FALL, till = os.clock() + Data.LIFE * (if high then 1.5 else 1) })
 end
 local function gather()
 	for i = #crates, 1, -1 do

@@ -55,10 +55,21 @@ end
 
 local function build(base: Base, item: any, fresh: boolean)
 	if not base.kind or base.builds:FindFirstChild(item.id) then return end -- the owner still chooses his element: `raise` builds everything in its style
+	local camp = base.builds:FindFirstChild("camp")
+	if item.id == "floor2" and camp then camp:Destroy() end -- now the house itself stands there
 	local m = Instance.new("Model")
 	m.Name = item.id
 	m:SetAttribute("Fresh", fresh)
 	Shapes.build(base.kind, item.id, m, base.origin * C(item.x, Data.high(item.level), item.z))
+	m.Parent = base.builds
+end
+
+local function settleCamp(base: Base) -- the building site of a base that has no second storey yet
+	if not base.kind or base.builds:FindFirstChild("camp") or base.builds:FindFirstChild("floor2") then return end
+	local m = Instance.new("Model")
+	m.Name = "camp"
+	m:SetAttribute("Fresh", false)
+	Shapes.build(base.kind, "camp", m, base.origin)
 	m.Parent = base.builds
 end
 
@@ -490,6 +501,7 @@ local function raise(p: Profile, base: Base) -- everything he has, in the style 
 	for _, item in Data.ITEMS do
 		if p.owned[item.id] then build(base, item, false) end
 	end
+	settleCamp(base)
 	pads(base, p.owned)
 	paint(base)
 	honour(p, base)
@@ -516,7 +528,7 @@ local QUALITY = { AUTO = true, LOW = true, MEDIUM = true, HIGH = true, ULTRA = t
 local function configure(p: Profile, wanted: any) -- how rich the effects are, what may shake and flash
 	if type(wanted) ~= "table" then return end
 	if type(wanted.quality) == "string" and QUALITY[wanted.quality] then p.settings.quality = wanted.quality end
-	for _, name in { "shake", "flash" } do
+	for _, name in { "shake", "flash", "music" } do
 		if type(wanted[name]) == "boolean" then p.settings[name] = wanted[name] end
 	end
 	for name, value in p.settings do p.player:SetAttribute("Set_" .. name, value) end
