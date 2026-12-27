@@ -16,7 +16,16 @@ Data.FIRST, Data.EVERY = 25, { 30, 50 } -- seconds until the first one, and betw
 Data.MOST = 5 -- lie about at the same time
 Data.NEAR, Data.FAR = 48, 125 -- between the arena and the bases
 Data.FALL, Data.LIFE = 1.8, 120 -- seconds on the way down, and until it vanishes
-Data.REACH = 5.5
+Data.REACH = 6.5
+Data.SHOW = 3.4 -- seconds an opened one still stands there: the lid flies open, the coins jump out
+-- What a crate is made of (src/crate_meshes.py): the shape, where it turns, and from there to the middle of the shape. The golden one has a body, a lid and a lock of its own.
+Data.HINGE, Data.LOCK = Vector3.new(0, 1.95, 1.5), Vector3.new(0, 1.97, -1.68)
+Data.PIECES = {
+	{ name = "Body", at = Vector3.zero, plain = { "CrateBody", Vector3.new(0, 0.975, 0) }, gold = { "RichBody", Vector3.new(0, 0.975, 0) } },
+	{ name = "Lid", at = Data.HINGE, plain = { "CrateLid", Vector3.new(0, 0.664, 1.450) }, gold = { "RichLid", Vector3.new(0.002, 0.995, 1.450) } },
+	{ name = "Lock", at = Data.LOCK, plain = { "CrateLock", Vector3.new(0, -0.060, 0.090) }, gold = { "RichLock", Vector3.new(0, -0.060, 0.090) } },
+	{ name = "Hoard", at = Vector3.zero, plain = { "CrateHoard", Vector3.new(0.018, 1.644, 0.012) }, gold = { "CrateHoard", Vector3.new(0.018, 1.644, 0.012) } },
+}
 Data.GOLD, Data.RICH = 6, 4 -- every so many is a golden one, worth so many plain ones
 Data.WORTH = { 60, 22 } -- coins for everybody, and seconds of the own income
 function Data.crate(income: number, gold: boolean): number return math.floor((Data.WORTH[1] + income * Data.WORTH[2]) * (if gold then Data.RICH else 1)) end

@@ -126,27 +126,71 @@ local crates: { Crate } = {}
 local yard = Instance.new("Folder")
 yard.Name = "Crates"
 yard.Parent = world
+local shapes = ReplicatedStorage:FindFirstChild("Shapes")
+local TURN = A(0, math.pi, 0) -- the importer turns everything half round
 local count = 0
+local function build(m: Model, place: CFrame, gold: boolean) -- the attribute Piece says Body, Lid, Lock or Hoard: HillClient opens it
+	local ready = shapes ~= nil
+	for _, piece in Data.PIECES do ready = ready and shapes:FindFirstChild((if gold then piece.gold else piece.plain)[1]) ~= nil end
+	if ready then
+		for _, piece in Data.PIECES do
+			local own = if gold then piece.gold else piece.plain
+			local p = shapes:FindFirstChild(own[1]):Clone()
+			p.Material, p.Color = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
+			p:SetAttribute("Piece", piece.name)
+			p.CFrame = place * C(piece.at) * TURN * C(own[2])
+			p.CastShadow = piece.name == "Body"
+			p.Parent = m
+		end
+		return
+	end
+	-- the shapes are not in the place yet: a plain box of blocks that opens just the same
+	local wood, band, shine = if gold then Color3.fromRGB(156, 24, 26) else Color3.fromRGB(32, 72, 148), if gold then GOLD else Color3.fromRGB(138, 148, 178), if gold then 2 else 1
+	local function as(piece: string, p: BasePart) p:SetAttribute("Piece", piece) end
+	as("Body", block(m, place, V(4.2, 1.8, 3), C(0, 0.9, 0), wood, Enum.Material.WoodPlanks))
+	as("Hoard", Kit.shine(block(m, place, V(3.9, 0.3, 2.7), C(0, 1.7, 0), DARK), shine))
+	as("Lid", block(m, place, V(4.4, 0.6, 3.2), C(0, 2.25, 0), wood, Enum.Material.WoodPlanks))
+	as("Lid", block(m, place, V(4.1, 0.6, 2.2), C(0, 2.8, 0), wood, Enum.Material.WoodPlanks))
+	for i = -1, 1, 2 do
+		as("Body", block(m, place, V(0.5, 1.9, 3.3), C(i * 1.4, 0.95, 0), band, Enum.Material.Metal))
+		as("Lid", block(m, place, V(0.5, 1.3, 3.4), C(i * 1.4, 2.6, 0), band, Enum.Material.Metal))
+	end
+	as("Lock", block(m, place, V(1, 1.1, 0.4), C(0, 1.9, -1.65), PALE, Enum.Material.Metal))
+end
+local function room(at: Vector3): boolean -- flat dry ground, no rock, tree or wall there: nobody can open a crate that is stuck inside something
+	local params = RaycastParams.new()
+	local people: { Instance } = { yard }
+	for _, m in workspace:GetChildren() do if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") then table.insert(people, m) end end
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, people
+	local below = workspace:Raycast(at + V(0, 30, 0), V(0, -60, 0), params)
+	if not below or math.abs(below.Position.Y - at.Y) > 0.7 or below.Material == Enum.Material.Glass or below.Material == Enum.Material.Water then return false end
+	for _, p in workspace:GetPartBoundsInBox(C(at + V(0, 4.5, 0)), V(9, 6, 9)) do
+		local body = p:FindFirstAncestorOfClass("Model")
+		if p.CanCollide and not (body and body:FindFirstChildOfClass("Humanoid")) then return false end
+	end
+	return true
+end
+local function spot(): Vector3?
+	for _ = 1, 25 do
+		local angle, far = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(Data.NEAR, Data.FAR)
+		local at = V(math.sin(angle) * far, 0, math.cos(angle) * far)
+		local alone = true
+		for _, c in crates do if (c.at - at).Magnitude < 14 then alone = false end end
+		if alone and room(at) then return at end
+	end
+	return nil
+end
 local function drop()
+	local at = spot()
+	if not at then return end
 	count += 1
 	local gold = count % Data.GOLD == 0
-	local angle, far = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(Data.NEAR, Data.FAR)
-	local at = V(math.sin(angle) * far, 0, math.cos(angle) * far)
 	local m = Instance.new("Model")
 	m.Name = "Crate"
-	local place = C(at) * A(0, rng:NextNumber(0, 6), 0)
-	local wood, band, shine = if gold then GOLD else Color3.fromRGB(122, 74, 40), if gold then Color3.fromRGB(150, 60, 170) else Color3.fromRGB(70, 74, 92), if gold then 2 else 1
-	local skin = if gold then Enum.Material.Metal else Enum.Material.WoodPlanks
-	block(m, place, V(4.2, 2.2, 3), C(0, 1.1, 0), wood, skin)
-	Kit.shine(block(m, place, V(4.05, 0.3, 2.85), C(0, 2.3, 0), DARK), shine) -- light from the gap under the lid
-	block(m, place, V(4.4, 0.6, 3.2), C(0, 2.75, 0), wood, skin)
-	block(m, place, V(4.1, 0.6, 2.2), C(0, 3.3, 0), wood, skin)
-	for i = -1, 1, 2 do
-		block(m, place, V(0.5, 2.5, 3.3), C(i * 1.4, 1.25, 0), band, Enum.Material.Metal)
-		block(m, place, V(0.5, 1.3, 3.4), C(i * 1.4, 3.1, 0), band, Enum.Material.Metal)
-	end
-	block(m, place, V(1, 1.1, 0.4), C(0, 2.2, -1.65), PALE, Enum.Material.Metal)
-	for _, p in m:GetChildren() do p.CanCollide, p.CanQuery = false, false end -- it may come down on somebody
+	local place = CFrame.lookAt(at, V(0, at.Y, 0)) * A(0, rng:NextNumber(-0.9, 0.9), 0) -- the lock looks more or less towards the arena, where the heroes come from
+	build(m, place, gold)
+	for _, p in m:GetChildren() do p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false end -- it may come down on somebody
+	m:SetAttribute("Place", place)
 	m:SetAttribute("Gold", gold)
 	m:SetAttribute("Born", workspace:GetServerTimeNow())
 	m:SetAttribute("At", at)
@@ -167,8 +211,14 @@ local function gather()
 		local sum = best and pay:Invoke(best, "crate", c.gold) -- nothing while his save is still being read
 		if not sum and os.clock() < c.till then continue end
 		table.remove(crates, i)
-		c.model:Destroy()
-		if sum then remote:FireAllClients("crate", c.at, c.gold, best, sum) end
+		if sum then -- the coins are his at once, whatever happens to him while the lid opens
+			c.model:SetAttribute("At", nil) -- nobody has to look for it any more
+			c.model:SetAttribute("Opened", workspace:GetServerTimeNow())
+			remote:FireAllClients("crate", c.model, c.gold, best, sum)
+			task.delay(Data.SHOW, function() c.model:Destroy() end)
+		else
+			c.model:Destroy()
+		end
 	end
 end
 
