@@ -34,10 +34,10 @@ local function say(words: string, color: Color3, time: number)
 end
 
 -- The button -----------------------------------------------------------------------------------------------------------
-local top = make("ScreenGui", home, { Name = "GiftButtons", ResetOnSpawn = false })
+local top = make("ScreenGui", home, { Name = "GiftButtons", ResetOnSpawn = false, DisplayOrder = 1 })
 local gift = Parts.disk(top, "N")
 gift.button.Name = "GiftButton"
-gift.button.Position, gift.button.Size = UDim2.fromOffset(366, 32), UDim2.fromOffset(44, 44)
+gift.button.Position, gift.button.Size = Parts.spot(3)
 gift.fill.Color = ColorSequence.new(rgb(120, 74, 190), rgb(44, 26, 84))
 gift.edge.Color = rgb(200, 170, 255)
 gift.icon.Size = UDim2.fromScale(0.74, 0.74)

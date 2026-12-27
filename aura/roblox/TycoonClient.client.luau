@@ -41,13 +41,18 @@ end
 local panel = Instance.new("Frame")
 panel.Name = "Purse"
 panel.Position = UDim2.fromOffset(14, 8)
-panel.Size = UDim2.fromOffset(196, 84)
+panel.Size = UDim2.fromOffset(196, 138) -- coins, income, shards, and below them the row of the four round buttons (Hud.spot)
 panel.BackgroundColor3 = Color3.fromRGB(16, 19, 30)
 panel.BackgroundTransparency = 0.25
 panel.Parent = gui
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 14)
 corner.Parent = panel
+local parting = Instance.new("Frame")
+parting.Name = "Parting"
+parting.Position, parting.Size = UDim2.fromOffset(12, 83), UDim2.fromOffset(172, 1)
+parting.BackgroundColor3, parting.BackgroundTransparency, parting.BorderSizePixel = GOLD, 0.65, 0
+parting.Parent = panel
 local edge = Instance.new("UIStroke")
 edge.Color, edge.Thickness, edge.Transparency = GOLD, 2, 0.35
 edge.Parent = panel
@@ -100,7 +105,7 @@ local function starsChanged()
 end
 player:GetAttributeChangedSignal("Rebirths"):Connect(starsChanged)
 starsChanged()
-local goalLabel = label(gui, UDim2.fromOffset(18, 96), UDim2.fromOffset(260, 36), 14, Color3.new(1, 1, 1))
+local goalLabel = label(gui, UDim2.fromOffset(18, 152), UDim2.fromOffset(260, 36), 14, Color3.new(1, 1, 1))
 goalLabel.TextWrapped, goalLabel.TextYAlignment = true, Enum.TextYAlignment.Top
 local toast = label(gui, UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(460, 44), 26, Color3.new(1, 1, 1))
 toast.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -112,7 +117,8 @@ local low = false -- the screen of a phone: messages take the place of the goal 
 local function place()
 	low = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) <= 500
 	toast.AnchorPoint = if low then Vector2.zero else Vector2.new(0.5, 0.5)
-	toast.Position, toast.Size = if low then UDim2.fromOffset(18, 96) else UDim2.fromScale(0.5, 0.24), if low then UDim2.fromOffset(250, 56) else UDim2.fromOffset(760, 64)
+	toast.Position, toast.Size = if low then UDim2.fromOffset(18, 152) else UDim2.fromScale(0.5, 0.24), if low then UDim2.fromOffset(250, 56) else UDim2.fromOffset(math.min(760, gui.AbsoluteSize.X - 2 * 226), 64) -- between the panel and its like on the right
+	goalLabel.Size = UDim2.fromOffset(if gui.AbsoluteSize.X <= 1000 then 206 else 260, 54) -- as wide as the panel in a small window
 	toast.TextXAlignment = if low then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	toast.TextYAlignment = if low then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
 end

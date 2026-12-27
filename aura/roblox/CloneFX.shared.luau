@@ -11,7 +11,7 @@ local V, C, A, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
 
 local PALE, GOLD, MAIN, DEEP = rgb(255, 236, 170), rgb(255, 186, 70), rgb(255, 104, 22), rgb(196, 34, 6)
 local HOT, FIRE = colors(PALE, GOLD, MAIN), colors(GOLD, MAIN, DEEP)
-local REST = 0.72 -- how clear the glow over a double is once he stands there
+local REST = 0.5 -- how clear the glow over a double is once he stands there
 local FEET = 2.8
 local Clones = {}
 
@@ -130,11 +130,24 @@ local function dress(model: Instance)
 		rim.DepthMode, rim.FillColor, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, rgb(255, 140, 40), 0.05, PALE, 0.05
 		rim.Adornee, rim.Parent = model, model
 		Kit.tween(rim, 0.9, { FillTransparency = REST, FillColor = MAIN, OutlineColor = GOLD, OutlineTransparency = 0.25 })
-		for _, names in { { "RightHand", "Right Arm", 12, 1.5 }, { "LeftHand", "Left Arm", 12, 1.5 }, { "Head", "Head", 12, 1.7 }, { "UpperTorso", "Torso", 8, 2 } } do
+		for _, names in { { "RightHand", "Right Arm", 16, 2 }, { "LeftHand", "Left Arm", 16, 2 }, { "Head", "Head", 16, 2.5 }, { "UpperTorso", "Torso", 10, 2.6 } } do
 			local part = model:FindFirstChild(names[1] :: string) or model:FindFirstChild(names[2] :: string)
 			if part then Dragon.fire(part, (names[3] :: number) * q, names[4] :: number, 0.45, -0.4) end
 		end
-		Dragon.embers(root, 14 * q)
+		Dragon.embers(root, 24 * q)
+		-- a burning circle turns under him: in a crowd one sees at once who is a double
+		local ring, images = Kit.picture(ID.Ring, 2.4, 60)
+		for _, image in images do image.ImageColor3 = MAIN end
+		task.spawn(function()
+			local start = os.clock()
+			while root.Parent and ring.Parent do
+				local s = os.clock() - start
+				local wide = 6.5 * math.min(s / 0.4, 1) + 0.4 * math.sin(s * 6)
+				ring.CFrame, ring.Size = C(root.Position - up(FEET - 0.25)) * A(math.pi / 2, 0, 0), V(wide, wide, 0.05)
+				task.wait()
+			end
+			ring:Destroy()
+		end)
 		if q >= 0.6 then Kit.light(root, rgb(255, 116, 32), 12, 1.6, 1000) end
 	end)
 end

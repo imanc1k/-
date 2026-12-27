@@ -525,12 +525,13 @@ function Dawn.cast.four(c: any)
 	local born, seat = os.clock(), root.Position
 	local load = Kit.spot(HIDDEN, V(2, 0.3, 2), life) -- what lies in the pan: light that gets more and more
 	local glow = Kit.emitter(load, { Texture = ID.DawnChip, Color = HOT, LightEmission = 0.7, LightInfluence = 0, Brightness = 2.2, Rate = 0, Lifetime = range(0.5, 0.9), Speed = range(0.5, 2.5), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(30, 30), Rotation = range(0, 360), Size = seq(0.6, 0.4, 0) })
+	local pillar = Dawn.beam(3.2, GOLD, life, { bright = 1.5, clear = 0.45 }) -- the light that presses down on him: the heavier the pan, the wider
 	local pile = {}
 	for i = 1, 7 do pile[i] = Kit.mesh("DawnChip", HIDDEN, 0.1, life, { TextureID = "", Color = if i % 2 == 0 then GOLD else GLASS[i], Material = Enum.Material.Neon, Transparency = 0.1 }) end
 	local HANG, ARM = 9.6, 3.6
 	Kit.sound(root, "DawnScale", 1.1, 1)
 	Dawn.wings(c.character, 0.6, 0.6)
-	local thread = Dawn.beam(0.26, GOLD, life, { bright = 1.6, clear = 0.25 }) -- from him to the pan: his blows go in there
+	local thread = Dawn.beam(0.5, GOLD, life, { bright = 1.9, clear = 0.15 }) -- from him to the pan: his blows go in there
 	function s.pan(): Vector3 return pans[1].Position end
 	during(life - 0.1, function(_, dt)
 		local now = os.clock() - born
@@ -563,8 +564,10 @@ function Dawn.cast.four(c: any)
 				thread.set(eye, dish.Position, if c.root.Parent then (0.4 + 1.4 * s.kick) * (1 - gone) else 0)
 			end
 		end
+		pillar.set(seat + up(HANG - 2), Kit.ground(seat, Kit.people()) + up(0.1), if fell >= 0 or not root.Parent then 0 else (0.35 + 0.9 * s.shown + 0.5 * s.kick) * come * (1 - gone))
 		glow.Rate = if fell >= 0 or s.out then 0 else 26 * s.shown * FX.quality
 	end, function()
+		pillar.holder:Destroy()
 		for _, part in { post, beam, pans[1], pans[2] } do part:Destroy() end
 	end)
 	s.pans, s.pile, s.thread = pans, pile, thread

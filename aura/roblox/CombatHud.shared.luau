@@ -68,6 +68,8 @@ local function disk(parent: Instance, key: string): Disk
 	press(b, scale)
 	return { button = b, icon = icon, name = name, count = count, veil = veil, cover = cover, edge = edge, fill = fill, scale = scale, key = hint, last = "" }
 end
+-- Where the round buttons lie in the panel of the coins (TycoonClient, Purse): heroes, pets, rewards, settings.
+local function spot(place: number): (UDim2, UDim2) return UDim2.fromOffset(40 + (place - 1) * 48, 120), UDim2.fromOffset(42, 42) end
 local function dim(d: Disk, left: number) -- how much of the button still lies in the shadow, 0..1
 	d.cover.Visible = left > 0.001
 	if left <= 0.001 then return end
@@ -100,7 +102,7 @@ local function sheet(home: Instance, name: string, order: number, words: string,
 	header()
 	return { gui = gui, window = window, growth = growth, heading = heading, close = close }
 end
-Hud.parts = { make = make, tween = tween, round = round, stroke = stroke, text = text, shade = shade, press = press, disk = disk, sheet = sheet }
+Hud.parts = { make = make, tween = tween, round = round, stroke = stroke, text = text, shade = shade, press = press, disk = disk, sheet = sheet, spot = spot }
 
 -- Phones and tablets: three rows round Roblox's jump button, right of the hero. x and y of the middle from the lower right corner, width.
 local TOUCH = {
@@ -366,18 +368,18 @@ function Hud.build(api: any): any
 		end
 	end)
 
-	-- The two small buttons next to the coins --------------------------------------------------------------------------
-	local top = make("ScreenGui", home, { Name = "HeroButtons", ResetOnSpawn = false })
+	-- The buttons in the panel of the coins --------------------------------------------------------------------------
+	local top = make("ScreenGui", home, { Name = "HeroButtons", ResetOnSpawn = false, DisplayOrder = 1 })
 	local heroes = disk(top, "H")
 	heroes.button.Name = "HeroButton"
-	heroes.button.Position, heroes.button.Size = UDim2.fromOffset(250, 38), UDim2.fromOffset(58, 58)
+	heroes.button.Position, heroes.button.Size = spot(1)
 	heroes.name.Text = "СТИХИИ"
 	own = heroes
 	layout()
 	local gear = disk(top, "")
 	gear.button.Name = "SettingsButton"
 	gear.key.Visible = false
-	gear.button.Position, gear.button.Size = UDim2.fromOffset(312, 32), UDim2.fromOffset(44, 44)
+	gear.button.Position, gear.button.Size = spot(4)
 	gear.fill.Color = ColorSequence.new(Color3.fromRGB(70, 78, 104), Color3.fromRGB(28, 32, 48))
 	gear.edge.Color = Color3.fromRGB(190, 200, 225)
 	gear.icon.Size = UDim2.fromScale(0.72, 0.72)
@@ -600,7 +602,7 @@ function Hud.build(api: any): any
 	heroChanged()
 
 	-- Settings ----------------------------------------------------------------------------------------------------------------
-	local box = make("Frame", top, { Position = UDim2.fromOffset(220, 76), Size = UDim2.fromOffset(262, 206), BackgroundColor3 = PANEL, BackgroundTransparency = 0.05, Visible = false })
+	local box = make("Frame", top, { Position = UDim2.fromOffset(220, 8), Size = UDim2.fromOffset(262, 206), BackgroundColor3 = PANEL, BackgroundTransparency = 0.05, Visible = false })
 	round(box, 14)
 	stroke(box, Color3.fromRGB(95, 108, 150), 2)
 	text(box, "Качество эффектов", 13, WHITE, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 18), TextXAlignment = Enum.TextXAlignment.Left })
@@ -620,7 +622,7 @@ function Hud.build(api: any): any
 		b.Activated:Connect(function() api.set(s[1], not api.settings[s[1]]) end)
 	end
 	-- Which gift of the rebirth lies on the button: only when there are two to choose from.
-	local giftRow = make("Frame", box, { Name = "Gifts", Position = UDim2.fromOffset(0, 168), Size = UDim2.new(1, 0, 0, 66), BackgroundTransparency = 1, Visible = false })
+	local giftRow = make("Frame", box, { Name = "Gifts", Position = UDim2.fromOffset(0, 202), Size = UDim2.new(1, 0, 0, 66), BackgroundTransparency = 1, Visible = false })
 	text(giftRow, "Дар перерождения", 13, WHITE, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 0, 18), TextXAlignment = Enum.TextXAlignment.Left })
 	local gifts = {}
 	for i, g in Rebirth.GIFTS do
@@ -633,7 +635,7 @@ function Hud.build(api: any): any
 		local count = player:GetAttribute("Rebirths") or 0
 		local now = Rebirth.gift(count, player:GetAttribute("Set_gift"))
 		giftRow.Visible = count >= 2
-		box.Size = UDim2.fromOffset(262, if count >= 2 then 234 else 168)
+		box.Size = UDim2.fromOffset(262, if count >= 2 then 268 else 202)
 		for i, b in gifts do
 			b.Visible = i <= count
 			b.BackgroundColor3 = if i == now then Color3.fromRGB(52, 178, 84) else Color3.fromRGB(48, 54, 78)
@@ -650,7 +652,7 @@ function Hud.build(api: any): any
 	end
 	gear.button.Activated:Connect(function()
 		box.Visible = not box.Visible
-		top.DisplayOrder = if box.Visible then 3 else 0 -- over the button of the pets
+		top.DisplayOrder = if box.Visible then 3 else 1 -- over the button of the owner
 	end)
 	hud.settings()
 

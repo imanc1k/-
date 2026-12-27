@@ -17,16 +17,10 @@ local WHITE, SOFT, GOLD, VIOLET, GREEN, GREY = Color3.new(1, 1, 1), rgb(205, 212
 local BLACK = Enum.Font.GothamBlack
 
 -- The button with the paw -----------------------------------------------------------------------------------------------
-local top = make("ScreenGui", home, { Name = "PetButton", ResetOnSpawn = false })
+local top = make("ScreenGui", home, { Name = "PetButton", ResetOnSpawn = false, DisplayOrder = 1 })
 local paw = Parts.disk(top, "K")
 paw.button.Name = "PetButton"
-paw.button.Size = UDim2.fromOffset(44, 44)
-local function place() -- in the row at the top; on phones and tablets the middle belongs to the messages, there it sits under the gear
-	local small = UserInputService.TouchEnabled or math.min(top.AbsoluteSize.X, top.AbsoluteSize.Y) <= 500
-	paw.button.Position = if small then UDim2.fromOffset(312, 78) else UDim2.fromOffset(474, 32)
-end
-top:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-place()
+paw.button.Position, paw.button.Size = Parts.spot(2)
 paw.fill.Color = ColorSequence.new(rgb(74, 150, 96), rgb(20, 52, 40))
 paw.edge.Color = rgb(150, 255, 180)
 for _, toe in { { 0.5, 0.64, 0.42, 0.34 }, { 0.22, 0.44, 0.17, 0.22 }, { 0.4, 0.27, 0.17, 0.23 }, { 0.6, 0.27, 0.17, 0.23 }, { 0.78, 0.44, 0.17, 0.22 } } do

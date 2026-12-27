@@ -45,7 +45,7 @@ local LINES: { { caption: string, color: Color3, items: { Item } } } = {
 local top = make("ScreenGui", home, { Name = "AdminButton", ResetOnSpawn = false })
 local crown = Parts.disk(top, "P")
 crown.button.Name = "AdminButton"
-crown.button.Position, crown.button.Size = UDim2.fromOffset(420, 32), UDim2.fromOffset(44, 44)
+crown.button.Position, crown.button.Size = UDim2.fromOffset(236, 30), UDim2.fromOffset(42, 42) -- beside the panel of the coins
 crown.fill.Color = ColorSequence.new(rgb(150, 92, 20), rgb(48, 28, 10))
 crown.edge.Color = GOLD
 crown.icon.Size = UDim2.fromScale(0.74, 0.74)

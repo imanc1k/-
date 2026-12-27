@@ -760,7 +760,7 @@ function Fiend.cast.four(c: any)
 	c.pact = s
 	local hand = Kit.limbs(c.character).right
 	local rope = band(life, {
-		{ ID.FiendThread, 1.1, { LightEmission = 0.85, LightInfluence = 0, Brightness = 2.6, Color = colors(PALE, MAIN, PALE) } },
+		{ ID.FiendThread, 1.9, { LightEmission = 0.85, LightInfluence = 0, Brightness = 2.6, Color = colors(PALE, MAIN, PALE) } },
 	})
 	local cord = Fiend.tendril("lash", life) -- the cord round which it burns: his point sits in the breast of the other
 	local mark = Kit.spot(HIDDEN, 0.2, life)
@@ -768,6 +768,9 @@ function Fiend.cast.four(c: any)
 	local flame = Kit.emitter(mark, { Texture = ID.FiendAsh, Color = colors(Color3.new(1, 1, 1)), LightEmission = 0.2, LightInfluence = 0, Brightness = 2, Rate = 0, Lifetime = range(0.5, 0.9), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Acceleration = up(5), Rotation = range(0, 360), Size = seq(0.4, 0.3, 0) })
 	Kit.sound(root, "FiendBind", 1.2, 1)
 	local born = os.clock()
+	-- his arms break out of the ground round the other and close on him: seen from afar it is these that hold him
+	local grips = {}
+	for i = 1, if FX.quality < 0.6 then 2 else 4 do grips[i] = { arm = Fiend.tendril(if i % 2 == 1 then "coil" else "lash", life), a = i * TAU / 4 + 0.6, far = rng:NextNumber(3.4, 4.4), high = rng:NextNumber(-0.6, 1.6) } end
 	task.delay(0.22, function()
 		if s.over then return end
 		s.unmark = Kit.mark(target, 6, p.time - 0.2, MAIN, PALE)
@@ -790,8 +793,18 @@ function Fiend.cast.four(c: any)
 		local fade = if s.over then smooth(0, 0.35, os.clock() - s.over) else 0
 		rope.set(a, unit(way + up(sag), way), tip, unit(way - up(sag), way), (0.8 + 0.2 * math.sin(now * 19) + 1.5 * s.burn) * (1 - fade), 0.9)
 		cord.set(a, unit(way + up(sag), way), a:Lerp(tip + way * 0.4, 1 - fade), unit(way - up(sag), way), k * (1 - fade), 0.9)
+		local floor = Kit.ground(target.Position, Kit.people())
+		local hold = 1 - (1 - math.clamp((now - 0.12) / 0.3, 0, 1)) ^ 3
+		for i, g in grips do
+			local turn = g.a + 0.12 * math.sin(now * 2.4 + i * 2)
+			local out = V(math.cos(turn), 0, math.sin(turn))
+			local foot = floor + out * g.far - up(0.4)
+			local grab = target.Position + out * (0.9 - 0.25 * s.burn) + up(g.high)
+			g.arm.set(foot, unit(up(1) + out * 0.7, up(1)), foot:Lerp(grab, math.max(hold * (1 - fade), 0.02)), unit(-out + up(0.2), -out), hold * (1 - fade), 1.1)
+		end
 		if fade >= 1 then
 			s.gone = true
+			for _, g in grips do g.arm.holder:Destroy() end
 			cord.holder:Destroy()
 			rope.holder:Destroy()
 		end
