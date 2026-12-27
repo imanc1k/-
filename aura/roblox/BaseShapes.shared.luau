@@ -380,7 +380,8 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		end
 	end,
 	hall = function(m, o) -- ten stones, one for each element: TycoonServer lights those the owner has
-		for n, kind in Heroes.order do
+		for n = 1, Heroes.ELEMENTS do
+			local kind = Heroes.order[n]
 			local i = if n % 2 == 1 then -1 else 1
 			local at = C(i * 22, 0, -10 + (n - 1) // 2 * 4.4)
 			block(m, o, V(3.2, 1, 3.2), at * C(0, 0.5, 0), P[4])

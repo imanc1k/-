@@ -29,8 +29,8 @@ for _, name in { "IceLance", "DragonHead", "CubeFrame", "VortexPale", "VortexMai
 	m.Name = name
 	m.Parent = storage
 end
-check("ten pets, one for each hero", #Pets.ORDER == 10)
-for _, kind in Sim.module("server", "HeroData").order do if not Pets.list[kind] or not Pets.PIECES[kind] then check("a pet for " .. kind, false) end end
+check("ten pets, one for each element (the thief has none)", #Pets.ORDER == 10)
+for i, kind in Sim.module("server", "HeroData").order do if i <= 10 and not (Pets.list[kind] and Pets.PIECES[kind]) then check("a pet for " .. kind, false) end end
 local all = {}
 for _, kind in Pets.ORDER do all[kind] = Pets.TOP end
 check("an egg is empty when everybody is at the top", #Pets.inside("coin", all) == 0 and #Pets.inside("shard", all) == 0)

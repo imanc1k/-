@@ -558,6 +558,7 @@ local events: { [string]: (any) -> () } = {
 	end,
 	shut = function(name) say(`Щит! Это база игрока {name}`, Color3.fromRGB(150, 215, 255), 1.8) end,
 	poor = function(missing) say(`Не хватает {Data.text(missing)}`, Color3.fromRGB(255, 130, 120), 1.2) end,
+	poorShards = function(missing) say(`Не хватает осколков: {missing}. Их дают боссы`, Color3.fromRGB(200, 170, 255), 1.8) end,
 	loading = function() say("Загружаю сохранение…", Color3.new(1, 1, 1), 4) end,
 	nosave = function() say("Сохранение сейчас не работает, прогресс не запишется", Color3.fromRGB(255, 130, 120), 5) end,
 	full = function() say("Все базы заняты. Как только одна освободится, она твоя", Color3.new(1, 1, 1), 5) end,

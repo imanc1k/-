@@ -481,14 +481,13 @@ local function strike(character: Model, index: number, kind: string, spared: { [
 	end)
 end
 
-local function releaseWave(attacker: Player, character: Model)
+local function releaseWave(attacker: Player, character: Model, kind: string)
 	local root = readyRoot(character)
 	if not root then return end
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if look.Magnitude < 0.01 then return end
 	local origin = CFrame.lookAlong(root.Position, look.Unit)
-	local kind = modeOf(character)
-	remote:FireAllClients("wave", origin, character, attacker)
+	remote:FireAllClients("wave", origin, character, attacker, kind)
 
 	local w = Moves.waveOf(kind)
 	local stepLength = w.length / w.steps
@@ -505,10 +504,9 @@ local function releaseWave(attacker: Player, character: Model)
 end
 
 -- Barrage of light rays ahead of the caster; every other ray aims at an enemy, the last one is huge.
-local function releaseRain(_: Player, character: Model)
+local function releaseRain(_: Player, character: Model, mode: string)
 	local root = readyRoot(character)
 	if not root then return end
-	local mode = modeOf(character)
 	local rain = Moves.rainOf(mode)
 	local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 	if look.Magnitude < 0.01 then return end
@@ -732,7 +730,11 @@ local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = release
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
 local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, dawn, fiend = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
-	strike = strike, modeOf = modeOf, pace = setSpeed,
+	strike = strike, plays = Heroes.plays, pace = setSpeed,
+	fresh = function(player: Player?) -- what he has just stolen may be used at once
+		local state = player and states[player]
+		if state then state.ready.stolen = 0 end
+	end,
 	ownerOf = function(model: Model): Model? return masters[model] end,
 	adopt = function(model: Model, owner: Model) masters[model] = owner end,
 	forget = function(model: Model) masters[model] = nil end,
@@ -793,6 +795,12 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 	end
 	if player:GetAttribute("Watching") then return end
 	local character = player.Character
+	local press, loot = action, nil :: string? -- the button for the stolen power: from here on it is the button of the hero it was taken from
+	if action == "stolen" then
+		local kind, slot = Heroes.stolen(character)
+		if not kind or not slot or not player:GetAttribute("Has_wave") or modeOf(character :: Model) ~= "void" then return end
+		action, loot = slot, kind
+	end
 	if action == "fly" then -- where his dragon is and where he looks
 		if character then ride.steer(character, aim, more) end
 		return
@@ -838,7 +846,8 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 
 	if type(action) == "string" and MODES[action] then -- a hero of the menu: picked once for the whole visit, and only if nobody else on the server has him
 		if now < (state.ready.mode or 0) or not Heroes.owns(player, action) and Heroes.lent(player) ~= action or Heroes.holder(action, player) then return end
-		if player:GetAttribute("Hero") and not workspace:GetAttribute("FreeHeroes") then return end -- FreeHeroes: copies for trying things out and tests, there the same one again gives the plain fighter
+		if player:GetAttribute("Hero") and not workspace:GetAttribute("FreeHeroes") and not (Heroes.list[action].shards and player:GetAttribute("Hero") ~= action) then return end -- who has just paid for the special hero need not come back for him
+		if character:GetAttribute("Held") or character:GetAttribute("Caged") then return end -- FreeHeroes: copies for trying things out and tests, there the same one again gives the plain fighter
 		state.ready.mode = now + 0.4
 		local on = not CollectionService:HasTag(character, MODES[action])
 		setHero(player, character, if on then action else nil)
@@ -850,8 +859,8 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 	end
 
 	if type(action) == "string" and table.find(Heroes.SLOTS, action) then
-		if not player:GetAttribute("Has_" .. action) then return end -- bought in the tycoon
-		local kind = modeOf(character)
+		if not loot and not player:GetAttribute("Has_" .. action) then return end -- bought in the tycoon
+		local kind = loot or modeOf(character)
 		if not Heroes.has(kind, action) then return end
 		if action == "four" and kind == "dragon" and burstDoubles(character) then
 			state.busyUntil = now + Moves.get("clone", 3).lock * TOLERANCE
@@ -907,7 +916,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 				return
 			end
 		end
-		if now < (state.ready[action] or 0) and not rush or Heroes.waits(character, kind, action) then return end
+		if now < (state.ready[press] or 0) and not rush or Heroes.waits(character, kind, action) then return end
 		local number, cooldown = Heroes.move(kind, action)
 		local move = Moves.get(kind, number)
 		if action == "ult" then
@@ -916,7 +925,8 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 			shield(humanoid, move.lock) -- nothing interrupts an ultimate
 		end
 		if move.steady then steady[humanoid] = now + move.impact + 0.05 end
-		state.ready[action] = now + cooldown * 0.95
+		state.ready[press] = now + cooldown * 0.95
+		if Heroes.stealable(kind, action) then character:SetAttribute("LastPower", `{kind}_{action}`) end -- what the thief would take from him
 		state.busyUntil = now + move.lock * TOLERANCE
 		state.index = 0
 		for _, other in Players:GetPlayers() do

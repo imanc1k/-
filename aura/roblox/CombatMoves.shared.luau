@@ -914,6 +914,12 @@ Moves.kits.light = blows({
 	{ "rise", false, 0.72, 0.23, 0.55, 7, 8, 30, 16, { reach = { 8, 10, 11 } } },
 	{ "slam", false, 0.9, 0.46, 1.1, 14, 70, 34, 0, { reach = { 12, 9, 16 } } },
 })
+Moves.kits.void = blows({ -- the long blade reaches further than a fist
+	{ "sweep", false, 0.44, 0.17, 0.34, 6, 10, 0, 16, { reach = { 9, 8, 13 } } },
+	{ "sweep", true, 0.44, 0.17, 0.34, 6, 10, 0, 16, { reach = { 9, 8, 13 } } },
+	{ "rise", false, 0.66, 0.21, 0.5, 7, 8, 30, 16, { reach = { 8, 10, 12 } } },
+	{ "axe", false, 0.76, 0.32, 0.98, 13, 80, 36, 18, { reach = { 10, 10, 16 } } },
+})
 Moves.kits.poison = blows({
 	{ "point", false, 0.42, 0.12, 0.32, 4, 8, 0, 14, { reach = { 7, 8, 12 } } },
 	{ "point", true, 0.42, 0.12, 0.32, 4, 8, 0, 14, { reach = { 7, 8, 12 } } },
@@ -971,7 +977,7 @@ Moves.burn = { damage = 2, ticks = 6, interval = 0.5 }
 Moves.cold = { slow = 2.5, speed = 8, freeze = 1.3, shatter = 8, immune = 6 } -- a heavy power of the ice hero freezes, the next hit breaks the ice
 Moves.poison = { damage = 2, ticks = 5, interval = 0.6 } -- every hit adds three ticks
 Moves.traits = { -- what a hero can do without any power. speed: 16 is ordinary, guard: part of the damage, regain: health per second
-	dragon = { guard = 0.76 }, demon = { speed = 17, guard = 0.9 }, bolt = { speed = 20 }, water = {}, earth = { speed = 15.5, guard = 0.7 }, wind = { speed = 19, jump = 12 }, light = { speed = 17, regain = 1.5 }, poison = { speed = 17 },
+	dragon = { guard = 0.76 }, demon = { speed = 17, guard = 0.9 }, bolt = { speed = 20 }, water = {}, earth = { speed = 15.5, guard = 0.7 }, wind = { speed = 19, jump = 12 }, light = { speed = 17, regain = 1.5 }, poison = { speed = 17 }, void = { speed = 18, guard = 0.92 },
 } :: { [string]: { [string]: number } }
 Moves.charge = { max = 5, time = 6, damage = 6 } -- one charge per hit, a heavy atom hit sets them all off
 
@@ -1203,6 +1209,10 @@ Moves.stances.light = newStance(1.3, J({ -- hangs in the air with open palms
 	Root = { 3, 0, 0 }, P = { 0, 0.85, 0 }, W = { 3, 0, 0 }, N = { -6, 0, 0 }, RS = { 16, 0, 40 }, RE = 22, LS = { 16, 0, -40 }, LE = 22,
 	RH = { 12, 0, 3 }, RK = -34, LH = { -4, 0, -3 }, LK = -14,
 }), { P = { 0, 0.4, 0 }, Root = -4, RS = { 6, 0, 12 }, LS = { 6, 0, -12 }, RH = -5, RK = 10, LH = -3, LK = -8 }, J({ W = { -8, 0, 0 }, N = { 8, 0, 0 }, RS = { -30, 0, 34 }, RE = 14, LS = { -30, 0, -34 }, LE = 14 }), { P = { 0, 2.4, 0 } })
+Moves.stances.void = newStance(1.3, J({ -- hangs on his wings, the blade low behind him, the left hand open: it wants something
+	Root = { 2, -16, 0 }, P = { 0, 0.55, 0 }, W = { 6, -8, 0 }, N = { -6, 20, 0 }, RS = { -14, 0, 34 }, RE = 16, LS = { 34, 0, -26 }, LE = 44,
+	RH = { 20, 0, 4 }, RK = -48, LH = { -8, 0, -5 }, LK = -16,
+}), { P = { 0, 0.32, 0 }, Root = -4, RS = { 5, 0, 8 }, LS = { 7, 0, -8 }, LE = -8, RH = -5, RK = 9, LH = -3, LK = -8 }, J({ W = { -22, 0, 0 }, N = { 22, 0, 0 }, RS = { -40, 0, 30 }, RE = 10, LS = { -34, 0, -24 }, LE = 18 }), { P = { 0, 2.4, 0 } })
 Moves.stances.poison = newStance(1, J(with({ -- a snake about to strike
 	Root = { 0, -30, 0 }, P = { 0, -0.42, 0 }, W = { -14, -10, 0 }, N = { 12, 38, 0 }, RS = { 104, -18, 8 }, RE = 78, LS = { 62, 12, -18 }, LE = 92,
 }, LEFT_FORWARD)), with({ W = { 4, 8, 0 }, RS = { -12, 10, 4 }, RE = 16, LS = { 14, -8, 0 }, LE = -18 }, LOWER_LEFT), J({ W = { -16, 0, 0 }, N = { 14, 0, 0 }, RS = { 40, 0, 20 }, RE = 88, LS = { 26, 0, -20 }, LE = 88 }), {})
@@ -1284,6 +1294,9 @@ function Moves.trunk(k: number): Vector3 -- a place on the frozen bolt, 0 at the
 	return TRUNK[i + 1]:Lerp(TRUNK[i + 2], x - i)
 end
 function Moves.touches(i: number, count: number): number return Moves.THUNDER.touch + (Moves.THUNDER.last - Moves.THUNDER.touch - 0.2) * i / math.max(count, 1) end -- when he touches the i-th of them
+-- TEN, the ultimate of the thief, seconds since his wings are open: it holds them, they and he are in the air, the first of the ten blades appears, all are there, the first strikes, the last one has struck,
+-- his own cut goes through them (they are gone), he may move again. back: how far from the middle he hangs, high: how high they are, ring: how far away the blades stand.
+Moves.TEN = { gather = 0.4, lift = 1, call = 0.9, full = 2, first = 2.25, last = 3.75, cut = 4.2, rest = 6.2, back = 17, high = 12, ring = 15 }
 -- DUSK, the ultimate of light, seconds since his hand is up: it holds them, all light is gone, the sun comes up behind them, their shadows are at his feet, the sword is out, he cuts, they fall apart,
 -- he may move again. back: how far from the middle he stands, line: how far before him he cuts.
 Moves.DUSK = { gather = 0.4, dark = 0.95, rise = 1.4, long = 3, draw = 3.3, cut = 4, fall = 5.2, rest = 7.4, back = 24, line = 3 }
@@ -1441,7 +1454,20 @@ local function drown(t: number): Pose
 	if age > s.shut then return mixed(HOISTED, DRAGGED, (age - s.shut) / 0.3) end
 	return mixed(KNELT, HOISTED, (age - s.swarm - 0.3) / 0.9)
 end
+-- The thief: arms wide on open wings, the blade over his head, the cut, he glides down.
+local SPREAD = J({ Root = { 8, 0, 0 }, P = { 0, 0, 0 }, W = { 14, 0, 0 }, N = { 10, 0, 0 }, RS = { 20, 0, 98 }, RE = 14, LS = { 20, 0, -98 }, LE = 14, RH = { 26, 0, 6 }, RK = -54, LH = { -6, 0, -6 }, LK = -22 })
+local LIFTED = J({ Root = { 14, -20, 0 }, P = { 0, 0, 0 }, W = { 18, -14, 0 }, N = { 2, 26, 0 }, RS = { 172, 0, 20 }, RE = 40, LS = { 40, 0, -60 }, LE = 30, RH = { 40, 0, 8 }, RK = -70, LH = { -16, 0, -8 }, LK = -36 })
+local CLEAVED = J({ Root = { -26, 26, 0 }, P = { 0, 0, 0 }, W = { -24, 18, 0 }, N = { 26, -24, 0 }, RS = { 40, -30, 0 }, RE = 6, LS = { -40, 0, -50 }, LE = 26, RH = { 50, 0, 10 }, RK = -80, LH = { -24, 0, -10 }, LK = -40 })
+local function ten(t: number): Pose
+	local s = Moves.TEN
+	local age = t + s.gather
+	if age > s.cut + 0.7 then return mixed(CLEAVED, COOL, (age - s.cut - 0.7) / 0.7) end
+	if age > s.cut - 0.05 then return mixed(LIFTED, CLEAVED, (age - s.cut + 0.05) / 0.1) end
+	if age > s.last - 0.3 then return mixed(SPREAD, LIFTED, (age - s.last + 0.3) / 0.35) end
+	return mixed(COOL, SPREAD, age / 0.7)
+end
 function Moves.held(kind: string, t: number, number: number): Pose
+	if kind == "ten" then return ten(t) end
 	if kind == "dusk" then return dusk(t) elseif kind == "drown" then return drown(t) end
 	if kind == "seized" then
 		local s = Moves.DROWN

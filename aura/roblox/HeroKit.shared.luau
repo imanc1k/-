@@ -114,7 +114,7 @@ function Kit.ring(at: Vector3, from: number, to: number, time: number, a: Color3
 local FIRE, FROST = id("__BOOMFIRE__"), id("__BOOMICE__")
 local BOOMS: { [string]: { any } } = { -- coloured explosions have depth, a grey one that is only dyed looks flat
 	demon = { FIRE, Color3.fromRGB(255, 96, 150) }, earth = { FIRE, Color3.fromRGB(232, 188, 150) }, bolt = { FIRE, Color3.fromRGB(255, 226, 150) }, poison = { FROST, Color3.fromRGB(150, 96, 210) },
-	water = { FROST, Color3.fromRGB(150, 230, 255) }, wind = { FROST, Color3.fromRGB(128, 190, 176) }, light = { FIRE, Color3.fromRGB(255, 240, 190) },
+	water = { FROST, Color3.fromRGB(150, 230, 255) }, wind = { FROST, Color3.fromRGB(128, 190, 176) }, light = { FIRE, Color3.fromRGB(255, 240, 190) }, void = { FROST, Color3.fromRGB(120, 180, 255) },
 }
 for kind, hero in Heroes.list do
 	if not Blocks.STYLES[kind] then
@@ -282,6 +282,18 @@ local OFFSET: { [string]: Vector3 } = {
 	DawnGlass = Vector3.new(0, 0.749, 0),
 	DawnSword = Vector3.new(0, 0.425, 0),
 	DawnChip = Vector3.new(0, 0, 0),
+	VoidFeatherA = Vector3.new(-0.077, 0.500, 0.000), -- src/void_meshes.py
+	VoidFeatherB = Vector3.new(-0.044, 0.500, 0.000),
+	VoidWing = Vector3.new(-0.699, 0.324, 0.005),
+	VoidWingL = Vector3.new(0.699, 0.324, 0.005),
+	VoidBlade = Vector3.new(0.000, 0.415, 0.000),
+	VoidPlate = Vector3.new(0.000, -0.049, 0.107),
+	VoidPauldron = Vector3.new(-0.003, 0.324, 0.482),
+	VoidPauldronL = Vector3.new(0.003, 0.324, 0.482),
+	VoidBracer = Vector3.new(0.012, 0.441, 0.199),
+	VoidCrown = Vector3.new(0.000, 0.979, 0.064),
+	VoidPane = Vector3.new(0.000, 0.000, 0.000),
+	VoidComet = Vector3.new(0.000, 0.000, 0.000),
 	StormRod = Vector3.new(-0.021, 0.000, 0.000), -- src/storm_meshes.py
 	StormBracer = Vector3.new(-0.001, 0.010, 0.151),
 	StormPauldron = Vector3.new(-0.004, 0.020, 0.427),
@@ -326,6 +338,7 @@ local USES: { [string]: { string } } = {
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
 	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "RockFist", "RockPlateA", "RockPlateB", "RockSlab", "RockLump", "RockRidge", "CanyonA", "CanyonB", "CanyonVein", "GolemTorso", "GolemHead", "GolemEyes", "GolemArm", "GolemFore" },
+	void = { "VoidFeatherA", "VoidFeatherB", "VoidWing", "VoidWingL", "VoidBlade", "VoidPlate", "VoidPauldron", "VoidPauldronL", "VoidBracer", "VoidCrown", "VoidPane", "VoidComet" },
 	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "DawnPlate", "DawnPauldron", "DawnBracer", "DawnSplinter", "DawnFeatherA", "DawnFeatherB", "DawnPrism", "DawnPost", "DawnBeam", "DawnPan", "DawnFrame", "DawnGlass", "DawnSword", "DawnChip" }, demon = { "FiendCoil", "FiendCoilCore", "FiendLash", "FiendLashCore", "FiendGreat", "FiendGreatCore", "FiendHorns", "FiendCage", "FiendHeart", "FiendGauntlet", "FiendPauldron", "FiendHand", "FiendFist", "FiendGate", "FiendTorso", "FiendHead", "FiendArm", "FiendFore", "FiendShroud" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
@@ -334,7 +347,7 @@ local USES: { [string]: { string } } = {
 local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true, Spray = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
 	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Spray", "Bubble", "Dust" },
-	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "DawnChip", "Dust" }, demon = { "FiendAsh", "FiendPrint", "Dust" },
+	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "DawnChip", "Dust" }, demon = { "FiendAsh", "FiendPrint", "Dust" }, void = { "DawnChip", "Star" },
 }
 local specks: { [string]: BasePart } = {}
 local gallery: Part? = nil

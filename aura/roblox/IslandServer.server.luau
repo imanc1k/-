@@ -21,7 +21,7 @@ common.Parent = world
 local tycoon = workspace:WaitForChild("Tycoon")
 local crystal, colors = Instance.new("Model"), {}
 crystal.Name = "SkyCrystal" -- HillClient hides it with the hill, TycoonClient turns it
-for _, kind in Heroes.order do table.insert(colors, Heroes.list[kind].main) end
+for i = 1, Heroes.ELEMENTS do table.insert(colors, Heroes.list[Heroes.order[i]].main) end
 Island.crystal(crystal, colors)
 crystal.Parent = tycoon
 for i = 1, Data.BASES do
@@ -29,7 +29,7 @@ for i = 1, Data.BASES do
 		local base = tycoon:WaitForChild("Base" .. i)
 		local shown: string?, land: Model? = nil, nil
 		local function dress()
-			local kind: string = base:GetAttribute("Owner") and base:GetAttribute("Kind") or Heroes.order[(i - 1) % #Heroes.order + 1] -- a free base lies in the land of an element as well, never on bare grass
+			local kind: string = base:GetAttribute("Owner") and base:GetAttribute("Kind") or Heroes.order[(i - 1) % Heroes.ELEMENTS + 1] -- a free base lies in the land of an element as well, never on bare grass
 			if kind == shown then return end
 			shown = kind
 			if land then land:Destroy() end

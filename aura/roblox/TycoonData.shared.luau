@@ -106,6 +106,7 @@ Data.NAMES = {
 	bolt = { towers = "Мачты молний", garden = "Сад молний", bowls = "Катушки молний", pagoda = "Громовая башня", suit = "Костюм: Громовержец" },
 	light = { towers = "Золотые шпили", garden = "Золотой сад", bowls = "Священные огни", pagoda = "Собор света", suit = "Костюм: Хранитель рассвета" },
 	demon = { towers = "Башни когтей", garden = "Мёртвый сад", bowls = "Руки бездны", pagoda = "Замок демона", suit = "Костюм: Владыка бездны" },
+	void = { towers = "Синие шпили", garden = "Лазурный сад", bowls = "Краденые огни", pagoda = "Собор стихий", suit = "Костюмы стихий" },
 } :: { [string]: { [string]: string } }
 function Data.name(item: Item, kind: string?): string -- kind: the element of the owner
 	local own = Data.NAMES[kind or ""]

@@ -59,7 +59,7 @@ local function heroes(who: any): number
 	return n
 end
 local PAID = 0
-for _, kind in Heroes.order do if Heroes.list[kind].price > 0 then PAID += 1 end end
+for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then PAID += 1 end end
 local answer: { any } = {} -- the last one: words, good
 remote.OnClientEvent:Connect(function(...) answer = { ... } end)
 local function ask(what: any, who: any, value: any?): boolean -- as the window does

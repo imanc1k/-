@@ -70,6 +70,10 @@ round(go, 12)
 make("UIStroke", go, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
 local goScale = make("UIScale", go, {})
 press(go, goScale)
+local Shop = module("ShopData")
+local robux = make("TextButton", card, { Name = "Robux", AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = Color3.fromRGB(52, 178, 84), Font = BLACK, TextSize = 18, TextColor3 = WHITE, Text = "", Visible = false }) -- the second way to a hero who costs shards
+round(robux, 12)
+make("UIStroke", robux, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
 local refresh: () -> ()
 local looking, busy, open = 1, false, false
 local look: (number) -> ()
@@ -99,6 +103,8 @@ for _, way in { -1, 1 } do
 	b.Activated:Connect(function() look((looking - 1 + way) % COUNT + 1) end)
 end
 
+local wideGo = UDim2.new(1, -20, 0, 44) -- the button when it is alone
+local titleScale = 1
 local free = 0.6 -- the part of the screen left of the card, there the hero stands
 local roof, ground = 60, 80 -- points: from the upper edge of the gui to below the heading, from its lower edge to above the buttons
 local function layout()
@@ -120,10 +126,13 @@ local function layout()
 	free = if upright then 1 else 1 - (wide + 10) / size.X
 	roof = if small then 42 elseif UserInputService.KeyboardEnabled then 136 else 114
 	ground = if upright then size.Y - top + 8 else below
+	titleScale = k
 	title.TextSize, title.Position, title.Size = 24 * k, UDim2.fromOffset(14, 6), UDim2.new(0.55, -14, 0, 28 * k)
 	purse.TextSize, purse.Position, purse.Size = 13 * k, UDim2.new(0.5, 0, 0, 6), UDim2.new(0.5, -14, 0, 28 * k)
 	about.TextSize, about.Position, about.Size = math.floor(12.5 * k), UDim2.fromOffset(14, 6 + 29 * k), UDim2.new(1, -28, 0, 38 * k)
-	go.TextSize, go.Position, go.Size = if wide < 330 then 16 else 18 * k, UDim2.new(0.5, 0, 1, -9), UDim2.new(1, -20, 0, 44 * k)
+	go.TextSize, wideGo = if wide < 330 then 16 else 18 * k, UDim2.new(1, -20, 0, 44 * k)
+	robux.TextSize, robux.Position, robux.Size = go.TextSize, UDim2.new(1, -10, 1, -9), UDim2.new(0.36, -14, 0, 44 * k)
+	if refresh then refresh() end
 	local middle = size.X * free / 2
 	local head = if small then 18 else 34
 	heading.TextSize, heading.AnchorPoint, heading.TextXAlignment = head, Vector2.new(if small then 1 else 0.5, 0), if small then Enum.TextXAlignment.Right else Enum.TextXAlignment.Center
@@ -141,7 +150,8 @@ function refresh()
 	local kind = Heroes.order[looking]
 	local hero, coins = Heroes.list[kind], player:GetAttribute("Coins")
 	title.Text, title.TextColor3 = hero.name, hero.main:Lerp(WHITE, 0.25)
-	purse.Text = if coins then `{Data.text(coins)} монет` else ""
+	title.TextSize = (if hero.shards then 17 else 24) * titleScale -- the longest name of all
+	purse.Text = if coins and hero.shards then `{Data.text(player:GetAttribute("Shards") or 0)} осколков` elseif coins then `{Data.text(coins)} монет` else ""
 	cardEdge.Color = hero.main
 	about.Text = (if hero.trait then `{hero.trait}. ` else "") .. hero.about
 	for i, c in chips do
@@ -150,6 +160,11 @@ function refresh()
 		c.taken.Visible = taken
 		c.veil.BackgroundTransparency = if taken then 0.3 elseif owned(Heroes.order[i]) then 1 else 0.5
 	end
+	local good = if coins and hero.shards and not owned(kind) then Shop.hero(kind) else nil
+	robux.Visible = good ~= nil
+	go.Size = if good then UDim2.new(0.64, -10, 0, wideGo.Y.Offset) else wideGo
+	go.AnchorPoint, go.Position = if good then Vector2.new(0, 1) else Vector2.new(0.5, 1), if good then UDim2.new(0, 10, 1, -9) else UDim2.new(0.5, 0, 1, -9)
+	if good then robux.Text = `{good.price} R$` end
 	local holder = Heroes.holder(kind, player)
 	if busy then
 		go.Text, go.BackgroundColor3 = "СЕКУНДУ…", Color3.fromRGB(70, 78, 104)
@@ -161,6 +176,8 @@ function refresh()
 		go.Text, go.BackgroundColor3 = "ИГРАТЬ", Color3.fromRGB(52, 178, 84)
 	elseif not coins then
 		go.Text, go.BackgroundColor3 = "ЗАГРУЖАЮ…", Color3.fromRGB(70, 78, 104) -- the save has not come yet
+	elseif hero.shards then
+		go.Text, go.BackgroundColor3 = Heroes.offer(hero, player:GetAttribute("Shards") or 0)
 	elseif coins >= hero.price then
 		go.Text, go.BackgroundColor3 = `КУПИТЬ ЗА {Data.text(hero.price)}`, Color3.fromRGB(214, 150, 30)
 	else
@@ -191,7 +208,7 @@ local WIDE, NEAR = 50, 40 -- fields of view of the parade and of the look at one
 local gliding, near, since, resting = 1, 0, os.clock(), 0 -- which hero the camera is at, how far it has come from the parade to the close look
 local entered, over = 0, false -- how many have stepped out; the parade is done
 
-local function overview(): CFrame -- all ten of them
+local function overview(): CFrame -- all of them
 	local size = camera.ViewportSize
 	local t = math.tan(math.rad(WIDE) / 2)
 	local half = math.sin((COUNT - 1) / 2 * Stage.STEP) * Stage.RADIUS + 5
@@ -266,7 +283,7 @@ RunService:BindToRenderStep("Entry", Enum.RenderPriority.Camera.Value + 1, funct
 		camera.CFrame, camera.FieldOfView = parade(gliding), WIDE
 		return
 	end
-	if not open then -- back, until all ten can be seen
+	if not open then -- back, until all can be seen
 		local k = math.clamp(now / 0.9, 0, 1)
 		camera.CFrame, camera.FieldOfView = camera.CFrame:Lerp(overview(), k * k * (3 - 2 * k)), WIDE
 		return
@@ -286,7 +303,7 @@ local function choose()
 	local hero, coins = Heroes.list[kind], player:GetAttribute("Coins")
 	local holder = Heroes.holder(kind, player)
 	if holder or not owned(kind) and Heroes.lent(player) ~= kind then
-		if not holder and coins and coins >= hero.price then
+		if not holder and coins and (if hero.shards then (player:GetAttribute("Shards") or 0) >= hero.shards else coins >= hero.price) then
 			tycoon:FireServer("hero", kind)
 		else
 			go.Rotation = 1.5
@@ -304,6 +321,11 @@ local function choose()
 	end)
 end
 go.Activated:Connect(choose)
+robux.Activated:Connect(function()
+	local good = Shop.hero(Heroes.order[looking])
+	if good then tycoon:FireServer("shop", good.key) end
+end)
+player:GetAttributeChangedSignal("Shards"):Connect(function() refresh() end)
 player:GetAttributeChangedSignal("Coins"):Connect(function() refresh() end)
 Heroes.watch(function() if not finished then refresh() end end)
 for i, kind in Heroes.order do

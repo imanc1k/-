@@ -174,7 +174,7 @@ function Gale.bind(api: any)
 		api.send(c)
 		local home, floor = c.origin.Position, api.floorAt(c.origin.Position).Y
 		local ends, touched = os.clock() + p.time, {}
-		while os.clock() < ends and not flight.stop and alive(c) and not owner:GetAttribute("Stunned") and not owner:GetAttribute("Held") and api.modeOf(owner) == "wind" do
+		while os.clock() < ends and not flight.stop and alive(c) and not owner:GetAttribute("Stunned") and not owner:GetAttribute("Held") and api.plays(owner, "wind") do
 			local at = c.root.Position
 			if ((at - home) * FLAT).Magnitude > p.leash + 20 or at.Y > floor + p.high + 25 then break end -- nobody gets that far
 			local skip = { [owner] = true }

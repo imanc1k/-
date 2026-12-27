@@ -59,7 +59,7 @@ for i, good in shown do
 	round(buy, 10)
 	cards[good.key] = { buy = buy, about = about, price = nil }
 	buy.Activated:Connect(function()
-		if good.pass and player:GetAttribute("Pass_" .. good.key) then return end
+		if good.pass and (player:GetAttribute("Pass_" .. good.key) or good.hero and player:GetAttribute("Own_" .. good.hero)) then return end
 		remote:FireServer("shop", good.key)
 	end)
 end
@@ -67,7 +67,7 @@ end
 local function refresh()
 	for _, good in shown do
 		local card = cards[good.key]
-		local mine = good.pass and player:GetAttribute("Pass_" .. good.key) == true
+		local mine = good.pass and (player:GetAttribute("Pass_" .. good.key) or good.hero and player:GetAttribute("Own_" .. good.hero)) == true
 		card.buy.Text = if mine then "ТВОЁ" elseif card.price then `{card.price} R$` else "КУПИТЬ"
 		card.buy.BackgroundColor3 = if mine then GREY else GREEN
 		local left = math.floor((player:GetAttribute("Boost_" .. good.key) or 0) - workspace:GetServerTimeNow())
@@ -76,6 +76,7 @@ local function refresh()
 end
 for _, good in shown do
 	if good.pass then player:GetAttributeChangedSignal("Pass_" .. good.key):Connect(refresh) end
+	if good.hero then player:GetAttributeChangedSignal("Own_" .. good.hero):Connect(refresh) end
 	task.spawn(function() -- the price of this player: Roblox may show different ones
 		local ok, info = pcall(function() return MarketplaceService:GetProductInfo(good.id, if good.pass then Enum.InfoType.GamePass else Enum.InfoType.Product) end)
 		if ok and type(info) == "table" and info.PriceInRobux then cards[good.key].price = info.PriceInRobux end

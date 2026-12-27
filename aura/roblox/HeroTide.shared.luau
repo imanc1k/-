@@ -176,7 +176,7 @@ function Tide.bind(api: any)
 			api.cue(c, if broken then "broken" else "touch", math.max(left, 0) / p.hold)
 		end)
 		local ends = os.clock() + p.time
-		while os.clock() < ends and not broken and alive(c) and api.modeOf(c.character) == "water" do task.wait(STEP) end
+		while os.clock() < ends and not broken and alive(c) and api.plays(c.character, "water") do task.wait(STEP) end
 		api.barrier(c.humanoid)
 		if broken then return end
 		if not alive(c) or os.clock() < ends then

@@ -296,7 +296,7 @@ local function swing(character: Model, index: number, kind: string)
 		end
 		return
 	end
-	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison" or kind == "earth" or kind == "bolt" or kind == "light" or kind == "demon") and Heroes.slot(index) -- these nine gather their powers in a way of their own, without circles
+	local cold = (kind == "ice" or kind == "atom" or kind == "wind" or kind == "water" or kind == "poison" or kind == "earth" or kind == "bolt" or kind == "light" or kind == "demon" or kind == "void") and Heroes.slot(index) -- these ten gather their powers in a way of their own, without circles
 	if cold then
 		HeroFX.modules[kind].charge(character, root, cold, move.impact)
 		if cold == "four" or cold == "five" then return end
@@ -510,14 +510,14 @@ local function onHit(hit: Hit)
 		FX.goldImpact(hit.position, 0.3, "dragon")
 	elseif hit.index == Moves.RAIN then
 		-- the ray itself is the effect
-	elseif wave and (kind == "bolt" or kind == "light" or kind == "demon") then -- his bolts, his glass, his hands are the effect
+	elseif wave and (kind == "bolt" or kind == "light" or kind == "demon" or kind == "void") then -- his bolts, his glass, his hands are the effect
 		if Heroes.slot(hit.index) ~= "ult" then FX.goldImpact(hit.position, 0.3, kind) end
 	elseif move.soft then -- one of many small ones
 		FX.goldImpact(hit.position, 0.32, kind)
 	elseif wave then
 		FX.goldImpact(hit.position, if heavy then 1 else 0.5, kind)
 	elseif GHOST[kind] then
-		FX.goldImpact(hit.position, if kind == "light" or kind == "demon" then (if heavy then 0.5 else 0.32) elseif heavy then 1.2 elseif kind == "atom" then 0.9 elseif hit.index == 3 and kind == "ice" then 0.75 else 0.55, kind)
+		FX.goldImpact(hit.position, if kind == "light" or kind == "demon" or kind == "void" then (if heavy then 0.5 else 0.32) elseif heavy then 1.2 elseif kind == "atom" then 0.9 elseif hit.index == 3 and kind == "ice" then 0.75 else 0.55, kind)
 	else
 		FX.impact(hit.position, hit.direction, hit.index, false)
 	end
@@ -545,7 +545,7 @@ local function onHit(hit: Hit)
 	elseif mine or victim then
 		FX.shake(if heavy then 2.6 else 0.7, if heavy then 0.55 else 0.18)
 		FX.punchFov(if heavy then 16 else 4, if heavy then 0.6 else 0.22)
-		if heavy and kind ~= "bolt" and kind ~= "light" and kind ~= "demon" and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL or hit.index == Moves.SKILL_END)) then FX.screenFlash() end -- these keep their colours
+		if heavy and kind ~= "bolt" and kind ~= "light" and kind ~= "demon" and kind ~= "void" and not (kind == "atom" and hit.index == Moves.ULT_END) and not (kind == "dragon" and (wave or hit.index == Moves.RAIN_FINAL or hit.index == Moves.SKILL_END)) then FX.screenFlash() end -- these keep their colours
 	elseif heavy and camera and (camera.CFrame.Position - hit.position).Magnitude < 70 then
 		FX.shake(1, 0.4)
 	end
@@ -629,7 +629,7 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 			task.delay(fall, FX.shake, if final then 2.4 else 0.6, if final then 0.6 else 0.15)
 		end
 	elseif kind == "wave" then
-		local mode = modeOf(b)
+		local mode = d or modeOf(b)
 		if mode == "dragon" then Wyrm.wave(a, b, Moves.waveOf(mode)) else FX.wave(a, Moves.wave, if b then { b } else {}, mode) end
 		local camera = workspace.CurrentCamera
 		if c == player then
@@ -732,28 +732,38 @@ end
 
 local guided = 0
 local told: { [string]: number } = {} -- how often a hint has been shown
-local function cast(slot: string, aim: Vector3?)
-	if slot == "five" and player.Character and player.Character:GetAttribute("Riding") then -- the second press: his dragon blows up
-		remote:FireServer(slot)
+local function cast(press: string, aim: Vector3?)
+	local slot, loot = press, nil :: string? -- the button for the stolen power: from here on it is the button of the hero it was taken from
+	if press == "stolen" then
+		local theirs, button = Heroes.stolen(player.Character)
+		if not theirs or not button then
+			hud.say("Сначала укради способность врага", Color3.fromRGB(255, 215, 120))
+			return
+		end
+		slot, loot = button, theirs
+	end
+	local whose = loot or modeOf(player.Character) -- the second presses below belong to one hero each
+	if slot == "five" and whose == "dragon" and player.Character and player.Character:GetAttribute("Riding") then -- the second press: his dragon blows up
+		remote:FireServer(press)
 		return
 	end
-	if slot == "wave" and player.Character and player.Character:GetAttribute("Surfing") then -- the wave breaks now
-		remote:FireServer(slot)
+	if slot == "wave" and whose == "ice" and player.Character and player.Character:GetAttribute("Surfing") then -- the wave breaks now
+		remote:FireServer(press)
 		return
 	end
-	if slot == "four" and player.Character and player.Character:GetAttribute("Winging") then -- he folds his wings and dives
-		remote:FireServer(slot, aim or Aim.quick(player.Character, Heroes.list.wind.powers.four.sight, touch or hud.over()))
+	if slot == "four" and whose == "wind" and player.Character and player.Character:GetAttribute("Winging") then -- he folds his wings and dives
+		remote:FireServer(press, aim or Aim.quick(player.Character, Heroes.list.wind.powers.four.sight, touch or hud.over()))
 		return
 	end
-	if slot == "skill" and player.Character and player.Character:GetAttribute("Burrowed") then -- out of the ground
-		remote:FireServer(slot)
+	if slot == "skill" and whose == "earth" and player.Character and player.Character:GetAttribute("Burrowed") then -- out of the ground
+		remote:FireServer(press)
 		return
 	end
 	local character, root = body()
 	if not character or not root then return end
-	local now, kind = os.clock(), modeOf(character)
+	local now, kind = os.clock(), loot or modeOf(character)
 	if not Heroes.has(kind, slot) then return end
-	if not player:GetAttribute("Has_" .. slot) then -- not bought yet
+	if not loot and not player:GetAttribute("Has_" .. slot) then -- not bought yet
 		hud.say(hud.shortOf(slot), Color3.fromRGB(255, 215, 120))
 		return
 	end
@@ -761,7 +771,7 @@ local function cast(slot: string, aim: Vector3?)
 	if slot == "four" and kind == "dragon" and character:GetAttribute("Clones") then -- the second press sends the doubles off
 		busyUntil = now + Moves.get("clone", 3).lock
 		swing(character, 3, "clone")
-		remote:FireServer(slot)
+		remote:FireServer(press)
 		return
 	end
 	if slot == "rain" and kind == "ice" and character:GetAttribute("Spears") then -- every press sends one of the spears off
@@ -769,14 +779,14 @@ local function cast(slot: string, aim: Vector3?)
 		aim = aim or Aim.quick(character, Heroes.list.ice.powers.rain.sight, touch or hud.over())
 		if aim then face(root, aim - root.Position) end
 		swing(character, 1, "spear")
-		remote:FireServer(slot, aim)
+		remote:FireServer(press, aim)
 		return
 	end
 	local next = if kind ~= "bolt" then nil elseif slot == "wave" and character:GetAttribute("Rod") then 1 elseif slot == "rain" then character:GetAttribute("Drums") else nil
 	if next then -- the bolt into the rod, or the next beat of the drums
 		busyUntil = now + Moves.get("storm", next).lock
 		swing(character, next, "storm")
-		remote:FireServer(slot)
+		remote:FireServer(press)
 		return
 	end
 	next = if kind ~= "light" then nil elseif slot == "rain" and character:GetAttribute("Plumes") then 1 elseif slot == "skill" and character:GetAttribute("Lines") then 2 elseif slot == "five" and character:GetAttribute("Glazed") then 3 else nil
@@ -788,17 +798,17 @@ local function cast(slot: string, aim: Vector3?)
 			if way then face(root, way) end
 		end
 		swing(character, next, "dawn")
-		remote:FireServer(slot, way)
+		remote:FireServer(press, way)
 		return
 	end
 	next = if kind ~= "demon" then nil elseif slot == "wave" and character:GetAttribute("Grip") then 1 elseif slot == "rain" and character:GetAttribute("Heart") then (if character:GetAttribute("Heart") == 1 then 3 else 2) elseif slot == "skill" and character:GetAttribute("Gates") then 4 else nil
 	if next then -- he throws, squeezes the heart, goes back through the gates
 		busyUntil = now + Moves.get("fiend", next).lock
 		swing(character, next, "fiend")
-		remote:FireServer(slot)
+		remote:FireServer(press)
 		return
 	end
-	if now < (ready[slot] or 0) then return end
+	if now < (ready[press] or 0) then return end
 	if Heroes.waits(character, kind, slot) then
 		hud.say("РАСПАД вернётся, когда погибнет тот враг или ты", Color3.fromRGB(225, 160, 255))
 		return
@@ -811,44 +821,48 @@ local function cast(slot: string, aim: Vector3?)
 	if not aim and reach > 0 then aim = Aim.quick(character, reach, touch or hud.over()) end
 	local lock = Moves.get(kind, number).lock
 	busyUntil = now + lock
-	ready[slot], total[slot] = now + rest, rest
+	ready[press], total[press] = now + rest, rest
 	index = 0
 	if aim then face(root, aim - root.Position) end
 	if slot == "ult" then Ult.title(kind) end
 	swing(character, number, kind)
-	remote:FireServer(slot, aim)
+	remote:FireServer(press, aim)
 	if slot == "four" and kind == "wind" and guided < 2 then
 		guided += 1
-		hud.say(if touch then "Лети: веди пальцем. Ещё нажатие: удар вниз" else `Лети: веди мышью. Ещё раз {Heroes.KEYS.four}: удар вниз`, Color3.fromRGB(190, 240, 225))
+		hud.say(if touch then "Лети: веди пальцем. Ещё нажатие: удар вниз" else `Лети: веди мышью. Ещё раз {Heroes.KEYS[press]}: удар вниз`, Color3.fromRGB(190, 240, 225))
 	end
 	if kind == "earth" and (slot == "skill" or slot == "four") and (told[slot] or 0) < 2 then
 		told[slot] = (told[slot] or 0) + 1
-		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS.skill}`
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[press]}`
 		hud.say(if slot == "skill" then `Иди под врага. {key}: удар снизу` else "Голем бьёт вместе с тобой. Рывка пока нет", Color3.fromRGB(236, 210, 170))
 	end
 	if slot == "five" and kind == "dragon" and guided < 2 then -- the first times: how the dragon is led
 		guided += 1
-		hud.say(if touch then "Веди дракона пальцем. Ещё нажатие: взрыв" else `Веди дракона мышью. Ещё раз {Heroes.KEYS.five}: взрыв`, Color3.fromRGB(255, 190, 90))
+		hud.say(if touch then "Веди дракона пальцем. Ещё нажатие: взрыв" else `Веди дракона мышью. Ещё раз {Heroes.KEYS[press]}: взрыв`, Color3.fromRGB(255, 190, 90))
 	end
 	if kind == "ice" and (slot == "wave" or slot == "rain") and (told[slot] or 0) < 2 then
 		told[slot] = (told[slot] or 0) + 1
-		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[press]}`
 		hud.say(if slot == "wave" then `Поворачивай волну ходьбой. {key}: удар` else `{key}: бросок копья. Их шесть`, Color3.fromRGB(150, 225, 255))
 	end
 	if kind == "bolt" and (slot == "wave" or slot == "rain") and (told[slot] or 0) < 2 then
 		told[slot] = (told[slot] or 0) + 1
-		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[press]}`
 		hud.say(if slot == "wave" then `{key}: молния ударит в штырь` else `{key}: следующий удар в барабан. Их три`, Color3.fromRGB(255, 222, 140))
 	end
 	if kind == "light" and (slot == "rain" or slot == "skill" or slot == "four" or slot == "five") and (told[slot] or 0) < 2 then
 		told[slot] = (told[slot] or 0) + 1
-		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[press]}`
 		hud.say(if slot == "rain" then `{key}: перья летят назад` elseif slot == "skill" then `{key}: следующий рывок. Их три` elseif slot == "four" then "Бей его: чем больше урона, тем тяжелее чаша" else `Лови удары стеной. {key}: осколки во врагов`, Color3.fromRGB(255, 226, 150))
 	end
 	if kind == "demon" and (slot == "wave" or slot == "rain" or slot == "skill" or slot == "four" or slot == "five") and (told[slot] or 0) < 2 then
 		told[slot] = (told[slot] or 0) + 1
-		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[slot]}`
+		local key = if touch then "Ещё нажатие" else `Ещё раз {Heroes.KEYS[press]}`
 		hud.say(if slot == "wave" then `Повернись куда хочешь. {key}: бросок` elseif slot == "rain" then `{key}: сжать сердце. Три раза` elseif slot == "skill" then `{key}: назад через врата` elseif slot == "four" then "Пока нить горит, часть урона по тебе получает он" else "Бей: лапы достают далеко и лечат тебя", Color3.fromRGB(255, 130, 130))
+	end
+	if kind == "void" and (slot == "wave" or slot == "five") and (told[slot] or 0) < 2 then
+		told[slot] = (told[slot] or 0) + 1
+		hud.say(if slot == "five" then "Пока зеркала вокруг тебя, удары летят обратно" elseif touch then "Попал? Его способность на новой кнопке" else `Попал? Его способность на кнопке {Heroes.KEYS.stolen}`, Color3.fromRGB(170, 215, 255))
 	end
 	if p.length and p.ticks and p.time and p.soft then steer(character, root, p.length, p.impact, p.time) end
 end
@@ -866,6 +880,13 @@ local function aimUlt(input: InputObject?)
 		if target then cast("ult", target) end
 	end)
 end
+
+local function loot() -- a new power in his hand rests from nothing
+	ready.stolen = 0
+end
+local function hands(character: Model) character:GetAttributeChangedSignal("Stolen"):Connect(loot) end
+player.CharacterAdded:Connect(hands)
+if player.Character then hands(player.Character) end
 
 local spent: { number } = {} -- when each used dash comes back
 local dashedAt = 0
@@ -942,6 +963,7 @@ hud = Hud.build({
 	attack = punch, dash = tryDash, dashes = dashes, cast = cast, aim = aimUlt, mode = function() return modeOf(player.Character) end, aiming = Aim.state, ready = ready, total = total, settings = settings,
 	pick = function(kind) remote:FireServer(kind) end,
 	buy = function(kind) if tycoon then tycoon:FireServer("hero", kind) end end,
+	robux = function(key) if tycoon then tycoon:FireServer("shop", key) end end,
 	touch = function(on) touch = on end,
 	set = function(name, value)
 		(settings :: any)[name] = value
@@ -1006,6 +1028,7 @@ for i, slot in Heroes.SLOTS do
 	KEYS[(Enum.KeyCode :: any)[Heroes.KEYS[slot]]] = slot
 	KEYS[({ Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five, Enum.KeyCode.Six })[i]] = slot
 end
+KEYS[(Enum.KeyCode :: any)[Heroes.KEYS.stolen]] = "stolen"
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then return end
 	local slot = KEYS[input.KeyCode]

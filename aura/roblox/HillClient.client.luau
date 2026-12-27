@@ -76,7 +76,7 @@ local function line(y: number, high: number, color: Color3): TextLabel
 end
 local title, under = line(0, 0.55, GOLD), line(0.55, 0.4, Color3.new(1, 1, 1))
 -- Some ultimates put a world of their own over the arena: there the hill, the crates and the bases have no place.
-local WORLDS = { "StormField", "WindSky", "WaterDeep", "DrownField", "DuskField", "NightField" } -- the folders of ThunderFX, SkyFX, OceanFX, DrownFX, DuskFX, BloomFX
+local WORLDS = { "StormField", "WindSky", "WaterDeep", "DrownField", "DuskField", "NightField", "TenField" } -- the folders of ThunderFX, SkyFX, OceanFX, DrownFX, DuskFX, BloomFX, TenFX
 local inside = false
 local function elsewhere(): boolean
 	for _, name in WORLDS do

@@ -206,7 +206,7 @@ Sim.advance(0.3)
 check("only the arch changes it", player:GetAttribute("Costume") == nil)
 for _, kind in Heroes.order do
 	local suit = Sim.module("server", "Costume").list[kind]
-	check(`the pad names the costume of {kind}`, suit and Data.name(Data.byId.suit, kind) == "Костюм: " .. suit.name)
+	check(`the pad names the costume of {kind}`, not suit and kind == "void" or suit and Data.name(Data.byId.suit, kind) == "Костюм: " .. suit.name)
 end
 errors()
 
@@ -227,8 +227,8 @@ for _, kind in Heroes.order do
 	Sim.advance(0.3)
 end
 local mine = 0
-for _, kind in Heroes.order do if Heroes.list[kind].price == 0 or player:GetAttribute("Own_" .. kind) == true then mine += 1 end end
-check("all ten heroes", mine == 10, mine)
+for _, kind in Heroes.order do if Heroes.list[kind].price == 0 and not Heroes.list[kind].shards or player:GetAttribute("Own_" .. kind) == true then mine += 1 end end
+check("all ten heroes, the thief is for shards", mine == 10, mine)
 check("no hero takes coins", rich - coins() == cost, `{rich - coins()} of {cost}`)
 storage:FindFirstChild("Combat"):FireServer("demon")
 Sim.advance(1)

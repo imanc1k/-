@@ -15,7 +15,7 @@ local Moves, Heroes = Sim.module("server", "CombatMoves"), Sim.module("server", 
 local remote = storage:FindFirstChild("Combat")
 local tags = Sim.game:GetService("CollectionService")
 
-type Fighter = { player: any, spawn: () -> any, body: any, root: any, human: any, kind: string, next: number, side: number, turn: number, pressed: { [string]: number } }
+type Fighter = { player: any, spawn: () -> any, body: any, root: any, human: any, kind: string, next: number, side: number, turn: number, pressed: { [string]: number }, held: any }
 local function fighter(id: number, at: any): Fighter
 	local player, spawn = Sim.join("F" .. id, at, nil, id)
 	for _, slot in Heroes.SLOTS do player:SetAttribute("Has_" .. slot, slot ~= "ult") end
@@ -55,9 +55,17 @@ local function pushes(all: { Fighter })
 	table.clear(Sim.sent)
 end
 
+local function buttons(f: Fighter): { { string } } -- whose power, which one, the name of its button: the thief has one more for what he has taken
+	local out = {}
+	for _, slot in Heroes.SLOTS do table.insert(out, { f.kind, slot, slot }) end
+	local kind, slot = Heroes.stolen(f.body)
+	if f.kind == "void" and kind then table.insert(out, { kind, slot, "stolen" }) end
+	return out
+end
 local WALKS = { Surfing = "wave", Winging = "four", Burrowed = "skill" } -- his own client moves him meanwhile
 local function second(f: Fighter, foe: Fighter, way: any, far: number, now: number): boolean -- the presses after the first one
-	local kind, body = f.kind, f.body
+	local body = f.body
+	local taken = Heroes.stolen(body)
 	local since = function(slot: string): number return now - (f.pressed[slot] or 0) end
 	if body:GetAttribute("Riding") then
 		press(f, "fly", f.root.Position, (foe.root.Position - f.root.Position).Unit)
@@ -65,23 +73,25 @@ local function second(f: Fighter, foe: Fighter, way: any, far: number, now: numb
 	end
 	for state, slot in WALKS do
 		if not body:GetAttribute(state) then continue end
-		local speed = Heroes.list[kind].powers[slot].speed
+		local kind, name = if f.kind == "void" then taken or "water" else f.kind, if f.kind == "void" then "stolen" else slot
+		local speed = Heroes.list[kind].powers[slot].speed or 30
 		if not f.root.Anchored then f.root.CFrame = CF.lookAlong(f.root.Position + way * math.min(speed * Sim.step, far), way) end
-		if far < (if slot == "four" then 14 elseif slot == "skill" then 3 else 5) and since(slot) > 0.8 then press(f, slot, foe.root.Position) end
+		if far < (if slot == "four" then 14 elseif slot == "skill" then 3 else 5) and since(name) > 0.8 then press(f, name, foe.root.Position) end
 		return true
 	end
 	if busy(f) then return true end
-	for _, slot in Heroes.SLOTS do
+	for _, b in buttons(f) do
+		local kind, slot, name = b[1], b[2], b[3]
 		if slot == "four" and kind == "dragon" then
-			if body:GetAttribute("Clones") and since(slot) > (if far < 30 then 3 else 6) then press(f, slot) return true end
+			if body:GetAttribute("Clones") and since(name) > (if far < 30 then 3 else 6) then press(f, name) return true end
 			continue
 		end
 		if not Heroes.again(body, kind, slot) then continue end
 		local wait = if slot == "five" then 2 elseif slot == "skill" and kind == "demon" then 1.5 elseif slot == "wave" then 0.9 else 0.5
-		if since(slot) > wait then
+		if since(name) > wait then
 			if kind == "ice" and slot == "rain" and far > 55 then continue end
-			f.pressed[slot] = now - wait + 0.35
-			press(f, slot, if kind == "light" then way else foe.root.Position)
+			f.pressed[name] = now - wait + 0.35
+			press(f, name, if kind == "light" then way else foe.root.Position)
 			return true
 		end
 	end
@@ -90,6 +100,7 @@ end
 local function reachOf(kind: string, slot: string): number -- from how far away a player would try it
 	local p = Heroes.list[kind].powers[slot]
 	if not p.hit then return ({ wave = 60, rain = 34, skill = 44 } :: any)[slot] end
+	if kind == "void" and slot == "five" then return 16 end -- the mirror: when a blow may come
 	if p.range > 0 then return p.range * 0.9 end
 	return if p.length then p.length * 0.75 elseif kind == "dragon" or slot == "wave" and kind == "ice" then 40 elseif p.reach then p.reach * 0.8 elseif p.radius then p.radius * 0.8 else 20
 end
@@ -108,10 +119,13 @@ local function think(f: Fighter, foe: Fighter)
 	if now < f.next then return end
 	f.next = now + 0.04 + math.random() * 0.08 -- the fingers of a player
 	local ready = {}
-	for _, slot in Heroes.SLOTS do
-		if slot == "ult" or Heroes.waits(f.body, f.kind, slot) or far > reachOf(f.kind, slot) or far < (NEAREST[f.kind .. slot] or 0) then continue end
-		local _, cooldown = Heroes.move(f.kind, slot)
-		if now - (f.pressed[slot] or -100) > cooldown then table.insert(ready, slot) end
+	local held = f.body:GetAttribute("Stolen")
+	if held ~= f.held then f.held, f.pressed.stolen = held, nil end -- a new one is rested
+	for _, b in buttons(f) do
+		local kind, slot, name = b[1], b[2], b[3]
+		if slot == "ult" or Heroes.waits(f.body, kind, slot) or far > reachOf(kind, slot) or far < (NEAREST[kind .. slot] or 0) then continue end
+		local _, cooldown = Heroes.move(kind, slot)
+		if now - (f.pressed[name] or -100) > cooldown then table.insert(ready, name) end
 	end
 	if #ready > 0 and now - (f.pressed.any or 0) > 1.2 then
 		local slot = ready[math.random(#ready)]

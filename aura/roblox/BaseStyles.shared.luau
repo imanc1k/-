@@ -839,4 +839,8 @@ Styles.demon = {
 	end,
 }
 
+-- THE THIEF: the cathedral of light in dark blue stone, its windows and halos burn with his blue energy --------------------
+Styles.void = table.clone(Styles.light)
+for i, color in { rgb(56, 146, 255), rgb(150, 220, 255), rgb(34, 60, 150), rgb(28, 40, 88), rgb(70, 92, 146), rgb(128, 156, 208), rgb(84, 108, 170) } do Styles.void[i] = color end
+
 return Styles

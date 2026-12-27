@@ -14,7 +14,7 @@ function Fiend.bind(api: any)
 	local cast: { [string]: (any, any) -> () } = tools.cast
 
 	local function alive(c: any): boolean return c.humanoid.Health > 0 and c.root.Parent ~= nil and c.character.Parent ~= nil end
-	local function ready(c: any): boolean return alive(c) and api.modeOf(c.character) == c.kind end
+	local function ready(c: any): boolean return alive(c) and api.plays(c.character, c.kind) end
 	local function free(c: any): boolean return alive(c) and not c.root.Anchored and not c.character:GetAttribute("Held") and not c.character:GetAttribute("Caged") end
 	local function lives(t: any): boolean return t.humanoid.Health > 0 and t.root.Parent ~= nil end
 	local function lead(c: any, time: number, pose: string, path: any): boolean -- the hero himself goes a way of his own
