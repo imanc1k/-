@@ -97,7 +97,7 @@ end
 local function dry(base: BasePart, folder: Instance)
 	local island = workspace:FindFirstChild("Island")
 	local sea = island and island:FindFirstChild("Sea", true)
-	if not sea or not sea:IsA("BasePart") then return end
+	if not sea or not sea:IsA("BasePart") or sea.Transparency > 0.5 then return end -- not to be seen from the island of the trial
 	table.insert(rugs, sea)
 	local w, d, from = sea.Size.X / 2, sea.Size.Z / 2, base.Position - sea.Position
 	local x0, x1, z0, z1 = from.X - base.Size.X / 2 + 1, from.X + base.Size.X / 2 - 1, from.Z - base.Size.Z / 2 + 1, from.Z + base.Size.Z / 2 - 1
