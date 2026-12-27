@@ -41,6 +41,7 @@ function Layout.install(Sim: any, screen: any)
 		local own = if scale then scale.Scale else 1
 		local w, h = (size.X.Scale * p.w + size.X.Offset * p.k) * own, (size.Y.Scale * p.h + size.Y.Offset * p.k) * own
 		local limit, ratio = kid(o, "UISizeConstraint"), kid(o, "UIAspectRatioConstraint")
+		if o._p.SizeConstraint == Enum.SizeConstraint.RelativeYY then w = (p.h * size.X.Scale) + size.X.Offset * k end
 		if limit then
 			local most, least = limit.MaxSize, limit.MinSize
 			w, h = math.max(math.min(w, most.X * k), least.X * k), math.max(math.min(h, most.Y * k), least.Y * k)
