@@ -157,7 +157,7 @@ if film then
 		end
 		Sim.advance(3)
 	end, function(name: string)
-		press(name)
+		if not process.env.PLAIN then press(name) end -- PLAIN=1: only what BLOWS and WALK do
 		if process.env.CROWD and not process.env.STILL then for _, m in dummies do m:FindFirstChild("HumanoidRootPart").Anchored = false end end -- so that somebody can be seized
 		if process.env.FLY then -- "x,y,x,y...": pixels the mouse goes every half second, for the dragon somebody steers
 			local list = string.split(process.env.FLY, ",")
