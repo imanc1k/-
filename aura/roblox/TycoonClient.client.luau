@@ -40,7 +40,7 @@ end
 local panel = Instance.new("Frame")
 panel.Name = "Purse"
 panel.Position = UDim2.fromOffset(14, 8)
-panel.Size = UDim2.fromOffset(196, 62)
+panel.Size = UDim2.fromOffset(196, 84)
 panel.BackgroundColor3 = Color3.fromRGB(16, 19, 30)
 panel.BackgroundTransparency = 0.25
 panel.Parent = gui
@@ -66,7 +66,32 @@ local pop = Instance.new("UIScale")
 pop.Parent = coin
 local coinsLabel = label(panel, UDim2.fromOffset(48, 6), UDim2.fromOffset(144, 32), 24, Color3.new(1, 1, 1))
 local incomeLabel = label(panel, UDim2.fromOffset(14, 38), UDim2.fromOffset(178, 18), 13, GOLD)
-local goalLabel = label(gui, UDim2.fromOffset(18, 74), UDim2.fromOffset(260, 36), 14, Color3.new(1, 1, 1))
+-- The shards of the bosses (ShardData) under the income: a violet crystal and their number.
+local chip = Instance.new("Frame")
+chip.Name = "Shards"
+chip.Position, chip.Size = UDim2.fromOffset(0, 57), UDim2.fromOffset(196, 24)
+chip.BackgroundTransparency = 1
+chip.Parent = panel
+local crystal = Instance.new("Frame")
+crystal.Name = "Crystal"
+crystal.AnchorPoint = Vector2.new(0.5, 0.5)
+crystal.Position, crystal.Size, crystal.Rotation = UDim2.fromOffset(23, 11), UDim2.fromOffset(10, 10), 45
+crystal.BackgroundColor3 = Color3.new(1, 1, 1)
+crystal.BorderSizePixel = 0
+crystal.Parent = chip
+local facet = Instance.new("UIGradient")
+facet.Color = ColorSequence.new(Color3.fromRGB(240, 205, 255), Color3.fromRGB(130, 40, 235))
+facet.Parent = crystal
+local crystalRim = Instance.new("UIStroke")
+crystalRim.Color, crystalRim.Thickness = Color3.fromRGB(70, 14, 140), 2
+crystalRim.Parent = crystal
+local crystalPop = Instance.new("UIScale")
+crystalPop.Parent = crystal
+local shardsLabel = label(chip, UDim2.fromOffset(38, 0), UDim2.fromOffset(150, 22), 15, Color3.fromRGB(235, 212, 255))
+local function shardsChanged() shardsLabel.Text = Data.text(player:GetAttribute("Shards") or 0) end
+player:GetAttributeChangedSignal("Shards"):Connect(shardsChanged)
+shardsChanged()
+local goalLabel = label(gui, UDim2.fromOffset(18, 96), UDim2.fromOffset(260, 36), 14, Color3.new(1, 1, 1))
 goalLabel.TextWrapped, goalLabel.TextYAlignment = true, Enum.TextYAlignment.Top
 local toast = label(gui, UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(460, 44), 26, Color3.new(1, 1, 1))
 toast.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -78,7 +103,7 @@ local low = false -- the screen of a phone: messages take the place of the goal 
 local function place()
 	low = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) <= 500
 	toast.AnchorPoint = if low then Vector2.zero else Vector2.new(0.5, 0.5)
-	toast.Position, toast.Size = if low then UDim2.fromOffset(18, 74) else UDim2.fromScale(0.5, 0.24), if low then UDim2.fromOffset(250, 56) else UDim2.fromOffset(760, 64)
+	toast.Position, toast.Size = if low then UDim2.fromOffset(18, 96) else UDim2.fromScale(0.5, 0.24), if low then UDim2.fromOffset(250, 56) else UDim2.fromOffset(760, 64)
 	toast.TextXAlignment = if low then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	toast.TextYAlignment = if low then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
 end
@@ -490,6 +515,17 @@ local events: { [string]: (any) -> () } = {
 		FX.sound(at, "Whoosh", 0.7, 1.6)
 		FX.burst(at, 2, { Texture = RING, Color = ColorSequence.new(GOLD), Orientation = Enum.ParticleOrientation.VelocityPerpendicular, Speed = NumberRange.new(0.05), Lifetime = NumberRange.new(0.5, 0.9), Size = NumberSequence.new(1, 11), Transparency = NumberSequence.new(0, 1), Brightness = 2.2 })
 		FX.burst(at, 40, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), GOLD), Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(12, 28), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -24, 0), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
+	end,
+	shards = function(sum) -- a boss has fallen
+		task.wait(1.6) -- first the words of its fall
+		say(`Осколки затмения: +{sum}`, Color3.fromRGB(215, 165, 255), 3)
+		crystalPop.Scale = 1.6
+		tween(crystalPop, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+		local root = rootOf()
+		if not root then return end
+		local at = FX.anchor(root.CFrame, Vector3.new(4, 1, 4), 2)
+		FX.sound(at, "Whoosh", 0.6, 1.9)
+		FX.burst(at, 26, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(240, 205, 255), Color3.fromRGB(150, 60, 255)), Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(10, 24), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -22, 0), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
 	end,
 	launch = launch,
 	task = function(g) -- one of the first tasks is done

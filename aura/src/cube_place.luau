@@ -74,7 +74,7 @@ if mode then
 	local FIRST = { test = { 99999, 99999 }, show = { 99999, 99999 }, base = { 99999, 99999 }, play = { 90, 240 }, titan = { 16, 99999 } } -- the eclipse, the dragon
 	patch(storage:FindFirstChild("TitanData"), "Data%.STAY = %d+", "Data.STAY = " .. FIRST[mode][1])
 	patch(storage:FindFirstChild("BossData"), "Data%.STAY = %d+", "Data.STAY = " .. FIRST[mode][2])
-	patch(scripts:FindFirstChild("TycoonServer"), "coins = 0, bank = 0", "coins = 90000000, bank = 0")
+	patch(scripts:FindFirstChild("TycoonServer"), "coins = 0, shards = 0, bank = 0", "coins = 90000000, shards = 5000, bank = 0")
 	local helper = roblox.Instance.new("Script")
 	helper.Name = "TestHelper"
 	helper.Source = [[
