@@ -1,4 +1,4 @@
--- The thunder dragon in its cave: when it comes, whom it attacks, when it leaves. It gives no reward yet.
+-- The thunder dragon in its cave: when it comes, whom it attacks, when it leaves. Whoever has struck it gets shards (ShardData).
 -- Damage goes through CombatServer (BossStrike), so shields work against it too; everything that is seen is drawn by BossClient.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -95,6 +95,7 @@ local function create(): (Model, Humanoid)
 	local boss = Instance.new("Model")
 	boss.Name = "Грозовой дракон"
 	boss:SetAttribute("Boss", true)
+	boss:SetAttribute("Worth", "dragon")
 	boss:SetAttribute("Radius", Data.BODY)
 	local function piece(name: string, size: Vector3, at: CFrame): Part
 		local p = Instance.new("Part")

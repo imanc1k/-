@@ -1,4 +1,4 @@
--- The eclipse: the sky tears open, the map turns red and the lord of the eclipse climbs out of the arena. When he comes, whom he attacks, when he leaves. No reward.
+-- The eclipse: the sky tears open, the map turns red and the lord of the eclipse climbs out of the arena. When he comes, whom he attacks, when he leaves. Whoever has struck him gets shards (ShardData).
 -- Damage goes through CombatServer (BossStrike), so shields work against him too; everything that is seen is drawn by TitanClient.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -227,6 +227,7 @@ local function create(): Fight
 	local boss = Instance.new("Model")
 	boss.Name = Data.NAME
 	boss:SetAttribute("Boss", true)
+	boss:SetAttribute("Worth", "eclipse")
 	boss:SetAttribute("Radius", Data.BODY)
 	local function piece(name: string, size: Vector3, at: CFrame): Part
 		local p = Instance.new("Part")
