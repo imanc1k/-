@@ -392,6 +392,7 @@ function M:Move(way) self._move = if way.Magnitude > 0 then way.Unit else nil en
 function M:GetFocusedTextBox() return nil end
 function M:SetNetworkOwner() end
 function M:SetPrimaryPartCFrame() error("deprecated", 0) end
+function M:BulkMoveTo(list, places) for i, o in list do o.CFrame = places[i] end end
 function M:ViewportPointToRay(x, y)
 	local cf, size, t = at(self), self.ViewportSize, math.tan(math.rad(self.FieldOfView) / 2)
 	return R.Ray.new(cf.Position, cf:VectorToWorldSpace(V3.new((2 * x / size.X - 1) * t * size.X / size.Y, (1 - 2 * y / size.Y) * t, -1).Unit))
