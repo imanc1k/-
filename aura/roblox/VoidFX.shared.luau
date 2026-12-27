@@ -387,7 +387,7 @@ function Void.cast.skill(c: any)
 		local k = math.min(now / p.fall, 1) ^ 1.6
 		local grow, out = 0.35 + 0.65 * smooth(0, p.fall * 0.8, now), 1 - smooth(0.34, 0.68, now)
 		local cf = pose(k)
-		Kit.put(blade, cf, V(size * 0.62 * out + 0.01, size * grow, size * 0.62 * out + 0.01))
+		Kit.put(blade, cf + cf.UpVector * size * grow * 0.15, V(size * 0.62 * out + 0.01, size * grow * 0.86, size * 0.62 * out + 0.01))
 		rim.set(cf.Position + cf.UpVector * size * 0.12, cf.Position + cf.UpVector * size * grow, out)
 	end, function() blade:Destroy() end)
 	task.delay(p.fall, function()

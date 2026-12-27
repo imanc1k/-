@@ -53,7 +53,7 @@ def root_():  # the bone of a wing (right side): from the back at 0 out and up t
 
 def blade():  # the hand is at 0, the point at 1; long and thin, its edge glows, a wing for a guard
     q = np.linspace(0, 1, 11); w = .036 * np.array([.7, 1, 1, .94, .9, .87, .84, .8, .74, .5, 0]); s = [(.018 * math.sin(math.pi * t) - .03 * t ** 3, .075 + .925 * t) for t in q]
-    m = leaf(s, w * .8, w * 1.15, [(.72, 1) for _ in q], 'void', .011, 1.25)
+    m = leaf(s, w * .8, w * 1.15, [(.42 + .1 * t, .93) for t in q], 'void', .011, 1.25)
     inner = leaf([(x, z) for x, z in s[:9]], w[:9] * .28, w[:9] * .28, [(.3, .16)] * 9, 'lapis', .0165, 1.25); m = m + inner
     for sgn in (1, -1):  # the guard: three feathers on each side
         for i, (ang, long) in enumerate(((62, .17), (86, .13), (112, .085))):
