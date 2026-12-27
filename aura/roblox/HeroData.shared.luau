@@ -74,7 +74,7 @@ Heroes.list = {
 		},
 	},
 	demon = {
-		tag = "DemonMode", name = "ДЕМОН", price = 0, title = "РУКИ БЕЗДНЫ", about = "Чёрная плоть и шесть красных щупалец. Каждый удар возвращает немного здоровья.",
+		tag = "DemonMode", name = "ДЕМОН", price = 0, title = "РУКИ БЕЗДНЫ", about = "Чёрная плоть и шесть фиолетовых щупалец. Каждый удар возвращает немного здоровья.",
 		pale = rgb(255, 150, 140), main = rgb(226, 34, 48), deep = rgb(120, 6, 20), dark = rgb(14, 5, 10), trait = "Вампир", calm = true, lamp = rgb(255, 226, 214), -- no red light on the floor
 		powers = {
 			-- catch: how close to the aim an enemy has to be, fly: until the arm is there, stay: how long it holds him, high: how far up, throw: how far, time: how long he flies, radius: of the landing

@@ -205,7 +205,7 @@ local WORDS = [==[
 ВЕЛИКИЙ ДРАКОН=GREAT DRAGON
 ДЕМОН=DEMON
 РУКИ БЕЗДНЫ=HANDS OF THE ABYSS
-Чёрная плоть и шесть красных щупалец. Каждый удар возвращает немного здоровья.=Black flesh and six red tentacles. Every hit gives back a little health.
+Чёрная плоть и шесть фиолетовых щупалец. Каждый удар возвращает немного здоровья.=Black flesh and six violet tentacles. Every hit gives back a little health.
 Вампир=Vampire
 ХВАТКА=GRASP
 Огромная рука из-за спины хватает врага. Ещё нажатие: бросок куда смотришь=A huge hand grabs an enemy. Press again: throw where you look
