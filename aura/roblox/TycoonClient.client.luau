@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Trial = require(ReplicatedStorage:WaitForChild("TrialData")) :: any
+local Rebirth = require(ReplicatedStorage:WaitForChild("RebirthData")) :: any
 local CollectionService = game:GetService("CollectionService")
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
@@ -91,6 +92,14 @@ local shardsLabel = label(chip, UDim2.fromOffset(38, 0), UDim2.fromOffset(150, 2
 local function shardsChanged() shardsLabel.Text = Data.text(player:GetAttribute("Shards") or 0) end
 player:GetAttributeChangedSignal("Shards"):Connect(shardsChanged)
 shardsChanged()
+local starsLabel = label(chip, UDim2.fromOffset(134, 0), UDim2.fromOffset(52, 22), 15, GOLD) -- how often he has begun anew
+starsLabel.Name, starsLabel.TextXAlignment = "Stars", Enum.TextXAlignment.Right
+local function starsChanged()
+	local count = player:GetAttribute("Rebirths") or 0
+	starsLabel.Text = if count > 0 then `★ {count}` else ""
+end
+player:GetAttributeChangedSignal("Rebirths"):Connect(starsChanged)
+starsChanged()
 local goalLabel = label(gui, UDim2.fromOffset(18, 96), UDim2.fromOffset(260, 36), 14, Color3.new(1, 1, 1))
 goalLabel.TextWrapped, goalLabel.TextYAlignment = true, Enum.TextYAlignment.Top
 local toast = label(gui, UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(460, 44), 26, Color3.new(1, 1, 1))
@@ -251,6 +260,15 @@ local function refresh()
 	end
 	if not best then
 		if not pads or income == 0 then return end
+		local stand = base:FindFirstChild("Altar")
+		local plate = stand and stand:FindFirstChild("Plate") :: BasePart?
+		if plate then
+			goalLabel.Text = `Всё построено! Алтарь на крыше: перерождение, доход x{Rebirth.times((player:GetAttribute("Rebirths") or 0) + 1)}`
+			goalLabel.TextColor3 = Color3.fromRGB(255, 225, 130)
+			goalAt, goalLevel = plate.Position, Rebirth.ALTAR[3]
+			path.Color = ColorSequence.new(GOLD)
+			return
+		end
 		local next: any = nil -- the base is complete: heroes are left
 		for _, kind in Heroes.order do
 			local hero = Heroes.list[kind]
@@ -483,7 +501,8 @@ end
 local events: { [string]: (any) -> () } = {
 	bought = function(id)
 		local item = Data.byId[id]
-		local help = if item.unlock then opened(item.unlock) else item.help
+		local again = (player:GetAttribute("Rebirths") or 0) > 0 -- he had his powers all the time
+		local help = if item.unlock then (if again then nil else opened(item.unlock)) else item.help
 		say(help or (if item.income then `{Data.name(item, player:GetAttribute("Hero"))}: +{item.income} в секунду` else `Построено: {Data.name(item, player:GetAttribute("Hero"))}`), Color3.fromRGB(255, 225, 130), if help then 3.2 else 1.8)
 		FX.shake(0.4, 0.35)
 	end,
