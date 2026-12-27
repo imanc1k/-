@@ -210,8 +210,8 @@ Heroes.list = {
 			rain = P("ПЕРЬЯ", "Веер светящихся перьев. Каждое само находит врага", 9, { "spread", 0.95, 0.32, 0.5 }, { 5, 6, 0 }, { 8, 26, 14 }, { range = 50, radius = 22, count = 9, most = 6, fan = 0.36, fly = 0.18, gap = 0.05, soft = true }),
 			-- fall: until the blade is down
 			skill = P("КЛИНОК", "Клинок вырастает и рассекает всё впереди", 9, { "axe", 0.85, 0.3, 0.6 }, { 30, 56, 34, true }, nil, { length = 44, width = 9, fall = 0.26 }),
-			-- rise: until he is up there, time: until he is down again, high: how high
-			four = P("КРЫЛЬЯ", "Взлетаешь на крыльях и падаешь на врага с клинком", 12, { "leap", 0.6, 0.12, 0.3 }, { 28, 44, 50, true }, nil, { range = 46, radius = 10, rise = 0.32, time = 0.56, high = 15 }),
+			-- enter: until he is in the tear, first: the first cut, gap: from one to the next, out: he steps out behind the enemy, time: everything bursts, beyond: how far behind him
+			four = P("РАЗЛОМ", "Ныряет в разлом, рубит врага со всех сторон и выходит у него за спиной", 12, { "dash", 0.5, 0.08, 0.3 }, { 3, 2, 0 }, { 14, 44, 40, true }, { range = 46, radius = 9, enter = 0.12, first = 0.24, gap = 0.08, cuts = 5, out = 0.66, time = 0.82, beyond = 6 }),
 			-- time: how long the mirror stands, more: what comes back is so much stronger, least and top: but at least and at most so many times the first number
 			five = P("ЗЕРКАЛО", "Одну секунду отбрасывает удары обратно в того, кто бьёт", 13, { "ward", 0.7, 0.08, 0.35 }, { 10, 60, 30, true }, nil, { time = 1.2, radius = 4, more = 1.4, least = 1.2, top = 4 }),
 			-- the times are in Moves.TEN

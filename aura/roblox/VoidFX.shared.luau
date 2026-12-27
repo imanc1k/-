@@ -4,7 +4,7 @@
 -- An iPhone shows neon without any glow round it: every glow here is a beam or a picture of its own, and the shapes have their full colour without help.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local function module(name: string): any return require(ReplicatedStorage:WaitForChild(name)) :: any end
-local Kit, Heroes, Dawn = module("HeroKit"), module("HeroData"), module("DawnFX")
+local Kit, Heroes, Dawn, Later = module("HeroKit"), module("HeroData"), module("DawnFX"), module("Later")
 local FX, ID, up, around, smooth, rng, range, seq, colors = Kit.FX, Kit.ID, Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
 local V, C, A, TAU, rgb = Vector3.new, CFrame.new, CFrame.Angles, 2 * math.pi, Color3.fromRGB
 local WHITE = Color3.new(1, 1, 1)
@@ -183,6 +183,48 @@ function Void.quill(time: number, size: number, path: (number) -> (Vector3, Vect
 		local from = path(0.86)
 		during(0.2, function(t) tail.set(from:Lerp(last, t), last, 1 - t) end)
 		if done then done(last, way) end
+	end)
+end
+
+-- The two signs of the devourer: a tear in the air and a small black hole.
+-- A tear stands along `axis` and always turns its broad side to the camera, or, with `face`, lies in one plane.
+function Void.rift(at: Vector3, axis: Vector3, tall: number, wide: number, life: number, paint: Color3, face: Vector3?)
+	local part, images = Kit.picture(ID.PrismRift, 2, life + 0.1)
+	for _, image in images do image.ImageColor3 = paint:Lerp(WHITE, 0.25) end
+	during(life, function(t)
+		local now = t * life
+		local open = smooth(0, 0.09, now) * (1 + 0.3 * math.exp(-now * 9) * math.sin(now * 34)) * (1 - smooth(life - 0.13, life, now))
+		local camera = workspace.CurrentCamera
+		if camera and (camera.CFrame.Position - at).Magnitude < 9 then open = 0 end -- one never flies through it
+		local normal = face or (if camera then camera.CFrame.Position - at else V(0, 0, 1))
+		local x = axis:Cross(normal)
+		x = if x.Magnitude > 0.01 then x.Unit else V(1, 0, 0)
+		part.CFrame, part.Size = CFrame.fromMatrix(at, x, axis), V(wide * open + 0.01, tall * (0.55 + 0.45 * math.min(open, 1)) + 0.01, 0.05)
+	end, function() part:Destroy() end)
+end
+-- A hole opens, swallows what is near and falls into itself. `goal`: a part it stays on.
+function Void.hole(at: Vector3, size: number, life: number, character: Model?, goal: BasePart?)
+	local s = if character then states[character] else nil
+	local shade = if s then WHITE:Lerp(s.main:Lerp(WHITE, 0.35), s.mix) else WHITE
+	local ring, rings = Kit.picture(ID.PrismHole, 1.4, life + 0.1)
+	local disk, gas = Kit.picture(ID.PrismDisk, 1.7, life + 0.1)
+	for _, list in { rings, gas } do for _, image in list do image.ImageColor3 = shade end end
+	for i = 1, math.ceil(8 * FX.quality) do
+		local way = around(i * 2.4, 1, 0.8 * math.sin(i * 1.9)).Unit
+		task.delay(life * 0.55 * i / 8, function() Void.ray(at + way * size * 5, at + way * size, size * 0.22, hue(i / 8), 0.2, { grow = 0.12 }) end)
+	end
+	during(life, function(t)
+		local now = t * life
+		if goal and goal.Parent then at = goal.Position end
+		local k = smooth(0, 0.12, now) * (1 + 0.25 * math.exp(-now * 8) * math.sin(now * 30)) * (1 - smooth(life - 0.1, life, now)) + 0.003
+		local camera = workspace.CurrentCamera
+		local face = CFrame.lookAt(at, if camera then camera.CFrame.Position else at + V(0, 0, 1)) * A(0, 0, -0.16)
+		local wide = size * 1024 / 150 * k
+		ring.CFrame, ring.Size = face, V(wide, wide, 0.05)
+		disk.CFrame, disk.Size = face * A(math.pi / 2 - 0.3, 0, 0) * A(0, 0, -now * 9), V(wide * 0.95, wide * 0.95, 0.05)
+	end, function()
+		ring:Destroy()
+		disk:Destroy()
 	end)
 end
 
@@ -487,6 +529,10 @@ function Void.strike(root: BasePart, index: number)
 	local side = look:Cross(up(1))
 	local at = root.Position + up(0.5)
 	local a, b = tint(character, 0), tint(character, 0.22)
+	if index < 4 then -- where the blade has passed the air stays open for a moment
+		local axis = if index == 3 then (up(1) + side * 0.25).Unit else (side + up(if index == 1 then 0.45 else -0.45)).Unit
+		Void.rift(at + look * 5.5 + up(1.4), axis, 12, 2.2, 0.3, b)
+	end
 	if index < 3 then -- from side to side: two crescents, one inside the other
 		local way = if index == 1 then 1 else -1
 		local tilt = CFrame.fromMatrix(at + look * 1.6, side, look, side:Cross(look)) * A(math.rad(24), math.rad(16 * way), 0) -- lifted a little: from behind one looks onto it
@@ -505,6 +551,8 @@ function Void.strike(root: BasePart, index: number)
 		local stand = CFrame.fromMatrix(at + look * 1.2, up(1), look, up(1):Cross(look)) * A(0, -0.6, 0)
 		Void.arc(stand * A(0, 0, math.rad(-50)), 7, 11.5, 0.36, a, 80)
 		Void.arc(stand * A(0, 0.3, math.rad(-35)), 5.5, 9, 0.3, b, 70)
+		Void.rift(goal + up(0.3), look, 15, 4.4, 0.85, a, up(1))
+		Void.rift(goal + look * 3 + up(6), up(1), 15, 4.6, 0.5, b)
 		Void.seal(goal, 11, 1, a)
 		Void.crack(goal, 15, 1.3, b)
 		Void.flare(goal + up(0.4), 9, 0.34, nil, Void.paints(character, 5))
@@ -595,6 +643,8 @@ function Void.cue.wave(c: any, what: string, target: any, kind: string?)
 	Void.frames(from, 9, 1.1, 18, 0.7, paints)
 	Kit.sound(from, "DawnShatter", 0.9, 1)
 	-- the power itself: a stone of light in the colour of its hero, torn out of the chest, with three trails twisted round it
+	Void.hole(root.Position + up(4.6) + c.look * 2, 3.3, p.home + 0.2) -- over his head a hole opens and pulls at everything he has
+	Void.rift(from + up(1.5), up(1), 10, 2.6, 0.34, hero.main)
 	local stone, heart = Kit.mesh("PrismCrystal", HIDDEN, 0.1, p.home + 0.2, lit(hero.main)), Kit.mesh("PrismCrystal", HIDDEN, 0.1, p.home + 0.2, lit(hero.pale:Lerp(WHITE, 0.6)))
 	stone.Transparency = 0.25
 	local rays = {}
@@ -618,6 +668,7 @@ function Void.cue.wave(c: any, what: string, target: any, kind: string?)
 		local hand, floor = Kit.palm(limbs.left), Kit.ground(c.root.Position)
 		Void.wings(c.character, 1, 0.8) -- the attribute comes now: wings, seams, wheel and eye take the colour
 		Void.beat(c.character)
+		Void.hole(hand, 0.8, 0.42, c.character, limbs.left)
 		Void.seal(floor, 14, 0.9, hero.main)
 		Void.ring(floor, 5.5, 8, 1.3, 0.8, nil)
 		comets(hand, 10, 0.8, 28, 0.6, { paints = paints, fall = 2 })
@@ -677,11 +728,13 @@ function Void.cast.rain(c: any)
 				local floor = Kit.ground(at)
 				Void.seal(floor, 13, 0.9)
 				Void.ring(floor, 5, 8, 1.6, 0.8, c.character)
+				Void.hole(at + up(3.4), 3.2, 0.55, c.character)
 				Void.arc(CFrame.lookAlong(at, up(1), way), 2, 7, 0.3, paint, 90)
 				kick(c, at, 1.8, 0.35)
 				Kit.sound(at, "DawnShatter", 1, 0.8)
 			else
 				if not root then Void.crack(Kit.ground(at), 4, 0.8, paint) end
+				if i % 2 == 1 then Void.rift(at, (up(1) + side * math.sin(i * 2.6)).Unit, 5, 1.1, 0.24, paint) end
 				Kit.shake(at, 0.7, 0.1)
 			end
 			Kit.sound(at, "DawnHit", 0.5, 0.8 + i * 0.06)
@@ -746,6 +799,12 @@ function Void.cast.skill(c: any)
 		local _, hot = Dawn.seam(a, b, 2.6, 1.5, WHITE, 2, 0.19)
 		Kit.tween(seam, 1.8, { Transparency = 1 })
 		Kit.tween(hot, 1.3, { Transparency = 1 })
+		Void.rift((a + b) / 2 + up(0.32), c.look, (b - a).Magnitude * 1.12, 7.5, 1.35, tint(c.character, 0.05), up(1)) -- the floor itself is torn open, one sees the stars in it
+		task.delay(0.07, function() -- and at its end the sky: so high that he sees it over his own head
+			Void.rift(b + up(10), (up(1) + side * 0.12).Unit, 27, 11, 1.15, tint(c.character, 0.05))
+			Void.hole(b + up(11), 3.6, 0.95, c.character)
+			Void.frames(b + up(9), 12, 2, 26, 0.9, Void.paints(c.character, 6))
+		end)
 		local steps, list = math.ceil(far / 3.6), {}
 		for i = 1, steps do -- stones break out along both sides of the cut, all colours one after the other
 			for s = -1, 1, 2 do
@@ -773,63 +832,104 @@ function Void.cast.skill(c: any)
 	end)
 end
 
--- Z. The dive ----------------------------------------------------------------------------------------------------------------------------------------------------
--- One beat of the wings and he is up there; on the way down he is the point of a drill of light.
+-- Z. The tear --------------------------------------------------------------------------------------------------------------------------------------------------
+-- He cuts the air open and is gone. Round the enemy one tear after the other opens, out of each comes his blade; he steps out behind them, and then every cut bursts at once.
+local function veil(character: Model, on: boolean) -- his aura sees it and hides as well
+	for _, item in character:GetDescendants() do if item:IsA("BasePart") or item:IsA("Decal") then (item :: any).LocalTransparencyModifier = if on then 1 else 0 end end
+end
 function Void.cast.four(c: any)
-	local p = c.p
+	local p, look = c.p, c.data.look :: Vector3
 	local root = c.root :: BasePart
-	local floor = Kit.ground(c.from.Position)
-	Void.wings(c.character, 1, p.time + 0.6)
-	Void.beat(c.character)
-	Void.draw(c.character, p.time + 0.6)
-	Void.sword(c.character, 1.5, p.time + 0.5)
-	Void.seal(floor, 13, 0.8)
-	Void.arc(CFrame.lookAlong(floor + up(1), up(1), c.look), 2, 8, 0.35, tint(c.character, 0.4), 120)
-	comets(floor + up(0.4), 9, 0.9, 32, 0.7, { way = up(1), spread = 60 })
-	Kit.shake(floor, 1.2, 0.25)
-	Kit.sound(root, "DawnWing", 1.4, 0.7)
-	local drill = {}
-	for i = 1, 6 do drill[i] = Void.beam(1.5, tint(c.character, i / 6), p.time + 0.3, { bright = 2, clear = 0.1 }) end
-	local goal = c.data.at :: Vector3
-	local tips = {}
-	for i = 1, 5 do tips[i] = { beam = Void.beam(if i == 5 then 2 else 1, tint(c.character, i / 5), p.time + 0.4, { bright = 1.8, clear = 0.15 }), places = {} } end
-	during(p.time + 0.2, function(t) -- ribbons of light run from the ends of his wings and from his body
-		if not root.Parent then return end
-		local now = t * (p.time + 0.2)
-		local cf = root.CFrame
-		for i, tip in tips do
-			local place = if i == 1 then cf * V(5, 3.4, 1.8) elseif i == 2 then cf * V(-5, 3.4, 1.8) elseif i == 3 then cf * V(3.4, 0.4, 1.5) elseif i == 4 then cf * V(-3.4, 0.4, 1.5) else cf * V(0, 0, 0.6)
-			table.insert(tip.places, place)
-			if #tip.places > 10 then table.remove(tip.places, 1) end
-			tip.beam.set(tip.places[1], place, 1 - smooth(p.time, p.time + 0.2, now))
-		end
-		local k = smooth(p.rise - 0.02, p.rise + 0.1, now) * (1 - smooth(p.time, p.time + 0.08, now))
-		local way = goal - root.Position
-		way = if way.Magnitude > 1 then way.Unit else -up(1)
-		local point, axis = root.Position + way * 5, Kit.upright(root.Position, way, c.look)
-		for i, r in drill do -- six blades of light meet in the point before him and turn round him
-			local a = i / 6 * TAU + now * 20
-			r.set(point - way * 13 * k + axis:VectorToWorldSpace(V(math.cos(a), 0, math.sin(a))) * 4.4 * k, point, k)
-		end
+	local side = look:Cross(up(1))
+	local middle, out = c.data.at + up(3), c.data.out + up(3) :: Vector3
+	local door = c.from.Position + look * 3.4 + up(0.6)
+	Void.draw(c.character, p.time + 0.5)
+	Void.rift(door, up(1), 10.5, 5.4, 0.42, tint(c.character, 0.55))
+	Void.arc(CFrame.lookAlong(door, look) * A(0, 0, 1.2), 2, 6, 0.24, tint(c.character, 0.5), 90)
+	comets(door, 7, 0.8, 30, 0.45, { way = -look, spread = 50, paints = Void.paints(c.character, 4) })
+	Kit.sound(root, "ShadeCut", 1.2, 0.8)
+	Kit.sound(root, "ShadeRise", 0.8, 1.7)
+	if c.own then
+		FX.widen(12, p.out)
+		local tone = Instance.new("ColorCorrectionEffect") -- as long as he is gone the world is dark
+		tone.Name, tone.Parent = "RiftTone", game:GetService("Lighting")
+		Later:AddItem(tone, p.time + 0.5)
+		Kit.tween(tone, 0.12, { Saturation = -0.35, Contrast = 0.22, TintColor = rgb(176, 184, 236) })
+		task.delay(p.time - 0.03, Kit.tween, tone, 0.12, { Saturation = 0, Contrast = 0, TintColor = WHITE })
+	end
+	task.delay(p.enter, function()
+		if not c.character.Parent then return end
+		veil(c.character, true)
+		Void.flare(door, 5, 0.2, nil, Void.paints(c.character, 5))
+		task.delay(p.out - p.enter, veil, c.character, false) -- whatever happens he is seen again
 	end)
-	task.delay(p.rise, function() Kit.sound(root, "ShadeCut", 1, 0.7) end)
+	for i = 1, p.cuts do
+		local start = p.first + (i - 1) * p.gap
+		local a = i * 2.51 + math.atan2(look.Z, look.X)
+		local from = middle + around(a, 8.5, ({ 2.6, -0.4, 3.4, 0.8, 5 })[(i - 1) % 5 + 1])
+		local to = middle + (middle - from) * 0.95
+		local way, paint = (to - from).Unit, tint(c.character, i / p.cuts)
+		task.delay(start - 0.09, Void.rift, from, (up(1) + side * math.sin(i * 2.2) * 0.5).Unit, 8, 3.4, 0.36, paint)
+		task.delay(start - 0.03, function()
+			local blade, edge = Kit.mesh("PrismSword", HIDDEN, 0.1, 0.3), Kit.mesh("PrismSwordLit", HIDDEN, 0.1, 0.3, lit(paint:Lerp(WHITE, 0.3)))
+			during(0.13, function(t)
+				local cf = Kit.upright(from:Lerp(to, t) - way * 4, way, up(1)) * A(0, i, 0)
+				local size = V(6, 9, 6) * (1 - 0.6 * smooth(0.7, 1, t))
+				Kit.put(blade, cf, size)
+				Kit.put(edge, cf, size)
+			end, function()
+				blade:Destroy()
+				edge:Destroy()
+			end)
+			local scar = Void.beam(1.5, paint, p.time - start + 0.3, { bright = 2.6 }) -- the cut hangs in the air until the end
+			during(p.time - start + 0.2, function(t)
+				local now = t * (p.time - start + 0.2)
+				local late = smooth(p.time - start - 0.05, p.time - start + 0.2, now)
+				scar.set(from, from:Lerp(to, math.min(now / 0.09, 1)), (0.45 + 1.2 * math.exp(-now * 14) + 1.6 * math.sin(late * math.pi)) * (1 - late))
+			end)
+			Void.arc(CFrame.lookAlong(middle, up(1), way) * A(rng:NextNumber(-0.7, 0.7), rng:NextNumber(-0.7, 0.7), 0), 3, 8, 0.24, paint, if i % 2 == 0 then 80 else -80)
+			comets(middle, 3, 0.7, 34, 0.4, { way = way, spread = 26, paints = { paint } })
+			Kit.shake(middle, 0.9, 0.12)
+			Kit.sound(middle, "ShadeCut", 0.8, 1.1 + i * 0.1)
+		end)
+	end
+	task.delay(p.out - 0.1, function()
+		Void.rift(out - look * 1.6 + up(0.6), up(1), 10.5, 5.4, 0.5, tint(c.character, 0.3))
+		Void.hole(middle, 2.4, p.time - p.out + 0.12, c.character)
+	end)
+	task.delay(p.out, function()
+		Void.wings(c.character, 1, 0.6)
+		Void.beat(c.character)
+		Kit.sound(root, "DawnWing", 1.1, 1.1)
+	end)
 end
 function Void.cue.four(c: any, _: string, at: Vector3)
 	local p = c.p
-	kick(c, at, 3.6, 0.5)
-	Kit.sound(at, "DawnDrop", 1.4, 0.55)
+	local middle = at + up(3)
+	kick(c, middle, 3.6, 0.5)
+	Kit.sound(at, "DawnShatter", 1.5, 0.7)
+	Kit.sound(at, "DawnDrop", 1.2, 0.6)
 	Kit.sound(at, "ShadeFall", 0.9, 1.1)
-	Kit.sound(at, "DawnShatter", 0.7, 0.8)
 	Void.seal(at, p.radius * 2.6, 1.3)
 	Void.crack(at, p.radius * 2.3, 1.7, tint(c.character, 0.5))
-	Void.flare(at + up(0.6), p.radius * 1.05, 0.36, nil, Void.paints(c.character, 9))
+	Void.flare(middle, p.radius * 1.3, 0.36, nil, Void.paints(c.character, 9))
 	for i = 1, 2 do Void.arc(CFrame.lookAlong(at + up(0.5 + i * 0.7), up(1), if i == 1 then c.look else -c.look), 3, p.radius * 1.15, 0.4, tint(c.character, i * 0.4), 60) end
 	Void.ring(at, p.radius * 0.5, 8, 1.9, 1.1, c.character)
 	task.delay(0.07, Void.ring, at, p.radius * 0.85, 13, 2.9, 1.2, c.character)
-	Kit.debris(at, 12, 1, 36, 1, rgb(40, 44, 70))
+	for i = 1, math.ceil(16 * FX.quality) do -- the air itself was glass and flies apart
+		local way = around(i * 2.4, 1, 0.9 * math.sin(i * 1.7) + 0.3).Unit
+		local size, fast, paint = rng:NextNumber(0.6, 1.5), rng:NextNumber(16, 30), tint(c.character, i / 16)
+		local pane = Kit.mesh("VoidPane", HIDDEN, 0.1, 1.1, lit(paint:Lerp(WHITE, 0.25)))
+		pane.Transparency = 0.3
+		during(rng:NextNumber(0.6, 0.95), function(t)
+			local flown = fast * (1 - math.exp(-t * 3)) / 3 * 1.5
+			Kit.put(pane, C(middle + way * (1.5 + flown) - up(7 * t * t)) * A(i + t * 7, i * 2 + t * 5, 0), V(size, size * 0.8, 0.3) * (1 - smooth(0.55, 1, t)) + Vector3.one * 0.005)
+		end, function() pane:Destroy() end)
+	end
+	Kit.debris(at, 10, 0.9, 34, 1, rgb(40, 44, 70))
 	Kit.light(at + up(3), tint(c.character, 0.5), 26, 2.4, 0.45)
-	comets(at + up(0.8), 15, 1.2, 50, 1, { paints = Void.paints(c.character, 9) })
-	Void.frames(at + up(1), 18, 1.7, 30, 1, Void.paints(c.character, 6))
+	comets(middle, 15, 1.2, 50, 1, { paints = Void.paints(c.character, 9) })
+	Void.frames(middle, 18, 1.7, 34, 1, Void.paints(c.character, 6))
 end
 
 -- B. The mirror -----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -842,6 +942,7 @@ function Void.cast.five(c: any)
 	Kit.sound(root, "DawnGlass", 1.1, 1.2)
 	Kit.sound(root, "DawnRecall", 0.7, 1.5)
 	Void.seal(Kit.ground(root.Position), 13, p.time + 0.2)
+	local disk, gas = Kit.picture(ID.PrismDisk, 1.8, p.time + 0.7) -- glowing gas runs round him
 	local panes = {}
 	for i = 1, 6 do
 		local paint = tint(c.character, i / 6)
@@ -854,6 +955,8 @@ function Void.cast.five(c: any)
 		s.flash *= 0.88
 		local on = smooth(0, 0.1, now) * (1 - smooth(p.time, p.time + 0.25, now))
 		local reach = 4.3 + 3 * (1 - on) + 0.7 * s.flash
+		disk.CFrame, disk.Size = C(root.Position - up(1.2)) * A(math.pi / 2 + 0.12, 0, 0) * A(0, 0, now * 5), V(17 * on + 5 * s.flash, 17 * on + 5 * s.flash, 0.05)
+		for _, image in gas do image.ImageTransparency = 0.4 end
 		local function corner(i: number): Vector3 return root.Position + around((i + 0.5) / 6 * TAU + now * 1.6, reach * 1.155) end
 		for i, pane in panes do
 			local at = root.Position + around(i / 6 * TAU + now * 1.6, reach, 0.2)
@@ -870,6 +973,7 @@ function Void.cast.five(c: any)
 			pane.out:Destroy()
 			pane.edge:Destroy()
 		end
+		disk:Destroy()
 	end)
 end
 function Void.cue.five(c: any, what: string, attacker: any)
@@ -890,6 +994,8 @@ function Void.cue.five(c: any, what: string, attacker: any)
 	kick(c, at, 2.4, 0.35)
 	for i = -2, 2 do Void.ray(at + V(0, i * 0.9, 0), other.Position + V(0, i * 0.3, 0), if i == 0 then 2.4 else 0.9, if i == 0 then WHITE else tint(c.character, i * 0.2 + 0.5), 0.36, { grow = 0.05 }, other) end
 	Void.arc(CFrame.lookAlong(at, up(1), way), 2, 7, 0.32, tint(c.character, 0.2), 60)
+	Void.hole(at + up(0.4), 1.7, 0.45, c.character) -- it has swallowed the blow
+	Void.rift(other.Position, (up(1) + way * 0.3).Unit, 9, 2.2, 0.4, tint(c.character, 0.6))
 	Void.flare(other.Position, 8, 0.32, way, Void.paints(c.character, 5))
 	comets(other.Position, 10, 0.9, 42, 0.7, { way = way, spread = 38, paints = Void.paints(c.character, 5) })
 	Void.frames(at, 9, 1.4, 22, 0.7, Void.paints(c.character, 5))

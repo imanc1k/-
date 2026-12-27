@@ -107,4 +107,24 @@ def cloud(w=1024, h=1024):
         if r[i, j] > 0.95: continue
         q = 1 + int(k > 0.6); alpha[i:i + q, j:j + q] = np.maximum(alpha[i:i + q, j:j + q], 0.35 + 0.65 * k); rgb[i:i + q, j:j + q] = (1, 0.93, 0.85)
     save('prism_cloud', rgb, alpha)
-hole(); disk(); cloud()
+
+def rift(w=512, h=1024):  # a tear in the air: black inside with a few stars, a white edge; the game gives the edge its colour
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32); x = (x + 0.5) / w * 2 - 1; y = 1 - (y + 0.5) / h * 2
+    n = np.random.default_rng(12); bend = gaussian_filter1d(n.normal(size=h), 60); bend *= 0.07 / np.abs(bend).max()
+    side = []
+    for _ in range(2):
+        points = np.interp(np.arange(h), np.sort(np.r_[0, n.integers(20, h - 20, 26), h]), n.uniform(0.55, 1.15, 28))  # splinters instead of a smooth lens
+        side.append(points * 0.42 * np.clip(1 - np.abs(y[:, 0] / 0.84) ** 1.5, 0, 1))
+    off = x - bend[:, None]; d = np.where(off > 0, off - side[0][:, None], -off - side[1][:, None])  # below 0 inside
+    from scipy.ndimage import distance_transform_edt as far
+    inner = (d < 0) & (np.abs(y) < 0.84); d = gaussian_filter(np.where(inner, -far(inner), far(~inner)) / (w / 2), 1)
+    rim = np.exp(-(np.abs(d) / 0.028) ** 1.5); glow = 0.62 * np.exp(-np.clip(d, 0, 9) / 0.13) * (d > 0) + 0.5 * np.exp(-np.clip(-d, 0, 9) / 0.07) * (d <= 0)
+    cloud = np.clip(fbm(h, w, 7, 4, 200) - 0.45, 0, 1) * 0.9
+    light = np.maximum(rim, glow); inside = ss(0.015, -0.015, d)
+    for _ in range(90):
+        i, j = n.integers(20, h - 20), n.integers(20, w - 20)
+        if d[i, j] < -0.05: light[i:i + 2, j:j + 2] = 0.9
+    value = np.maximum(light, cloud * inside)
+    end = ss(1, 0.86, np.abs(x)) * ss(1, 0.86, np.abs(y))
+    save('prism_rift', np.clip(value, 0, 1)[..., None] * np.ones(3) * inside[..., None] + (1 - inside[..., None]), np.maximum(light, inside * 0.97) * end)
+hole(); disk(); cloud(); rift()

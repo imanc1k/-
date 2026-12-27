@@ -1,4 +1,4 @@
--- What the powers of the thief do to people: the theft, the feathers, the blade, the dive on his wings, the mirror, the blades of all ten elements.
+-- What the powers of the thief do to people: the theft, the feathers, the blade, the tear in space, the mirror, the black hole.
 -- Only the server uses this; the pictures are in VoidFX and TenFX, all numbers in HeroData, the times of the ultimate in Moves.TEN.
 -- The theft leaves the attribute Stolen ("hero_button") on his body for a while; CombatServer plays that power when he presses the button for it, with the rules of the hero it comes from.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -129,30 +129,34 @@ function Void.bind(api: any)
 		end
 	end
 
-	-- The wings: up, and down on somebody's head. ----------------------------------------------------------------------------------------------------------
+	-- The tear: he is gone, cuts come out of the air from all sides, he stands behind the enemy, and only then everything bursts. -------------------------
 	function cast.four(c, p)
 		local prey = api.near(c, c.at, 8, 1)[1]
 		local from = c.root.Position
 		local goal = if prey then api.floorAt(prey.root.Position) else c.at
 		local look = flat(goal - from, c.look)
-		local far = ((goal - from) * FLAT).Magnitude
-		far = math.min(far, clear(from + UP, look, far))
-		if prey then far = math.max(far - 2.5, 0) end -- he comes down in front of him, not into him
-		goal = api.floorAt(from + look * far)
-		local roof = workspace:Raycast(from, UP * (p.high + 4), api.solid())
-		local high = if roof then math.max(roof.Position.Y - from.Y - 4, 0) else p.high
-		local top = CFrame.lookAlong(from:Lerp(goal, 0.55) * FLAT + UP * (math.max(from.Y, goal.Y + 3) + high), look)
-		local foot = CFrame.lookAlong(goal + UP * 3, look)
-		api.send(c, { at = goal, high = high })
-		if not lead(c, p.time + 0.12, "dive", { { p.rise, top, "out" }, { p.time, foot, "in" }, { p.time + 0.12, foot } }) then return end
-		task.wait(p.time)
-		if alive(c) then
-			api.cue(c, "land", goal)
-			api.area(c, goal, p.radius, c.hit)
+		local way = ((goal - from) * FLAT).Magnitude
+		local free = clear(from + UP, look, way + p.beyond)
+		local at = api.floorAt(from + look * math.min(way, free))
+		local out = api.floorAt(from + look * free + UP * 2)
+		if math.abs(out.Y - at.Y) > 6 then out = at end -- behind him the island ends
+		local inside, stand = CFrame.lookAlong(at + UP * 3, look), CFrame.lookAlong(out + UP * 3, look)
+		if not lead(c, p.time + 0.06, "flit", { { p.enter, CFrame.lookAlong(from + look * 2.5, look), "in" }, { p.first + 0.1, inside, "out" }, { p.out, inside }, { p.time, stand, "out" }, { p.time + 0.06, stand } }) then return end
+		api.shield(c.humanoid, p.out) -- where he is now nobody can strike him
+		api.send(c, { at = at, out = out, look = look })
+		task.wait(p.first)
+		for _ = 1, p.cuts do
+			if not alive(c) then break end
+			for _, t in api.near(c, at, p.radius) do strong(c, t, c.hit, look, 1) end
+			task.wait(p.gap)
 		end
-		task.wait(0.12)
+		task.wait(p.time - p.first - p.cuts * p.gap)
+		if alive(c) then
+			api.cue(c, "burst", at)
+			api.area(c, at, p.radius, c.last)
+		end
+		task.wait(0.06)
 		release(c)
-		api.drop(c.humanoid)
 		if alive(c) then api.stun(c.character, c.humanoid, 0) end -- he may go on at once
 	end
 

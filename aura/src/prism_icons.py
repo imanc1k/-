@@ -59,19 +59,27 @@ for i in (0, 4, 1, 3, 2): feather(k, 'BA'[i % 2], ((i - 2) * .07, -.72), np.arra
 icons.append(k)  # the feathers
 k = Icon(); k.arc(.95, .3, 250, 390, lambda t: hue(.05 + .75 * t)); sword(k, (-.66, -.66), np.array((2.0, 1.86, 1)), -45); icons.append(k)  # the blade
 k = Icon()
-for s in (1, -1):
-    for i in range(5):
-        c = hue(.72 - .15 * i); k.shape('PrismShard' + 'BA'[i % 2], (s * (.42 - .07 * i), .22 - .1 * i), np.array((s * 1.4, .76 - .05 * i, 1)), (0, 0, -s * (22 + 27 * i)), c, c * .5 + 127)
-sword(k, (0, .74), np.array((1.9, 1.5, 1)), 180); icons.append(k)  # the dive
+RIFT = [(.0, 1), (.13, .62), (.3, .5), (.21, .28), (.36, .02), (.2, -.12), (.31, -.36), (.12, -.55), (-.02, -1), (-.15, -.58), (-.32, -.44), (-.2, -.2), (-.37, .04), (-.2, .2), (-.28, .42), (-.12, .6)]
+def tear(k, scale):
+    m = np.zeros((S, S), np.uint8); t = np.radians(-14); q = np.array(RIFT) * scale; q = np.stack([q[:, 0] * np.cos(t) - q[:, 1] * np.sin(t), q[:, 0] * np.sin(t) + q[:, 1] * np.cos(t)], 1)
+    cv2.fillPoly(m, [np.round((S / 2 + q * (S / 2, -S / 2)) * 8).astype(np.int32)], 255, cv2.LINE_AA, 3); return m
+down = np.linspace(0, 1, S)[:, None, None]; rim = np.array([hue(.95 - .42 * y) for y in np.linspace(0, 1, S)])[:, None, :] * np.ones((1, S, 1))
+k.lay(tear(k, (2.1, .97)), rim, .9); k.lay(tear(k, (1.62, .8)), np.array((16, 8, 40)) * (1 - down) + np.array((60, 24, 120)) * down, 0)
+for x, y, e, c in ((-.62, .5, 24, .55), (.66, -.52, 24, .1)): k.shape('PrismCrystal', (x, y), np.array((.4, .22, .4)), (0, 20, e), hue(c), hue(c) * .5 + 127)
+sword(k, (-.74, -.42), np.array((1.35, 1.6, 1)), -62); icons.append(k)  # the rift
 k = Icon()
 for i in range(6):
     a = np.radians(60 * i + 30); b = a + np.pi / 3; m = np.zeros((S, S), np.uint8); q = np.round(np.array([(S / 2 + S / 2 * r * np.cos(t), S / 2 - S / 2 * r * np.sin(t)) for t, r in ((a, .86), (b, .86), (b, .5), (a, .5))]) * 8).astype(np.int32); cv2.fillPoly(m, [q], 255, cv2.LINE_AA, 3); k.lay(m, np.ones((S, S, 3)) * hue(i / 6 + .1), .5)
 m = np.zeros((S, S), np.uint8); q = np.round(np.array([(S / 2 + S / 2 * .46 * np.cos(np.radians(60 * i + 30)), S / 2 - S / 2 * .46 * np.sin(np.radians(60 * i + 30))) for i in range(6)]) * 8).astype(np.int32); cv2.fillPoly(m, [q], 255, cv2.LINE_AA, 3); y, x = np.mgrid[0:S, 0:S]; k.lay(m, np.dstack([90 + 150 * ((x - y) / S > -.12) * ((x - y) / S < .1) + 0 * x, 200 + 0 * x, 255 + 0 * x]), .3)
 icons.append(k)  # the mirror
-k = Icon()
-for i in range(10):
-    c = hue(i / 10); k.shape('PrismShardB', (.3 * np.sin(np.radians(36 * i)), .3 * np.cos(np.radians(36 * i))), np.array((1.4, .62, 1)), (0, 0, -36 * i), c, c * .4 + 150)
-sword(k, (0, -.62), np.array((2.3, 1.44, 1)), 0, (255, 255, 255)); icons.append(k)  # all elements
+k = Icon(); y, x = np.mgrid[0:S, 0:S]; u, v = (x - S / 2) / (S / 2), (S / 2 - y) / (S / 2); r, w = np.hypot(u, v), np.arctan2(v, u)
+def ring(k, inside, colors, glow): k.lay((np.clip(.5 + inside * S / 4, 0, 1) * 255).astype(np.uint8), colors, glow)
+wheel = np.array([hue(i / 360) for i in range(361)])[((w / (2 * np.pi)) % 1 * 360).astype(int)]
+ring(k, .1 - np.abs(r - .72), wheel, .9)  # light bent round the shadow
+ring(k, .49 - r, np.array((10, 5, 24)) * np.ones((S, S, 1)), 0)
+t = np.radians(14); a, b = u * np.cos(t) + v * np.sin(t), -u * np.sin(t) + v * np.cos(t); thin = np.clip(1 - np.abs(a) / .97, 0, 1) ** .6
+heat = np.clip(np.abs(b + .1) / (.15 * thin + 1e-3), 0, 1)[..., None]; ring(k, .15 * thin - np.abs(b + .1), np.array((255, 252, 235)) * (1 - heat) + np.array((255, 128, 30)) * heat, .9)  # and its disk
+icons.append(k)  # the black hole
 
 sheet = np.zeros((1024, 1024, 4), np.uint8)
 for i, k in enumerate(icons): sheet[2:168, (3, 174, 345, 515, 686, 857)[i]:][:, :164] = k.done()
