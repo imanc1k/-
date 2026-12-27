@@ -166,7 +166,7 @@ function Stone.bind(api: any)
 		end)
 		api.send(c)
 		local ends = os.clock() + p.time
-		while os.clock() < ends and not g.broken and alive(c) and api.modeOf(c.character) == c.kind do task.wait(STEP) end
+		while os.clock() < ends and not g.broken and alive(c) and api.plays(c.character, c.kind) do task.wait(STEP) end
 		golems[c.character] = nil
 		c.character:SetAttribute("Golem", nil)
 		api.barrier(c.humanoid)

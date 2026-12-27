@@ -93,7 +93,7 @@ function Clones.bind(api: any)
 		local index, nextHit, look, goal, stuck = 0, 0, 0, nil :: BasePart?, 0
 		local ownerBody = owner:FindFirstChildOfClass("Humanoid")
 		while d.model.Parent and d.humanoid.Health > 0 and not d.bursting do
-			if not owner.Parent or not ownerBody or ownerBody.Health <= 0 or api.modeOf(owner) ~= "dragon" then return remove(owner, d, "fade") end
+			if not owner.Parent or not ownerBody or ownerBody.Health <= 0 or not api.plays(owner, "dragon") then return remove(owner, d, "fade") end
 			local now = os.clock()
 			if now >= look or goal and not goal.Parent then goal, look = enemy(owner, d.root.Position, p.sight), now + 0.4 end
 			if d.root.Anchored or d.humanoid.PlatformStand or d.model:GetAttribute("Stunned") then

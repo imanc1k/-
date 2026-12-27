@@ -169,6 +169,15 @@ Icons.list = {
 		five = { P("Glow", 2, "M", { clear = 0.4 }), P("Ring", 0.92, "M"), P("Splash", 0.8, "D", { frame = 6 }), P("Puddle", 0.5, BLACK), P("Bubble", 0.26, "P", { x = -0.3, y = 0.22 }), P("Bubble", 0.2, "P", { x = 0.32, y = 0.12 }), P("Bubble", 0.22, "P", { x = 0.08, y = -0.36 }), P("Star", 0.4, rgb(170, 235, 90)) },
 		ult = { P("Glow", 2, "D", { clear = 0.1 }), P("Disc", 0.66, rgb(226, 208, 246), { y = 0.2 }), P("Glow", 1.3, "M", { y = 0.2, clear = 0.3 }), S({ { "NightBloom", at(0, -0.66, -0.5, 50, 20), 0.95 } }, 1.5), P("Star", 0.36, "W", { y = -0.08 }) },
 	},
+	void = { -- the pictures of the thief: his feathers, wings and blade (src/void_meshes.py), the ten elements as sparks
+		wave = { P("Glow", 2, "M", { clear = 0.4 }), P("Ring", 0.94, "M"), P("Slash", 0.8, "P", { turn = 40 }), P("Slash", 0.8, "P", { turn = 220 }), P("Star", 0.7, "W", { x = -0.06, y = 0.02 }), P("Star", 0.4, rgb(255, 120, 50), { x = 0.26, y = 0.24 }), P("Star", 0.36, rgb(120, 230, 90), { x = 0.3, y = -0.18 }), P("Star", 0.36, rgb(190, 100, 255), { x = -0.3, y = 0.26 }), P("Star", 0.34, rgb(255, 220, 80), { x = -0.28, y = -0.26 }) },
+		rain = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "VoidFeatherA", at(-0.06, -0.4, 0, 0, 0, 56), V(1.2, 0.68, 1) }, { "VoidFeatherB", at(-0.03, -0.4, 0.02, 0, 0, 28), V(1.3, 0.8, 1) }, { "VoidFeatherA", at(0, -0.4, 0.04), V(1.2, 0.86, 1) }, { "VoidFeatherB", at(0.03, -0.4, 0.02, 0, 0, -28), V(1.3, 0.8, 1) }, { "VoidFeatherA", at(0.06, -0.4, 0, 0, 0, -56), V(1.2, 0.68, 1) } }, 1.5), P("Star", 0.4, "W", { y = 0.36 }) },
+		skill = { P("Glow", 2, "M", { clear = 0.45 }), P("Slash", 1.06, "M", { turn = 45, x = 0.06, y = 0.06 }), S({ { "VoidBlade", at(-0.26, -0.26, 0, 0, 0, -45), V(1.3, 0.86, 1) } }, 1.5), P("Star", 0.6, "W", { x = 0.32, y = 0.32 }) },
+		four = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "VoidWing", at(-0.02, -0.14, 0, 0, 0, -8), 0.34 }, { "VoidWingL", at(0.02, -0.14, 0, 0, 0, 8), 0.34 } }, 1.5), S({ { "VoidBlade", at(0, 0.2, 0, 0, 0, 180), V(0.9, 0.56, 0.8) } }, 1.6), P("Star", 0.44, "W", { y = -0.36 }) },
+		five = { P("Glow", 2, "M", { clear = 0.45 }), S({ { "VoidPane", at(0.08, 0, 0, 0, 24, 0), V(0.42, 0.42, 0.42) } }, 1.5), P("Stream", 0.42, rgb(255, 130, 60), { x = -0.26, y = 0.2, turn = 125, wide = 0.26 }), P("Stream", 0.42, "W", { x = -0.26, y = -0.2, turn = 55, wide = 0.26 }), P("Star", 0.5, "W", { x = -0.06 }) },
+		ult = { P("Glow", 2.2, "M", { clear = 0.25 }), P("Stream", 0.52, rgb(255, 110, 40), { turn = 0, y = 0.3, wide = 0.2 }), P("Stream", 0.52, rgb(170, 230, 255), { turn = 36, x = 0.18, y = 0.24, wide = 0.2 }), P("Stream", 0.52, rgb(180, 90, 255), { turn = 72, x = 0.29, y = 0.09, wide = 0.2 }), P("Stream", 0.52, rgb(120, 240, 190), { turn = 108, x = 0.29, y = -0.09, wide = 0.2 }), P("Stream", 0.52, rgb(50, 150, 255), { turn = 144, x = 0.18, y = -0.24, wide = 0.2 }),
+			P("Stream", 0.52, rgb(140, 230, 70), { turn = 180, y = -0.3, wide = 0.2 }), P("Stream", 0.52, rgb(200, 140, 80), { turn = 216, x = -0.18, y = -0.24, wide = 0.2 }), P("Stream", 0.52, rgb(255, 225, 70), { turn = 252, x = -0.29, y = -0.09, wide = 0.2 }), P("Stream", 0.52, rgb(255, 246, 200), { turn = 288, x = -0.29, y = 0.09, wide = 0.2 }), P("Stream", 0.52, rgb(230, 30, 60), { turn = 324, x = -0.18, y = 0.24, wide = 0.2 }), S({ { "VoidBlade", at(0, -0.3, 0), V(1.2, 0.72, 1) } }, 1.6), P("Star", 0.5, "W", { y = 0.02 }) },
+	},
 	other = {
 		punch = { P("Impact", 1.1, GOLD), S({ { "StoneFist", at(0, 0.04, 0, 62, 180, 0), 0.7, rgb(240, 196, 158) } }, 1.2) },
 		dash = { P("Glow", 1.8, "M", { clear = 0.4 }), P("Stream", 0.46, "P", { turn = 90, x = -0.17, y = 0.14, wide = 0.18 }), P("Stream", 0.46, "P", { turn = 90, x = -0.19, y = -0.14, wide = 0.18 }), P("Slash", 0.86, "D", { turn = 90, x = -0.2 }), P("Slash", 0.86, "M", { turn = 90, x = -0.04 }), P("Slash", 0.86, "W", { turn = 90, x = 0.12 }) },
@@ -187,6 +196,14 @@ local function with(list: { { any } }, more: { { any } }): { { any } }
 end
 local TURNED = C(0, 0, 0) * A(0, rad(-16), 0)
 Icons.faces = {
+	void = {
+		P("Glow", 2.6, "M", { clear = 0.35 }), P("Ring", 1.1, "M", { y = 0.16, clear = 0.35 }),
+		S({ { "VoidWing", at(-0.04, 0.12, -0.3, 0, 12, -10), 0.4 }, { "VoidWingL", at(0.04, 0.12, -0.3, 0, -12, 10), 0.4 } }, 1.5),
+		S(with(man(TURNED, rgb(30, 44, 92), rgb(16, 26, 66), rgb(10, 16, 44), rgb(150, 230, 255), { 20, 20 }, { 46, 14 }), {
+			{ "VoidPlate", TURNED * at(0, 0, 0, 0, 180), 0.2 }, { "VoidCrown", TURNED * at(0, 0.335, 0, 0, 180), 0.2 }, { "VoidBlade", at(0.36, -0.42, 0.3, 0, 20, -8), V(1.2, 0.86, 1) },
+		}), 1.3),
+		P("Star", 0.24, rgb(255, 120, 50), { x = -0.38, y = 0.5 }), P("Star", 0.2, rgb(255, 225, 80), { x = 0.36, y = 0.62 }), P("Star", 0.2, rgb(120, 235, 100), { x = -0.4, y = -0.3 }), P("Star", 0.22, rgb(190, 100, 255), { x = 0.1, y = 0.84 }),
+	},
 	dragon = {
 		P("dragon", 1.5, "M", { clear = 0.45 }), P("Glow", 2.6, "M", { clear = 0.2 }), P("Crack", 0.44, "M", { y = -0.58, wide = 2.6 }), P("Fire", 1, nil, { x = -0.27, y = 0.02, frame = 2 }), P("Fire", 1, nil, { x = 0.29, y = 0, frame = 9, flip = true }), P("Fire", 0.6, nil, { y = 0.56, frame = 6 }),
 		S(man(TURNED, rgb(150, 52, 22), rgb(78, 24, 16), rgb(44, 14, 12), GOLD, { 30, 24 }, { 30, 24 }), 1.35),

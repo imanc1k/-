@@ -13,6 +13,7 @@ local Stone = require(ReplicatedStorage:WaitForChild("HeroStone")) :: any
 local Storm = require(ReplicatedStorage:WaitForChild("HeroStorm")) :: any
 local Dawn = require(ReplicatedStorage:WaitForChild("HeroDawn")) :: any
 local Fiend = require(ReplicatedStorage:WaitForChild("HeroFiend")) :: any
+local Void = require(ReplicatedStorage:WaitForChild("HeroVoid")) :: any
 local Ride = require(ReplicatedStorage:WaitForChild("HeroRide")) :: any
 
 local Powers = {}
@@ -122,6 +123,7 @@ function Powers.bind(api: any): ((Cast) -> (), (Model) -> boolean, any, (Model, 
 	POWERS.earth = stone.cast
 	POWERS.light = dawn.cast
 	POWERS.poison = venom.cast
+	POWERS.void = Void.bind(tools).cast
 
 	-- The ultimate of fire (DiveFX): whoever is still there when the dragon breaks out goes up with him in his jaws, the hero on his head, and down into the ground, which nobody survives.
 	local function dive(character: Model, root: BasePart, origin: CFrame, p: any)

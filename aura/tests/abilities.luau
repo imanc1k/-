@@ -24,7 +24,7 @@ end
 Sim.modules()
 
 local CLOTHES = { dragon = R.Color3.fromRGB(70, 30, 26), ice = R.Color3.fromRGB(38, 62, 92), atom = R.Color3.fromRGB(54, 34, 78), normal = R.Color3.fromRGB(66, 70, 84), demon = R.Color3.fromRGB(44, 16, 26), bolt = R.Color3.fromRGB(40, 40, 78),
-	water = R.Color3.fromRGB(24, 62, 104), earth = R.Color3.fromRGB(84, 62, 44), wind = R.Color3.fromRGB(196, 214, 208), light = R.Color3.fromRGB(86, 74, 78), poison = R.Color3.fromRGB(42, 58, 34) }
+	void = R.Color3.fromRGB(22, 34, 84), water = R.Color3.fromRGB(24, 62, 104), earth = R.Color3.fromRGB(84, 62, 44), wind = R.Color3.fromRGB(196, 214, 208), light = R.Color3.fromRGB(86, 74, 78), poison = R.Color3.fromRGB(42, 58, 34) }
 local film = process.args[1] == "film"
 local wanted = if film then process.args[3] else nil
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3, 6), { Head = R.Color3.fromRGB(232, 190, 150), All = CLOTHES[wanted or "normal"] })

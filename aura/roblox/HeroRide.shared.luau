@@ -102,7 +102,7 @@ function Ride.bind(api: any)
 			local now = os.clock()
 			local health_ = c.humanoid.Health
 			if health_ > health then health = health_ end
-			if not owner.Parent or not c.root.Parent or health_ <= 0 or health - health_ >= p.breaks or api.modeOf(owner) ~= "dragon" or owner:GetAttribute("Held") or owner:GetAttribute("Caged")
+			if not owner.Parent or not c.root.Parent or health_ <= 0 or health - health_ >= p.breaks or not api.plays(owner, "dragon") or owner:GetAttribute("Held") or owner:GetAttribute("Caged")
 				or c.player and (not c.player.Parent or c.player:GetAttribute("Watching")) then
 				return finish(owner, f, "fade")
 			end

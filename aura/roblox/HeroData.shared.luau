@@ -6,8 +6,9 @@ local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 
 local Heroes = {}
 Heroes.SLOTS = { "wave", "rain", "skill", "four", "five", "ult" }
-Heroes.KEYS = { wave = "R", rain = "T", skill = "G", four = "Z", five = "B", ult = "X" }
-Heroes.order = { "dragon", "ice", "atom", "wind", "water", "poison", "earth", "bolt", "light", "demon" } -- as in the menu: the dearer the later
+Heroes.KEYS = { wave = "R", rain = "T", skill = "G", four = "Z", five = "B", ult = "X", stolen = "C" }
+Heroes.order = { "dragon", "ice", "atom", "wind", "water", "poison", "earth", "bolt", "light", "demon", "void" } -- as in the menu: the dearer the later
+Heroes.ELEMENTS = 10 -- the first ten are elements: each has a land of its own and belongs to one player on a server. The one after them is for whoever has bought him
 
 local function rgb(r: number, g: number, b: number): Color3 return Color3.fromRGB(r, g, b) end
 
@@ -199,6 +200,24 @@ Heroes.list = {
 			ult = P("КАПЛЯ", "Тишина. Падает одна капля, и сквозь врагов растут чёрные цветы", 1, { "command", 0.9, 0.4, 0.4 + Moves.BLOOM.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 46, radius = 22, most = 10, time = Moves.BLOOM.wither }),
 		},
 	},
+	void = { -- shards: he costs shards of the eclipse (ShardData) or Robux (ShopData), never coins
+		tag = "VoidMode", name = "ПОГЛОТИТЕЛЬ", price = 0, shards = 1000, title = "ВСЕ ЗА ОДНОГО", about = "Крадёт способности врагов и бьёт ими сам. Крылья из света и длинный клинок.",
+		pale = rgb(200, 235, 255), main = rgb(56, 146, 255), deep = rgb(20, 54, 200), dark = rgb(6, 10, 40), trait = "Кража", calm = true,
+		powers = {
+			-- catch: how close to the aim an enemy has to be, fly: until the threads have him, home: until what they have torn out is in his hand, time: how long he keeps it
+			wave = P("КРАЖА", "Бьёт врага и копирует его способность. Она твоя на 20 секунд, на отдельной кнопке", 12, { "pull", 0.85, 0.3, 0.5 }, { 12, 0, 0 }, nil, { range = 48, catch = 10, fly = 0.22, home = 0.35, time = 20, rest = 1 }),
+			-- radius: whom the feathers look for, most: how many of them one enemy feels, fan: until they turn to their goals, fly: from there, gap: from one to the next
+			rain = P("ПЕРЬЯ", "Веер светящихся перьев. Каждое само находит врага", 9, { "spread", 0.95, 0.32, 0.5 }, { 5, 6, 0 }, { 8, 26, 14 }, { range = 50, radius = 22, count = 9, most = 6, fan = 0.26, fly = 0.2, gap = 0.045, soft = true }),
+			-- fall: until the blade is down
+			skill = P("КЛИНОК", "Клинок вырастает и рассекает всё впереди", 9, { "axe", 0.85, 0.3, 0.6 }, { 30, 56, 34, true }, nil, { length = 44, width = 9, fall = 0.14 }),
+			-- rise: until he is up there, time: until he is down again, high: how high
+			four = P("КРЫЛЬЯ", "Взлетаешь на крыльях и падаешь на врага с клинком", 12, { "leap", 0.6, 0.12, 0.3 }, { 28, 44, 50, true }, nil, { range = 46, radius = 10, rise = 0.32, time = 0.56, high = 15 }),
+			-- time: how long the mirror stands, more: what comes back is so much stronger, least and top: but at least and at most so many times the first number
+			five = P("ЗЕРКАЛО", "Одну секунду отбрасывает удары обратно в того, кто бьёт", 13, { "ward", 0.7, 0.08, 0.35 }, { 10, 60, 30, true }, nil, { time = 1.2, radius = 4, more = 1.4, least = 1.2, top = 4 }),
+			-- the times are in Moves.TEN
+			ult = P("ВСЕ ЗА ОДНОГО", "Крылья раскрываются, и клинки всех десяти стихий бьют разом", 1, { "sky", 0.95, 0.4, 0.4 + Moves.TEN.rest }, { 6, 0, 0 }, { 88, 40, 30 }, { range = 54, radius = 22, most = 10, time = Moves.TEN.cut }),
+		},
+	},
 } :: { [string]: any }
 
 -- Poses and damage of everything above go to the same table as the blows, so a hit is always (hero, number).
@@ -237,6 +256,21 @@ function Heroes.move(kind: string, slot: string): (number, number) -- number of 
 	if p and p.hit then return Heroes.index(slot), p.cd end
 	local o = OLD[slot]
 	return if o then o[1] else 0, if o then o[2] else 0
+end
+-- What the thief has taken: the attribute Stolen of his body, "hero_button". Some powers cannot be taken: the ultimates, a whole new body, the one that waits for a death.
+local KEPT = { demon_five = true, atom_rain = true }
+function Heroes.stealable(kind: string, slot: string): boolean
+	return slot ~= "ult" and slot ~= "stolen" and kind ~= "void" and Heroes.list[kind] ~= nil and not KEPT[kind .. "_" .. slot]
+end
+function Heroes.stolen(character: Model?): (string?, string?)
+	local words = character and character:GetAttribute("Stolen")
+	if type(words) ~= "string" then return nil, nil end
+	local kind, slot = string.match(words, "^(%a+)_(%a+)$")
+	return kind, slot
+end
+function Heroes.plays(character: Model?, kind: string): boolean -- may a power of this hero go on in these hands?
+	local mode = Heroes.modeOf(character)
+	return mode == kind or mode == "void"
 end
 -- Where somebody held by a power is, `t` seconds after it took hold. Either { orbit = centre, ... } or a list of { seconds, CFrame, ease }.
 Heroes.mouths = {} :: { [Model]: CFrame } -- on the screen: where the jaws of somebody's dragon are now (RideFX, DiveFX)
@@ -329,8 +363,9 @@ function Heroes.modeOf(character: Model?): string
 end
 
 -- One element for one player on a server, for as long as he stays. The attribute Hero of the players says who has which, the server (CombatServer) decides with the same functions.
-function Heroes.owns(player: Player, kind: string): boolean return Heroes.list[kind].price <= 0 or player:GetAttribute("Own_" .. kind) == true end
+function Heroes.owns(player: Player, kind: string): boolean return Heroes.list[kind].price <= 0 and not Heroes.list[kind].shards or player:GetAttribute("Own_" .. kind) == true end
 function Heroes.holder(kind: string, me: Player?): Player? -- somebody else who has this element on this server
+	if Heroes.list[kind].shards then return nil end -- everybody who has paid for him may play him
 	for _, other in Players:GetPlayers() do
 		if other ~= me and other:GetAttribute("Hero") == kind then return other end
 	end
@@ -340,7 +375,7 @@ function Heroes.lent(player: Player): string? -- everything he owns is taken: th
 	if player:GetAttribute("Coins") == nil then return nil end -- his save has not come yet: nobody knows what he owns
 	local left: string? = nil
 	for _, kind in Heroes.order do
-		if Heroes.holder(kind, player) then continue end
+		if Heroes.holder(kind, player) or Heroes.list[kind].shards then continue end
 		if Heroes.owns(player, kind) then return nil end
 		left = left or kind
 	end

@@ -45,7 +45,7 @@ function Frost.bind(api: any)
 		api.armor(c.humanoid, p.guard, p.time)
 		api.send(c)
 		local ends, seen = os.clock() + p.time, { [owner] = true }
-		while os.clock() < ends and not ride.stop and alive(c) and not owner:GetAttribute("Stunned") and not owner:GetAttribute("Held") and api.modeOf(owner) == "ice" do
+		while os.clock() < ends and not ride.stop and alive(c) and not owner:GetAttribute("Stunned") and not owner:GetAttribute("Held") and api.plays(owner, "ice") do
 			local look = lookNow(c)
 			api.eachTarget(CFrame.lookAlong(c.root.Position, look) * CFrame.new(0, -1, -2), Vector3.new(p.width, 16, 10), seen, function(target, humanoid, root)
 				local side = (root.Position - c.root.Position) * FLAT
@@ -84,7 +84,7 @@ function Frost.bind(api: any)
 		api.send(c)
 		while racks[owner] == rack do
 			task.wait(0.2)
-			if os.clock() > rack.till or not alive(c) or api.modeOf(owner) ~= "ice" then drop(owner, rack) end
+			if os.clock() > rack.till or not alive(c) or not api.plays(owner, "ice") then drop(owner, rack) end
 		end
 	end
 	-- Sends one off. `aim`: what the client means, it is only a hint. Says no if there is none.
