@@ -50,6 +50,7 @@ end
 Sim.start("server", "DailyServer.server.luau")
 Sim.start("client", "DailyClient.client.luau")
 Sim.start("client", "PetMenu.client.luau")
+Sim.start("client", "RebirthClient.client.luau")
 local Lang = Sim.module("client", "Lang")
 local english = process.env.LOCALE ~= nil and process.env.LOCALE ~= "ru-ru" -- LOCALE=en-us: everything has to be English
 Sim.start("client", "LangClient.client.luau")
@@ -93,11 +94,11 @@ end
 local function over(ax, ay, aw, ah, bx, by, bw, bh): boolean return ax < bx + bw - 0.5 and bx < ax + aw - 0.5 and ay < by + bh - 0.5 and by < ay + ah - 0.5 end
 local function look(moment: string, body: boolean)
 	local buttons, texts, hidden = {}, {}, 0
-	local modal = if home:FindFirstChild("TrialDark") and home:FindFirstChild("TrialDark").Enabled then "TrialDark" elseif home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" elseif home:FindFirstChild("PetMenu").Enabled then "PetMenu" elseif home:FindFirstChild("GiftMenu").Enabled then "GiftMenu" else nil
+	local modal = if home:FindFirstChild("TrialDark") and home:FindFirstChild("TrialDark").Enabled then "TrialDark" elseif home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" elseif home:FindFirstChild("PetMenu").Enabled then "PetMenu" elseif home:FindFirstChild("GiftMenu").Enabled then "GiftMenu" elseif home:FindFirstChild("RebirthMenu").Enabled then "RebirthMenu" else nil
 	for _, o in home:GetDescendants() do
 		if not o:IsA("GuiObject") or not Layout.visible(o) then continue end
 		local g = o:FindFirstAncestorOfClass("ScreenGui")
-		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu" or g.Name == "ShopMenu" or g.Name == "GiftMenu" or g.Name == "PetMenu") then continue end
+		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu" or g.Name == "ShopMenu" or g.Name == "GiftMenu" or g.Name == "PetMenu" or g.Name == "RebirthMenu") then continue end
 		local r = Layout.rect(o)
 		if o:IsA("GuiButton") and r.w * r.h > 0.4 * screen.w * screen.h then continue end -- the dark curtain behind the menu
 		local window = o:FindFirstAncestorOfClass("ScrollingFrame")
@@ -288,6 +289,10 @@ do -- the thief with a power in his hand, and his card in the menu
 	hero:SetAttribute("Stolen", "dragon_five")
 	settle(1)
 	moment("thief", true)
+	player:SetAttribute("Set_gift", 2) -- reborn: the seventh button, here together with that of the thief
+	player:SetAttribute("Rebirths", 3)
+	settle(1)
+	moment("thief, reborn", true)
 	hero:SetAttribute("Stolen", nil)
 	tags:RemoveTag(hero, Heroes.list.void.tag)
 	if before ~= "normal" then tags:AddTag(hero, Heroes.list[before].tag) end
@@ -300,6 +305,27 @@ do -- the thief with a power in his hand, and his card in the menu
 	home:FindFirstChild("HeroButtons"):FindFirstChild("HeroButton").Activated:Fire()
 	settle(0.5)
 end
+
+-- Rebirth: the window of the altar, the gifts in the settings, the words after it
+for _, count in { 0, 3 } do -- the first time, and when no new gift is left
+	player:SetAttribute("Rebirths", count)
+	tycoon:FireAllClients("altar")
+	settle(1)
+	moment(`rebirth {count}`)
+	home:FindFirstChild("RebirthMenu"):FindFirstChild("Go", true).Activated:Fire()
+	settle(0.5)
+	moment(`rebirth {count}, sure`)
+	home:FindFirstChild("RebirthMenu"):FindFirstChild("Later", true).Activated:Fire()
+	settle(0.5)
+end
+home:FindFirstChild("HeroButtons"):FindFirstChild("SettingsButton").Activated:Fire()
+settle(0.5)
+dump("settings, reborn") -- a box over the picture, it covers what is behind it
+home:FindFirstChild("HeroButtons"):FindFirstChild("SettingsButton").Activated:Fire()
+tycoon:FireAllClients("rebirth", { who = player, count = 3 })
+settle(1.5)
+moment("reborn", true)
+settle(5)
 
 -- The first minutes: the trial, the dark moment, the tasks
 local trial = Sim.new("RemoteEvent")

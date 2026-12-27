@@ -55,8 +55,10 @@ local function layout() -- at the right edge, above the abilities (see TOUCH in 
 	local small = math.min(size.X, size.Y) <= 500
 	button.Size, button.TextSize = if small then UDim2.fromOffset(48, 48) else UDim2.fromOffset(60, 60), if small then 11 else 13
 	button.Visible = UserInputService.TouchEnabled and not UserInputService.MouseEnabled or UserInputService:GetLastInputType() == Enum.UserInputType.Touch
-	button.Position = if small then UDim2.new(1, -18, 1, -174) else UDim2.new(1, -30, 1, -307)
+	local gift = (player:GetAttribute("Rebirths") or 0) > 0 -- the seventh button takes this place, it is needed more often
+	button.Position = if small then UDim2.new(1, -18, 1, if gift then -228 else -174) else UDim2.new(1, -30, 1, if gift then -380 else -307)
 end
+player:GetAttributeChangedSignal("Rebirths"):Connect(layout)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 UserInputService.LastInputTypeChanged:Connect(layout)
 layout()

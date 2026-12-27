@@ -11,6 +11,8 @@ local player = Players.LocalPlayer
 local remote = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local GiftFX = require(ReplicatedStorage:WaitForChild("GiftFX")) :: any
+local Rebirth = require(ReplicatedStorage:WaitForChild("RebirthData")) :: any
 local Dragon = require(ReplicatedStorage:WaitForChild("DragonFX")) :: any
 local Wyrm = require(ReplicatedStorage:WaitForChild("WyrmFX")) :: any
 local Dive = require(ReplicatedStorage:WaitForChild("DiveFX")) :: any
@@ -551,6 +553,7 @@ local function onHit(hit: Hit)
 	end
 end
 
+local refund: () -> () = function() end
 local PLACES: { [string]: (any, any) -> Vector3 } = { -- where the picture of an event is; the others belong to somebody and are always shown
 	hit = function(a) return a.position end, power = function(_, d) return d.Position end, cast = function(_, d) return d.at end,
 	sky = function(a) return a.Position end, ray = function(a) return a end, wave = function(a) return a.Position end,
@@ -599,6 +602,8 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 			if root then held[h.target] = { root = root, rig = getRig(h.target), from = h.from, path = h.path, pose = h.pose, number = h.number or 1, time = 0, length = c } end
 			if h.target == player.Character and h.path.mouth then Dive.watch(h.path.mouth) end
 		end
+	elseif kind == "gift" then -- of the rebirth. a: who, b: which one, c, d: what belongs to it
+		if a then GiftFX.play(a, b, c, d) end
 	elseif kind == "heal" then
 		if a then HeroFX.heal(a, b) end
 	elseif kind == "arc" then
@@ -649,6 +654,10 @@ local function show(kind: string, a: any, b: any, c: any, d: any, ...)
 	end
 end
 remote.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any, d: any, ...)
+	if kind == "giftBack" then -- it did not work: the button does not rest
+		refund()
+		return
+	end
 	local where = PLACES[kind]
 	local place = if where then where(a, d) else nil
 	if place and kind ~= "cast" and FX.unseen(place) then return end -- HeroFX decides about a cast by itself
@@ -921,6 +930,25 @@ local function tryDash()
 	remote:FireServer("dash", way.Unit)
 end
 
+-- The gift of the rebirth: the same button for every hero (HeroGifts).
+local function gift()
+	local character, root = body()
+	local own = Rebirth.GIFTS[Rebirth.gift(player:GetAttribute("Rebirths"), player:GetAttribute("Set_gift")) or 0]
+	if not character or not root or not own then return end
+	local now = os.clock()
+	if now < busyUntil or now < (ready.gift or 0) then return end
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+	if own.id == "heal" and humanoid.Health >= humanoid.MaxHealth - 0.5 then
+		hud.say("Здоровье и так полное", Color3.fromRGB(150, 255, 170))
+		return
+	end
+	local way = Movement.wish()
+	if way.Magnitude < 0.1 then way = root.CFrame.LookVector * FLAT end
+	if not player:GetAttribute("Rush") then ready.gift, total.gift = now + own.cooldown, own.cooldown end
+	remote:FireServer("gift", way)
+end
+refund = function() ready.gift = 0 end
+
 player:GetAttributeChangedSignal("Rush"):Connect(function()
 	table.clear(ready)
 	table.clear(spent)
@@ -936,7 +964,7 @@ end)
 
 -- Settings: how rich the effects are and what may shake or flash. "AUTO" steps down when the device cannot keep up.
 local LADDER = { "LOW", "MEDIUM", "HIGH", "ULTRA" }
-local settings = { quality = "AUTO", shake = true, flash = true }
+local settings = { quality = "AUTO", shake = true, flash = true, gift = 1 }
 local auto = if UserInputService.TouchEnabled and not UserInputService.MouseEnabled then 2 else 3
 local function apply()
 	FX.setQuality(if settings.quality == "AUTO" then LADDER[auto] else settings.quality)
@@ -960,7 +988,7 @@ end)
 
 local tycoon = ReplicatedStorage:WaitForChild("Tycoon", 20) :: RemoteEvent? -- sells the heroes and keeps the settings
 hud = Hud.build({
-	attack = punch, dash = tryDash, dashes = dashes, cast = cast, aim = aimUlt, mode = function() return modeOf(player.Character) end, aiming = Aim.state, ready = ready, total = total, settings = settings,
+	attack = punch, dash = tryDash, dashes = dashes, cast = cast, gift = gift, aim = aimUlt, mode = function() return modeOf(player.Character) end, aiming = Aim.state, ready = ready, total = total, settings = settings,
 	pick = function(kind) remote:FireServer(kind) end,
 	buy = function(kind) if tycoon then tycoon:FireServer("hero", kind) end end,
 	robux = function(key) if tycoon then tycoon:FireServer("shop", key) end end,
@@ -1034,6 +1062,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	local slot = KEYS[input.KeyCode]
 	if slot == "ult" then aimUlt(nil) elseif slot then cast(slot) end
 	if input.KeyCode == Enum.KeyCode.Q then tryDash() end
+	if input.KeyCode == Enum.KeyCode[Rebirth.KEY] then gift() end
 	if input.KeyCode == Enum.KeyCode.H then hud.open(not player:GetAttribute("Menu")) end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then punch(true) end
 end)

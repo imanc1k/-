@@ -11,6 +11,7 @@ local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
+local Rebirth = require(ReplicatedStorage:WaitForChild("RebirthData")) :: any
 local player = Players.LocalPlayer
 
 local INK, PANEL, WHITE = Color3.fromRGB(10, 12, 20), Color3.fromRGB(20, 23, 36), Color3.new(1, 1, 1)
@@ -103,11 +104,11 @@ Hud.parts = { make = make, tween = tween, round = round, stroke = stroke, text =
 
 -- Phones and tablets: three rows round Roblox's jump button, right of the hero. x and y of the middle from the lower right corner, width.
 local TOUCH = {
-	small = { punch = { 143, 58, 82 }, dash = { 218, 48, 54 }, wave = { 236, 134, 58 }, rain = { 172, 134, 58 }, skill = { 108, 134, 58 }, four = { 44, 134, 58 }, five = { 104, 199, 58 }, stolen = { 246, 200, 58 }, ult = { 176, 207, 72 } },
-	large = { punch = { 228, 140, 100 }, dash = { 322, 126, 68 }, wave = { 306, 255, 74 }, rain = { 224, 255, 74 }, skill = { 142, 255, 74 }, four = { 60, 255, 74 }, five = { 142, 337, 74 }, stolen = { 324, 341, 74 }, ult = { 234, 346, 92 } },
+	small = { punch = { 143, 58, 82 }, dash = { 218, 48, 54 }, wave = { 236, 134, 58 }, rain = { 172, 134, 58 }, skill = { 108, 134, 58 }, four = { 44, 134, 58 }, five = { 104, 199, 58 }, stolen = { 246, 200, 58 }, gift = { 40, 196, 54 }, ult = { 176, 207, 72 } },
+	large = { punch = { 228, 140, 100 }, dash = { 322, 126, 68 }, wave = { 306, 255, 74 }, rain = { 224, 255, 74 }, skill = { 142, 255, 74 }, four = { 60, 255, 74 }, five = { 142, 337, 74 }, stolen = { 324, 341, 74 }, gift = { 60, 335, 70 }, ult = { 234, 346, 92 } },
 }
 
--- api: attack(down), dash(), dashes(), cast(slot), aim(input), release(), pick(kind), buy(kind), mode(), aiming(), ready, total, touch(boolean), set(name, value)
+-- api: attack(down), dash(), dashes(), cast(slot), gift(), aim(input), release(), pick(kind), buy(kind), mode(), aiming(), ready, total, touch(boolean), set(name, value)
 function Hud.build(api: any): any
 	local home = player:WaitForChild("PlayerGui")
 	local gui = make("ScreenGui", home, { Name = "CombatGui", ResetOnSpawn = false })
@@ -127,6 +128,12 @@ function Hud.build(api: any): any
 	local stolen = disk(gui, Heroes.KEYS.stolen) -- only the thief has it: the power he has taken
 	stolen.button.Name, stolen.button.Visible = "Stolen", false
 	stolen.button.Activated:Connect(function() api.cast("stolen") end)
+	local gift = disk(gui, Rebirth.KEY) -- of the rebirth: only who has begun his base anew has it
+	gift.button.Name, gift.button.Visible = "Gift", false
+	gift.fill.Color = ColorSequence.new(Color3.fromRGB(122, 78, 16), Color3.fromRGB(40, 24, 8))
+	gift.edge.Color = GOLD
+	gift.button.Activated:Connect(function() api.gift() end)
+	local function gifted(): any return Rebirth.GIFTS[Rebirth.gift(player:GetAttribute("Rebirths"), player:GetAttribute("Set_gift")) or 0] end
 	local tip = text(gui, "", 16, WHITE, { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, 40), Position = UDim2.new(0.5, 0, 1, -108), Font = BLACK, TextWrapped = true, TextTransparency = 1 })
 	local tipEdge = make("UIStroke", tip, { Color = INK, Thickness = 2, Transparency = 1 })
 	local tipMark = 0
@@ -184,7 +191,7 @@ function Hud.build(api: any): any
 	local own: Disk? = nil -- the button of the list of heroes
 	local function layout()
 		local size = gui.AbsoluteSize
-		for _, d in { punch, dash, stolen, own } do d.key.Visible = not touch end
+		for _, d in { punch, dash, stolen, gift, own } do d.key.Visible = not touch end
 		for _, d in slots do d.key.Visible = not touch end
 		local function put(d: Disk, x: number, y: number, width: number) -- middle of the button, measured from the lower right corner
 			d.button.Position, d.button.Size = UDim2.new(1, -x, 1, -y), UDim2.fromOffset(width, width)
@@ -193,7 +200,7 @@ function Hud.build(api: any): any
 		if touch then -- on a tablet Roblox's jump button is larger and stands further in
 			local small = math.min(size.X, size.Y) <= 500
 			for name, spot in if small then TOUCH.small else TOUCH.large do
-				put(if name == "punch" then punch elseif name == "dash" then dash elseif name == "stolen" then stolen else slots[name], table.unpack(spot))
+				put(if name == "punch" then punch elseif name == "dash" then dash elseif name == "stolen" then stolen elseif name == "gift" then gift else slots[name], table.unpack(spot))
 			end
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(1, 0), Enum.TextXAlignment.Right, Enum.TextYAlignment.Top -- above the buttons, right of the coins
 			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, if player:GetAttribute("Admin") then -468 else -414, 0, 60), if small then 15 else 18 -- the owner has one button more there
@@ -202,6 +209,7 @@ function Hud.build(api: any): any
 			tip.Size, tip.TextSize = UDim2.fromOffset(460, 40), 16
 			local row = { punch, dash, slots.wave, slots.rain, slots.skill, slots.four, slots.five, slots.ult }
 			if shown == "void" then table.insert(row, 8, stolen) end
+			if gifted() then table.insert(row, #row, gift) end -- the ultimate stays the last one
 			local step = math.min(84, (size.X - 40) / #row)
 			for i, d in row do
 				put(d, 0, 54, if i == 1 or i == #row then step * 0.93 else step * 0.86)
@@ -220,6 +228,31 @@ function Hud.build(api: any): any
 		layout()
 	end)
 	layout()
+
+	local worn: any = nil -- the gift on the button
+	local function wear()
+		worn = gifted()
+		gift.button.Visible = worn ~= nil
+		if worn then
+			gift.name.Text = worn.name
+			for _, old in gift.icon:GetChildren() do old:Destroy() end
+			Icons.other(gift.icon, worn.id)
+		end
+		layout()
+	end
+	for _, name in { "Rebirths", "Set_gift" } do player:GetAttributeChangedSignal(name):Connect(wear) end
+	wear()
+	local function rests(now: number) -- the shadow on the gift
+		local seconds = (api.ready.gift or 0) - now
+		dim(gift, if seconds > 0 then math.clamp(seconds / math.max(api.total.gift or 1, 0.1), 0, 1) else 0)
+		local number = if seconds <= 0 then "" elseif seconds >= 1 then tostring(math.ceil(seconds)) else string.format("%.1f", seconds)
+		if gift.count.Text == number then return end
+		if number == "" then
+			gift.scale.Scale = 1.18
+			tween(gift.scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+		gift.count.Text = number
+	end
 
 	local held_: string? = nil -- the stolen power on the button
 	local function dress(kind: string) -- colours, pictures and names of the hero
@@ -285,6 +318,7 @@ function Hud.build(api: any): any
 		if kind ~= shown then dress(kind) end
 		local now = os.clock()
 		if kind == "void" then robbed(now) end
+		if worn then rests(now) end
 		local hero = Heroes.list[kind]
 		local left, back = api.dashes()
 		dim(dash, if left > 0 then 0 else math.clamp((back - now) / Moves.dash.cooldown, 0, 1))
@@ -585,6 +619,28 @@ function Hud.build(api: any): any
 		switches[s[1]] = b
 		b.Activated:Connect(function() api.set(s[1], not api.settings[s[1]]) end)
 	end
+	-- Which gift of the rebirth lies on the button: only when there are two to choose from.
+	local giftRow = make("Frame", box, { Name = "Gifts", Position = UDim2.fromOffset(0, 168), Size = UDim2.new(1, 0, 0, 66), BackgroundTransparency = 1, Visible = false })
+	text(giftRow, "Дар перерождения", 13, WHITE, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 0, 18), TextXAlignment = Enum.TextXAlignment.Left })
+	local gifts = {}
+	for i, g in Rebirth.GIFTS do
+		local b = make("TextButton", giftRow, { Name = g.id, Position = UDim2.fromOffset(10 + (i - 1) * 82, 21), Size = UDim2.fromOffset(78, 34), BackgroundColor3 = Color3.fromRGB(48, 54, 78), Text = g.name, Font = BLACK, TextSize = 11, TextColor3 = WHITE })
+		round(b, 8)
+		gifts[i] = b
+		b.Activated:Connect(function() if i <= (player:GetAttribute("Rebirths") or 0) then api.set("gift", i) end end)
+	end
+	local function choice()
+		local count = player:GetAttribute("Rebirths") or 0
+		local now = Rebirth.gift(count, player:GetAttribute("Set_gift"))
+		giftRow.Visible = count >= 2
+		box.Size = UDim2.fromOffset(262, if count >= 2 then 234 else 168)
+		for i, b in gifts do
+			b.Visible = i <= count
+			b.BackgroundColor3 = if i == now then Color3.fromRGB(52, 178, 84) else Color3.fromRGB(48, 54, 78)
+		end
+	end
+	for _, name in { "Rebirths", "Set_gift" } do player:GetAttributeChangedSignal(name):Connect(choice) end
+	choice()
 	function hud.settings() -- shows what is chosen
 		for level, b in levels do b.BackgroundColor3 = if api.settings.quality == level then Color3.fromRGB(52, 178, 84) else Color3.fromRGB(48, 54, 78) end
 		for name, b in switches do
@@ -592,7 +648,10 @@ function Hud.build(api: any): any
 			b.BackgroundColor3 = if api.settings[name] then Color3.fromRGB(52, 178, 84) else Color3.fromRGB(110, 60, 62)
 		end
 	end
-	gear.button.Activated:Connect(function() box.Visible = not box.Visible end)
+	gear.button.Activated:Connect(function()
+		box.Visible = not box.Visible
+		top.DisplayOrder = if box.Visible then 3 else 0 -- over the button of the pets
+	end)
 	hud.settings()
 
 	GuiService.MenuOpened:Connect(function() api.attack(false) end)
