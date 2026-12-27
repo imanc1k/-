@@ -73,7 +73,7 @@ local small = false
 local function place()
 	small = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) <= 500
 	card.AnchorPoint = Vector2.new(0.5, if small then 1 else 0.5)
-	card.Position = if small then UDim2.new(0.5, -40, 1, -4) else UDim2.new(0.5, 0, 0, math.max(gui.AbsoluteSize.Y * 0.24, 188))
+	card.Position = if small then UDim2.new(0.5, -40, 1, -4) else UDim2.new(0.5, 0, 0, math.max(gui.AbsoluteSize.Y * 0.24, 206))
 	title.TextSize, under.TextSize = if small then 15 elseif gui.AbsoluteSize.X < 1100 then 26 else 44, if small then 14 elseif gui.AbsoluteSize.X < 1100 then 18 else 24
 	local wide = gui.AbsoluteSize.X >= 1300 -- a large screen
 	local high = if wide then 34 else 26
