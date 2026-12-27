@@ -10,7 +10,7 @@ local function rgb(r: number, g: number, b: number): Color3 return Color3.fromRG
 local Island = {}
 Island.HALF = 460 -- of the square of firm ground
 Island.SEA = -2.4 -- the water is so low that everybody can jump back
-Island.GRASS = rgb(74, 128, 72)
+Island.GRASS = rgb(98, 164, 72)
 local SAND, ROCK, SNOW = rgb(214, 192, 142), rgb(98, 104, 126), rgb(226, 234, 246)
 
 local function disc(m: Instance, o: CFrame, x: number, z: number, wide: number, top: number, color: Color3, material: Enum.Material?): Part -- lies flat on the ground; `top` keeps two of them from flickering
@@ -52,7 +52,7 @@ local function triangle(m: Instance, a: Vector3, b: Vector3, c: Vector3, color: 
 		w.Anchored, w.CanTouch, w.CastShadow = true, false, false
 		w.Size = V(1.6, high, math.abs((p - a):Dot(back)))
 		w.CFrame = CFrame.fromMatrix((a + p) / 2, side * s, up, back * s)
-		w.Color, w.Material = color, if hot then M.Neon else M.Slate
+		w.Color, w.Material = color, if hot then M.SmoothPlastic else M.Slate
 		w.Parent = m
 	end
 end
@@ -84,11 +84,11 @@ local function tree(m: Instance, o: CFrame, x: number, z: number, k: number, lea
 	end
 end
 
-local function glint(m: Instance, o: CFrame, size: Vector3, at: CFrame, color: Color3): Part return shine(block(m, o, size, at, color)) end
+local function glint(m: Instance, o: CFrame, size: Vector3, at: CFrame, color: Color3): Part return block(m, o, size, at, color, M.SmoothPlastic) end
 local function pool(m: Instance, o: CFrame, x: number, z: number, wide: number, rim: Color3, water: Color3, material: Enum.Material?, glows: boolean?) -- flat on the ground, nobody falls in
 	disc(m, o, x, z, wide + 3.5, 0.13, rim, M.Slate)
 	local p = disc(m, o, x, z, wide, 0.17, water, material or M.Glass)
-	if glows then shine(p) end
+	if glows then p.Material, p.Reflectance = M.SmoothPlastic, 0.1 end
 end
 local SPOTS = { { 55, -20 }, { -56, -16 }, { -59, 24 }, { 61, 26 }, { -32, 80 }, { 34, 80 } } -- free places round a base
 
@@ -273,6 +273,115 @@ function Island.land(kind: string?, m: Instance, origin: CFrame, index: number) 
 	if land.own then land.own(m, o) end
 end
 
+-- The islands in the sky, the square and the roads ------------------------------------------------------------------------------
+local PINK, ROSE, LEAF = rgb(255, 168, 204), rgb(255, 196, 220), rgb(126, 194, 92)
+local function soft(p: Part): Part -- nobody bumps into it, no ray finds it
+	p.CanCollide, p.CanQuery, p.CastShadow = false, false, false
+	return p
+end
+local function round(m: Instance, at: Vector3, wide: number, color: Color3, material: Enum.Material?): Part
+	local p = soft(block(m, CFrame.identity, Vector3.one * wide, C(at), color, material or M.Grass))
+	p.Shape = Enum.PartType.Ball
+	return p
+end
+local function drum(m: Instance, at: CFrame, high: number, wide: number, color: Color3, material: Enum.Material?): Part
+	local p = block(m, at, V(high, wide, wide), A(0, 0, math.pi / 2), color, material or M.Slate)
+	p.Shape = Enum.PartType.Cylinder
+	return p
+end
+local function blossom(m: Instance, at: CFrame, k: number) -- a cherry tree
+	for n = 0, 2 do block(m, at, V(2.6 - n * 0.5, 5.6, 2.6 - n * 0.5) * k, C(V(n * 0.7, 2.4 + n * 5, 0) * k) * A(0, 0, -0.14), rgb(108, 72, 60), M.Wood) end
+	for n, b in { { 1.6, 20, 0, 14 }, { 8, 16.6, 3, 10 }, { -5.6, 16.6, -2, 11 }, { 2.4, 15.6, -7, 10 } } do round(m, at * (V(b[1], b[2], b[3]) * k), b[4] * k, if n % 2 == 0 then ROSE else PINK) end
+end
+local FLOW = "rbxassetid://__FLOW__"
+local function waterfall(m: Instance, at: CFrame, high: number) -- from an island down into a pond, `at`: the middle of the pond
+	local sheet = soft(block(m, at, V(8, high, 0.8), C(0, high / 2, 2), rgb(120, 206, 250), M.Glass))
+	sheet.Transparency = 0.35
+	local top, low = Instance.new("Attachment"), Instance.new("Attachment")
+	top.CFrame, low.CFrame = C(0, high / 2, -0.7), C(0, -high / 2, -0.7)
+	top.Parent, low.Parent = sheet, sheet
+	local beam = Instance.new("Beam") -- the water runs
+	beam.Name = "Water"
+	beam.Attachment0, beam.Attachment1 = top, low
+	beam.Width0, beam.Width1, beam.Segments, beam.FaceCamera = 7.4, 9, 1, true
+	beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = FLOW, Enum.TextureMode.Wrap, 26, 0.9
+	beam.Color, beam.Transparency = ColorSequence.new(rgb(236, 250, 255)), NumberSequence.new(0.25)
+	beam.LightInfluence, beam.Parent = 0.6, sheet
+	drum(m, at * C(0, 0.35, 0), 0.7, 34, rgb(214, 206, 190)).CanCollide = false
+	soft(drum(m, at * C(0, 0.5, 0), 0.6, 30, rgb(64, 172, 226), M.SmoothPlastic)).Reflectance = 0.1
+	for k = 0, 5 do round(m, at * V(math.sin(k * 1.05) * 5, 0.8, 2 + math.cos(k * 1.05) * 3.4), 3.4, rgb(240, 250, 255), M.SmoothPlastic) end
+end
+local function islet(m: Instance, at: CFrame, wide: number)
+	soft(drum(m, at, 3, wide, rgb(116, 188, 84), M.Grass))
+	for k = 1, 4 do soft(drum(m, at * C(chance(k, wide) * 2 - 1, wide * 0.02 - k * wide * 0.12, 0) * A(0.05, k, 0.04), wide * 0.13, wide * (1.03 - k * 0.2), rgb(150, 126, 112):Lerp(Color3.new(0, 0, 0), k % 2 * 0.12))) end
+	for k = 1, 4 do
+		local a = k * 1.571 + chance(k, wide + 3)
+		local p = at * V(math.sin(a) * wide * 0.3, 1.5, math.cos(a) * wide * 0.3)
+		soft(block(m, C(p), V(1.3, 7, 1.3), C(0, 3.4, 0), rgb(108, 72, 60), M.Wood))
+		round(m, p + V(0, 9, 0), 10, if k % 3 == 0 then LEAF else PINK)
+		round(m, p + V(3.4, 7, 1), 7, if k % 3 == 0 then LEAF:Lerp(Color3.new(0, 0, 0), 0.1) else ROSE)
+	end
+end
+local STONE, PALE, BLUE, GOLD = rgb(214, 202, 180), rgb(240, 234, 220), rgb(146, 184, 210), rgb(212, 174, 92)
+local function pavement(m: Instance) -- flat, or the fights would stumble. Everything thinner than CanyonFX.thin asks for: the canyon takes it along
+	local function flat(at: CFrame, size: Vector3, color: Color3, material: Enum.Material?) soft(block(m, at, size, CFrame.identity, color, material or M.Marble)) end
+	for i = 1, 36 do -- lighter and darker grass
+		local a, far = chance(i, 1) * 2 * math.pi, 46 + chance(i, 2) * 76
+		disc(m, CFrame.identity, math.sin(a) * far, math.cos(a) * far, 14 + chance(i, 3) * 26, 0.004 + i * 0.0008, Island.GRASS:Lerp(if i % 2 == 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.09))
+	end
+	disc(m, CFrame.identity, 0, 0, 78, 0.075, GOLD, M.Marble)
+	for ring = 0, 2 do
+		local far, count = 18.2 + ring * 7, 16 + ring * 6
+		for k = 0, count - 1 do flat(A(0, k / count * 2 * math.pi, 0) * C(0, 0.06, -far), V(far * 2 * math.pi / count - 0.6, 0.1, 6.4), if (k + ring) % 2 == 0 then PALE else BLUE) end
+	end
+	for i = 0, 9 do
+		local way = A(0, (i + 0.5) * math.pi / 5, 0)
+		for k = 0, 8 do flat(way * C(0, 0.07 + k % 2 * 0.004, -46.5 - k * 15.8), V(12.4, 0.1, 15.4), STONE:Lerp(if k % 2 == 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.08)) end
+		for x = -1, 1, 2 do
+			for k = 0, 2 do flat(way * C(x * 6.6, 0.14, -65.3 - k * 47.4), V(0.9, 0.26, 47.2), PALE) end
+		end
+		for k = 1, 8 do -- flowers beside the road
+			local x, far = (10 + chance(i, k) * 22) * (if k % 2 == 0 then 1 else -1), 50 + chance(k, i + 20) * 70
+			local color = ({ rgb(255, 150, 190), rgb(255, 255, 255), rgb(255, 214, 80), rgb(160, 136, 255) })[(i + k) % 4 + 1]
+			for n = 1, 3 do round(m, way * V(x + math.sin(n * 2.1) * 1.3, 0.3, -far + math.cos(n * 2.1) * 1.3), 0.85, color, M.SmoothPlastic) end
+		end
+	end
+end
+local function heavens(m: Instance)
+	for i = 1, 9 do -- between the bases; the road to the dragon (0) stays open
+		local way = A(0, i * math.pi / 5, 0)
+		local high, far = 48 + (i * 37) % 34, 136 + i % 3 * 12
+		islet(m, way * C(0, high, -far - 20), 38 + i % 3 * 9)
+		waterfall(m, way * C(0, 0, -far), high)
+		for x = -1, 1, 2 do blossom(m, way * C(x * 25, 0, -156) * A(0, i + x, 0), 0.9 + i % 2 * 0.15) end
+	end
+	for i = 0, 9 do -- clouds, far away
+		local a, far = i * 0.628 + 0.2, 600 + i % 3 * 70
+		local at, k = V(math.sin(a) * far, 190 + (i * 53) % 130, -math.cos(a) * far), 1.8 + i % 3 * 0.4
+		for _, b in { { 0, 0, 0, 34 }, { 24, -4, 4, 25 }, { -26, -4, 2, 27 }, { 43, -8, 0, 15 }, { -45, -8, 3, 16 } } do
+			local p = round(m, at + A(0, -a, 0) * (V(b[1], b[2], b[3]) * k), b[4] * k, Color3.new(1, 1, 1), M.SmoothPlastic)
+			p.Name = "Cloud"
+		end
+	end
+end
+function Island.crystal(m: Instance, colors: { Color3 }) -- hangs over the arena, higher than any fight; its parts are turned by TycoonClient
+	local middle = V(0, 88, 0)
+	for k = 0, 5 do
+		local wide = 20 - math.abs(k - 2.5) * 6.4
+		local p = Kit.float(soft(block(m, C(middle), V(wide, 9.2, wide), C(0, (k - 2.5) * 9, 0) * A(0, k * 0.5, 0), if k % 2 == 0 then rgb(74, 178, 236) else rgb(136, 214, 250), M.Glass)), 0.25, 0)
+		p.Reflectance = 0.15
+	end
+	for ring = 0, 1 do
+		local far, count = 27 + ring * 8, 30
+		for k = 1, count do soft(block(m, C(middle) * A(0.28 * (ring * 2 - 1), 0, 0.2) * A(0, k / count * 2 * math.pi, 0), V(far * 2 * math.pi / count * 1.04, 1.5, 2.4), C(0, 0, -far), GOLD, M.Metal)) end
+	end
+	for k, color in colors do -- one stone for each element
+		local p = soft(block(m, C(middle), Vector3.one * 5, A(0, k / #colors * 2 * math.pi, 0) * C(0, 0, -46) * Kit.DIAMOND, color, M.SmoothPlastic))
+		p.Reflectance = 0.1
+		Kit.around(p, middle, 0.15)
+	end
+end
+
 function Island.world(m: Instance, ground: BasePart?) -- what is the same for everybody. ground: the floor of the place, it becomes the meadow
 	local half, o = Island.HALF, CFrame.identity
 	if ground then
@@ -280,6 +389,8 @@ function Island.world(m: Instance, ground: BasePart?) -- what is the same for ev
 		ground.Color, ground.Material = Island.GRASS, M.Grass
 		for _, d in ground:GetChildren() do if d:IsA("Texture") then d:Destroy() end end
 	end
+	pavement(m)
+	heavens(m)
 	local sea = block(m, o, V(2048, 1, 2048), C(0, Island.SEA - 0.5, 0), rgb(38, 128, 190), M.SmoothPlastic)
 	sea.Name, sea.CastShadow, sea.Reflectance = "Sea", false, 0.12
 	for q = 0, 3 do -- the beach slopes into it

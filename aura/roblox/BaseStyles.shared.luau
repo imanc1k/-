@@ -29,7 +29,7 @@ end
 
 -- FIRE: a black fortress with horns, on its roof a volcano ------------------------------------------------------------
 Styles.dragon = {
-	rgb(235, 72, 12), rgb(255, 140, 35), rgb(140, 32, 28), rgb(40, 32, 36), rgb(84, 70, 70), rgb(118, 92, 86), rgb(74, 44, 34),
+	rgb(206, 104, 44), rgb(255, 150, 46), rgb(176, 48, 38), rgb(66, 52, 54), rgb(140, 118, 108), rgb(200, 176, 156), rgb(146, 94, 62),
 	rough = M.Basalt, fine = M.Slate, square = true,
 	bay = function(m, o, w) -- fangs of stone, horns above them
 		put(m, o, V(w, 0.5, 0.5), C(0, -0.4, 0), 1)
@@ -58,27 +58,28 @@ Styles.dragon = {
 		end
 		Kit.light(float(gem(m, o, 2.2, C(0, 15, 0), 2), 1.5, 0.3), 16)
 	end,
-	tree = function(m, t, k, side) -- burnt, embers for leaves
+	tree = function(m, t, k, side) -- a maple in autumn
 		rod(m, t, 0.8, 7 * k, V(0, 0.4, 0), 4)
 		horn(m, t, V(0, 0, 0), V(side, 5, 0) * k, V(0, 8, 0) * k, 3, 1.6, 0.9, 7)
 		each(5, function(way, i)
 			horn(m, t * way, V(0, 6 + i % 2, 0) * k, V(2.6, 7.4, 0) * k, V(3.6, 10.6 + i % 3, 0) * k, 3, 0.7, 0.3, 7)
-			float(put(m, t * way, V(1.6, 2.4, 1.6) * k, C(V(3.7, 11.6 + i % 3, 0) * k) * A(0.4, i, 0.4), 1 + i % 2), 0.4, 0.3)
+			ball(m, t * way, (5.4 + i % 2) * k, V(3.4, 11.4 + i % 3 * 0.8, 0) * k, if i % 2 == 0 then 1 else 3, M.Grass).CanCollide = false
 		end)
 	end,
 	lantern = function(m, t)
 		put(m, t, V(2.2, 1, 2.2), C(0, 0.5, 0), 4)
 		horn(m, t, V(0, 0.5, 0), V(1.6, 3.5, 0), V(0, 6, 0), 3, 1, 0.5, 5)
-		return float(put(m, t, V(1.4, 2.2, 1.4), C(0, 7, 0) * A(0.2, 0.6, 0.2), 2), 1, 0.2)
+		return ball(m, t, 1.9, V(0, 6.8, 0), 2)
 	end,
 	fire = function(m, t)
 		cone(m, t, V(0, 0, 0), 3.4, 5, 2.6, 2, 4)
 		rod(m, t, 1.6, 6, V(0, 4.2, 0), 5)
 		each(6, function(way, i)
-			horn(m, t * way, V(2.8, 4, 0), V(4.2, 5.6, 0), V(3.4, 7.6, 0), 2, 0.9, 0.4, 3)
-			around(put(m, t * way, V(1.4, 3.6 - i % 2, 1.4), C(1, 6.4 + i % 3 * 0.6, 0) * A(0.3, 0, 0.4), 1 + i % 2), t.Position, 1.4)
+			horn(m, t * way, V(2.8, 4, 0), V(4.2, 5.6, 0), V(3.4, 7.6, 0), 2, 0.9, 0.4, if i % 2 == 0 then 3 else 4)
 		end)
-		return rod(m, t, 0.3, 5.2, V(0, 5, 0), 1)
+		local bed = put(m, t, V(4, 0.4, 4), C(0, 5, 0), 1)
+		Kit.flames(bed, 7, 10)
+		return bed
 	end,
 	top = function(m, o)
 		floor(m, o)
@@ -96,9 +97,10 @@ Styles.dragon = {
 			horn(m, o * way, V(2.6, 19, 0), V(5, 15, 0), V(7.6, 7 - i % 2, 1), 4, 1.3, 0.8, 1 + i % 2)
 			horn(m, o * way * A(0, 0.4, 0), V(3, 17.4, 0), V(5, 20, 0), V(3.4, 23.5, 0), 3, 1.6, 0.5, 4)
 		end)
-		for k = 0, 4 do around(put(m, o, V(1.5, 5 - k % 2, 1.5), A(0, k * 1.26, 0) * C(1.2, 21 + k % 3, 0) * A(0.3, 0, 0.3), 1 + k % 2), o.Position, 1.2) end
-		put(m, o, V(7, 0.4, 7), C(0, 6.6, 1), 1)
-		return rod(m, o, 0.6, 5.4, V(0, 19, 0), 2)
+			put(m, o, V(7, 0.4, 7), C(0, 6.6, 1), 1)
+		local crater = rod(m, o, 0.6, 5.4, V(0, 19, 0), 2)
+		Kit.flames(crater, 9, 8)
+		return crater
 	end,
 }
 
@@ -111,7 +113,7 @@ local function splinters(m: Instance, o: CFrame, at: Vector3, high: number, coun
 	end
 end
 Styles.ice = {
-	rgb(45, 145, 235), rgb(120, 210, 255), rgb(84, 156, 222), rgb(66, 104, 158), rgb(160, 202, 236), rgb(222, 242, 255), rgb(126, 172, 216),
+	rgb(45, 145, 235), rgb(120, 210, 255), rgb(84, 156, 222), rgb(66, 104, 158), rgb(132, 174, 212), rgb(194, 218, 238), rgb(126, 172, 216),
 	rough = M.Ice, fine = M.Glacier, gem = "splinter",
 	dim = 0.5,
 	bay = function(m, o, w) -- icicles
@@ -183,7 +185,7 @@ local function orbit(m: Instance, o: CFrame, at: CFrame, radius: number, count: 
 	each(count, function(way) put(m, o, V(thick, thick, radius * 2 * PI / count * 1.06), at * way * C(radius, 0, 0), tone).CanCollide = false end)
 end
 Styles.atom = {
-	rgb(140, 45, 230), rgb(200, 105, 255), rgb(74, 42, 122), rgb(32, 32, 48), rgb(92, 94, 120), rgb(186, 190, 212), rgb(62, 60, 86),
+	rgb(138, 78, 208), rgb(196, 122, 255), rgb(98, 66, 158), rgb(58, 58, 82), rgb(128, 130, 158), rgb(214, 216, 232), rgb(104, 102, 134),
 	rough = M.Metal, fine = M.Metal, gem = "ball",
 	dim = 0.7,
 	bay = function(m, o, w, i) -- pipes and a turning ring
@@ -271,7 +273,7 @@ local function wheel(m: Instance, o: CFrame, y: number, radius: number, count: n
 	each(count, function(way, i) around(put(m, o * way, V(0.25, high, radius * 0.62), C(radius, y, 0) * A(0, 0.6, 0), if i % 2 == 0 then 2 else 6, M.SmoothPlastic), o.Position, spin) end)
 end
 Styles.wind = {
-	rgb(60, 200, 155), rgb(150, 250, 210), rgb(28, 128, 116), rgb(56, 92, 98), rgb(156, 188, 184), rgb(240, 246, 240), rgb(188, 152, 104),
+	rgb(60, 200, 155), rgb(150, 250, 210), rgb(28, 128, 116), rgb(56, 92, 98), rgb(140, 172, 168), rgb(216, 226, 218), rgb(188, 152, 104),
 	dim = 0.5,
 	bay = function(m, o, w) -- long cloths in the wind
 		put(m, o, V(w, 0.5, 0.7), C(0, -0.2, 0), 6)
@@ -324,7 +326,7 @@ local function dome(m: Instance, o: CFrame, wide: number, at: Vector3, c: number
 	rod(m, o, 0.8, wide + 0.9, at, 6)
 end
 Styles.water = {
-	rgb(20, 140, 225), rgb(95, 220, 255), rgb(18, 92, 168), rgb(24, 60, 104), rgb(112, 164, 194), rgb(224, 242, 244), rgb(74, 128, 152),
+	rgb(20, 140, 225), rgb(95, 220, 255), rgb(18, 92, 168), rgb(24, 60, 104), rgb(104, 152, 182), rgb(202, 222, 228), rgb(74, 128, 152),
 	gem = "ball",
 	dim = 0.5,
 	bay = function(m, o, w) -- a round arch, waves run along the edge
@@ -399,7 +401,7 @@ local function mushroom(m: Instance, o: CFrame, at: Vector3, high: number, wide:
 	for i = 1, 5 do ball(m, o, wide * (0.1 + i % 2 * 0.05), top + A(0, i * 1.3, 0) * V(wide * 0.38, wide * 0.15, 0), 2) end
 end
 Styles.poison = {
-	rgb(100, 195, 25), rgb(185, 250, 80), rgb(104, 42, 146), rgb(46, 36, 56), rgb(96, 92, 88), rgb(172, 162, 138), rgb(88, 66, 46),
+	rgb(122, 172, 58), rgb(176, 232, 84), rgb(130, 74, 168), rgb(72, 60, 84), rgb(130, 126, 116), rgb(208, 200, 172), rgb(124, 94, 66),
 	rough = M.Cobblestone, fine = M.Slate, gem = "ball",
 	dim = 0.7,
 	bay = function(m, o, w, i) -- creepers with glowing drops
@@ -582,7 +584,7 @@ local function coil(m: Instance, o: CFrame, at: Vector3, high: number, wide: num
 	end
 end
 Styles.bolt = {
-	rgb(118, 72, 255), rgb(255, 222, 60), rgb(66, 44, 160), rgb(24, 22, 46), rgb(62, 60, 104), rgb(92, 88, 146), rgb(50, 44, 88), -- the violet of a thundercloud, only the bolts are yellow: the cathedral of the light has the gold
+	rgb(120, 94, 214), rgb(250, 208, 66), rgb(82, 64, 176), rgb(52, 50, 86), rgb(108, 106, 156), rgb(174, 172, 214), rgb(96, 88, 140), -- the violet of a thundercloud, only the bolts are yellow: the cathedral of the light has the gold
 	rough = M.Metal, fine = M.Metal, square = true,
 	dim = 0.5,
 	bay = function(m, o, w) -- a current runs from holder to holder
@@ -661,7 +663,7 @@ local function halo(m: Instance, o: CFrame, at: CFrame, radius: number, count: n
 	end
 end
 Styles.light = {
-	rgb(232, 146, 34), rgb(255, 196, 72), rgb(196, 146, 62), rgb(164, 124, 66), rgb(226, 220, 208), rgb(250, 247, 238), rgb(214, 186, 138),
+	rgb(232, 146, 34), rgb(255, 196, 72), rgb(196, 146, 62), rgb(164, 124, 66), rgb(190, 178, 158), rgb(230, 221, 203), rgb(214, 186, 138),
 	rough = M.Marble, gem = "splinter",
 	dim = 0.35,
 	bay = function(m, o, w) -- a pointed arch
@@ -760,7 +762,7 @@ local function eye(m: Instance, o: CFrame, at: CFrame, k: number): Part
 	return put(m, o, V(2, 1.8, 0.7) * k, at * C(0, 0, 0), 2)
 end
 Styles.demon = {
-	rgb(205, 18, 50), rgb(255, 70, 95), rgb(92, 10, 26), rgb(20, 15, 21), rgb(50, 36, 46), rgb(74, 52, 62), rgb(44, 20, 26),
+	rgb(176, 36, 58), rgb(244, 70, 92), rgb(120, 24, 42), rgb(52, 42, 54), rgb(98, 80, 94), rgb(156, 134, 148), rgb(104, 60, 62),
 	rough = M.Basalt, fine = M.Slate, square = true, gem = "splinter",
 	bay = function(m, o, w, i) -- teeth, a claw over them
 		put(m, o, V(w, 0.9, 1.2), C(0, -0.4, 0), 4)

@@ -29,7 +29,7 @@ table.insert(spots, { "the jump", 0, Data.high(4), -18.2 })
 for z = 29.4, 42, 1.5 do table.insert(spots, { "round the house on the roof", -11.2, Data.high(4), z }) end
 for _, kind in Heroes.order do
 	local folder = Sim.new("Folder")
-	local parts, solid = 0, {}
+	local parts, shining, solid = 0, 0, {}
 	for _, item in Data.ITEMS do
 		local m = Sim.new("Model", folder)
 		m.Name = item.id
@@ -37,6 +37,7 @@ for _, kind in Heroes.order do
 		check(`{kind}: {item.id} stands`, #m:GetChildren() > 0)
 		for _, p in m:GetChildren() do
 			parts += 1
+			if p.Material == R.Enum.Material.Neon then shining += 1 end
 			local size, at = p.Size, p.CFrame.Position
 			check(`{kind}: {item.id} has sound numbers`, size.X == size.X and size.X > 0 and size.X < 240 and at.X == at.X and math.abs(at.X) < 84 and math.abs(at.Z) < 154, `{size} {at}`)
 			if p.CanCollide then table.insert(solid, { p = p, x = at.X, y = at.Y, z = at.Z, far = size.Magnitude / 2 + 1.3 }) end
@@ -65,7 +66,8 @@ for _, kind in Heroes.order do
 	end
 	check(`{kind} has its own names`, Data.name(Data.byId.pagoda, kind) ~= Data.byId.pagoda.name)
 	check(`{kind}: not too many parts`, parts < 3000, parts)
-	print(`{kind}: {parts} parts`)
+	check(`{kind}: only a few things shine`, shining < 130, shining) -- it was hundreds, and looked cheap
+	print(`{kind}: {parts} parts, {shining} shine`)
 	folder:Destroy()
 end
 print(if fails == 0 then "ok   ALL PASSED" else fails .. " FAILED")
