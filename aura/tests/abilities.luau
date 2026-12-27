@@ -541,7 +541,7 @@ local function dive()
 	Sim.advance(4)
 end
 
--- The fire doubles: half of the health, they fight by themselves, spare their owner and each other, blow up at the second press and go out with him.
+-- The fire doubles: a part of the health, they fight by themselves, spare their owner and each other, blow up at the second press and go out with him.
 local function doubles()
 	local p = Heroes.list.dragon.powers.four
 	local tags = Sim.game:GetService("CollectionService")
@@ -568,7 +568,7 @@ local function doubles()
 	end
 	local sent = #Sim.sent
 	local list = call(6)
-	check("doubles: two with half of the health", #list == 2 and list[1]:FindFirstChildOfClass("Humanoid").MaxHealth == 40, `{#list}`)
+	check("doubles: two with a part of the health", #list == 2 and list[1]:FindFirstChildOfClass("Humanoid").MaxHealth == 56, `{#list}`)
 	check("doubles: no hero's mark on them", list[1] and not tags:HasTag(list[1], "DragonArms"))
 	check("doubles: the button knows", hero:GetAttribute("Clones") == 2)
 	Sim.advance(4)

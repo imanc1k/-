@@ -515,7 +515,7 @@ Moves.list[Moves.FLIP] = { duration = 0.5, impact = 0, lock = 0, damage = 0, pus
 Moves.list[Moves.DASH] = { duration = 0.34, impact = 0, lock = 0, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = dashKeys }
 local function power(kind: string, index: number, move: Move) Moves.kits[kind][index] = move end
 power("dragon", Moves.SKILL, { duration = 1.3, impact = 0.34, lock = 1.05, steady = true, damage = 4, push = 3, lift = 8, dash = 0, limb = "R", keys = skyStrike })
-power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 22, heavy = true, push = 60, lift = 62, dash = 0, limb = "R", keys = skyStrike })
+power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 26, heavy = true, push = 60, lift = 62, dash = 0, limb = "R", keys = skyStrike })
 power("dragon", Moves.ULT, { duration = 1.7, impact = 0.55, lock = 1.5, damage = 16, push = 0, lift = 0, dash = 0, limb = "R", keys = skyCall })
 power("dragon", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 44, heavy = true, push = 85, lift = 55, dash = 0, limb = "R", keys = skyCall })
 power("atom", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 2, push = 30, lift = 6, dash = 0, limb = "R", keys = palmBlast })
@@ -971,7 +971,7 @@ Moves.burn = { damage = 2, ticks = 6, interval = 0.5 }
 Moves.cold = { slow = 2.5, speed = 8, freeze = 1.3, shatter = 8, immune = 6 } -- a heavy power of the ice hero freezes, the next hit breaks the ice
 Moves.poison = { damage = 2, ticks = 5, interval = 0.6 } -- every hit adds three ticks
 Moves.traits = { -- what a hero can do without any power. speed: 16 is ordinary, guard: part of the damage, regain: health per second
-	dragon = { guard = 0.8 }, demon = { speed = 17, guard = 0.9 }, bolt = { speed = 20 }, water = {}, earth = { speed = 15.5, guard = 0.7 }, wind = { speed = 19, jump = 12 }, light = { speed = 17, regain = 1.5 }, poison = { speed = 17 },
+	dragon = { guard = 0.76 }, demon = { speed = 17, guard = 0.9 }, bolt = { speed = 20 }, water = {}, earth = { speed = 15.5, guard = 0.7 }, wind = { speed = 19, jump = 12 }, light = { speed = 17, regain = 1.5 }, poison = { speed = 17 },
 } :: { [string]: { [string]: number } }
 Moves.charge = { max = 5, time = 6, damage = 6 } -- one charge per hit, a heavy atom hit sets them all off
 

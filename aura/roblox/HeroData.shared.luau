@@ -79,7 +79,7 @@ Heroes.list = {
 			-- catch: how close to the aim an enemy has to be, fly: until the arm is there, stay: how long it holds him, high: how far up, throw: how far, time: how long he flies, radius: of the landing
 			wave = P("ХВАТКА", "Огромная рука из-за спины хватает врага. Ещё нажатие: бросок куда смотришь", 10, { "heave", 0.8, 0.26, 0.5 }, { 9, 0, 0 }, { 26, 40, 44, true }, { range = 46, catch = 9, fly = 0.2, stay = 2.2, high = 4.5, throw = 30, time = 0.42, radius = 9 }),
 			-- stay: how long the heart lies in his hand, count: how often it can be squeezed, squeeze: so much harder than the first blow, close: from the press to the pain, heal: for him, every time
-			rain = P("СЕРДЦЕ", "Вырываешь кристальное сердце врага. Три нажатия сжимают его, и это лечит тебя", 14, { "pull", 0.95, 0.3, 0.5 }, { 8, 0, 0 }, { 22, 0, 20, true }, { range = 40, catch = 9, fly = 0.3, stay = 8, count = 3, squeeze = 1.5, close = 0.12, pause = 0.45, heal = 4, soft = true }),
+			rain = P("СЕРДЦЕ", "Вырываешь кристальное сердце врага. Три нажатия сжимают его, и это лечит тебя", 14, { "pull", 0.95, 0.3, 0.5 }, { 8, 0, 0 }, { 25, 0, 20, true }, { range = 40, catch = 9, fly = 0.3, stay = 8, count = 3, squeeze = 1.5, close = 0.12, pause = 0.45, heal = 4, soft = true }),
 			-- time: from gate to gate, stay: how long they are open, radius: how far the hands reach out of them
 			skill = P("ВРАТА", "Шаг в чёрные врата и выход из других. Ещё нажатие: назад. Руки бьют у обоих", 12, { "dash", 0.5, 0.12, 0.4 }, { 18, 34, 24, true }, nil, { range = 40, time = 0.46, stay = 5, radius = 9 }),
 			-- share: the part of the damage that the other one takes, the last blow comes when the thread tears
@@ -113,11 +113,11 @@ Heroes.list = {
 		pale = rgb(206, 236, 244), main = rgb(58, 156, 196), deep = rgb(14, 74, 116), dark = rgb(6, 20, 36), trait = "Живая вода",
 		powers = {
 			-- cut: the jet runs along the floor, wait: nothing happens, time: the water comes out
-			wave = P("ЛЕЗВИЕ", "Тонкая струя режет пол, и из разреза бьёт вода", 8, { "loose", 0.95, 0.36, 0.6 }, { 10, 0, 0 }, { 25, 26, 78, true }, { length = 60, width = 10, cut = 0.3, wait = 0.36, time = 0.26 }),
+			wave = P("ЛЕЗВИЕ", "Тонкая струя режет пол, и из разреза бьёт вода", 8, { "loose", 0.95, 0.36, 0.6 }, { 10, 0, 0 }, { 27, 26, 78, true }, { length = 60, width = 10, cut = 0.3, wait = 0.36, time = 0.26 }),
 			-- fall: it rains, still: the drops hang in the air, shoot: they fly
 			rain = P("СТОП-ДОЖДЬ", "Ливень замирает в воздухе, и все капли летят во врагов", 13, { "clench", 2.6, 0.22, 1.5 }, { 8, 6, 0 }, { 22, 44, 34, true }, { range = 50, radius = 13, fall = 0.72, still = 0.74, shoot = 0.36, ticks = 3 }),
 			-- the times are in Moves.WHIP
-			skill = P("ПЛЕТИ", "Две водяные плети бьют врагов об пол и швыряют вперёд", 13, { "loose", 0.8, 0.28, 0.6 }, { 9, 0, 0 }, { 18, 104, 36, true }, { range = 32, radius = 10, most = 2 }),
+			skill = P("ПЛЕТИ", "Две водяные плети бьют врагов об пол и швыряют вперёд", 13, { "loose", 0.8, 0.28, 0.6 }, { 9, 0, 0 }, { 21, 104, 36, true }, { range = 32, radius = 10, most = 2 }),
 			-- the times are in Moves.SHARKS, leap: how far the great one jumps
 			four = P("АКУЛЫ", "Две акулы кусают врага, третья выпрыгивает из-под него", 13, { "command", 1.1, 0.4, 0.8 }, { 8, 6, 0 }, { 26, 40, 54, true }, { range = 50, radius = 9, leap = 15 }),
 			-- hold: so much damage breaks the sphere, heal: only if it stays whole
@@ -194,7 +194,7 @@ Heroes.list = {
 			-- the times are in Moves.STING. reach: of the tail
 			four = P("ЖАЛО", "Хвост скорпиона бьёт трижды, последний удар пробивает пол", 13, { "command", 0.7, 0.26, 0.26 + Moves.STING.rest }, { 7, 6, 0 }, { 16, 50, 46, true }, { range = 20, radius = 5, reach = 18, big = 9 }),
 			-- reach: how far he leaps, time: until the plague jumps on, jump: how far, weaker: each time, times: how often
-			five = P("ЗАРАЗА", "Заражаешь врага. Через 2 секунды зараза прыгает на соседей", 16, { "palm", 0.7, 0.2, 0.5 }, { 4, 0, 0 }, { 18, 26, 26, true }, { reach = 16, time = 2, jump = 12, weaker = 0.7, times = 3, most = 3, radius = 1 }),
+			five = P("ЗАРАЗА", "Заражаешь врага. Через 2 секунды зараза прыгает на соседей", 16, { "palm", 0.7, 0.2, 0.5 }, { 4, 0, 0 }, { 16, 26, 26, true }, { reach = 16, time = 2, jump = 12, weaker = 0.7, times = 3, most = 3, radius = 1 }),
 			-- the times are in Moves.BLOOM
 			ult = P("КАПЛЯ", "Тишина. Падает одна капля, и сквозь врагов растут чёрные цветы", 1, { "command", 0.9, 0.4, 0.4 + Moves.BLOOM.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 46, radius = 22, most = 10, time = Moves.BLOOM.wither }),
 		},
