@@ -355,7 +355,7 @@ function Kit.warm(kind: string)
 		if specks[name] then continue end
 		local part = Kit.shape(name):Clone()
 		part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = "ShapeSpeck", true, false, false, false, false
-		part.Size, part.Transparency, part.Parent = part.Size * 0.03, 0.96, workspace
+		part.Size, part.Transparency, part.Parent = part.Size * math.min(0.03, 0.12 / part.Size.Magnitude), 0.96, workspace
 		specks[name] = part
 	end
 	if not first then return end
