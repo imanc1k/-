@@ -12,10 +12,10 @@ local V, C, A, TAU, rgb = Vector3.new, CFrame.new, CFrame.Angles, 2 * math.pi, C
 local WHITE = Color3.new(1, 1, 1)
 local FLAT, HIDDEN = Kit.FLAT, C(0, -500, 0)
 local S = Moves.DROWN
-local LIGHT = { Ambient = rgb(92, 62, 70), OutdoorAmbient = rgb(92, 62, 70), Brightness = 0.8, ClockTime = 19.5 }
+local LIGHT = { Ambient = rgb(74, 62, 98), OutdoorAmbient = rgb(74, 62, 98), Brightness = 0.8, ClockTime = 19.5 }
 local function during(time: number, step: (number, number) -> (), done: (() -> ())?) Kit.during(time, step, done or function() end) end
 
--- The dark room: black water to the horizon, a red line of light over it, and rows of arms that rise out of it ------------------------------------------------------
+-- The dark room: black water to the horizon, a violet line of light over it, and rows of arms that rise out of it ------------------------------------------------------
 local FAR, WALLS, TOP, LOW = 176, 12, 120, 8
 local function abyss(ground: Vector3, look: Vector3): any
 	local folder = Instance.new("Folder")
@@ -25,15 +25,15 @@ local function abyss(ground: Vector3, look: Vector3): any
 	local fading: { any } = {}
 	local wide = 2 * FAR * math.tan(math.pi / WALLS) + 0.1
 	for i = 1, WALLS do
-		local wall = Sky.plate(V(wide, TOP + LOW, 0.4), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -FAR), rgb(9, 4, 8), folder)
+		local wall = Sky.plate(V(wide, TOP + LOW, 0.4), face * A(0, (i - 0.5) / WALLS * TAU, 0) * C(0, (TOP - LOW) / 2, -FAR), rgb(6, 4, 11), folder)
 		table.insert(fading, { wall, "Transparency", 0 })
 		local image = Sky.image(Sky.screen(wall, Enum.NormalId.Back, 320, 320), ID.FiendFar, 1, WHITE, 0, 1)
 		image.AnchorPoint, image.Position, image.Size = Vector2.zero, UDim2.fromScale(-(3 - i % 4), 0), UDim2.fromScale(4, 1)
 		table.insert(fading, { image, "ImageTransparency", 0 })
 	end
-	local lid = Sky.plate(V(2 * FAR + 60, 0.4, 2 * FAR + 60), C(ground + up(TOP)), rgb(8, 4, 8), folder)
+	local lid = Sky.plate(V(2 * FAR + 60, 0.4, 2 * FAR + 60), C(ground + up(TOP)), rgb(5, 4, 10), folder)
 	table.insert(fading, { lid, "Transparency", 0 })
-	local bed = Sky.plate(V(352, 0.1, 352), C(ground + up(0.05)), rgb(10, 5, 9), folder, Enum.Material.SmoothPlastic)
+	local bed = Sky.plate(V(352, 0.1, 352), C(ground + up(0.05)), rgb(7, 5, 12), folder, Enum.Material.SmoothPlastic)
 	bed.Reflectance = 0.08
 	table.insert(fading, { bed, "Transparency", 0 })
 	local water = Instance.new("Texture")
@@ -88,19 +88,19 @@ local function watch(f: any)
 	local tone = Instance.new("ColorCorrectionEffect")
 	tone.Name, tone.Parent = "DrownTone", Lighting
 	Later:AddItem(tone, S.rest + 1.5)
-	Kit.tween(tone, 0.5, { Saturation = -0.35, Contrast = 0.14, TintColor = rgb(236, 206, 210) })
+	Kit.tween(tone, 0.5, { Saturation = -0.35, Contrast = 0.14, TintColor = rgb(218, 208, 240) })
 	local world = abyss(ground, look)
 	world.show(true, S.dark - 0.4)
 	Sky.day(true, 0, LIGHT)
 	local lamp = Kit.spot(C(stand + look * 5 + up(6) + side * 3), 0.2, S.rest) -- so that he himself can be seen all the time
-	Kit.light(lamp, rgb(255, 178, 158), 24, 1.5, 1000)
+	Kit.light(lamp, rgb(206, 178, 255), 24, 1.5, 1000)
 	local behind = Kit.spot(C(stand - look * 6 + up(7) - side * 3), 0.2, S.rest)
-	Kit.light(behind, rgb(255, 196, 180), 22, 1.3, 1000)
+	Kit.light(behind, rgb(214, 190, 255), 22, 1.3, 1000)
 	local over = Kit.spot(C(ground + up(13) - look * 9), 0.2, S.rest) -- and those in the hands
-	Kit.light(over, rgb(255, 176, 160), 40, 1.1, 1000)
+	Kit.light(over, rgb(200, 170, 255), 40, 1.1, 1000)
 	during(S.rest - begin, function() world.forest(os.clock() - f.born) end)
-	later(S.swarm, function() Kit.tween(tone, 0.4, { Saturation = 0.1, Contrast = 0.18, TintColor = rgb(255, 222, 218) }) end)
-	later(S.down, function() Kit.tween(tone, 0.4, { Saturation = -0.4, Contrast = 0.06, Brightness = 0.07, TintColor = rgb(240, 226, 232) }) end)
+	later(S.swarm, function() Kit.tween(tone, 0.4, { Saturation = 0.1, Contrast = 0.18, TintColor = rgb(232, 220, 255) }) end)
+	later(S.down, function() Kit.tween(tone, 0.4, { Saturation = -0.4, Contrast = 0.06, Brightness = 0.07, TintColor = rgb(232, 226, 244) }) end)
 	later(S.rest, function() world.folder:Destroy() end)
 	later(S.rest - 0.55, function()
 		Kit.tween(tone, 0.65, { TintColor = WHITE, Saturation = 0, Contrast = 0, Brightness = 0 })
@@ -152,7 +152,8 @@ function Drown.bind(Fiend: any): ((any) -> (), (any, string, { any }) -> ())
 		local function later(s: number, what: () -> ()) task.delay(s, what) end
 		local function sound(name: string, volume: number, speed: number) Kit.sound(if f.watched then SoundService else at, name, volume, speed) end
 		sound("DrownHush", 1.4, 1)
-		Fiend.open(c.character, 0.9, S.swarm)
+		Fiend.open(c.character, 0.3, S.swarm)
+		Fiend.stow(c.character, 0.55) -- the camera flies past his back; then they grow out of him before its eyes
 		-- the water spreads from his palm
 		later(0.3, function()
 			Kit.floor(stand + look * 1.4, ID.FiendWater, 2, 26, 0.8, S.touch, WHITE, { bright = 1.5, high = 0.16 })
@@ -173,9 +174,25 @@ function Drown.bind(Fiend: any): ((any) -> (), (any, string, { any }) -> ())
 			for i = 1, math.ceil(16 * FX.quality) do
 				local angle, r = i * 2.4, 5 + 15 * ((i * 0.618) % 1)
 				local base = at + around(angle, r)
+				if (base - at):Dot(look) < -0.7 * r then base = 2 * at - base end -- there stands the camera
 				local late, tall, turn = rng:NextNumber(0, 0.7), rng:NextNumber(5, 9.5), rng:NextNumber(0, 6)
 				local time = S.down - S.swarm - late
 				task.delay(late, function()
+					if i % 4 == 1 then -- between the hands the thick ones wind themselves out of the water
+						local limb, around_ = Fiend.tendril("great", time + 0.3), if i % 8 == 1 then 1 else -1
+						ripple(base, 8, 1.4)
+						local inward = (at - base).Unit
+						local across = inward:Cross(up(1)) * around_
+						during(time, function(t)
+							local now = t * time
+							local k = (1 - (1 - math.min(now / 0.7, 1)) ^ 2) * (1 - smooth(0.78, 1, t))
+							local s = os.clock() - f.born
+							local reach = smooth(S.lift, S.palm, s)
+							local tip = base + inward * (2 + reach * math.min(r * 0.45, 6)) + across * (3 * math.cos(now * 1.7 + turn)) + up((tall + 2) * (0.75 + 0.15 * math.sin(now * 2.3 + turn)) * k)
+							limb.set(base - up(1), (up(1) - inward * 0.35).Unit, tip, (inward - up(0.7 - 0.5 * reach) + across * math.sin(now * 2 + turn) * 0.5).Unit, k, 1.4)
+						end, function() limb.holder:Destroy() end)
+						return
+					end
 					local arm = Fiend.arm({ width = 1, scale = 1.7, life = time + 0.3 })
 					if i % 3 == 0 then ripple(base, 5, 1.4) end
 					local inward = (at - base).Unit
@@ -195,7 +212,7 @@ function Drown.bind(Fiend: any): ((any) -> (), (any, string, { any }) -> ())
 			local begin = S.lift + 0.35
 			local time = S.still - begin
 			local hand = Fiend.arm({ width = 9, scale = 17, life = time + 0.2 })
-			local edge = Kit.rim(time + 0.2, rgb(120, 10, 20), rgb(255, 70, 50), 0.86)
+			local edge = Kit.rim(time + 0.2, rgb(50, 12, 100), rgb(176, 92, 255), 0.86)
 			edge(hand.open)
 			edge(hand.fist)
 			ripple(at, 26, S.still - S.lift)
