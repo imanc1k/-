@@ -417,4 +417,5 @@ function Island.world(m: Instance, ground: BasePart?) -- what is the same for ev
 	end
 end
 Island.lands = LANDS
+Island.islet, Island.round = islet, round -- also for the island of the trial (TrialServer)
 return Island

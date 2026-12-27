@@ -85,7 +85,7 @@ end
 local function over(ax, ay, aw, ah, bx, by, bw, bh): boolean return ax < bx + bw - 0.5 and bx < ax + aw - 0.5 and ay < by + bh - 0.5 and by < ay + ah - 0.5 end
 local function look(moment: string, body: boolean)
 	local buttons, texts, hidden = {}, {}, 0
-	local modal = if home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" else nil
+	local modal = if home:FindFirstChild("TrialDark") and home:FindFirstChild("TrialDark").Enabled then "TrialDark" elseif home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" else nil
 	for _, o in home:GetDescendants() do
 		if not o:IsA("GuiObject") or not Layout.visible(o) then continue end
 		local g = o:FindFirstAncestorOfClass("ScreenGui")
@@ -231,6 +231,33 @@ tycoon:FireAllClients("bought", "ult")
 settle(1)
 moment("message", true)
 settle(5)
+
+-- The first minutes: the trial, the dark moment, the tasks
+local trial = Sim.new("RemoteEvent")
+trial.Name = "Trial"
+trial.Parent = storage
+Sim.start("client", "TrialClient.client.luau")
+player:SetAttribute("Trial", 1)
+settle(0.3)
+trial:FireAllClients("begin")
+settle(1)
+moment("trial", true)
+trial:FireAllClients("ult")
+settle(1)
+moment("trial, ultimate", true)
+trial:FireAllClients("over")
+settle(1.6)
+moment("powers gone")
+player:SetAttribute("Trial", nil)
+settle(4)
+player:SetAttribute("Task", 5)
+settle(1)
+moment("task", true)
+tycoon:FireAllClients("task", { coins = 120 })
+settle(2.2)
+moment("task done", true)
+settle(4)
+player:SetAttribute("Task", nil)
 local Bar = Sim.module("client", "BossUi")
 local set = Bar.bar("ВЛАДЫКА ЗАТМЕНИЯ", R.Color3.new(1, 0.8, 0.9), R.Color3.new(1, 0.2, 0.5), R.Color3.new(1, 0.1, 0.1))
 local other = Bar.bar("ГРОЗОВОЙ ДРАКОН", R.Color3.new(0.8, 0.9, 1), R.Color3.new(0.4, 0.6, 1), R.Color3.new(0.7, 0.4, 1))

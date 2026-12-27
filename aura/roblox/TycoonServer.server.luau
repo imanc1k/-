@@ -7,6 +7,8 @@ local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
+local Trial = require(ReplicatedStorage:WaitForChild("TrialData")) :: any
+local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shapes = require(ReplicatedStorage:WaitForChild("BaseShapes")) :: any
@@ -30,7 +32,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number } }
+type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number } }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -231,9 +233,46 @@ end
 local function unlock(p: Profile)
 	p.income = Data.income(p.owned) * (if p.passes.Double then 2 else 1) -- the rewards of the fight, the hill and the crates follow the income
 	for _, item in Data.ITEMS do
-		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true) end
+		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true or p.trial) end
 	end
 	p.player:SetAttribute("Costume", if p.owned.suit and p.settings.costume ~= false then true else nil) -- CostumeServer dresses him
+end
+
+-- The tasks of the first minutes (TrialData). The number of the running one is in the save as `step`; without it there are none.
+local foe: BindableFunction? = nil
+local function lead(p: Profile) -- shows the running task, and sends the shadows if it is about them
+	local job = Trial.TASKS[p.settings.step or 0]
+	p.beaten = 0
+	p.player:SetAttribute("Task", if job then p.settings.step else nil)
+	p.player:SetAttribute("Beaten", 0)
+	local base = p.base
+	if not job or job.what ~= "beat" or not base then return end
+	foe = foe or ServerStorage:FindFirstChild("Foe") :: BindableFunction?
+	for _, at in if foe then Trial.GATE else {} do
+		local shadow = (foe :: BindableFunction):Invoke({ name = "Тень", home = base.origin * at, color = Trial.SHADOW, health = Trial.HEALTH, sight = 26 })
+		if not shadow then continue end
+		task.spawn(function() -- it goes with the task
+			while shadow.Parent and profiles[p.player] == p and Trial.TASKS[p.settings.step or 0] == job do task.wait(1) end
+			task.wait(3)
+			shadow:Destroy()
+		end)
+	end
+end
+local function step(p: Profile, what: string, id: string?) -- something has happened: was it the task
+	local job = Trial.TASKS[p.settings.step or 0]
+	if not job or job.what ~= what or job.item ~= id or p.trial then return end
+	if job.count then
+		p.beaten += 1
+		p.player:SetAttribute("Beaten", p.beaten)
+		if p.beaten < job.count then return end
+	end
+	local done = p.settings.step
+	p.settings.step = done + 1
+	while Trial.TASKS[p.settings.step] and p.owned[Trial.TASKS[p.settings.step].item or ""] do p.settings.step += 1 end -- built before he was asked
+	p.coins = math.min(p.coins + job.coins, MOST)
+	show(p)
+	lead(p)
+	remote:FireClient(p.player, "task", { coins = job.coins, last = Trial.TASKS[p.settings.step] == nil })
 end
 
 local function buy(p: Profile, base: Base, item: any)
@@ -245,6 +284,7 @@ local function buy(p: Profile, base: Base, item: any)
 	if item.id == "hall" then honour(p, base) end
 	show(p)
 	remote:FireClient(p.player, "bought", item.id)
+	step(p, "buy", item.id)
 end
 
 local function own(p: Profile, kind: string)
@@ -322,6 +362,10 @@ local function walk(p: Profile, base: Base, dt: number) -- which pad is the play
 		covered(p, false)
 		return
 	end
+	if p.trial then -- far away on his island: nothing hurts him there
+		covered(p, true)
+		return
+	end
 	local at = base.origin:Inverse() * root.Position
 	local used = serve(p, base, humanoid, at, dt)
 	covered(p, p.guard and Hill.inside(at) and os.clock() - math.max(p.struck, p.player:GetAttribute("Fought") or 0) > Hill.CALM)
@@ -342,6 +386,7 @@ local function walk(p: Profile, base: Base, dt: number) -- which pad is the play
 			p.collected = os.clock()
 			show(p)
 			remote:FireClient(p.player, "collect", sum)
+			step(p, "collect")
 		end
 		p.on = "collect"
 		return
@@ -594,7 +639,8 @@ end
 local function restart(p: Profile) -- everything from the beginning, as for somebody who has never been here
 	p.coins, p.bank = 0, 0
 	table.clear(p.owned)
-	p.settings.costume = nil
+	p.settings.costume, p.settings.step, p.new = nil, nil, true
+	lead(p)
 	for kind in p.heroes do p.player:SetAttribute("Own_" .. kind, nil) end
 	table.clear(p.heroes)
 	unlock(p)
@@ -642,13 +688,34 @@ till.OnInvoke = function(player: Player, what: string, value: boolean): number?
 	local sum = if what == "hill" then Hill.hill(p.income, value) else Hill.crate(p.income, value)
 	p.coins = math.min(p.coins + sum, MOST)
 	show(p)
+	step(p, what)
 	return sum
 end
 till.Parent = ServerStorage
 
+local function begin(p: Profile) -- the trial is over, or there was none: his base and the first task
+	p.trial = false
+	p.settings.step = 1
+	p.player:SetAttribute("Trial", nil)
+	p.player:SetAttribute("Ult", 0)
+	unlock(p)
+	lead(p)
+	if p.player.Character then home(p, p.player.Character) end
+	task.spawn(save, p, false)
+end
+local over = Instance.new("BindableEvent") -- TrialServer: his trial is over
+over.Name = "TrialOver"
+over.Event:Connect(function(player: Player)
+	local p = profiles[player]
+	if not p then return end
+	begin(p)
+	player:LoadCharacter() -- a fresh body: nothing of his powers clings to it any more, whatever he was just doing
+end)
+over.Parent = ServerStorage
+
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, passes = {}, receipts = {}, boosts = {} }
+	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {} }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -658,12 +725,21 @@ local function join(player: Player)
 	stats.Parent = player
 	player.CharacterAdded:Connect(function(character)
 		task.wait(0.2) -- after the engine has put it on the common spawn
-		if player.Character == character then home(p, character) end
+		if player.Character == character and not p.trial then home(p, character) end
 	end)
 	local entered = false
 	player:GetAttributeChangedSignal("Hero"):Connect(function()
 		if not player:GetAttribute("Hero") then return end -- he chooses anew: until then the old house stands
 		if p.base and p.base.kind ~= player:GetAttribute("Hero") then raise(p, p.base) end
+		if p.new then -- the first time in this game: first he may try out everything (TrialServer)
+			p.new = false
+			entered = true
+			local go = ServerStorage:FindFirstChild("TrialGo") :: BindableFunction?
+			p.trial = go ~= nil
+			unlock(p)
+			if go and go:Invoke(player) then return end
+			begin(p)
+		end
 		if entered then return end
 		entered = true -- the first hero is picked at the entrance: from there everybody comes to the own base
 		if p.base and player.Character then home(p, player.Character) end
@@ -674,10 +750,11 @@ local function join(player: Player)
 			local now = player:GetAttribute(name) or 0
 			local sum = math.max(now - before, 0) * Data.reward(p.income, dummy) * (if name == "Crowns" then Hill.CROWN else 1)
 			before = now
-			if sum == 0 or not p.ready then return end
+			if sum == 0 or not p.ready or p.trial then return end
 			p.coins += sum
 			show(p)
 			remote:FireClient(player, if name == "Crowns" then "crown" else "reward", sum)
+			step(p, "beat")
 		end)
 	end
 
@@ -698,12 +775,19 @@ local function join(player: Player)
 		end
 		configure(p, data.settings)
 		if type(data.settings) == "table" and data.settings.costume == false then p.settings.costume = false end
+		if type(data.settings) == "table" and type(data.settings.step) == "number" then p.settings.step = data.settings.step end
+	end
+	p.new = next(p.owned) == nil and p.settings.step == nil and (canSave or RunService:IsStudio()) -- a save that could not be read says nothing about him
+	if p.new and player:GetAttribute("Hero") then -- was quicker than his save: straight on to the tasks
+		p.new = false
+		p.settings.step = 1
 	end
 	p.ready = true
 	if profiles[player] ~= p then save(p, true) return end -- left while loading: free the save again
 	unlock(p)
 	show(p)
 	settle(p)
+	lead(p)
 	passes(p)
 	if not canSave then remote:FireClient(player, "nosave") end
 end
