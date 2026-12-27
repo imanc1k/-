@@ -15,9 +15,12 @@ for _, name in { "CubeFrame", "VortexPale", "VortexMain", "VortexDeep", "RockA",
 	mesh.Parent = storage
 end
 for _, item in place:GetService("Lighting"):GetChildren() do if item.ClassName == "BloomEffect" then Sim.import(item, Sim.game:GetService("Lighting")) end end
-local shop = Sim.new("RemoteEvent") -- of the tycoon, which does not run here
-shop.Name = "Tycoon"
-shop.Parent = storage
+local island = process.env.ISLAND -- with the real map round him: ISLAND=1, or the heroes of the other bases: ISLAND=dragon,ice
+if not island then
+	local shop = Sim.new("RemoteEvent") -- of the tycoon, which does not run here
+	shop.Name = "Tycoon"
+	shop.Parent = storage
+end
 Sim.modules()
 
 local CLOTHES = { dragon = R.Color3.fromRGB(70, 30, 26), ice = R.Color3.fromRGB(38, 62, 92), atom = R.Color3.fromRGB(54, 34, 78), normal = R.Color3.fromRGB(66, 70, 84), demon = R.Color3.fromRGB(44, 16, 26), bolt = R.Color3.fromRGB(40, 40, 78),
@@ -26,8 +29,16 @@ local film = process.args[1] == "film"
 local wanted = if film then process.args[3] else nil
 local player, spawnBody = Sim.join("Hero", CF.new(0, 3, 6), { Head = R.Color3.fromRGB(232, 190, 150), All = CLOTHES[wanted or "normal"] })
 Sim.workspace:SetAttribute("DummyRow", -22) -- the distances below were measured with them there
+if island then
+	Sim.meadow = true -- film_shot.luau draws the real floor and the day
+	local items = {}
+	for _, item in Sim.module("server", "TycoonData").ITEMS do table.insert(items, item.id) end
+	Sim.saves.p1 = { coins = 0, items = items, time = 0 }
+	for _, name in { "TycoonServer", "IslandServer", "HillServer" } do Sim.start("server", name .. ".server.luau") end
+end
 Sim.start("server", "CombatServer.server.luau")
 Sim.start("client", "CombatClient.client.luau")
+if island then for _, name in { "TycoonClient", "HillClient" } do Sim.start("client", name .. ".client.luau") end end
 if process.env.AURA then Sim.start("client", "AuraClient.client.luau") end
 if process.env.COSTUME then
 	Sim.start("server", "CostumeServer.server.luau")
@@ -36,6 +47,10 @@ end
 local Moves, Heroes = Sim.module("client", "CombatMoves"), Sim.module("client", "HeroData")
 local hero = spawnBody()
 local root, humanoid = hero:FindFirstChild("HumanoidRootPart"), hero:FindFirstChildOfClass("Humanoid")
+if island then
+	Sim.advance(1)
+	player:SetAttribute("Hero", wanted or "dragon")
+end
 for _, slot in Heroes.SLOTS do player:SetAttribute("Has_" .. slot, true) end
 for kind in Heroes.list do player:SetAttribute("Own_" .. kind, true) end
 if not film then -- the cursor lies where the hero looks
@@ -53,7 +68,8 @@ for _, e in Sim.errors do print("ERROR", e) end
 Sim.errors = {}
 
 local dummies = {}
-for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero then table.insert(dummies, m) end end
+for _, m in Sim.workspace:GetChildren() do if m.ClassName == "Model" and m ~= hero and m:FindFirstChildOfClass("Humanoid") then table.insert(dummies, m) end end
+while #dummies > 3 do table.remove(dummies) end -- not the one in the dojo of the base
 local function reset(kind: string, name: string?) -- the hero in front of the plain dummy; what works around him needs him near
 	local tags = Sim.game:GetService("CollectionService")
 	for other, h in Heroes.list do if other ~= kind then tags:RemoveTag(hero, h.tag) end end
@@ -1391,17 +1407,31 @@ local function earth()
 	arena.Name, arena.Parent = "Tycoon", Sim.workspace
 	for i, wide in { 84, 86 } do
 		local disc = Sim.new("Part")
-		disc.Anchored, disc.Size, disc.CFrame = true, V3.new(0.1, wide, wide), CF.new(hero:FindFirstChild("HumanoidRootPart").Position * V3.new(1, 0, 1) + V3.new(0, 0.03 - i * 0.01, 0)) * CF.Angles(0, 0, math.pi / 2)
-		disc.Parent = arena
+		disc.Anchored, disc.Size, disc.CFrame = true, V3.new(0.1, wide, wide), CF.new(0, 0.03 - i * 0.01, 0) * CF.Angles(0, 0, math.pi / 2)
+		disc.Shape, disc.Parent = R.Enum.PartType.Cylinder, arena
 		table.insert(rugs, disc)
 	end
 	local plate = Sim.new("SpawnLocation") -- unseen, it lies over the discs in the middle of the arena
 	plate.Anchored, plate.Transparency, plate.Size, plate.CFrame = true, 1, V3.new(12, 0.4, 12), CF.new(rugs[1].Position + V3.new(0, 0.5, 0))
 	plate.Parent = Sim.workspace
 	Sim.rugs = { plate, rugs[1], rugs[2] }
+	local isle, sea, road = Sim.new("Folder"), Sim.new("Part"), Sim.new("Part") -- the sea goes on under the ground of the island, as in IslandShapes
+	isle.Name, isle.Parent = "Island", Sim.workspace
+	sea.Name, sea.Anchored, sea.Size, sea.CFrame, sea.Parent = "Sea", true, V3.new(2048, 1, 2048), CF.new(0, -2.9, 0), isle
+	road.Anchored, road.Size, road.CFrame, road.Parent = true, V3.new(10, 0.12, 60), CF.new(rugs[1].Position + V3.new(60, 0, 0)), arena -- beside the gap
 	call("ult", 14)
 	Sim.advance(S.down - 0.1)
 	check("canyon: the discs of the arena are gone too", rugs[1].LocalTransparencyModifier == 1 and rugs[2].LocalTransparencyModifier == 1)
+	local wet, inner = 0, 0
+	for _, d in Sim.workspace:FindFirstChild("Canyon"):GetChildren() do
+		if d.Name == "GroundPiece" and math.abs(d.Position.Y + 2.9) < 0.01 then
+			wet += 1
+			local off = d.CFrame:PointToObjectSpace(V3.new(0, -2.9, -15))
+			if math.abs(off.X) < d.Size.X / 2 and math.abs(off.Z) < d.Size.Z / 2 then inner += 1 end
+		end
+	end
+	check("canyon: no sea in it, but still round the island", sea.LocalTransparencyModifier == 1 and wet == 4 and inner == 0, `{wet} pieces, {inner} in the canyon`)
+	check("canyon: a road beside it stays", road.LocalTransparencyModifier == 0)
 	local caught, low = {}, 0
 	for _, m in dummies do if m:GetAttribute("Held") then table.insert(caught, m) low = math.min(low, m:FindFirstChild("HumanoidRootPart").Position.Y) end end
 	check("canyon: they have fallen in", #caught > 0 and low < -30, `{#caught} caught, {low}`)
@@ -1417,7 +1447,9 @@ local function earth()
 	loose("canyon")
 	check("canyon: the ground is whole again", Sim.workspace:FindFirstChild("Canyon") == nil and base.LocalTransparencyModifier == 0, base.LocalTransparencyModifier)
 	check("canyon: the discs lie there again", rugs[1].LocalTransparencyModifier == 0 and rugs[2].LocalTransparencyModifier == 0)
+	check("canyon: the sea is back", sea.LocalTransparencyModifier == 0)
 	arena:Destroy()
+	isle:Destroy()
 	Sim.rugs = {}
 	plate:Destroy()
 	check("canyon: the camera is back", Sim.workspace.CurrentCamera.CameraType == R.Enum.CameraType.Custom)

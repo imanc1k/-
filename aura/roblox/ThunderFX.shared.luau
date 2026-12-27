@@ -185,6 +185,7 @@ local function watch(f: any)
 	later(S.rest, function() f.world.folder:Destroy() end)
 	later(S.rest - 0.55, function()
 		Kit.tween(tone, 0.65, { TintColor = WHITE, Saturation = 0, Contrast = 0, Brightness = 0 })
+		f.world.folder:SetAttribute("Leaving", true) -- HillClient brings the island back
 		f.world.show(false, 0.5)
 		Sky.day(false, 0.5)
 	end)

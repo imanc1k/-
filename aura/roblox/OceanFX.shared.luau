@@ -157,6 +157,7 @@ local function watch(f: any)
 			local s = S.flood + t * (S.land - S.flood)
 			for _, move in world.moving do move(s) end
 			if s < S.drain then return end
+			world.folder:SetAttribute("Leaving", true) -- HillClient brings the island back
 			local k = (s - S.drain) / (S.land - S.drain) -- it comes down: first slowly, then all of it
 			for _, h in world.parts do h.part.CFrame = h.cf - up((TOP + 2) * k ^ 1.7) end
 		end, function() world.folder:Destroy() end)

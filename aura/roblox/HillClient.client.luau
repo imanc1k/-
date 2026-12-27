@@ -7,6 +7,7 @@ local Data = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Tycoon = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
+local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Hill") :: RemoteEvent
 local world = workspace:WaitForChild("Tycoon")
 local player = Players.LocalPlayer
@@ -76,7 +77,10 @@ local title, under = line(0, 0.55, GOLD), line(0.55, 0.4, Color3.new(1, 1, 1))
 local WORLDS = { "StormField", "WindSky", "WaterDeep", "DrownField", "DuskField", "NightField" } -- the folders of ThunderFX, SkyFX, OceanFX, DrownFX, DuskFX, BloomFX
 local inside = false
 local function elsewhere(): boolean
-	for _, name in WORLDS do if workspace:FindFirstChild(name) then return true end end
+	for _, name in WORLDS do
+		local field = workspace:FindFirstChild(name)
+		if field and not field:GetAttribute("Leaving") then return true end -- it already becomes clear: the island has to be there behind it
+	end
 	return false
 end
 local function veil(root: Instance?, gone: boolean?)
@@ -233,8 +237,9 @@ RunService.RenderStepped:Connect(function(dt: number)
 	if (world:GetAttribute("Elsewhere") == true) ~= other then
 		world:SetAttribute("Elsewhere", if other then true else nil)
 		veil(workspace:FindFirstChild("Island"), other)
+		for _, d in world:GetChildren() do if d:IsA("BasePart") and d.Material == Enum.Material.Neon then d.LocalTransparencyModifier = if other then 1 else 0 end end -- the bright edge of the arena
 	end -- only on this screen: TycoonClient hides the bases
-	other = other or workspace:FindFirstChild("Canyon") ~= nil -- the ground of the arena opens: the bases stay, the hill would hang over the gap
+	other = other or Scene.running() or workspace:FindFirstChild("Canyon") ~= nil -- in a film the pillars would stand before the camera; the ground of the arena opens: the bases stay, the hill would hang over the gap
 	if other ~= inside then
 		inside, checked = other, 0
 		disc.LocalTransparencyModifier = if inside then 1 else 0

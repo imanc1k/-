@@ -45,6 +45,10 @@ return function(Sim: any, eye: any): any -- eye: see film.luau
 	add(f.c, camera.FieldOfView)
 	local lamp = Sim.game:GetService("Lighting")
 	f.a = { r3(lamp.OutdoorAmbient.R / 0.46), r3(lamp.OutdoorAmbient.G / 0.49), r3(lamp.OutdoorAmbient.B / 0.6), r3(lamp.Brightness / 2.98) } -- against the usual light of the place
+	if Sim.meadow then
+		f.a[5] = 1
+		if lamp.ClockTime < 18 then f.sky = { 0.36, 0.62, 0.9 } end
+	end
 	for _, e in lamp:GetChildren() do
 		if e.ClassName ~= "ColorCorrectionEffect" then continue end
 		local g = {}
@@ -102,7 +106,7 @@ return function(Sim: any, eye: any): any -- eye: see film.luau
 		local class, parent = o.ClassName, o.Parent
 		if o:IsA("BasePart") then
 			local clear = 1 - (1 - o.Transparency) * (1 - o.LocalTransparencyModifier)
-			if o.Name == "Baseplate" then
+			if o.Name == "Baseplate" and not Sim.meadow then
 				if clear > 0.99 then f.a[5] = 1 end -- the floor is hidden (CanyonFX), its pieces lie there instead
 				continue
 			end
@@ -113,7 +117,7 @@ return function(Sim: any, eye: any): any -- eye: see film.luau
 			local p = { if class == "MeshPart" then (if parent.ClassName == "Model" and parent:FindFirstChildOfClass("Humanoid") then (if o.Name == "Head" then "ball" else "block") else o.Name) elseif class == "WedgePart" then "wedge" elseif class == "CornerWedgePart" then "corner" else SHAPE[o.Shape] or "block" }
 			add(p, o.Size.X, o.Size.Y, o.Size.Z)
 			frameOf(p, o.CFrame)
-			add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 elseif o.Name == "GroundPiece" then 5 else MATERIAL[o.Material] or 0)
+			add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 elseif o.Name == "GroundPiece" and not Sim.meadow then 5 else MATERIAL[o.Material] or 0)
 			add(p, if class == "MeshPart" and o.TextureID == "" then 1 else 0) -- its own colour instead of the picture
 			if fill > 0 and fill <= 0.5 then add(p, glow.FillColor.R, glow.FillColor.G, glow.FillColor.B, fill) end -- lies over it whatever the light is
 			table.insert(f.p, p)
