@@ -62,7 +62,6 @@ local function refresh()
 	more.Text = `Доход x{Rebirth.times(n)} → x{Rebirth.times(n + 1)}`
 	local new = Rebirth.GIFTS[n + 1]
 	local shown = new or Rebirth.GIFTS[Rebirth.gift(n, player:GetAttribute("Set_gift")) or 1]
-	for _, old in icon:GetChildren() do old:Destroy() end
 	Icons.other(icon, shown.id)
 	giftName.Text = if new then `НОВЫЙ ДАР: {shown.name}` else `ТВОЙ ДАР: {shown.name}`
 	giftAbout.Text = shown.about
