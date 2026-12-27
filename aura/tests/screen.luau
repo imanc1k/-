@@ -49,6 +49,7 @@ for i = 1, 24 do
 end
 Sim.start("server", "DailyServer.server.luau")
 Sim.start("client", "DailyClient.client.luau")
+Sim.start("client", "PetMenu.client.luau")
 local Lang = Sim.module("client", "Lang")
 local english = process.env.LOCALE ~= nil and process.env.LOCALE ~= "ru-ru" -- LOCALE=en-us: everything has to be English
 Sim.start("client", "LangClient.client.luau")
@@ -92,11 +93,11 @@ end
 local function over(ax, ay, aw, ah, bx, by, bw, bh): boolean return ax < bx + bw - 0.5 and bx < ax + aw - 0.5 and ay < by + bh - 0.5 and by < ay + ah - 0.5 end
 local function look(moment: string, body: boolean)
 	local buttons, texts, hidden = {}, {}, 0
-	local modal = if home:FindFirstChild("TrialDark") and home:FindFirstChild("TrialDark").Enabled then "TrialDark" elseif home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" elseif home:FindFirstChild("GiftMenu").Enabled then "GiftMenu" else nil
+	local modal = if home:FindFirstChild("TrialDark") and home:FindFirstChild("TrialDark").Enabled then "TrialDark" elseif home:FindFirstChild("EntryGui") then "EntryGui" elseif home:FindFirstChild("HeroMenu").Enabled then "HeroMenu" elseif home:FindFirstChild("AdminMenu") and home:FindFirstChild("AdminMenu").Enabled then "AdminMenu" elseif home:FindFirstChild("ShopMenu").Enabled then "ShopMenu" elseif home:FindFirstChild("PetMenu").Enabled then "PetMenu" elseif home:FindFirstChild("GiftMenu").Enabled then "GiftMenu" else nil
 	for _, o in home:GetDescendants() do
 		if not o:IsA("GuiObject") or not Layout.visible(o) then continue end
 		local g = o:FindFirstAncestorOfClass("ScreenGui")
-		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu" or g.Name == "ShopMenu" or g.Name == "GiftMenu") then continue end
+		if (if modal then g.Name ~= modal else g.Name == "HeroMenu" or g.Name == "AdminMenu" or g.Name == "ShopMenu" or g.Name == "GiftMenu" or g.Name == "PetMenu") then continue end
 		local r = Layout.rect(o)
 		if o:IsA("GuiButton") and r.w * r.h > 0.4 * screen.w * screen.h then continue end -- the dark curtain behind the menu
 		local window = o:FindFirstAncestorOfClass("ScrollingFrame")
@@ -166,7 +167,7 @@ local function dump(name: string)
 			if not c:IsA("GuiObject") or not c.Visible then continue end
 			order += 1
 			local r = Layout.rect(c)
-			local item: any = { x = r.x, y = r.y, w = r.w, h = r.h, k = r.k, z = c.ZIndex, d = g.DisplayOrder, n = order, back = hex(c.BackgroundColor3), clear = c.BackgroundTransparency, clip = clip, icon = c:GetAttribute("Icon"), turn = c.Rotation, name = c.Name }
+			local item: any = { x = r.x, y = r.y, w = r.w, h = r.h, k = r.k, z = c.ZIndex, d = g.DisplayOrder, n = order, back = hex(c.BackgroundColor3), clear = c.BackgroundTransparency, clip = clip, icon = c:GetAttribute("Icon") or (if c:IsA("ViewportFrame") then c.Parent.Name .. (if c.ImageColor3.R < 0.5 then "_off" else "") else nil), turn = c.Rotation, name = c.Name }
 			local corner, fill = c:FindFirstChildOfClass("UICorner"), c:FindFirstChildOfClass("UIGradient")
 			if corner then item.round = corner.CornerRadius.Scale * math.min(r.w, r.h) + corner.CornerRadius.Offset * r.k end
 			if fill then
@@ -259,6 +260,15 @@ settle(1)
 check("the button opens it", gifts.Enabled)
 gifts:FindFirstChild("Close", true).Activated:Fire()
 settle(1)
+player:SetAttribute("Pets", "ice:2,wind:5,demon:1")
+player:SetAttribute("Pet", "ice")
+player:SetAttribute("Shards", 60)
+home:FindFirstChild("PetButton"):FindFirstChild("PetButton").Activated:Fire()
+settle(1)
+moment("pets")
+home:FindFirstChild("PetMenu").Enabled = false
+player:SetAttribute("Menu", nil)
+settle(0.5)
 tycoon:FireAllClients("bought", "ult")
 settle(1)
 moment("message", true)
