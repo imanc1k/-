@@ -12,6 +12,7 @@ local remote = ReplicatedStorage:WaitForChild("Hill") :: RemoteEvent
 local world = workspace:WaitForChild("Tycoon")
 local player = Players.LocalPlayer
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
+local rng = Random.new()
 local GOLD, PALE, RED = Color3.fromRGB(255, 200, 70), Color3.fromRGB(255, 232, 160), Color3.fromRGB(255, 70, 60)
 local GLOW, RING, FLOW, NET = "rbxassetid://__GLOWWHITE__", "rbxassetid://__RINGWHITE__", "rbxassetid://__FLOW__", "rbxassetid://__SEANET__"
 
@@ -128,17 +129,24 @@ local function headOf(who: Player?): BasePart?
 end
 
 -- Crates --------------------------------------------------------------------------------------------------------------------------
-type Fall = { model: Instance, parts: { { part: BasePart, home: CFrame } }, born: number, at: Vector3, color: Color3 }
-local falling: { Fall } = {}
+type Piece = { part: BasePart, kind: string, home: CFrame }
+type Chest = { model: Instance, pieces: { Piece }, place: CFrame, born: number, at: Vector3, gold: boolean, color: Color3, lamp: BasePart, ray: Beam, landed: boolean, opened: number?, burst: boolean, phase: number }
+local chests: { Chest } = {}
 local yard = world:WaitForChild("Crates")
+local BLUE = Color3.fromRGB(120, 200, 255)
+-- Seconds after somebody has touched it: it trembles until the lock bursts, the lid flies open, in the end it is gone.
+local BURST, WIDE, GONE = 0.42, 1.85, 2.75
 local function arrive(m: Instance)
 	task.wait() -- all parts have arrived
 	if not m.Parent then return end
-	local at, gold = m:GetAttribute("At"), m:GetAttribute("Gold")
-	local color = if gold then GOLD else Color3.fromRGB(120, 200, 255)
-	local parts = {}
-	for _, p in m:GetChildren() do if p:IsA("BasePart") then table.insert(parts, { part = p, home = p.CFrame }) end end
-	table.insert(falling, { model = m, parts = parts, born = m:GetAttribute("Born"), at = at, color = color })
+	local at, gold, place = m:GetAttribute("At"), m:GetAttribute("Gold") == true, m:GetAttribute("Place")
+	if not at or not place then return end -- opened before he came
+	local color = if gold then GOLD else BLUE
+	local pieces: { Piece } = {}
+	for _, p in m:GetChildren() do if p:IsA("BasePart") then 
+		p:SetAttribute("Whole", p.Size) -- it shrinks in the end
+		table.insert(pieces, { part = p, kind = p:GetAttribute("Piece") or "Body", home = place:ToObjectSpace(p.CFrame) })
+	end end
 	local lamp = solid(Vector3.one * 0.2, color) -- a ray that can be seen from every base
 	lamp.Name, lamp.Transparency, lamp.CFrame = "CrateLight", 1, C(at + V(0, 4, 0))
 	lamp.Parent = m
@@ -146,10 +154,156 @@ local function arrive(m: Instance)
 	ray.TextureMode, ray.TextureLength, ray.TextureSpeed = Enum.TextureMode.Static, 40, 0.4
 	ray.Color, ray.Transparency = ColorSequence.new(color), NumberSequence.new(if gold then 0.1 else 0.25, 1)
 	ray.Width1 = 1.5
+	table.insert(chests, { model = m, pieces = pieces, place = place, born = m:GetAttribute("Born"), at = at, gold = gold, color = color, lamp = lamp, ray = ray, landed = false, burst = false, phase = at.X })
 	if gold and workspace:GetServerTimeNow() - m:GetAttribute("Born") < 2 then say("Упал золотой ящик! Ищи жёлтый луч", GOLD, 2.6) end
 end
 yard.ChildAdded:Connect(arrive)
 for _, m in yard:GetChildren() do task.spawn(arrive, m) end
+
+local HINGE, LOCK = Data.HINGE :: Vector3, Data.LOCK :: Vector3
+local function pose(c: Chest, body: CFrame, lid: number, lock: CFrame?, size: number) -- `lid`: how far it is open, `lock`: where the lock flies, seen from its place
+	for _, p in c.pieces do
+		local at = p.home
+		if p.kind == "Lid" and lid ~= 0 then at = C(HINGE) * A(lid, 0, 0) * C(-HINGE) * at end
+		if p.kind == "Lock" and lock then at = C(LOCK) * lock * C(-LOCK) * at end
+		if size ~= 1 then at = C(at.Position * size) * at.Rotation end
+		p.part.CFrame = c.place * body * at
+	end
+end
+local function swing(t: number): number -- the lid: flies past its goal, comes back and settles
+	if t <= 0 then return 0 end
+	return WIDE * (1 - math.exp(-6.5 * t) * math.cos(t * 11))
+end
+local function fountain(c: Chest, who: Player?, many: number) -- coins leap out of the chest, hang for a moment and rush to the hero who has opened it
+	local mouth = c.place * V(0, 2, -0.2)
+	for i = 1, many do
+		task.delay(i * 0.035, function()
+			local coin = solid(V(0.16, 1, 1) * rng:NextNumber(0.75, 1.1), GOLD, Enum.Material.Metal)
+			coin.Name, coin.Shape = "CrateCoin", Enum.PartType.Cylinder
+			local a, far, high, spin = rng:NextNumber(0, 2 * math.pi), rng:NextNumber(1, 3.6), rng:NextNumber(4, 7.5), rng:NextNumber(5, 11)
+			local top = mouth + V(math.cos(a) * far, high, math.sin(a) * far)
+			local born, up, fly = os.clock(), rng:NextNumber(0.42, 0.55), rng:NextNumber(0.3, 0.42)
+			local tilt = A(a, a * 2, 0)
+			while true do
+				local t = os.clock() - born
+				if t >= up + fly then break end
+				local at
+				if t < up then
+					local k = t / up
+					at = mouth:Lerp(top, 1 - (1 - k) ^ 2)
+				else
+					local k = (t - up) / fly
+					local body = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+					at = top:Lerp(if body then body.Position else c.at + V(math.cos(a) * 5, 0.3, math.sin(a) * 5), k * k * k)
+				end
+				coin.CFrame = C(at) * tilt * A(t * spin, t * spin * 0.6, 0)
+				RunService.RenderStepped:Wait()
+			end
+			coin:Destroy()
+		end)
+	end
+end
+local function number(c: Chest, sum: number) -- how much it was, rises out of the chest
+	local board = Instance.new("BillboardGui")
+	board.Name = "CrateSum"
+	board.Size, board.StudsOffsetWorldSpace, board.MaxDistance, board.LightInfluence, board.AlwaysOnTop, board.Adornee = UDim2.fromScale(9, 2), V(0, 1, 0), 120, 0, true, c.lamp
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency, l.Size = 1, UDim2.fromScale(1, 1)
+	l.Font, l.TextScaled, l.TextColor3, l.TextStrokeTransparency = Enum.Font.GothamBlack, true, if c.gold then PALE else GOLD, 0.2
+	l.Text = `+{Tycoon.text(sum)}`
+	l.Parent = board
+	board.Parent = c.lamp
+	TweenService:Create(board, TweenInfo.new(1.1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { StudsOffsetWorldSpace = V(0, 5.5, 0) }):Play()
+	task.delay(1.5, function() TweenService:Create(l, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play() end)
+end
+local opening: { [Instance]: { who: Player, sum: number } } = {}
+local function spill(c: Chest) -- the moment the lid flies open
+	local told = opening[c.model]
+	opening[c.model] = nil
+	local near = (workspace.CurrentCamera.CFrame.Position - c.at).Magnitude < 160
+	if near then
+		local spot = ringOut(c.at + V(0, 2.2, 0), c.color, if c.gold then 22 else 13)
+		FX.sound(spot, "HitSound", 0.7, 0.8)
+		FX.sound(spot, "DawnGlint", 0.9, if c.gold then 0.8 else 1)
+		local shaft = ribbon(c.lamp, V(0, -2.2, 0), V(0, 9, 0), 3.4, FLOW) -- light out of the open chest
+		shaft.TextureMode, shaft.TextureLength, shaft.TextureSpeed = Enum.TextureMode.Static, 14, 1.4
+		shaft.Color, shaft.Width1 = ColorSequence.new(PALE, c.color), 6.5
+		shaft.Transparency = NumberSequence.new(0.35, 1)
+		local lamp = Instance.new("PointLight")
+		lamp.Color, lamp.Brightness, lamp.Range = c.color, 0.7, 13
+		lamp.Parent = c.lamp
+		task.delay(1.6, function()
+			TweenService:Create(lamp, TweenInfo.new(0.7), { Brightness = 0 }):Play()
+			TweenService:Create(shaft, TweenInfo.new(0.7), { Width0 = 0, Width1 = 0 }):Play()
+		end)
+		fountain(c, told and told.who, math.floor((if c.gold then 26 else 14) * (0.5 + 0.5 * FX.quality)))
+		if told then number(c, told.sum) end
+	end
+	if told and told.who == player then say(`{if c.gold then "Золотой ящик" else "Ящик"}: +{Tycoon.text(told.sum)}`, GOLD, 1.6) end
+end
+local function crates(server: number) -- every frame
+	local eye = workspace.CurrentCamera.CFrame.Position
+	for i = #chests, 1, -1 do
+		local c = chests[i]
+		if not c.model.Parent then
+			opening[c.model] = nil
+			table.remove(chests, i)
+			continue
+		end
+		local opened = c.model:GetAttribute("Opened")
+		if opened and not c.opened then
+			c.opened = os.clock() -- his own clock from here on: the message may come a little late, nothing of it is left out
+			c.ray.Enabled = false
+			if (eye - c.at).Magnitude < 160 then FX.sound(c.lamp, "Whoosh", 0.5, 0.7) end
+		end
+		if c.opened then
+			local t = os.clock() - c.opened
+			if t >= BURST and not c.burst then
+				c.burst = true
+				spill(c)
+			end
+			local s, shake = t - BURST, math.clamp(t / BURST, 0, 1)
+			if s < 0 then -- trembles harder and harder, the lid already rattles
+				pose(c, C(0, 0.18 * shake * math.abs(math.sin(t * 34)), 0) * A(0.05 * shake * math.sin(t * 47), 0, 0.09 * shake * math.sin(t * 39)), 0.1 * shake * math.abs(math.sin(t * 30)), nil, 1)
+			else
+				local hop = if s < 0.32 then 1.1 * math.sin(s / 0.32 * math.pi) else 0
+				local size = 1 - math.clamp((s - GONE + BURST + 0.35) / 0.35, 0, 1) ^ 2
+				pose(c, C(0, hop, 0) * A(-0.12 * math.exp(-5 * s) * math.sin(s * 16), 0, 0), swing(s), C(s * 3, 9 * s - 17 * s * s, -8 * s) * A(-s * 13, s * 5, 0), math.max(size, 0.02))
+				for _, p in c.pieces do
+					if p.kind == "Lock" and s > 0.75 or size <= 0 then p.part.Transparency = 1 end
+				end
+				if size < 1 and size > 0 then for _, p in c.pieces do
+					p.part.Size = (p.part:GetAttribute("Whole") or p.part.Size) * math.max(size, 0.02)
+				end end
+			end
+			continue
+		end
+		local t = (server - c.born) / Data.FALL
+		if t < 1 then
+			t = math.clamp(t, 0, 1)
+			pose(c, C(0, 95 * (1 - t * t), 0) * A(0, (1 - t) * 4, (1 - t) * 0.5), 0, nil, 1) -- heavier and heavier
+			continue
+		end
+		local lies, near = server - c.born - Data.FALL, (eye - c.at).Magnitude < 160
+		if not c.landed then
+			c.landed = true
+			pose(c, CFrame.identity, 0, nil, 1)
+			if lies < 1 and near then FX.sound(ringOut(c.at + V(0, 0.4, 0), c.color, 16), "Thunder", 0.3, 2) end -- otherwise it lay there before he came
+		end
+		if not near then continue end
+		if lies < 0.6 then -- jumps up once more, the lid claps
+			pose(c, C(0, 1.1 * math.sin(math.min(lies / 0.36, 1) * math.pi), 0) * A(0, 0, 0.1 * math.sin(lies * 18) * (1 - lies / 0.6)), 0.3 * math.max(math.sin(lies * 9), 0) * (1 - lies / 0.6), nil, 1)
+		else -- something in there wants to get out: it hops now and then
+			local beat = (lies + c.phase) % 2.6
+			if beat < 0.5 then
+				local k = math.sin(beat / 0.5 * math.pi)
+				pose(c, C(0, 0.35 * k, 0) * A(0, 0, 0.05 * math.sin(beat * 40) * k), 0.12 * k, nil, 1)
+			elseif beat < 0.6 then
+				pose(c, CFrame.identity, 0, nil, 1)
+			end
+		end
+	end
+end
 
 -- Shields ----------------------------------------------------------------------------------------------------------------------------
 type Curtain = { beams: { Beam }, shut: boolean }
@@ -272,22 +426,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		c.part.Transparency = if place then 0 else 1
 		if place then c.part.CFrame = place * c.at end
 	end
-	for i = #falling, 1, -1 do
-		local f = falling[i]
-		local t = math.clamp((server - f.born) / Data.FALL, 0, 1)
-		if f.model.Parent and t < 1 then
-			local lift = C(0, 95 * (1 - t * t), 0) -- heavier and heavier
-			local turn = C(f.at) * A(0, (1 - t) * 4, (1 - t) * 0.5) * C(f.at):Inverse()
-			for _, p in f.parts do p.part.CFrame = lift * turn * p.home end
-			continue
-		end
-		table.remove(falling, i)
-		if not f.model.Parent then continue end
-		for _, p in f.parts do p.part.CFrame = p.home end
-		if server - f.born > Data.FALL + 1 then continue end -- it lay there before he came
-		if (workspace.CurrentCamera.CFrame.Position - f.at).Magnitude > 160 then continue end
-		FX.sound(ringOut(f.at + V(0, 0.4, 0), f.color, 16), "Thunder", 0.3, 2)
-	end
+	crates(server)
 end)
 
 local events: { [string]: (...any) -> () } = {
@@ -300,25 +439,7 @@ local events: { [string]: (...any) -> () } = {
 		FX.sound(ringOut(V(0, 0.6, 0), colorOf(who), 30), "Thunder", 0.4, 1.5)
 	end,
 	lost = function(sum: number) say(if sum > 0 then `Ты больше не царь горы. Заработано {Tycoon.text(sum)}` else "Ты больше не царь горы", PALE, 2.4) end,
-	crate = function(at: Vector3, gold: boolean, who: Player, sum: number)
-		local spot = ringOut(at + V(0, 1.5, 0), if gold then GOLD else Color3.fromRGB(120, 200, 255), if gold then 20 else 11)
-		FX.sound(spot, "Whoosh", 0.6, 1.9)
-		for i = 1, if gold then 12 else 7 do -- coins jump out
-			local coin = solid(V(0.16, 1, 1), GOLD, Enum.Material.Metal)
-			coin.Shape = Enum.PartType.Cylinder
-			local a, turn = i * 2.4, A(i, i * 2, 0)
-			local from = C(at + V(0, 2.4, 0)) * turn
-			local top, down = at + V(math.cos(a) * 2.6, 6.5 + i % 3, math.sin(a) * 2.6), at + V(math.cos(a) * 5, 0.4, math.sin(a) * 5)
-			coin.CFrame = from
-			TweenService:Create(coin, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = C(top) * turn * A(2, 1, 0) }):Play()
-			task.delay(0.32, function()
-				TweenService:Create(coin, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = C(down) * turn * A(5, 3, 0) }):Play()
-				task.wait(0.4)
-				coin:Destroy()
-			end)
-		end
-		if who == player then say(`{if gold then "Золотой ящик" else "Ящик"}: +{Tycoon.text(sum)}`, GOLD, 1.6) end
-	end,
+	crate = function(m: Instance?, _: boolean, who: Player, sum: number) if m then opening[m] = { who = who, sum = sum } end end, -- shown when the lid flies open
 }
 remote.OnClientEvent:Connect(function(what: string, ...)
 	local act = events[what]

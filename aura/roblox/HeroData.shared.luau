@@ -30,11 +30,11 @@ Heroes.list = {
 			skill = old("ЛУЧ", "Столб огня бьёт с неба и взрывается"),
 			-- share: part of the hero's health, time: how long they live, birth: until they step out, sight and leap: how far they look for an enemy, fly and radius: of the blast
 			four = P("КЛОНЫ", "Два клона бьются. Ещё нажатие: взрыв", 18, { "split", 1.15, 0.6, 0.95 }, { 2, 6, 0 }, { 14, 55, 46, true },
-				{ share = 0.5, time = 8, birth = 0.55, apart = 6, speed = 21, sight = 70, leap = 46, fly = 0.5, radius = 10 }),
+				{ share = 0.7, time = 8, birth = 0.55, apart = 6, speed = 21, sight = 70, leap = 46, fly = 0.5, radius = 10 }),
 			-- time: how long he can be steered, turn: radians a second, bite: how close he must come, carry: how long he keeps somebody, radius: of the blast, leash and high: how far away and how high,
 			-- breaks: so much damage to the hero and the dragon goes out
 			five = P("ОХОТА", "Веди дракона: он хватает врага и взрывается", 20, { "birth", 1.6, 0.77, 1 }, { 8, 0, 0 }, { 24, 70, 46, true },
-				{ time = 6.5, speed = 46, turn = 2.7, bite = 5.5, carry = 2, radius = 11, leash = 130, high = 55, breaks = 20 }),
+				{ time = 6.5, speed = 46, turn = 2.7, bite = 5.5, carry = 2, radius = 11, leash = 130, high = 55, breaks = 35 }),
 			ult = old("ДРАКОН", "Верхом на драконе в небо и вниз на врагов"),
 		},
 	},
@@ -43,16 +43,16 @@ Heroes.list = {
 		pale = rgb(225, 248, 255), main = rgb(110, 205, 255), deep = rgb(30, 100, 235), dark = rgb(6, 22, 70),
 		powers = {
 			-- time: how long he can ride, turn: radians a second, crest: how high he stands, radius: of the breaker at the end, guard: part of the damage he takes on it
-			wave = P("СЁРФ", "Едешь на ледяной волне, веди её. Кого задел, тот замёрз", 11, { "surf", 0.95, 0.34, 0.5 }, { 14, 20, 20, true }, { 12, 50, 40, true },
-				{ time = 2.8, speed = 46, turn = 2.6, reach = 60, width = 15, crest = 4.4, radius = 12, guard = 0.6 }),
+			wave = P("СЁРФ", "Едешь на ледяной волне, веди её. Кого задел, тот замёрз", 11, { "surf", 0.95, 0.34, 0.5 }, { 12, 20, 20, true }, { 12, 50, 40, true },
+				{ time = 2.8, speed = 46, turn = 2.6, reach = 60, width = 15, crest = 4.4, radius = 12, guard = 0.75 }),
 			-- count: spears, stay: how long they wait, fly: seconds to the enemy, sight: how far away he may be, big: radius of the last one
-			rain = P("КОПЬЯ", "Шесть копий за спиной. Каждое нажатие бросает одно", 15, { "command", 0.8, 0.3, 0.45 }, { 8, 8, 0 }, { 22, 50, 40, true }, { count = 6, stay = 14, fly = 0.26, sight = 64, big = 9 }),
+			rain = P("КОПЬЯ", "Шесть копий за спиной. Каждое нажатие бросает одно", 15, { "command", 0.8, 0.3, 0.45 }, { 6, 8, 0 }, { 16, 50, 40, true }, { count = 6, stay = 14, fly = 0.26, sight = 64, big = 9 }),
 			-- count: mirrors, ring: how far they stand, rise: until the first blow, dash and pause: from one to the next
-			skill = P("ЗЕРКАЛА", "Прячешься в зеркалах вокруг врага и бьёшь из каждого", 15, { "blink", 0.6, 0.18, 0.5 }, { 7, 0, 0 }, { 20, 50, 40, true }, { range = 44, radius = 9.5, count = 5, ring = 11, rise = 0.6, dash = 0.24, pause = 0.13 }),
+			skill = P("ЗЕРКАЛА", "Прячешься в зеркалах вокруг врага и бьёшь из каждого", 15, { "blink", 0.6, 0.18, 0.5 }, { 5, 0, 0 }, { 16, 50, 40, true }, { range = 44, radius = 9.5, count = 5, ring = 11, rise = 0.6, dash = 0.24, pause = 0.13 }),
 			-- small and big: radius of the ball at the start and at the end, most: how many stick to it
-			four = P("КОМ", "Шары сливаются в огромный ком, враги прилипают к нему", 12, { "heave", 0.95, 0.52, 0.8 }, { 8, 0, 0 }, { 26, 70, 50, true }, { length = 66, time = 1.75, small = 1.7, big = 6.6, most = 6, radius = 14 }),
+			four = P("КОМ", "Шары сливаются в огромный ком, враги прилипают к нему", 12, { "heave", 0.95, 0.52, 0.8 }, { 8, 0, 0 }, { 23, 70, 50, true }, { length = 66, time = 1.75, small = 1.7, big = 6.6, most = 6, radius = 14 }),
 			-- first, second, third: when the blows land, reach: of the sword, length and width: of the ice that breaks out after the third
-			five = P("МЕЧ", "Два взмаха ледяным мечом, третий удар вздымает лёд", 14, { "great", 2.4, 0.5, 1.95 }, { 13, 24, 8 }, { 26, 50, 60, true }, { length = 44, width = 14, first = 0.17, second = 0.6, third = 1.2, reach = 17, time = 0.4, stay = 1.5 }),
+			five = P("МЕЧ", "Два взмаха ледяным мечом, третий удар вздымает лёд", 14, { "great", 2.4, 0.5, 1.95 }, { 9, 24, 8 }, { 20, 50, 60, true }, { length = 44, width = 14, first = 0.17, second = 0.6, third = 1.2, reach = 17, time = 0.4, stay = 1.5 }),
 			-- the times of the walk are in Moves.SNAP. frost: until the ice has reached everybody, lane: so wide a way stays free for him, beyond: so far behind the middle he stops
 			ult = P("ЩЕЛЧОК", "Все замирают статуями. Щелчок, и они разбиты", 1, { "kneel", 0.9, 0.36, 5.3 }, { 6, 0, 0 }, { 88, 60, 60 }, { range = 44, radius = 22, most = 10, frost = 0.4, time = 0.4 + Moves.SNAP.snap, lane = 3.6, beyond = 17, after = Moves.SNAP.rest - Moves.SNAP.snap }),
 		},
@@ -67,7 +67,7 @@ Heroes.list = {
 			-- burst: when the limb goes, rest: seconds until it is ready again after a boss; otherwise only when he or his enemy has died
 			rain = P("РАСПАД", "Враг теряет руку или ногу. Снова: после смерти", 3, { "point", 0.8, 0.22, 0.6 }, { 30, 24, 12 }, nil, { range = 46, catch = 9, time = 5, burst = 4.05, rest = 14 }),
 			skill = P("ДЫРА", "Чёрная дыра кружит врагов и схлопывается", 13, { "pull", 0.9, 0.37, 0.75 }, { 2, 26, 2 }, { 22, 74, 48, true }, { range = 46, radius = 17, high = 7.5, open = 0.35, time = 3, ticks = 7, most = 6, soft = true }),
-			four = P("УСКОРИТЕЛЬ", "Кольцо разгоняется, и из ладоней бьёт луч", 11, { "accel", 2.5, 1.05, 2.2 }, { 4, 6, 0 }, { 16, 70, 34, true }, { length = 68, width = 8, time = 1, ticks = 7, soft = true }),
+			four = P("УСКОРИТЕЛЬ", "Кольцо разгоняется, и из ладоней бьёт луч", 11, { "accel", 2.5, 1.05, 2.2 }, { 4, 6, 0 }, { 14, 70, 34, true }, { length = 68, width = 8, time = 1, ticks = 7, soft = true }),
 			five = P("КОПИИ", "Пять копий бьют врага со всех сторон", 10, { "blink", 0.5, 0.14, 0.4 }, { 5, 0, 0 }, { 18, 58, 38, true }, { range = 44, catch = 10, radius = 8, count = 5, start = 0.24, gap = 0.1, back = 0.3, soft = true }),
 			ult = old("ЯДЕРКА", "Сжимаешь куб с врагами и давишь его в кулаке"),
 		},
@@ -77,15 +77,15 @@ Heroes.list = {
 		pale = rgb(255, 150, 140), main = rgb(226, 34, 48), deep = rgb(120, 6, 20), dark = rgb(14, 5, 10), trait = "Вампир", calm = true, lamp = rgb(255, 226, 214), -- no red light on the floor
 		powers = {
 			-- catch: how close to the aim an enemy has to be, fly: until the arm is there, stay: how long it holds him, high: how far up, throw: how far, time: how long he flies, radius: of the landing
-			wave = P("ХВАТКА", "Огромная рука из-за спины хватает врага. Ещё нажатие: бросок куда смотришь", 10, { "heave", 0.8, 0.26, 0.5 }, { 8, 0, 0 }, { 22, 40, 44, true }, { range = 46, catch = 9, fly = 0.2, stay = 2.2, high = 4.5, throw = 30, time = 0.42, radius = 9 }),
+			wave = P("ХВАТКА", "Огромная рука из-за спины хватает врага. Ещё нажатие: бросок куда смотришь", 10, { "heave", 0.8, 0.26, 0.5 }, { 9, 0, 0 }, { 26, 40, 44, true }, { range = 46, catch = 9, fly = 0.2, stay = 2.2, high = 4.5, throw = 30, time = 0.42, radius = 9 }),
 			-- stay: how long the heart lies in his hand, count: how often it can be squeezed, squeeze: so much harder than the first blow, close: from the press to the pain, heal: for him, every time
-			rain = P("СЕРДЦЕ", "Вырываешь кристальное сердце врага. Три нажатия сжимают его, и это лечит тебя", 14, { "pull", 0.95, 0.3, 0.5 }, { 6, 0, 0 }, { 20, 0, 20, true }, { range = 40, catch = 9, fly = 0.3, stay = 8, count = 3, squeeze = 1.5, close = 0.12, pause = 0.45, heal = 4, soft = true }),
+			rain = P("СЕРДЦЕ", "Вырываешь кристальное сердце врага. Три нажатия сжимают его, и это лечит тебя", 14, { "pull", 0.95, 0.3, 0.5 }, { 8, 0, 0 }, { 22, 0, 20, true }, { range = 40, catch = 9, fly = 0.3, stay = 8, count = 3, squeeze = 1.5, close = 0.12, pause = 0.45, heal = 4, soft = true }),
 			-- time: from gate to gate, stay: how long they are open, radius: how far the hands reach out of them
-			skill = P("ВРАТА", "Шаг в чёрные врата и выход из других. Ещё нажатие: назад. Руки бьют у обоих", 12, { "dash", 0.5, 0.12, 0.4 }, { 14, 34, 24, true }, nil, { range = 40, time = 0.46, stay = 5, radius = 9 }),
+			skill = P("ВРАТА", "Шаг в чёрные врата и выход из других. Ещё нажатие: назад. Руки бьют у обоих", 12, { "dash", 0.5, 0.12, 0.4 }, { 18, 34, 24, true }, nil, { range = 40, time = 0.46, stay = 5, radius = 9 }),
 			-- share: the part of the damage that the other one takes, the last blow comes when the thread tears
-			four = P("ДОГОВОР", "Огненная нить связывает тебя с врагом: половину твоего урона получает он", 15, { "command", 0.95, 0.34, 0.6 }, { 8, 0, 0 }, { 12, 20, 20, true }, { range = 40, catch = 9, time = 5, share = 0.5, soft = true }),
+			four = P("ДОГОВОР", "Огненная нить связывает тебя с врагом: половину твоего урона получает он", 15, { "command", 0.95, 0.34, 0.6 }, { 9, 0, 0 }, { 18, 20, 20, true }, { range = 40, catch = 9, time = 5, share = 0.5, soft = true }),
 			-- armor: this part of the damage gets through, radius: of the birth, long: how far the claws reach, heal: for every blow that finds somebody
-			five = P("ИСТИННЫЙ ОБЛИК", "Шесть секунд ты огромный демон с четырьмя руками. Удары достают далеко и лечат", 18, { "clench", 1, 0.5, 0.7 }, { 11, 12, 0 }, { 22, 60, 40, true }, { reach = 12, time = 6, armor = 0.65, radius = 12, long = 17, most = 6, heal = 3 }),
+			five = P("ИСТИННЫЙ ОБЛИК", "Шесть секунд ты огромный демон с четырьмя руками. Удары достают далеко и лечат", 18, { "clench", 1, 0.5, 0.7 }, { 12, 12, 0 }, { 24, 60, 40, true }, { reach = 12, time = 6, armor = 0.65, radius = 12, long = 17, most = 6, heal = 3 }),
 			-- the times are in Moves.DROWN
 			ult = P("БЕЗДНА", "Пол становится чёрной водой, сотни рук поднимают врагов и уносят на дно", 1, { "kneel", 1.6, 0.4, 0.4 + Moves.DROWN.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 58, radius = 22, most = 10, time = Moves.DROWN.still }),
 		},
@@ -95,11 +95,11 @@ Heroes.list = {
 		pale = rgb(255, 246, 214), main = rgb(255, 200, 84), deep = rgb(150, 96, 22), dark = rgb(16, 18, 28), trait = "Скорость",
 		powers = {
 			-- catch: how close to the aim an enemy has to be, fly: until the rod bites, stay: how long it waits for the second press, call: from the press to the bolt, radius: of the bolt
-			wave = P("ГРОМООТВОД", "Бросаешь во врага железный штырь. Ещё нажатие: в штырь бьёт молния", 8, { "throw", 0.75, 0.28, 0.5 }, { 7, 8, 0 }, { 24, 46, 44, true }, { range = 50, catch = 9, radius = 7, fly = 0.24, stay = 5, call = 0.35 }),
+			wave = P("ГРОМООТВОД", "Бросаешь во врага железный штырь. Ещё нажатие: в штырь бьёт молния", 8, { "throw", 0.75, 0.28, 0.5 }, { 6, 8, 0 }, { 21, 46, 44, true }, { range = 50, catch = 9, radius = 7, fly = 0.24, stay = 5, call = 0.35 }),
 			-- radius: of the first two beats, sight and most: whom the bolts of the third find, stay: how long the drums wait for the next press, air and high: how the second throws them up, strike: until the bolts are down
 			rain = P("БАРАБАНЫ", "Три удара в барабаны: толчок, подброс, молнии. Каждое нажатие один удар", 14, { "stomp", 0.75, 0.3, 0.5 }, { 8, 44, 10 }, { 20, 40, 34, true }, { range = 0, radius = 15, sight = 24, most = 6, stay = 4, air = 1.1, high = 8, strike = 0.14 }),
 			-- jump: from one to the next, leg: seconds for that, wait: until all the blows land, length: when there is nobody
-			skill = P("РЫВОК", "Летишь ломаной линией сквозь врагов. Остановился, и все удары приходят разом", 11, { "dash", 0.5, 0.08, 0.45 }, { 0, 0, 0 }, { 20, 40, 34, true }, { reach = 26, most = 5, jump = 22, leg = 0.1, wait = 0.25, length = 28 }),
+			skill = P("РЫВОК", "Летишь ломаной линией сквозь врагов. Остановился, и все удары приходят разом", 11, { "dash", 0.5, 0.08, 0.45 }, { 0, 0, 0 }, { 17, 40, 34, true }, { reach = 26, most = 5, jump = 22, leg = 0.1, wait = 0.25, length = 28 }),
 			-- wait: they are marked, pull: until they meet
 			four = P("МАГНИТ", "Враги получают плюс и минус и сталкиваются лбами", 13, { "clench", 1.1, 0.32, 0.75 }, { 4, 0, 0 }, { 20, 40, 36, true }, { range = 46, radius = 13, most = 6, wait = 0.5, pull = 0.26, soft = true }),
 			-- fall: until all rods stand, pause: so long the wall leaves somebody alone after a blow, shut: from the last flash to the blow inside
@@ -113,13 +113,13 @@ Heroes.list = {
 		pale = rgb(206, 236, 244), main = rgb(58, 156, 196), deep = rgb(14, 74, 116), dark = rgb(6, 20, 36), trait = "Живая вода",
 		powers = {
 			-- cut: the jet runs along the floor, wait: nothing happens, time: the water comes out
-			wave = P("ЛЕЗВИЕ", "Тонкая струя режет пол, и из разреза бьёт вода", 8, { "loose", 0.95, 0.36, 0.6 }, { 10, 0, 0 }, { 22, 26, 78, true }, { length = 60, width = 10, cut = 0.3, wait = 0.36, time = 0.26 }),
+			wave = P("ЛЕЗВИЕ", "Тонкая струя режет пол, и из разреза бьёт вода", 8, { "loose", 0.95, 0.36, 0.6 }, { 10, 0, 0 }, { 25, 26, 78, true }, { length = 60, width = 10, cut = 0.3, wait = 0.36, time = 0.26 }),
 			-- fall: it rains, still: the drops hang in the air, shoot: they fly
-			rain = P("СТОП-ДОЖДЬ", "Ливень замирает в воздухе, и все капли летят во врагов", 13, { "clench", 2.6, 0.22, 1.5 }, { 8, 6, 0 }, { 18, 44, 34, true }, { range = 50, radius = 13, fall = 0.72, still = 0.74, shoot = 0.36, ticks = 3 }),
+			rain = P("СТОП-ДОЖДЬ", "Ливень замирает в воздухе, и все капли летят во врагов", 13, { "clench", 2.6, 0.22, 1.5 }, { 8, 6, 0 }, { 22, 44, 34, true }, { range = 50, radius = 13, fall = 0.72, still = 0.74, shoot = 0.36, ticks = 3 }),
 			-- the times are in Moves.WHIP
 			skill = P("ПЛЕТИ", "Две водяные плети бьют врагов об пол и швыряют вперёд", 13, { "loose", 0.8, 0.28, 0.6 }, { 9, 0, 0 }, { 18, 104, 36, true }, { range = 32, radius = 10, most = 2 }),
 			-- the times are in Moves.SHARKS, leap: how far the great one jumps
-			four = P("АКУЛЫ", "Две акулы кусают врага, третья выпрыгивает из-под него", 13, { "command", 1.1, 0.4, 0.8 }, { 8, 6, 0 }, { 24, 40, 54, true }, { range = 50, radius = 9, leap = 15 }),
+			four = P("АКУЛЫ", "Две акулы кусают врага, третья выпрыгивает из-под него", 13, { "command", 1.1, 0.4, 0.8 }, { 8, 6, 0 }, { 26, 40, 54, true }, { range = 50, radius = 9, leap = 15 }),
 			-- hold: so much damage breaks the sphere, heal: only if it stays whole
 			five = P("СФЕРА", "Вода закрывает от ударов. Выдержит до конца: взорвётся и подлечит", 17, { "ward", 0.9, 0.3, 0.5 }, { 0, 0, 0 }, { 16, 74, 34, true }, { time = 3, radius = 14, hold = 40, heal = 12 }),
 			-- the times are in Moves.OCEAN
@@ -131,15 +131,15 @@ Heroes.list = {
 		pale = rgb(226, 206, 176), main = rgb(168, 132, 92), deep = rgb(92, 66, 44), dark = rgb(34, 27, 23), trait = "Каменная кожа",
 		powers = {
 			-- time: how long the slab flies, big: radius of the place where it breaks
-			wave = P("ТАРАН", "Выбивает плиту из пола и бьёт по ней: плита сгребает врагов и разбивается", 8, { "palm", 0.8, 0.34, 0.62 }, { 8, 0, 0 }, { 18, 54, 34, true }, { length = 50, width = 11, time = 0.72, big = 9, most = 4 }),
+			wave = P("ТАРАН", "Выбивает плиту из пола и бьёт по ней: плита сгребает врагов и разбивается", 8, { "palm", 0.8, 0.34, 0.62 }, { 8, 0, 0 }, { 22, 54, 34, true }, { length = 50, width = 11, time = 0.72, big = 9, most = 4 }),
 			-- fold: the floor trembles, one can still leave; shut: until the halves meet; stay: how long they stay shut
-			rain = P("КАПКАН", "Пол вокруг врага складывается, как книга, и захлопывается", 12, { "clench", 1.1, 0.3, 0.8 }, { 6, 0, 0 }, { 26, 26, 56, true }, { range = 48, radius = 8, fold = 0.34, shut = 0.36, stay = 0.4, most = 4 }),
+			rain = P("КАПКАН", "Пол вокруг врага складывается, как книга, и захлопывается", 12, { "clench", 1.1, 0.3, 0.8 }, { 6, 0, 0 }, { 28, 26, 56, true }, { range = 48, radius = 8, fold = 0.34, shut = 0.36, stay = 0.4, most = 4 }),
 			-- time: under the floor at most, speed: down there, radius: of the blow when he comes out
 			skill = P("ПОД ЗЕМЛЁЙ", "Ныряешь в пол и плывёшь под ним. Ещё нажатие: удар снизу", 14, { "kneel", 0.7, 0.24, 0.24 }, { 26, 24, 92, true }, nil, { range = 0, time = 2, speed = 30, radius = 9, leap = 0.62 }),
 			-- hold: so much damage breaks the golem, slow: how much slower he is with it, reach and radius: where its fists land, late: how long after his own blow
-			four = P("ГОЛЕМ", "Каменный великан за спиной повторяет твои удары. С ним ты медленнее и без рывка", 18, { "ward", 0.9, 0.34, 0.6 }, { 4, 14, 6 }, { 10, 50, 36, true }, { range = 0, time = 5, hold = 35, slow = 0.72, reach = 9, radius = 6.5, late = 0.22 }),
+			four = P("ГОЛЕМ", "Каменный великан за спиной повторяет твои удары. С ним ты медленнее и без рывка", 18, { "ward", 0.9, 0.34, 0.6 }, { 4, 14, 6 }, { 10, 50, 36, true }, { range = 0, time = 5, hold = 45, slow = 0.8, reach = 9, radius = 6.5, late = 0.22 }),
 			-- steps: how often the floor sinks under them, time: until they are thrown up
-			five = P("ТЯЖЕСТЬ", "Врагов прижимает к полу, пол проседает под ними, потом их швыряет вверх", 15, { "clench", 1.2, 0.34, 0.9 }, { 8, 0, 0 }, { 24, 10, 96, true }, { range = 44, radius = 11, time = 1.5, steps = 3, most = 5 }),
+			five = P("ТЯЖЕСТЬ", "Врагов прижимает к полу, пол проседает под ними, потом их швыряет вверх", 15, { "clench", 1.2, 0.34, 0.9 }, { 8, 0, 0 }, { 28, 10, 96, true }, { range = 44, radius = 11, time = 1.5, steps = 3, most = 5 }),
 			-- the times are in Moves.CANYON. path: how far ahead the ground tears, radius: half of its width
 			ult = P("КАНЬОН", "Удар ногой, и земля впереди раскалывается пополам. Кто упал, над тем она закроется", 1, { "stomp", 0.95, 0.4, 0.4 + Moves.CANYON.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 52, radius = 13, path = Moves.CANYON.start + Moves.CANYON.length, most = 10, time = Moves.CANYON.shut }),
 		},
@@ -149,15 +149,15 @@ Heroes.list = {
 		pale = rgb(236, 250, 244), main = rgb(120, 206, 190), deep = rgb(34, 116, 120), dark = rgb(10, 40, 48), trait = "Лёгкий шаг",
 		powers = {
 			-- out, turn, back: the hawk flies there, turns over, flies home
-			wave = P("ЯСТРЕБ", "Плащ срывается с плеч и летит на врагов огромным ястребом", 9, { "loose", 0.95, 0.36, 0.6 }, { 16, 54, 34, true }, { 14, 26, 22 }, { length = 62, width = 19, out = 0.72, turn = 0.34, back = 0.6 }),
+			wave = P("ЯСТРЕБ", "Плащ срывается с плеч и летит на врагов огромным ястребом", 9, { "loose", 0.95, 0.36, 0.6 }, { 13, 54, 34, true }, { 11, 26, 22 }, { length = 62, width = 19, out = 0.72, turn = 0.34, back = 0.6 }),
 			-- draw: until the air is gone, time: how long nobody can move, clap: the last part of it, in which they fly together
-			rain = P("БЕЗ ВОЗДУХА", "Воздух исчезает, враги замирают, потом их сбивает в кучу", 14, { "clench", 1.5, 0.42, 0.8 }, { 6, 0, 0 }, { 28, 56, 44, true }, { range = 48, radius = 13, draw = 0.22, time = 1.5, clap = 0.16, most = 8 }),
+			rain = P("БЕЗ ВОЗДУХА", "Воздух исчезает, враги замирают, потом их сбивает в кучу", 14, { "clench", 1.5, 0.42, 0.8 }, { 6, 0, 0 }, { 24, 56, 44, true }, { range = 48, radius = 13, draw = 0.22, time = 1.5, clap = 0.16, most = 8 }),
 			skill = P("КОМБО", "Подбрасываешь врага и бьёшь его в небе со всех сторон", 13, { "uppercut", 0.8, 0.3, 0.6 }, { 5, 0, 0 }, { 20, 44, 26, true }, { range = 32, radius = 10, high = 17,
 				rise = Moves.DANCE.rise, gap = Moves.DANCE.gap, count = Moves.DANCE.count, wind = Moves.DANCE.wind, drop = Moves.DANCE.drop }),
 			-- time: how long he flies, high: above the floor, leash: how far, sight: how far away he finds somebody for the dive, wind: turns over before it, fall: studs a second down
 			four = P("КРЫЛЬЯ", "Плащ становится крыльями: лети куда хочешь. Ещё нажатие: удар вниз", 16, { "spread", 0.95, 0.32, 0.45 }, { 8, 34, 20 }, { 30, 64, 48, true }, { time = 5, speed = 56, width = 13, high = 30, leash = 150, sight = 48, wind = 0.16, fall = 120, radius = 11 }),
 			-- arm: so far in front of him he stops, far: how far the enemy flies
-			five = P("ПАЛЕЦ", "Одно касание, тишина, и врага уносит через всю арену", 14, { "point", 0.8, 0.26, 1.7 }, { 14, 60, 40, true }, { 42, 90, 50, true }, { range = 30, radius = 9, arm = 4.1, far = 66,
+			five = P("ПАЛЕЦ", "Одно касание, тишина, и врага уносит через всю арену", 14, { "point", 0.8, 0.26, 1.7 }, { 14, 60, 40, true }, { 36, 90, 50, true }, { range = 30, radius = 9, arm = 4.1, far = 66,
 				step = Moves.FINGER.step, still = Moves.FINGER.still, fly = Moves.FINGER.fly }),
 			-- the times are in Moves.SKY
 			ult = P("НЕБО", "Уносит всех выше облаков и разрубает небо. Кто упал, тот погиб", 1, { "sky", 0.95, 0.4, 0.4 + Moves.SKY.rest }, { 6, 0, 0 }, { 88, 60, 60 }, { range = 52, radius = 22, most = 10, time = Moves.SKY.land }),
@@ -168,15 +168,15 @@ Heroes.list = {
 		pale = rgb(255, 244, 214), main = rgb(255, 196, 92), deep = rgb(176, 112, 30), dark = rgb(26, 24, 38), trait = "Благодать", calm = true, -- wears white himself: his aura adds hardly any light
 		powers = {
 			-- radius: whom the rays find, most: rays for one enemy, out: how far before him the prism hangs, split: until the ray breaks, gap: from ray to ray, fly: until one lands
-			wave = P("ПРИЗМА", "Луч бьёт в стеклянную призму, и семь цветных лучей сами находят врагов", 7, { "palm", 0.8, 0.3, 0.55 }, { 6, 6, 0 }, { 8, 20, 10 }, { range = 48, radius = 22, count = 7, most = 4, out = 7, split = 0.26, gap = 0.06, fly = 0.08, soft = true }),
+			wave = P("ПРИЗМА", "Луч бьёт в стеклянную призму, и семь цветных лучей сами находят врагов", 7, { "palm", 0.8, 0.3, 0.55 }, { 7, 6, 0 }, { 9, 20, 10 }, { range = 48, radius = 22, count = 7, most = 4, out = 7, split = 0.26, gap = 0.06, fly = 0.08, soft = true }),
 			-- time: until the feathers stand, stay: how long they wait for the second press, fly: how long they need for the way home, most and back: how many of them one enemy feels on each way
-			rain = P("ПЕРЬЯ", "Крылья выпускают стеклянные перья. Ещё нажатие: все летят назад сквозь врагов", 11, { "spread", 0.95, 0.32, 0.5 }, { 5, 6, 0 }, { 7, 14, 8 }, { reach = 34, length = 34, angle = 54, count = 10, wide = 2.4, time = 0.3, stay = 5, fly = 0.36, most = 3, back = 4, soft = true }),
+			rain = P("ПЕРЬЯ", "Крылья выпускают стеклянные перья. Ещё нажатие: все летят назад сквозь врагов", 11, { "spread", 0.95, 0.32, 0.5 }, { 6, 6, 0 }, { 8, 14, 8 }, { reach = 34, length = 34, angle = 54, count = 10, wide = 2.4, time = 0.3, stay = 5, fly = 0.36, most = 3, back = 4, soft = true }),
 			-- length and time: of one dash, stay: how long he may think about the next one, pause: so long a burning line leaves somebody alone, wait: from the last dash to the flash
 			skill = P("ТРЕУГОЛЬНИК", "Три рывка лучом, каждый по нажатию. Линии горят, внутри всё вспыхивает", 14, { "dash", 0.5, 0.06, 0.24 }, { 6, 0, 0 }, { 24, 46, 48, true }, { length = 20, time = 0.16, stay = 2.5, pause = 0.7, wait = 0.32, wide = 3.2, soft = true }),
 			-- time: how long the scales weigh, full: so much damage fills the pan, fall: until it is down, more: a full pan hits so many times harder on top
-			four = P("ВЕСЫ", "Четыре секунды весы копят твой урон по врагу, потом чаша падает на него", 15, { "command", 0.95, 0.34, 0.6 }, { 4, 0, 0 }, { 10, 24, 44, true }, { range = 40, radius = 10, time = 4, full = 60, fall = 0.22, more = 3.6, soft = true }),
+			four = P("ВЕСЫ", "Четыре секунды весы копят твой урон по врагу, потом чаша падает на него", 15, { "command", 0.95, 0.34, 0.6 }, { 6, 0, 0 }, { 14, 24, 44, true }, { range = 40, radius = 10, time = 4, full = 60, fall = 0.22, more = 3.6, soft = true }),
 			-- left: how much the glass takes, fly: until the pieces are there, more: a glass full of cracks hits so many times harder on top
-			five = P("ВИТРАЖ", "Стена из цветного стекла держит удары спереди, потом осколки летят во врагов", 14, { "ward", 0.8, 0.22, 0.4 }, { 12, 56, 28, true }, nil, { reach = 28, left = 60, time = 2.8, fly = 0.2, most = 6, more = 2.7 }),
+			five = P("ВИТРАЖ", "Стена из цветного стекла держит удары спереди, потом осколки летят во врагов", 14, { "ward", 0.8, 0.22, 0.4 }, { 15, 56, 28, true }, nil, { reach = 28, left = 60, time = 2.8, fly = 0.2, most = 6, more = 2.7 }),
 			-- the times are in Moves.DUSK
 			ult = P("ТЕНЬ", "За врагами встаёт солнце. Один разрез по их теням, и они рассыпаются", 1, { "sky", 0.95, 0.4, 0.4 + Moves.DUSK.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 56, radius = 22, most = 10, time = Moves.DUSK.fall }),
 		},
@@ -186,15 +186,15 @@ Heroes.list = {
 		pale = rgb(206, 180, 232), main = rgb(116, 74, 160), deep = rgb(64, 24, 104), dark = rgb(12, 7, 20), trait = "Отрава",
 		powers = {
 			-- fly: until the snake bites, wait: until the wound bursts, big: radius of that
-			wave = P("КЛЫК", "Змея из яда кусает врага, через секунду рана лопается", 8, { "throw", 0.75, 0.3, 0.55 }, { 9, 8, 0 }, { 15, 36, 30, true }, { range = 46, radius = 6, fly = 0.3, wait = 1, big = 8 }),
+			wave = P("КЛЫК", "Змея из яда кусает врага, через секунду рана лопается", 8, { "throw", 0.75, 0.3, 0.55 }, { 8, 8, 0 }, { 11, 36, 30, true }, { range = 46, radius = 6, fly = 0.3, wait = 1, big = 8 }),
 			-- creep: until the snakes have them, time: how long they hold
-			rain = P("ГНЕЗДО", "Из пола лезут змеи и держат врагов за ноги", 14, { "kneel", 0.95, 0.36, 0.7 }, { 3, 0, 0 }, { 12, 30, 34, true }, { range = 44, radius = 11, creep = 0.45, time = 1.7, ticks = 3, most = 5, soft = true }),
+			rain = P("ГНЕЗДО", "Из пола лезут змеи и держат врагов за ноги", 14, { "kneel", 0.95, 0.36, 0.7 }, { 3, 0, 0 }, { 10, 30, 34, true }, { range = 44, radius = 11, creep = 0.45, time = 1.7, ticks = 3, most = 5, soft = true }),
 			-- length and time: of the dash, stay: how long the empty skin waits, touch: how close somebody must come, radius: of the blast
 			skill = P("ЛИНЬКА", "Сбрасываешь кожу и ускользаешь. Кто тронет кожу, того взорвёт", 13, { "dash", 0.6, 0.1, 0.45 }, { 22, 50, 38, true }, nil, { length = 30, time = 0.3, stay = 6, arm = 0.5, touch = 5, radius = 9 }),
 			-- the times are in Moves.STING. reach: of the tail
-			four = P("ЖАЛО", "Хвост скорпиона бьёт трижды, последний удар пробивает пол", 13, { "command", 0.7, 0.26, 0.26 + Moves.STING.rest }, { 8, 6, 0 }, { 18, 50, 46, true }, { range = 20, radius = 5, reach = 18, big = 9 }),
+			four = P("ЖАЛО", "Хвост скорпиона бьёт трижды, последний удар пробивает пол", 13, { "command", 0.7, 0.26, 0.26 + Moves.STING.rest }, { 7, 6, 0 }, { 16, 50, 46, true }, { range = 20, radius = 5, reach = 18, big = 9 }),
 			-- reach: how far he leaps, time: until the plague jumps on, jump: how far, weaker: each time, times: how often
-			five = P("ЗАРАЗА", "Заражаешь врага. Через 2 секунды зараза прыгает на соседей", 16, { "palm", 0.7, 0.2, 0.5 }, { 4, 0, 0 }, { 20, 26, 26, true }, { reach = 16, time = 2, jump = 12, weaker = 0.7, times = 3, most = 3, radius = 1 }),
+			five = P("ЗАРАЗА", "Заражаешь врага. Через 2 секунды зараза прыгает на соседей", 16, { "palm", 0.7, 0.2, 0.5 }, { 4, 0, 0 }, { 18, 26, 26, true }, { reach = 16, time = 2, jump = 12, weaker = 0.7, times = 3, most = 3, radius = 1 }),
 			-- the times are in Moves.BLOOM
 			ult = P("КАПЛЯ", "Тишина. Падает одна капля, и сквозь врагов растут чёрные цветы", 1, { "command", 0.9, 0.4, 0.4 + Moves.BLOOM.rest }, { 6, 0, 0 }, { 88, 0, 0 }, { range = 46, radius = 22, most = 10, time = Moves.BLOOM.wither }),
 		},

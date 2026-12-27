@@ -40,6 +40,7 @@ end
 -- An immortal dummy still shows the damage: an empty bar fills up again, and so does one left alone for a while.
 local lastHurt: { [Humanoid]: number } = {}
 local shields: { [Humanoid]: number } = {} -- no damage until this moment
+local steady: { [Humanoid]: number } = {} -- until this moment a blow hurts, but neither stops nor throws him
 local armors: { [Humanoid]: { factor: number, till: number } } = {} -- stone armour: only a part of the damage
 -- The sphere of the water hero: it takes the blows itself until it has had enough.
 local barriers: { [Humanoid]: { left: number, till: number, touched: (number) -> (), front: ((Model) -> boolean)? } } = {}
@@ -126,6 +127,7 @@ local function statusOf(target: Model, humanoid: Humanoid): Status
 		statuses[humanoid] = nil
 		stunToken[humanoid] = nil
 		armors[humanoid] = nil
+		steady[humanoid] = nil
 		barriers[humanoid] = nil
 	end)
 	return new
@@ -303,7 +305,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 		local from = attacker:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local side = if from then (from.Position - targetRoot.Position) * Vector3.new(1, 0, 1) else Vector3.zero
 		if from and side.Magnitude > 0.1 then point = Vector3.new(targetRoot.Position.X, from.Position.Y + 1, targetRoot.Position.Z) + side.Unit * wide end
-	elseif not hit.soft then
+	elseif not hit.soft and (steady[humanoid] or 0) < os.clock() then
 		stun(target, humanoid, if heavy then 1 else STUN)
 	end
 	remote:FireAllClients("hit", {
@@ -322,7 +324,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 			addCharge(target, humanoid, s)
 		elseif kind == "ice" and not wide then
 			chill(target, humanoid, s)
-			if heavy and not broken and (index == Moves.ULT or os.clock() > s.immuneUntil) then
+			if heavy and not broken and index > Moves.COMBO and (index == Moves.ULT or os.clock() > s.immuneUntil) then -- only powers freeze: a frozen enemy does not fly away, and the fists could go on for ever
 				freeze(target, humanoid, targetRoot, s)
 				return -- stands still in the block instead of flying away
 			end
@@ -339,7 +341,7 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 		leap(attacker, target, targetRoot)
 	end
 
-	if wide or hit.soft and hit.push < 10 then return end
+	if wide or hit.soft and hit.push < 10 or (steady[humanoid] or 0) >= os.clock() then return end
 	local victim = Players:GetPlayerFromCharacter(target)
 	if victim then
 		remote:FireClient(victim, "push", velocity, heavy) -- players simulate their own character
@@ -870,6 +872,7 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 			if not rush then player:SetAttribute("Ult", 0) end
 			shield(humanoid, move.lock) -- nothing interrupts an ultimate
 		end
+		if move.steady then steady[humanoid] = now + move.impact + 0.05 end
 		state.ready[action] = now + cooldown * 0.95
 		state.busyUntil = now + move.lock * TOLERANCE
 		state.index = 0

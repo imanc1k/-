@@ -5,7 +5,7 @@
 type V = { number }
 type Pose = { [string]: V }
 type Key = { t: number, ease: string, pose: Pose }
-type Move = { duration: number, impact: number, lock: number, damage: number, heavy: boolean?, push: number, lift: number, dash: number, limb: string, keys: { Key }, hits: { number }?, reach: { number }?, around: boolean? }
+type Move = { duration: number, impact: number, lock: number, damage: number, heavy: boolean?, push: number, lift: number, dash: number, limb: string, keys: { Key }, hits: { number }?, reach: { number }?, around: boolean?, steady: boolean? }
 
 local SWAP = { RS = "LS", LS = "RS", RE = "LE", LE = "RE", RH = "LH", LH = "RH", RK = "LK", LK = "RK" }
 local function mirror(keys: { Key }): { Key }
@@ -361,17 +361,17 @@ local atomCritical: { Key } = {
 
 Moves.kits = {
 	dragon = {
-		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 3, push = 10, lift = 0, dash = 18, limb = "R", keys = fireJab },
-		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 3, push = 10, lift = 0, dash = 18, limb = "L", keys = mirror(fireJab) },
-		{ duration = 0.62, impact = 0.1, hits = { 0.1, 0.2, 0.31 }, lock = 0.45, damage = 2, push = 6, lift = 0, dash = 16, limb = "R", keys = fireFlurry },
-		{ duration = 0.9, impact = 0.28, lock = 1, damage = 12, heavy = true, push = 40, lift = 62, dash = 30, limb = "R", keys = fireRise },
-		[5] = { duration = 1.9, impact = 0.92, lock = 1.75, damage = 30, heavy = true, push = 95, lift = 48, dash = 0, limb = "R", keys = dragonBirth },
+		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 4, push = 10, lift = 0, dash = 18, limb = "R", reach = { 8, 8, 10 }, keys = fireJab },
+		{ duration = 0.32, impact = 0.09, lock = 0.21, damage = 4, push = 10, lift = 0, dash = 18, limb = "L", reach = { 8, 8, 10 }, keys = mirror(fireJab) },
+		{ duration = 0.62, impact = 0.1, hits = { 0.1, 0.2, 0.31 }, lock = 0.45, damage = 3, push = 6, lift = 0, dash = 16, limb = "R", reach = { 8, 8, 10 }, keys = fireFlurry },
+		{ duration = 0.9, impact = 0.28, lock = 1, damage = 12, heavy = true, push = 40, lift = 62, dash = 30, limb = "R", reach = { 9, 9, 11 }, keys = fireRise },
+		[5] = { duration = 1.9, impact = 0.92, lock = 1.75, steady = true, damage = 30, heavy = true, push = 95, lift = 48, dash = 0, limb = "R", keys = dragonBirth },
 	},
 	ice = {
-		{ duration = 0.52, impact = 0.21, lock = 0.42, damage = 6, push = 6, lift = 0, dash = 8, limb = "R", reach = { 7, 8, 14 }, keys = iceSweep },
-		{ duration = 0.54, impact = 0.21, lock = 0.43, damage = 6, push = 6, lift = 0, dash = 10, limb = "F", reach = { 7, 8, 14 }, keys = iceCrescent },
-		{ duration = 0.68, impact = 0.31, lock = 0.55, damage = 8, push = 8, lift = 16, dash = 14, limb = "F", reach = { 7, 9, 17 }, keys = iceAxe },
-		{ duration = 0.98, impact = 0.5, lock = 1.15, damage = 10, heavy = true, push = 60, lift = 30, dash = 0, limb = "R", reach = { 18, 9, 19 }, keys = iceSlam },
+		{ duration = 0.52, impact = 0.21, lock = 0.42, damage = 5, push = 6, lift = 0, dash = 8, limb = "R", reach = { 7, 8, 12 }, keys = iceSweep },
+		{ duration = 0.54, impact = 0.21, lock = 0.43, damage = 5, push = 6, lift = 0, dash = 10, limb = "F", reach = { 7, 8, 12 }, keys = iceCrescent },
+		{ duration = 0.68, impact = 0.31, lock = 0.55, damage = 7, push = 8, lift = 16, dash = 14, limb = "F", reach = { 7, 9, 14 }, keys = iceAxe },
+		{ duration = 0.98, impact = 0.5, lock = 1.15, damage = 10, heavy = true, push = 60, lift = 30, dash = 0, limb = "R", reach = { 16, 9, 16 }, keys = iceSlam },
 	},
 	atom = { -- the first two pull the victim in
 		{ duration = 0.74, impact = 0.32, lock = 0.6, damage = 9, push = -7, lift = 0, dash = 26, limb = "R", reach = { 10, 9, 11 }, keys = atomPalm },
@@ -393,7 +393,7 @@ Moves.ult = { cooldown = 1, need = 100, gain = 0.5, range = 60 } -- filled by la
 -- has closed round them at `seal`, from `press` on the cube spins and shrinks together with them until it is only a `point`, it goes off at `time`.
 -- Its cloud stands there for `vortex` seconds more. The time from `seal` to `press` is left out if nobody was caught.
 Moves.powers = {
-	dragon = { skill = { time = 1.4, fall = 0.55, ticks = 4, radius = 9, blast = 15, ahead = 24, reach = 48 }, -- burst: he comes out of the ground, apex and high: when and how high he turns over, time: he hits the ground, off: so long after it the hero leaps out of the fire, land: so long after it he stands
+	dragon = { skill = { time = 1.4, fall = 0.55, ticks = 4, radius = 10.5, blast = 15, ahead = 24, reach = 48 }, -- burst: he comes out of the ground, apex and high: when and how high he turns over, time: he hits the ground, off: so long after it the hero leaps out of the fire, land: so long after it he stands
 		ult = { burst = 1, apex = 3.95, high = 215, time = 4.85, radius = 22, most = 6, leap = 0.75, off = 0.3, land = 1.15 } },
 	atom = { skill = { time = 2.2, ticks = 6, radius = 20, ahead = 17 }, ult = { time = 5.2, radius = 28, ticks = 4, catch = 13, most = 6, grip = 0.55, lift = 1.55, seal = 1.75, press = 3.4, point = 4.85, stay = 1.2, vortex = 6 } },
 } :: { [string]: { [string]: any } }
@@ -514,8 +514,8 @@ local captiveMirrored = mirror(captiveKeys)
 Moves.list[Moves.FLIP] = { duration = 0.5, impact = 0, lock = 0, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = flipKeys }
 Moves.list[Moves.DASH] = { duration = 0.34, impact = 0, lock = 0, damage = 0, push = 0, lift = 0, dash = 0, limb = "R", keys = dashKeys }
 local function power(kind: string, index: number, move: Move) Moves.kits[kind][index] = move end
-power("dragon", Moves.SKILL, { duration = 1.3, impact = 0.34, lock = 1.05, damage = 4, push = 3, lift = 8, dash = 0, limb = "R", keys = skyStrike })
-power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 18, heavy = true, push = 60, lift = 62, dash = 0, limb = "R", keys = skyStrike })
+power("dragon", Moves.SKILL, { duration = 1.3, impact = 0.34, lock = 1.05, steady = true, damage = 4, push = 3, lift = 8, dash = 0, limb = "R", keys = skyStrike })
+power("dragon", Moves.SKILL_END, { duration = 1, impact = 0, lock = 0, damage = 22, heavy = true, push = 60, lift = 62, dash = 0, limb = "R", keys = skyStrike })
 power("dragon", Moves.ULT, { duration = 1.7, impact = 0.55, lock = 1.5, damage = 16, push = 0, lift = 0, dash = 0, limb = "R", keys = skyCall })
 power("dragon", Moves.ULT_END, { duration = 1, impact = 0, lock = 0, damage = 44, heavy = true, push = 85, lift = 55, dash = 0, limb = "R", keys = skyCall })
 power("atom", Moves.SKILL, { duration = 0.9, impact = 0.37, lock = 0.75, damage = 2, push = 30, lift = 6, dash = 0, limb = "R", keys = palmBlast })
@@ -894,12 +894,12 @@ Moves.kits.water = blows({
 	{ "palm", false, 0.62, 0.26, 0.46, 6, 16, 0, 12, { reach = { 8, 8, 11 } } },
 	{ "sweep", true, 0.5, 0.2, 0.4, 6, 12, 0, 12, { reach = { 9, 8, 11 } } },
 	{ "crescent", false, 0.54, 0.21, 0.44, 7, 12, 14, 12, { reach = { 9, 8, 11 }, limb = "F" } },
-	{ "uppercut", false, 0.84, 0.33, 1.1, 14, 60, 60, 26, { reach = { 10, 10, 11 } } },
+	{ "uppercut", false, 0.84, 0.33, 1.1, 15, 60, 60, 26, { reach = { 10, 10, 11 } } },
 })
 Moves.kits.earth = blows({
-	{ "cross", false, 0.6, 0.2, 0.5, 8, 18, 0, 16, { reach = { 8, 8, 9 } } },
-	{ "cross", true, 0.6, 0.2, 0.5, 8, 18, 0, 16, { reach = { 8, 8, 9 } } },
-	{ "hammer", false, 0.84, 0.4, 0.72, 12, 10, 26, 16, { reach = { 10, 9, 10 } } },
+	{ "cross", false, 0.6, 0.2, 0.5, 8, 14, 0, 18, { reach = { 8, 8, 11 } } },
+	{ "cross", true, 0.6, 0.2, 0.5, 8, 14, 0, 18, { reach = { 8, 8, 11 } } },
+	{ "hammer", false, 0.84, 0.4, 0.72, 12, 10, 26, 16, { reach = { 10, 9, 12 } } },
 	{ "stomp", false, 0.95, 0.36, 1.35, 18, 80, 55, 0, { reach = { 20, 9, 20 }, around = true, limb = "F" } },
 })
 Moves.kits.wind = blows({
@@ -917,8 +917,8 @@ Moves.kits.light = blows({
 Moves.kits.poison = blows({
 	{ "point", false, 0.42, 0.12, 0.32, 4, 8, 0, 14, { reach = { 7, 8, 12 } } },
 	{ "point", true, 0.42, 0.12, 0.32, 4, 8, 0, 14, { reach = { 7, 8, 12 } } },
-	{ "sweep", false, 0.5, 0.19, 0.42, 6, 8, 10, 12, { reach = { 9, 8, 11 } } },
-	{ "axe", false, 0.8, 0.36, 1.05, 12, 50, 36, 18, { reach = { 9, 9, 13 }, limb = "F" } },
+	{ "sweep", false, 0.5, 0.19, 0.42, 5, 8, 10, 12, { reach = { 9, 8, 11 } } },
+	{ "axe", false, 0.8, 0.36, 1.05, 10, 50, 36, 18, { reach = { 9, 9, 13 }, limb = "F" } },
 })
 
 -- What the bosses do to a player. The dragon of the cave: a bolt, the head slam, the breath, the ring on the floor.
@@ -968,10 +968,10 @@ end
 
 -- What a hit leaves on the victim.
 Moves.burn = { damage = 2, ticks = 6, interval = 0.5 }
-Moves.cold = { slow = 2.5, speed = 8, freeze = 1.8, shatter = 14, immune = 3.5 } -- a heavy ice hit freezes, the next hit breaks the ice
-Moves.poison = { damage = 2, ticks = 9, interval = 0.6 } -- every hit adds three ticks
+Moves.cold = { slow = 2.5, speed = 8, freeze = 1.3, shatter = 8, immune = 6 } -- a heavy power of the ice hero freezes, the next hit breaks the ice
+Moves.poison = { damage = 2, ticks = 5, interval = 0.6 } -- every hit adds three ticks
 Moves.traits = { -- what a hero can do without any power. speed: 16 is ordinary, guard: part of the damage, regain: health per second
-	demon = { speed = 17 }, bolt = { speed = 21 }, water = {}, earth = { speed = 14.5, guard = 0.8 }, wind = { speed = 19, jump = 12 }, light = { speed = 17, regain = 1.5 }, poison = { speed = 17 },
+	dragon = { guard = 0.8 }, demon = { speed = 17, guard = 0.9 }, bolt = { speed = 20 }, water = {}, earth = { speed = 15.5, guard = 0.7 }, wind = { speed = 19, jump = 12 }, light = { speed = 17, regain = 1.5 }, poison = { speed = 17 },
 } :: { [string]: { [string]: number } }
 Moves.charge = { max = 5, time = 6, damage = 6 } -- one charge per hit, a heavy atom hit sets them all off
 

@@ -127,7 +127,13 @@ local gold = crate:GetAttribute("Gold")
 before = a:GetAttribute("Coins")
 put(bodyA, at + V3.new(2, 3.5, 0))
 Sim.advance(0.5)
-check("who comes first gets it, once", a:GetAttribute("Coins") - before == Data.crate(income, gold) and crate.Parent == nil, `{a:GetAttribute("Coins") - before} of {Data.crate(income, gold)}`)
+check("who comes first gets it at once", a:GetAttribute("Coins") - before == Data.crate(income, gold) and crate:GetAttribute("Opened") and crate:GetAttribute("At") == nil, `{a:GetAttribute("Coins") - before} of {Data.crate(income, gold)}`)
+local lid: any
+for _, p in crate:GetChildren() do if p:GetAttribute("Piece") == "Lid" then lid = p end end
+Sim.advance(1)
+check("the lid is open, a piece of light and coins are there", math.abs((crate:GetAttribute("Place").Rotation:Inverse() * lid.CFrame.Rotation).UpVector.Y) < 0.6 and workspace:FindFirstChild("CrateCoin") ~= nil, lid.CFrame.UpVector)
+Sim.advance(3)
+check("then it is gone, paid only once", crate.Parent == nil and a:GetAttribute("Coins") - before == Data.crate(income, gold) and workspace:FindFirstChild("CrateCoin") == nil)
 put(bodyA, AWAY)
 errors()
 
