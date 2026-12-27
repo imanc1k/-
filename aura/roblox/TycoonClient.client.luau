@@ -5,6 +5,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
+local Trial = require(ReplicatedStorage:WaitForChild("TrialData")) :: any
+local CollectionService = game:GetService("CollectionService")
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
@@ -64,7 +66,8 @@ local pop = Instance.new("UIScale")
 pop.Parent = coin
 local coinsLabel = label(panel, UDim2.fromOffset(48, 6), UDim2.fromOffset(144, 32), 24, Color3.new(1, 1, 1))
 local incomeLabel = label(panel, UDim2.fromOffset(14, 38), UDim2.fromOffset(178, 18), 13, GOLD)
-local goalLabel = label(gui, UDim2.fromOffset(18, 74), UDim2.fromOffset(260, 20), 14, Color3.new(1, 1, 1))
+local goalLabel = label(gui, UDim2.fromOffset(18, 74), UDim2.fromOffset(260, 36), 14, Color3.new(1, 1, 1))
+goalLabel.TextWrapped, goalLabel.TextYAlignment = true, Enum.TextYAlignment.Top
 local toast = label(gui, UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(460, 44), 26, Color3.new(1, 1, 1))
 toast.AnchorPoint = Vector2.new(0.5, 0.5)
 toast.TextXAlignment = Enum.TextXAlignment.Center
@@ -87,7 +90,7 @@ local function say(text: string, color: Color3, time: number?)
 	toastMark += 1
 	local mark = toastMark
 	local size = if low then 16 else 26
-	goalLabel.Visible = not low
+	goalLabel.Visible = not low and gui.AbsoluteSize.X > 1000 -- in a small window the two would touch
 	toast.Text, toast.TextColor3 = text, color
 	toast.TextTransparency, toast.TextStrokeTransparency = 0, 0.3
 	toast.TextSize = size * 1.3
@@ -147,6 +150,31 @@ path.Parent = guide
 local goalAt: Vector3? = nil
 local goalLevel = 1 -- its storey
 
+local function nearest(list: { Instance }, where: (Instance) -> Vector3?): Vector3?
+	local root = rootOf()
+	local best: Vector3?, far = nil, math.huge
+	for _, item in if root then list else {} do
+		local at = where(item)
+		local away = at and (at - (root :: BasePart).Position).Magnitude or math.huge
+		if away < far then best, far = at, away end
+	end
+	return best
+end
+local PLACES: { [string]: () -> Vector3? } = { -- where a task leads to that has nothing to do with a pad
+	crate = function()
+		local yard = world:FindFirstChild("Crates")
+		return nearest(if yard then yard:GetChildren() else {}, function(m) return m:GetAttribute("At") end)
+	end,
+	hill = function() return if world:FindFirstChild("Hill") then Vector3.new(0, 0.5, 0) else nil end,
+	beat = function()
+		return nearest(CollectionService:GetTagged("Dummy"), function(m)
+			local humanoid, root = m:FindFirstChildOfClass("Humanoid"), m:FindFirstChild("HumanoidRootPart") :: BasePart?
+			return if humanoid and root and humanoid.Health > 0 and not humanoid:GetAttribute("Immortal") and m.Parent == workspace then root.Position - Vector3.new(0, 2.5, 0) else nil
+		end)
+	end,
+}
+local BLUE = Color3.fromRGB(110, 205, 255)
+
 local function refresh()
 	local base = myBase()
 	local coins, bank, income = player:GetAttribute("Coins") or 0, player:GetAttribute("Bank") or 0, player:GetAttribute("Income") or 0
@@ -162,7 +190,9 @@ local function refresh()
 	end
 	goalAt, goalLevel = nil, 1
 	goalLabel.Text = ""
-	if not base then return end
+	panel.Visible = player:GetAttribute("Trial") == nil -- no coins on the island of the trial
+	if not base or not panel.Visible then return end
+	local job = Trial.TASKS[player:GetAttribute("Task") or 0]
 	local best: BasePart?, price = nil, math.huge
 	local pads = base:FindFirstChild("Pads")
 	for _, pad in if pads then pads:GetChildren() else {} do
@@ -177,13 +207,23 @@ local function refresh()
 			text.TextColor3 = if coins >= cost then Color3.fromRGB(150, 255, 170) else Color3.fromRGB(255, 215, 90)
 		end
 		local item = Data.byId[pad.Name]
-		if item and cost < price then best, price = pad, cost end
+		if item and cost < price and (not job or job.what ~= "buy" or job.item == pad.Name) then best, price = pad, cost end
 	end
 	local core = base:FindFirstChild("Core")
 	local collect = core and core:FindFirstChild("Collect") :: BasePart?
 	local board = collect and collect:FindFirstChild("Board")
 	local sum = board and board:FindFirstChild("Price", true) :: TextLabel?
 	if sum then sum.Text = Data.text(bank) end
+	if job and (best or job.what ~= "buy") then -- the first minutes: the arrow follows the task
+		local count = if job.count then ` ({player:GetAttribute("Beaten") or 0}/{job.count})` elseif job.what == "buy" and price > 0 then ` ({Data.text(math.min(coins + bank, price))}/{Data.text(price)})` else ""
+		goalLabel.Text = `Задание {player:GetAttribute("Task")}/{#Trial.TASKS}: {job.text}{count}`
+		goalLabel.TextColor3 = Color3.fromRGB(255, 225, 130)
+		local place = PLACES[job.what]
+		local pad = if job.what == "collect" or job.what == "buy" and coins < price then collect else best
+		if place then goalAt = place() elseif job.what == "buy" and coins + bank < price then goalAt = nil elseif pad then goalAt = pad.Position end
+		path.Color = ColorSequence.new(if place then BLUE elseif pad == collect then GOLD else GREEN)
+		return
+	end
 	if not best then
 		if not pads or income == 0 then return end
 		local next: any = nil -- the base is complete: heroes are left
@@ -452,6 +492,10 @@ local events: { [string]: (any) -> () } = {
 		FX.burst(at, 40, { Texture = GLOW, Color = ColorSequence.new(Color3.fromRGB(255, 235, 170), GOLD), Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(12, 28), SpreadAngle = Vector2.new(38, 38), Acceleration = Vector3.new(0, -24, 0), Size = NumberSequence.new(0.6, 0), Brightness = 2.5 })
 	end,
 	launch = launch,
+	task = function(g) -- one of the first tasks is done
+		task.wait(1.7) -- first what he has got for it
+		say(if g.last then `Все задания выполнены! +{Data.text(g.coins)}. Строй дальше и верни ульту` else `Задание выполнено! +{Data.text(g.coins)}`, Color3.fromRGB(150, 255, 170), if g.last then 4 else 1.8)
+	end,
 	suit = function(on) say(if on then Data.name(Data.byId.suit, player:GetAttribute("Hero")) else "Костюм снят", Color3.fromRGB(255, 225, 130), 1.8) end,
 	portal = function(level)
 		local root = rootOf()

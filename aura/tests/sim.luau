@@ -765,6 +765,11 @@ function M:CreateHumanoidModelFromDescription(d)
 	for _, side in { "Left", "Right" } do for _, x in { "UpperArm", "LowerArm", "Hand" } do colors[side .. x] = d[side .. "ArmColor"] end end
 	return Sim.body("Dummy", colors)
 end
+local spawns = setmetatable({}, { __mode = "k" }) :: any
+function M:LoadCharacter()
+	if self.Character then self.Character:Destroy() end
+	spawns[self]()
+end
 function Sim.join(name: string, cf: CFrame, colors: any?, id: number?): (any, any)
 	local player = new("Player")
 	player.Name, player.DisplayName, player.UserId = name, name, id or 1
@@ -784,6 +789,7 @@ function Sim.join(name: string, cf: CFrame, colors: any?, id: number?): (any, an
 		player.CharacterAdded:Fire(model)
 		return model
 	end
+	spawns[player] = spawnBody
 	return player, spawnBody
 end
 function Sim.leave(player: any) -- the player closes the game

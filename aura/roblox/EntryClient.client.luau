@@ -331,7 +331,7 @@ local function leave() -- a flash in the colour of the hero, behind it the own b
 		camera.CameraType, camera.FieldOfView = Enum.CameraType.Custom, Scene.view
 		Scene.follow()
 		local base = player:GetAttribute("Base")
-		if base then
+		if base and not player:GetAttribute("Trial") then -- a newcomer wakes up on the island of his trial, there TrialClient has the camera
 			local o = Data.origin(base)
 			camera.CFrame = CFrame.lookAt(o * Vector3.new(0, 10, -34), o * Vector3.new(0, 4, 0))
 		end

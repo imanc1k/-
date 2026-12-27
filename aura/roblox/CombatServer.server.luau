@@ -936,7 +936,7 @@ bossStrike.Event:Connect(function(boss: Model, character: Model, direction: Vect
 end)
 
 -- Training dummies -----------------------------------------------------------
-type Dummy = { home: Vector3?, wanted: (() -> boolean)?, name: string, x: number, immortal: boolean, fights: boolean, color: Color3 }
+type Dummy = { once: boolean?, sight: number?, health: number?, home: Vector3?, wanted: (() -> boolean)?, name: string, x: number, immortal: boolean, fights: boolean, color: Color3 }
 local DUMMIES: { Dummy } = {
 	{ name = "Бессмертный", x = -18, immortal = true, fights = true, color = Color3.fromRGB(205, 150, 40) },
 	{ name = "Обычный", x = 0, immortal = false, fights = true, color = Color3.fromRGB(170, 50, 45) },
@@ -945,13 +945,13 @@ local DUMMIES: { Dummy } = {
 local SIGHT, LEASH, RANGE = 14, 18, 5.5 -- when it notices a player, how far from its place it follows, when it hits
 local dummies: { [Model]: boolean } = {}
 
-local function findPlayer(from: Vector3, home: Vector3): BasePart?
-	local best, nearest = nil, SIGHT
+local function findPlayer(from: Vector3, home: Vector3, sight: number?): BasePart?
+	local best, nearest = nil, sight or SIGHT
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not humanoid or not root or humanoid.Health <= 0 or (root.Position - home).Magnitude > LEASH then continue end
+		if not humanoid or not root or humanoid.Health <= 0 or (root.Position - home).Magnitude > (sight or LEASH) then continue end
 		local distance = (root.Position - from).Magnitude
 		if distance < nearest then best, nearest = root, distance end
 	end
@@ -962,7 +962,7 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 	local index, nextHit = 0, 0
 	while dummy.Parent and root.Parent and humanoid.Health > 0 do
 		task.wait(0.1)
-		if workspace:GetAttribute("Event") == "eclipse" and not dummy:GetAttribute("Caged") then -- the giant needs the arena
+		if workspace:GetAttribute("Event") == "eclipse" and not info.once and not dummy:GetAttribute("Caged") then -- the giant needs the arena
 			dummy.Parent = ServerStorage
 			while workspace:GetAttribute("Event") == "eclipse" do task.wait(0.5) end
 			if not root.Parent then return end -- his base was rebuilt meanwhile
@@ -980,7 +980,7 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 			nextHit = math.max(nextHit, os.clock() + 0.35) -- hit or frozen: needs a moment
 			continue
 		end
-		local target = if info.fights then findPlayer(root.Position, home) else nil
+		local target = if info.fights then findPlayer(root.Position, home, info.sight) else nil
 		local goal = if target then target.Position else home
 		local way = (goal - root.Position) * Vector3.new(1, 0, 1)
 		if way.Magnitude > (if target then RANGE * 0.8 else 2) then
@@ -998,11 +998,27 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 	end
 end
 
-local function spawnDummy(info: Dummy)
-	if info.wanted and not info.wanted() then return end
+local function glare(dummy: Model) -- red eyes
+	local head = dummy:FindFirstChild("Head") :: BasePart?
+	if not head then return end
+	for x = -1, 1, 2 do
+		local eye = Instance.new("Part")
+		eye.Name = "Eye"
+		eye.Size, eye.Material, eye.Color = Vector3.new(0.3, 0.12, 0.08), Enum.Material.Neon, Color3.fromRGB(255, 50, 60)
+		eye.CanCollide, eye.CanQuery, eye.CanTouch, eye.CastShadow, eye.Massless = false, false, false, false, true
+		eye.CFrame = head.CFrame * CFrame.new(x * 0.24, 0.1, -head.Size.Z / 2) * CFrame.Angles(0, 0, x * 0.35)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1 = head, eye
+		weld.Parent = eye
+		eye.Parent = dummy
+	end
+end
+
+local function spawnDummy(info: Dummy): Model?
+	if info.wanted and not info.wanted() then return nil end
 	local home = info.home or Vector3.new(info.x, 4, workspace:GetAttribute("DummyRow") or -33) -- so far from the hill in the middle that he leaves its king alone. The attribute is for the tests
 	local description = Instance.new("HumanoidDescription")
-	local skin, cloth = Color3.fromRGB(214, 170, 120), info.color
+	local skin, cloth = if info.once then info.color else Color3.fromRGB(214, 170, 120), info.color
 	description.HeadColor, description.LeftArmColor, description.RightArmColor = skin, skin, skin
 	description.TorsoColor, description.LeftLegColor, description.RightLegColor = cloth, cloth, cloth
 
@@ -1014,6 +1030,8 @@ local function spawnDummy(info: Dummy)
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
 	humanoid:SetAttribute("Immortal", info.immortal)
 	humanoid:SetAttribute("Speed", 11)
+	if info.health then humanoid.MaxHealth, humanoid.Health = info.health, info.health end
+	if info.once then glare(dummy) end
 	setSpeed(humanoid)
 	dummy:PivotTo(CFrame.new(home) * CFrame.Angles(0, math.pi, 0))
 	dummy.Parent = workspace
@@ -1030,11 +1048,18 @@ local function spawnDummy(info: Dummy)
 		task.wait(if dummy:GetAttribute("Caged") then Moves.powers.atom.ult.vortex + 0.5 else 3) -- not into the middle of the cloud
 		dummies[dummy] = nil
 		dummy:Destroy()
-		spawnDummy(info)
+		if not info.once then spawnDummy(info) end
 	end
 	humanoid.Died:Once(again)
 	dummy.Destroying:Once(again)
+	return dummy
 end
+local foe = Instance.new("BindableFunction") -- a shadow for the first minutes of a newcomer (TrialServer, TycoonServer): it does not come back
+foe.Name = "Foe"
+foe.OnInvoke = function(info: any): Model?
+	return spawnDummy({ name = info.name, x = 0, immortal = false, fights = true, color = info.color, home = info.home, once = true, sight = info.sight, health = info.health })
+end
+foe.Parent = ServerStorage
 
 for _, info in DUMMIES do task.spawn(spawnDummy, info) end
 workspace.DescendantAdded:Connect(function(m) -- the training yard of a base (BaseShapes) has a dummy of its own
