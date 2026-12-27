@@ -56,7 +56,7 @@ function FireRay.play(ground: Vector3, p: { [string]: number })
 	Rain.closing(ground, p.radius / 3.2, p.fall, MAIN)
 	Kit.field(ground, V(p.radius * 1.5, 0.5, p.radius * 1.5), 34 * FX.quality, p.fall, { Color = HOT, Speed = range(9, 20), Size = seq(0.45, 0) })
 	Kit.glow(ground + up(CLOUDS), 6, 26, p.fall + 0.25, colors(GOLD, MAIN), { Transparency = seq(1, 0.35, 1) })
-	Kit.sound(ground, "Whoosh", 1, 0.32)
+	Kit.sound(ground, "FireWhoosh", 1, 0.32)
 
 	-- a thin line first, so that the eye knows where the blow comes down
 	local column = {}
@@ -86,7 +86,7 @@ function FireRay.play(ground: Vector3, p: { [string]: number })
 		local list = { Dragon.fire(seat, 34 * FX.quality, 5, 0.5, 0), Dragon.embers(seat, 70 * FX.quality) }
 		task.delay(burn, function() for _, e in list do e.Enabled = false end end)
 		Kit.debris(ground, 10, 1.4, 38, 1.5, rgb(120, 70, 46), { props = { Material = Enum.Material.CrackedLava, TextureID = "", Color = rgb(236, 140, 84) }, spread = 0.8 })
-		Kit.sound(ground, "Thunder", 1, 0.85)
+		Kit.sound(ground, "FireBoom", 1, 0.85)
 		Kit.shake(ground, 1.8, burn)
 	end
 

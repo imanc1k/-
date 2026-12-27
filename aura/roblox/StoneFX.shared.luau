@@ -257,7 +257,7 @@ function Stone.strike(root: BasePart, index: number)
 		crater(floor, if index == 3 then 9 else 6, 1.4)
 		lumps(floor, if index == 3 then 6 else 3, 0.5, 20, 0.7)
 		sand(floor + up(0.8), 4, 2.6, 9, 0.7)
-		Kit.sound(root, "StonePunch", if index == 3 then 0.7 else 0.4, 1.35)
+		Kit.sound(root, "StoneTap", if index == 3 then 0.7 else 0.4, 1.35)
 	else -- both the floor and everybody on it jump
 		local floor = Kit.ground(root.Position)
 		slam(floor, 13)

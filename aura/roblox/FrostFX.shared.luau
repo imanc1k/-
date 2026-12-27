@@ -36,7 +36,7 @@ local function bloom(at: Vector3, size: number, stay: number, loud: number)
 	shards(at + up(1), 6, size * 0.1, 40)
 	Kit.light(at + up(3), CYAN, 16 + size, 5, 0.45)
 	Kit.light(at + up(size * 0.6), CYAN, 14 + size, 1.6, stay + 0.3) -- else the ice is grey in the night
-	Kit.sound(at, "HitSound", loud, 1.35)
+	Kit.sound(at, "IceCrack", loud, 1.35)
 	Kit.shake(at, loud * 1.8, 0.28)
 	task.delay(stay + 0.12, function()
 		flakes(at + up(size * 0.3), math.floor(8 * FX.quality), 15, 0.6)
@@ -65,7 +65,7 @@ local function drawSword(character: Model, root: BasePart) -- grows in the right
 	Kit.light(half, CYAN, 18, 2.4, life)
 	local sword = { over = false }
 	swords[character] = sword
-	Kit.sound(root, "Whoosh", 1, 0.5)
+	Kit.sound(root, "IceWhoosh", 1, 0.5)
 	Kit.during(life, function(t)
 		local s = t * life
 		local size = SWORD * (0.08 + 0.92 * (1 - (1 - math.clamp((s - 0.1) / 0.4, 0, 1)) ^ 3))
@@ -127,7 +127,7 @@ local function meet(character: Model, root: BasePart, time: number) -- both ball
 	task.delay(time * 0.6, function()
 		if not root.Parent then return end
 		Kit.star(root.Position + up(OVER), 7, 0.16, COLD)
-		Kit.sound(root, "HitSound", 0.7, 1.8)
+		Kit.sound(root, "IceCrack", 0.7, 1.8)
 	end)
 end
 function Frost.charge(character: Model, root: BasePart, slot: string, time: number)
@@ -167,8 +167,8 @@ function Frost.cast.wave(c: any)
 		FX.widen(12, p.time)
 		if humanoid then humanoid.AutoRotate = false end
 	end
-	Kit.sound(root, "Whoosh", 1, 0.45)
-	Kit.sound(root, "Thunder", 0.6, 1.5)
+	Kit.sound(root, "IceWhoosh", 1, 0.45)
+	Kit.sound(root, "IceBoom", 0.6, 1.5)
 	Kit.shake(pos, 1.4, 0.35)
 	local function leave() -- he jumps off the crest and runs on
 		if s.left then return end
@@ -263,7 +263,7 @@ function Frost.cue.wave(c: any, _: string, place: Vector3, look: Vector3)
 	Kit.crack(place, 22, 1.8, CYAN)
 	Kit.flip(place + up(4), ID.Splash, 24, 0.55, COLD, { LightEmission = 0.35, Transparency = seq(0.2, 0.4, 1) })
 	for i = -1, 1, 2 do bloom(place + look * 6 + V(-look.Z, 0, look.X) * i * 6, 8, 0.8, 0.3) end
-	Kit.sound(place, "Thunder", 1, 1.2)
+	Kit.sound(place, "IceBoom", 1, 1.2)
 end
 
 -- The spears -------------------------------------------------------------------------------------------------------------------------
@@ -274,7 +274,7 @@ local function burstSpear(at: Vector3, look: Vector3, last: boolean)
 		bloom(at, 14, 1.2, 1)
 		Kit.crack(at, 20, 1.6, CYAN)
 		Kit.flip(at + up(4), ID.Splash, 20, 0.5, COLD, { LightEmission = 0.35, Transparency = seq(0.15, 0.4, 1) })
-		Kit.sound(at, "Thunder", 0.9, 1.4)
+		Kit.sound(at, "IceBoom", 0.9, 1.4)
 		return
 	end
 	frost(at, 7, 1.6)
@@ -287,7 +287,7 @@ local function burstSpear(at: Vector3, look: Vector3, last: boolean)
 	Kit.ring(at + up(0.4), 1, 10, 0.3, SNOW, DEEP)
 	flakes(at + up(2), math.floor(9 * FX.quality), 24, 0.5)
 	shards(at + up(2), 4, 0.8, 34, 0.7)
-	Kit.sound(at, "HitSound", 0.7, 1.7)
+	Kit.sound(at, "IceCrack", 0.7, 1.7)
 	Kit.shake(at, 0.7, 0.15)
 end
 function Frost.cast.rain(c: any)
@@ -298,7 +298,7 @@ function Frost.cast.rain(c: any)
 		local mesh = Kit.mesh("IceSpear", root.CFrame, 0.1, p.stay + 1)
 		rack.spears[i] = { mesh = mesh, slot = i, at = root.CFrame, size = 0, born = (i - 1) * 0.05 }
 	end
-	Kit.sound(root, "Whoosh", 0.9, 1.3)
+	Kit.sound(root, "IceWhoosh", 0.9, 1.3)
 	Kit.flip(root.Position + up(1.5) - c.look * 2, ID.Splash, 11, 0.4, COLD, { LightEmission = 0.4, ZOffset = -2 })
 	local back = Kit.spot(root.Position, V(5, 4, 0.5), p.stay + 1)
 	local snow = Kit.emitter(back, { Texture = ID.Flake, Color = colors(WHITE), Rate = 9, Lifetime = range(0.7, 1.2), Speed = range(0.5, 2), Size = seq(0.8, 0.2), Brightness = 2, LightEmission = 0.7, Acceleration = V(0, -3, 0) })
@@ -344,7 +344,7 @@ function Frost.cue.rain(c: any, what: string, target: Model?, at: Vector3, left:
 	local tail = Kit.spot(from, 0.3, p.fly + 0.7)
 	Kit.streak(tail, if last then 3 else 1.5, 0.22, SNOW, CYAN)
 	Kit.streak(tail, if last then 1.2 else 0.6, 0.34, CYAN, DEEP)
-	Kit.sound(from.Position, "Whoosh", if last then 1 else 0.8, if last then 0.7 else 1.5)
+	Kit.sound(from.Position, "IceWhoosh", if last then 1 else 0.8, if last then 0.7 else 1.5)
 	Kit.star(from.Position, if last then 6 else 3, 0.12, COLD)
 	local prey = Kit.rootOf(target)
 	local goal = at + up(1.2)
@@ -375,7 +375,7 @@ function Frost.cast.skill(c: any)
 	local over = d.over :: number
 	local mirrors = {}
 	frost(middle, 30, over + 1.2)
-	Kit.sound(middle, "Thunder", 0.8, 1.6)
+	Kit.sound(middle, "IceBoom", 0.8, 1.6)
 	for i, foot in spots do
 		task.delay((i - 1) * 0.05, function()
 			local cf = CFrame.lookAlong(foot - up(0.1), ((middle - foot) * FLAT + V(0.01, 0, 0)).Unit)
@@ -386,7 +386,7 @@ function Frost.cast.skill(c: any)
 			frost(foot, 8, over + 1)
 			Kit.smoke(foot + up(1), 3, 4, 10, 0.8, GLASS, MIST)
 			flakes(foot + up(3), math.floor(6 * FX.quality), 16, 0.5)
-			Kit.sound(foot, "HitSound", 0.5, 1.3 + i * 0.12)
+			Kit.sound(foot, "IceCrack", 0.5, 1.3 + i * 0.12)
 			task.delay(0.26, Kit.star, foot + up(5.5), 4, 0.25, COLD)
 		end)
 	end
@@ -436,7 +436,7 @@ function Frost.cast.skill(c: any)
 	for i = 1, p.count do
 		task.delay(p.rise + (i - 1) * turn, function()
 			flash(order[i], true)
-			Kit.sound(middle, "Whoosh", 1, 0.9 + i * 0.12)
+			Kit.sound(middle, "IceWhoosh", 1, 0.9 + i * 0.12)
 			for k = 1, if strong then 2 else 1 do
 				task.delay(p.dash * k * 0.35, function() if c.character.Parent and not hidden then FX.afterimage(c.character, CYAN) end end)
 			end
@@ -463,11 +463,11 @@ function Frost.cast.skill(c: any)
 			flakes(at, math.floor(8 * FX.quality), 26, 0.6)
 			Kit.flip(at, ID.Splash, 10, 0.4, COLD, { LightEmission = 0.35, Transparency = seq(0.3, 0.5, 1) })
 		end
-		Kit.sound(middle, "HitSound", 1, 1.9)
+		Kit.sound(middle, "IceCrack", 1, 1.9)
 		task.wait(0.13)
 		bloom(middle, 16, 1.1, 1)
 		Kit.crack(middle, 24, 1.8, CYAN)
-		Kit.sound(middle, "Thunder", 1, 1.3)
+		Kit.sound(middle, "IceBoom", 1, 1.3)
 	end)
 end
 
@@ -487,7 +487,7 @@ function Frost.cast.four(c: any)
 	local s = { over = false, place = nil } :: any
 	balls[c.character] = s
 	local rolled, was, ran, floor = 0, 0, 0, Kit.ground(from, people).Y
-	Kit.sound(c.root, "Whoosh", 1, 0.5)
+	Kit.sound(c.root, "IceWhoosh", 1, 0.5)
 	Kit.during(time + 0.35, function(t, dt)
 		if s.over then return end
 		local now = t * (time + 0.35)
@@ -516,7 +516,7 @@ function Frost.cast.four(c: any)
 				Kit.smoke(foot + up(1), 2, 3 + radius * 0.8, 14, 0.7, GLASS, MIST)
 				shards(foot, 3, 0.4 + radius * 0.14, 22 + radius * 2, 0.7)
 			end
-			Kit.sound(foot, "HitSound", 0.3 + radius * 0.08, 0.6)
+			Kit.sound(foot, "IceCrack", 0.3 + radius * 0.08, 0.6)
 		end
 	end, function()
 		if not s.over then Frost.cue.four(c, "over", from + c.look * length) end
@@ -541,7 +541,7 @@ function Frost.cue.four(c: any, _: string, place: Vector3)
 	Kit.flip(at + up(6), ID.Splash, 30, 0.6, COLD, { LightEmission = 0.3, Transparency = seq(0.2, 0.45, 1) })
 	Kit.smoke(at + up(4), math.ceil(8 * FX.quality), 11, 30, 1.2, GLASS, MIST)
 	for i = 0, 1 do task.delay(i * 0.09, Kit.ring, at + up(1 + i * 4), 6, 52 - i * 12, 0.55, SNOW, DEEP) end
-	Kit.sound(at, "Thunder", 1, 0.9)
+	Kit.sound(at, "IceBoom", 1, 0.9)
 	Kit.shake(at, 3, 0.55)
 end
 
@@ -558,7 +558,7 @@ function Frost.cast.five(c: any)
 	task.delay(p.first - 0.07, function()
 		if not still() then return end
 		slash(root, 1, -130, 20, 0.34, -8)
-		Kit.sound(root, "Whoosh", 1, 0.6)
+		Kit.sound(root, "IceWhoosh", 1, 0.6)
 		Kit.shake(root.Position, 1, 0.2)
 		local look = root.CFrame.LookVector
 		flakes(root.Position + look * 9, math.floor(14 * FX.quality), 34, 0.6, V(12, 2, 4))
@@ -566,7 +566,7 @@ function Frost.cast.five(c: any)
 	task.delay(p.second - 0.1, function()
 		if not still() then return end
 		slash(root, -1, -330, 10, 0.42, 10)
-		Kit.sound(root, "Whoosh", 1, 0.5)
+		Kit.sound(root, "IceWhoosh", 1, 0.5)
 		Kit.shake(root.Position, 1.3, 0.25)
 		local ground = Kit.ground(root.Position)
 		Kit.ring(ground + up(0.5), 8, 38, 0.4, SNOW, DEEP)
@@ -574,7 +574,7 @@ function Frost.cast.five(c: any)
 	end)
 	task.delay(p.third - 0.28, function()
 		if not still() then return end
-		Kit.sound(root, "Whoosh", 1, 0.38)
+		Kit.sound(root, "IceWhoosh", 1, 0.38)
 		Kit.sweep(CFrame.fromMatrix(root.Position + up(3) + root.CFrame.LookVector * 2, -Vector3.yAxis, root.CFrame.LookVector, root.CFrame.RightVector), 32, -170, 0, 0.36, CYAN)
 	end)
 end
@@ -584,7 +584,7 @@ function Frost.cue.five(c: any, _: string, from: CFrame)
 	local first = Kit.ground(from.Position + look * 9)
 	Kit.crack(first, 26, 2, CYAN)
 	Kit.star(first + up(2), 12, 0.16, COLD)
-	Kit.sound(first, "Thunder", 1, 1.05)
+	Kit.sound(first, "IceBoom", 1, 1.05)
 	Kit.shake(first, 3, 0.5)
 	local steps = 6
 	Kit.path(from * C(0, 0, -4), p.length, steps, p.time, function(i, floor)

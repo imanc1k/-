@@ -255,7 +255,7 @@ function Dawn.strike(root: BasePart, index: number)
 			ray(fist, fist + way * (6.5 - math.abs(i)), 0.55, if i == 0 then PALE else GLASS[(index * 2 + i * 2) % 7 + 1], 0.2, { grow = 0.05 })
 		end
 		shards(fist + look * 4, 4, 0.45, 20, 0.5, { way = look, spread = 40 })
-		Kit.sound(root, "DawnHit", if index == 3 then 0.8 else 0.55, 1 + index * 0.06)
+		Kit.sound(root, "DawnTap", if index == 3 then 0.8 else 0.55, 1 + index * 0.06)
 	else -- a sword of light comes down into the floor
 		local at = Kit.ground(root.Position + look * 6.5)
 		local sword = Kit.mesh("DawnSword", HIDDEN, 0.1, 0.8, { TextureID = "", Color = rgb(255, 214, 134), Material = Enum.Material.Neon })

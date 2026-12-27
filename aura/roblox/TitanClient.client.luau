@@ -118,7 +118,7 @@ local MIDDLE = V(0, 2.5, 0)
 local function foot(t: Titan, side: number) -- a step makes the floor shake
 	local at = frame(t) * V(0.46 * S * side, 0.3, -0.5 * S * t.walk)
 	dust(at, 6, 6, 10)
-	noise(at, "HitSound", 0.5, 0.34)
+	noise(at, "CanyonStamp", 0.5, 0.34)
 	boom(at, 0.55, 0.22)
 end
 local function move(t: Titan, dt: number)
@@ -189,7 +189,7 @@ local function fist(at: Vector3) -- a hand falls on the edge of the rift
 	Kit.debris(at, 9, 2.4, 34, 1.3, ROCK)
 	Kit.sparks(at, 26, 46, 1, 0.8, FIRE)
 	Kit.ring(at, 3, 34, 0.5, PALE, MAIN)
-	noise(at, "HitSound", 1, 0.36)
+	noise(at, "CanyonStamp", 1, 0.36)
 	boom(at, 2.6, 0.5)
 end
 local function hole(place: Vector3, time: number) -- the rift in the floor that he climbs out of
@@ -291,7 +291,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 				end)
 			end
 			Kit.light(at + up(4), HOT, 50, 8, 0.5)
-			noise(at, "HitSound", 1, 0.3)
+			noise(at, "CanyonStamp", 1, 0.3)
 			noise(at, "Thunder", 0.8, 0.5)
 			boom(at, 3.4, 0.7)
 		end)
@@ -454,7 +454,7 @@ local SHOW: { [string]: (Titan, number, CFrame, any) -> () } = {
 			Kit.ring(floor + up(0.5), 8, a.radius * 5, 0.6, PALE, MAIN)
 			Kit.light(at, HOT, 60, 9, 0.6)
 			noise(at, "Thunder", 1, 0.5)
-			noise(at, "HitSound", 1, 0.28)
+			noise(at, "CanyonStamp", 1, 0.28)
 			boom(at, 3.6, 0.8)
 		end)
 		-- everybody is drawn towards it; each client moves its own hero
@@ -553,7 +553,7 @@ local function meteor(place: Vector3, wind: number) -- falls out of the burning 
 			if seen then
 				Kit.debris(place, 7, 1.8, 40, 1.1, ROCK)
 				Kit.light(place + up(3), HOT, 30, 6, 0.4)
-				noise(place, "HitSound", 0.8, 0.42)
+				noise(place, "CanyonStamp", 0.8, 0.42)
 				boom(place, 1.3, 0.35)
 			end
 		end)

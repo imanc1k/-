@@ -471,7 +471,7 @@ function Fiend.strike(root: BasePart, index: number)
 		cut(at, look, 8, if index == 1 then 0.4 elseif index == 2 then -0.4 else 1.4, 0.24)
 		splash(at + look * 2, look, 9, floorOf(root))
 		ash(at, 6, 0.4, 16, 0.6, { way = look, spread = 40 })
-		Kit.sound(root, "FiendHit", if index == 3 then 0.8 else 0.6, 1 + index * 0.05)
+		Kit.sound(root, "FiendTap", if index == 3 then 0.8 else 0.6, 1 + index * 0.05)
 	else -- all six into the floor
 		local floor = Kit.ground(root.Position + look * 8)
 		Kit.crack(floor, 12, 1.3, LIQUID)

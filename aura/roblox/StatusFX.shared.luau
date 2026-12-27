@@ -192,7 +192,7 @@ local function frozen(w: Worn, value: any)
 		if #w.ice == 0 then return end
 		clear(w.ice)
 		shards(at, value == "shatter")
-		FX.sound(FX.anchor(CFrame.new(at), Vector3.one * 0.2, 2), "HitSound", if value == "shatter" then 1 else 0.5, 1.7)
+		FX.sound(FX.anchor(CFrame.new(at), Vector3.one * 0.2, 2), "IceCrack", if value == "shatter" then 1 else 0.5, 1.7)
 		return
 	end
 	clear(w.ice)

@@ -32,29 +32,28 @@ local ID = {
 	RingWhite = "rbxassetid://__RINGWHITE__",
 	GlowWhite = "rbxassetid://__GLOWWHITE__",
 	ImpactWhite = "rbxassetid://__IMPACTWHITE__",
-	HitSound = "rbxassetid://__HITSOUND__",
-	Whoosh = "rbxassetid://__WHOOSH__",
-	Thunder = "rbxassetid://__THUNDER__",
 }
 local Pack = require(ReplicatedStorage:WaitForChild("SoundPack")) :: any
-for name, place in Pack.at do ID[name] = Pack.files[place[1]] end
 local BLUE = Color3.fromRGB(90, 170, 255)
 local rng = Random.new()
 local FX = {}
 
 task.spawn(function() -- load everything up front so the first hit is not invisible
 	local list: { Instance } = {}
-	for _, id in Pack.files do
-		local item = Instance.new("Sound")
-		item.SoundId = id
+	for _, id in ID do
+		local item = Instance.new("Decal")
+		item.Texture = id
 		table.insert(list, item)
 	end
-	for name, id in ID do
-		if Pack.at[name] then continue end
-		local isSound = name == "HitSound" or name == "Whoosh" or name == "Thunder"
-		local item = Instance.new(if isSound then "Sound" else "Decal") :: any
-		if isSound then item.SoundId = id else item.Texture = id end
-		table.insert(list, item)
+	local seen: { [number]: boolean } = {}
+	for _, layers in Pack do
+		for _, layer in layers do
+			if seen[layer[1]] then continue end
+			seen[layer[1]] = true
+			local item = Instance.new("Sound")
+			item.SoundId = "rbxassetid://" .. layer[1]
+			table.insert(list, item)
+		end
 	end
 	game:GetService("ContentProvider"):PreloadAsync(list)
 end)
@@ -144,31 +143,24 @@ function FX.rock(cf: CFrame, size: Vector3, color: Color3, life: number, kind: n
 	return rock
 end
 
--- What is played instead while a sound of its own is not in the game yet: { name, volume, speed }.
-local INSTEAD = { AtomCharge = { "Whoosh", 0.9, 0.4 }, AtomBoom = { "Thunder", 1, 0.55 }, AtomZap = { "HitSound", 0.7, 1.6 }, AtomDrone = { "Thunder", 0.6, 0.35 }, AtomBlink = { "Whoosh", 0.8, 1.7 },
-	WindGust = { "Whoosh", 1, 0.5 }, WindHawk = { "Whoosh", 1, 1.6 }, WindFlap = { "Whoosh", 0.7, 0.7 }, WindVoid = { "Whoosh", 0.9, 0.35 }, WindClap = { "Thunder", 1, 1.3 }, WindRift = { "Thunder", 1, 0.5 }, WindSlash = { "Whoosh", 0.7, 1.6 }, WindCut = { "Whoosh", 1, 1.9 }, WindSky = { "Whoosh", 0.3, 0.3 }, WindBoom = { "Thunder", 1, 0.7 },
-	WaterJet = { "Whoosh", 1, 1.8 }, WaterBurst = { "Thunder", 0.8, 0.9 }, WaterRain = { "Whoosh", 0.7, 1.1 }, WaterShot = { "HitSound", 0.8, 1.4 }, WaterWhip = { "Whoosh", 1, 0.7 }, WaterSlam = { "HitSound", 1, 0.5 }, WaterRun = { "Whoosh", 0.6, 0.6 }, WaterBite = { "HitSound", 1, 0.7 },
-	OceanFall = { "Thunder", 1, 0.4 }, OceanWhale = { "Thunder", 0.8, 0.25 }, OceanBite = { "HitSound", 1, 0.3 }, OceanDrop = { "Thunder", 1, 0.6 },
-	VenomHiss = { "Whoosh", 0.6, 1.9 }, VenomBite = { "HitSound", 1, 0.8 }, VenomBurst = { "Thunder", 0.7, 1 }, VenomNest = { "Whoosh", 0.7, 0.5 }, VenomShed = { "Whoosh", 1, 1.4 }, VenomTail = { "Thunder", 0.6, 0.5 }, VenomSting = { "HitSound", 1, 0.5 },
-	VenomPlague = { "Whoosh", 0.7, 0.4 }, VenomHush = { "Whoosh", 0.8, 0.3 }, VenomDrop = { "HitSound", 0.8, 0.35 }, VenomGrow = { "Thunder", 0.6, 0.4 }, VenomBloom = { "Thunder", 1, 0.7 }, VenomWither = { "Whoosh", 1, 0.45 },
-	StoneLock = { "HitSound", 0.6, 0.6 }, StoneTear = { "Thunder", 0.8, 0.7 }, StoneRam = { "Thunder", 1, 0.9 }, StoneTrap = { "HitSound", 1, 0.35 }, StoneDig = { "Thunder", 0.6, 0.35 }, StoneLeap = { "Thunder", 1, 0.8 }, StoneGolem = { "Thunder", 0.9, 0.4 }, StonePunch = { "HitSound", 1, 0.4 },
-	StonePress = { "Thunder", 0.8, 0.45 }, StoneThrow = { "Thunder", 1, 0.7 }, CanyonStamp = { "HitSound", 1, 0.3 }, CanyonCrack = { "Thunder", 0.8, 1.1 }, CanyonOpen = { "Thunder", 1, 0.35 }, CanyonFall = { "Whoosh", 1, 0.3 }, CanyonShut = { "Thunder", 1, 0.5 }, CanyonRest = { "Thunder", 0.4, 0.4 },
-	StormSpark = { "Thunder", 0.5, 1.8 }, StormRod = { "HitSound", 1, 1.3 }, StormCall = { "Thunder", 1, 1 }, StormDrum = { "HitSound", 1, 0.3 }, StormDash = { "Whoosh", 1, 1.8 }, StormPull = { "Whoosh", 0.7, 0.5 }, StormClash = { "Thunder", 1, 1.2 }, StormCage = { "Thunder", 0.8, 1.4 }, StormZap = { "HitSound", 0.8, 1.6 }, StormHit = { "HitSound", 0.7, 1.2 }, ThunderRise = { "Thunder", 0.5, 0.4 }, ThunderFreeze = { "Thunder", 1, 1.3 }, ThunderRun = { "Whoosh", 0.7, 1.7 }, ThunderTouch = { "HitSound", 0.6, 1.8 }, ThunderBoom = { "Thunder", 1, 0.45 },
-	FiendReach = { "Whoosh", 0.9, 1 }, FiendGrab = { "HitSound", 0.9, 0.7 }, FiendThrow = { "Thunder", 0.8, 1.2 }, FiendTear = { "HitSound", 0.9, 0.8 }, FiendBeat = { "HitSound", 0.4, 0.5 }, FiendSqueeze = { "HitSound", 0.9, 0.55 }, FiendBurst = { "HitSound", 1, 0.9 }, FiendGate = { "Whoosh", 0.9, 0.45 }, FiendBind = { "Whoosh", 0.8, 1.5 }, FiendBurn = { "HitSound", 0.5, 1.1 }, FiendRise = { "Thunder", 0.9, 0.7 }, FiendRake = { "Whoosh", 1, 0.8 }, FiendHit = { "HitSound", 0.7, 0.9 }, DrownHush = { "Thunder", 0.6, 0.35 }, DrownTouch = { "HitSound", 0.8, 0.5 }, DrownSwarm = { "Thunder", 0.8, 0.6 }, DrownPull = { "Thunder", 1, 0.45 }, DrownStill = { "HitSound", 0.5, 0.4 },
-	DawnGlint = { "HitSound", 0.5, 2 }, DawnRay = { "Whoosh", 0.7, 1.9 }, DawnWing = { "Whoosh", 0.8, 1.2 }, DawnRecall = { "Whoosh", 0.8, 1.6 }, DawnDash = { "Whoosh", 1, 2 }, DawnFlare = { "Thunder", 0.8, 1.5 }, DawnScale = { "HitSound", 0.6, 0.6 }, DawnDrop = { "Thunder", 1, 0.6 }, DawnGlass = { "HitSound", 0.7, 1.7 }, DawnCrack = { "HitSound", 0.7, 2.1 }, DawnShatter = { "HitSound", 1, 1.5 }, DawnHit = { "HitSound", 0.6, 1.5 }, ShadeDark = { "Thunder", 0.6, 0.35 }, ShadeRise = { "Thunder", 0.7, 0.45 }, ShadeCut = { "Whoosh", 1, 2.2 }, ShadeFall = { "Whoosh", 0.8, 0.5 } }
+-- Recordings sound cheap when they are played much faster or slower than they were made: `speed` only leans that way, and no two are quite alike.
 function FX.sound(parent: Instance, name: string, volume: number, speed: number)
-	local other = INSTEAD[name]
-	if other and not string.match(ID[name], "%d$") then name, volume, speed = other[1], volume * other[2], speed * other[3] end
-	local s = Instance.new("Sound")
-	s.SoundId = ID[name]
-	local place = Pack.at[name]
-	if place then s.PlaybackRegionsEnabled, s.PlaybackRegion = true, NumberRange.new(place[2], place[3]) end
-	s.Volume = volume
-	s.PlaybackSpeed = speed
-	s.RollOffMaxDistance = 120
-	s.Parent = parent
-	s:Play()
-	Later:AddItem(s, 5.5)
+	local layers = Pack[name]
+	if not layers then warn("no such sound: " .. name) return end
+	local pitch = math.clamp(speed ^ 0.4, 0.75, 1.3) * rng:NextNumber(0.96, 1.04)
+	for _, layer in layers do
+		local s = Instance.new("Sound")
+		s.SoundId = "rbxassetid://" .. layer[1]
+		s.PlaybackRegionsEnabled, s.PlaybackRegion = true, NumberRange.new(layer[2], layer[3])
+		s.Volume = volume * layer[4]
+		s.PlaybackSpeed = pitch
+		s.RollOffMaxDistance = 120
+		s.Parent = parent
+		s:Play()
+		local long = (layer[3] - layer[2]) / pitch
+		task.delay(long * 0.7, function() tween(s, long * 0.3, { Volume = 0 }) end) -- fades out, never breaks off
+		Later:AddItem(s, long + 0.5)
+	end
 end
 
 -- Glowing crescent. `cf`: X = start side, Y = forward, Z = sweep axis.
@@ -485,6 +477,8 @@ function FX.waveCharge(root: BasePart, time: number, offset: Vector3, mode: stri
 	Later:AddItem(a, time + 0.35)
 end
 
+local BLOWS = { dragon = "FireHit", ice = "IceHit", atom = "AtomHit", wind = "WindHit", water = "WaterHit", poison = "VenomHit", earth = "StoneHit", bolt = "StormHit",
+	light = "DawnHit", demon = "FiendHit", void = "VoidHit", boss = "StoneHit", titan = "VoidHit" }
 function FX.goldImpact(position: Vector3, scale: number, mode: string?)
 	local part = anchor(CFrame.new(position), Vector3.one * 0.2, 2)
 	local gold = ColorSequence.new(palette(mode))
@@ -502,7 +496,7 @@ function FX.goldImpact(position: Vector3, scale: number, mode: string?)
 		Texture = ID.GlowWhite, Color = gold, Orientation = Enum.ParticleOrientation.VelocityParallel, Lifetime = NumberRange.new(0.25, 0.6),
 		Speed = NumberRange.new(25, 60), SpreadAngle = Vector2.new(180, 180), Drag = 4, Size = NumberSequence.new(1.4, 0), Squash = NumberSequence.new(2), Brightness = 4,
 	})
-	FX.sound(part, "HitSound", math.min(scale, 1), 0.65 / math.min(scale, 1) ^ 0.7)
+	FX.sound(part, BLOWS[mode or ""] or "HitSound", math.clamp(scale * 1.1, 0.4, 1), 0.65 / math.min(scale, 1) ^ 0.7)
 end
 
 -- A widening blast that runs along `origin`: rock walls on both sides, rings, neon shards and speed lines.

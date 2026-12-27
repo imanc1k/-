@@ -46,7 +46,7 @@ function Wyrm.charge(character: Model, root: BasePart, time: number)
 	Kit.crack(foot, 13, time + 2.2, rgb(255, 92, 20))
 	Kit.field(foot, V(9, 0.4, 9), 26 * FX.quality, time, { Color = HOT, Speed = range(7, 17), Size = seq(0.45, 0) })
 	Kit.debris(foot, 7, 0.7, 13, 1.1, rgb(120, 70, 46), { props = LAVA, spread = 0.9, gravity = 30 })
-	Kit.sound(root, "Whoosh", 0.9, 0.42)
+	Kit.sound(root, "FireWhoosh", 0.9, 0.42)
 	Kit.shake(root.Position, 0.5, time)
 
 	during(time, function(t)
@@ -111,8 +111,8 @@ function Wyrm.bite(ground: Vector3) -- he goes into the ground; the fire ray end
 	Kit.sparks(ground + up(1), math.floor(54 * FX.quality), 62, 1.3, 1.1, HOT, { Acceleration = V(0, -40, 0), SpreadAngle = Vector2.new(75, 75), EmissionDirection = Enum.NormalId.Top })
 	Kit.smoke(ground + up(2), math.floor(12 * FX.quality), 13, 16, 2.2, colors(rgb(70, 38, 30), rgb(20, 14, 16)), { ZOffset = -2 })
 	Kit.light(ground + up(6), rgb(255, 120, 34), 60, 5, 0.9)
-	Kit.sound(ground, "Thunder", 1, 0.7)
-	Kit.sound(ground, "HitSound", 1, 0.5)
+	Kit.sound(ground, "FireBoom", 1, 0.7)
+	Kit.sound(ground, "FireBurst", 1, 0.5)
 	Kit.shake(ground, 3.4, 0.7)
 end
 
@@ -279,8 +279,8 @@ function Wyrm.wave(origin: CFrame, character: Model?, wave: { [string]: number }
 	Kit.sparks(gate, math.floor(34 * FX.quality), 70, 1.1, 0.7, HOT, { EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(28, 28) })
 	local floor = Kit.ground(origin.Position, skip)
 	Kit.mist(floor + up(0.8), math.floor(12 * FX.quality), 6, 24, 0.9, colors(rgb(150, 96, 70), rgb(70, 44, 40)), { box = V(3, 0.4, 3), SpreadAngle = Vector2.new(180, 8) }) -- the recoil sweeps the dust away
-	Kit.sound(origin.Position, "Thunder", 1, 0.95)
-	Kit.sound(origin.Position, "Whoosh", 1, 0.45)
+	Kit.sound(origin.Position, "FireBoom", 1, 0.95)
+	Kit.sound(origin.Position, "FireWhoosh", 1, 0.45)
 	Kit.shake(origin.Position, 1.8, 0.4)
 
 	-- the ground burns below him
@@ -343,7 +343,7 @@ function Wyrm.meteor(ground: Vector3, top: Vector3, scale: number, fall: number,
 	local lamp = if final or (strong and rng:NextNumber() < 0.35) then Kit.light(nose, rgb(255, 116, 32), size * 4, if final then 3 else 1.2, 1000) else nil
 	local spin = V(rng:NextNumber(-5, 5), rng:NextNumber(-3, 3), rng:NextNumber(-5, 5)) * (if final then 0.35 else 1)
 	local long = size * (if final then 2.6 else 4.2)
-	if final then Kit.sound(top, "Whoosh", 1, 0.35) end
+	if final then Kit.sound(top, "FireWhoosh", 1, 0.35) end
 	during(fall, function(t)
 		local k = t ^ 1.35 -- it gets faster on the way
 		local at = top:Lerp(ground + up(size * 0.2), k)

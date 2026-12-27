@@ -27,7 +27,7 @@ function Clones.charge(character: Model, root: BasePart, time: number, apart: nu
 	rim.DepthMode, rim.FillColor, rim.FillTransparency, rim.OutlineColor, rim.OutlineTransparency = Enum.HighlightDepthMode.Occluded, MAIN, 1, PALE, 1
 	rim.Adornee, rim.Parent = character, seed
 	local lamp = Kit.light(seed, rgb(255, 120, 34), 20, 0, 1000)
-	Kit.sound(root, "Whoosh", 0.9, 0.5)
+	Kit.sound(root, "FireWhoosh", 0.9, 0.5)
 	Kit.shake(root.Position, 0.5, time)
 
 	local floor = Kit.ground(root.Position, Kit.people())
@@ -80,8 +80,8 @@ function Clones.cast(c: any)
 	Kit.sparks(body, math.floor(40 * FX.quality), 46, 1, 0.6, HOT)
 	Kit.mist(foot + up(0.6), math.floor(10 * FX.quality), 5, 22, 0.7, colors(rgb(190, 110, 66), rgb(70, 44, 40)), { box = V(3, 0.4, 3), SpreadAngle = Vector2.new(180, 8) })
 	Kit.light(body, rgb(255, 130, 40), 34, 4, 0.5)
-	Kit.sound(c.root, "Thunder", 0.8, 1.25)
-	Kit.sound(c.root, "Whoosh", 1, 0.8)
+	Kit.sound(c.root, "FireBoom", 0.8, 1.25)
+	Kit.sound(c.root, "FireWhoosh", 1, 0.8)
 	Kit.shake(body, 1.6, 0.35)
 	for i, d in c.data.doubles do
 		local to = d.to
@@ -156,14 +156,14 @@ for _, model in CollectionService:GetTagged("FireClone") do dress(model) end
 
 function Clones.swing(root: BasePart, index: number)
 	Kit.slashes(root, index, MAIN, 0.7)
-	FX.sound(root, "Whoosh", 0.4, 1.15)
+	FX.sound(root, "FireWhoosh", 0.4, 1.15)
 end
 
 function Clones.fade(_, at: Vector3) -- he goes out: only sparks and smoke are left
 	Kit.sparks(at, math.floor(30 * FX.quality), 16, 0.9, 0.9, HOT, { Acceleration = V(0, 9, 0) })
 	Kit.smoke(at, math.floor(6 * FX.quality), 4, 6, 1, colors(rgb(70, 44, 36), rgb(24, 18, 18)))
 	Kit.glow(at, 2, 6, 0.3, colors(GOLD, MAIN), { Transparency = seq(0.4, 1) })
-	Kit.sound(at, "Whoosh", 0.6, 0.6)
+	Kit.sound(at, "FireWhoosh", 0.6, 0.6)
 end
 
 local BOOM = "rbxassetid://__BOOMFIRE__"
@@ -177,7 +177,7 @@ local function blast(ground: Vector3)
 	Kit.sparks(ground + up(1), math.floor(34 * FX.quality), 52, 1.1, 0.9, HOT, { Acceleration = V(0, -40, 0), SpreadAngle = Vector2.new(75, 75), EmissionDirection = Enum.NormalId.Top })
 	Kit.smoke(ground + up(2), math.floor(7 * FX.quality), 9, 13, 1.5, colors(rgb(70, 38, 30), rgb(20, 14, 16)), { ZOffset = -2 })
 	Kit.light(ground + up(5), rgb(255, 120, 34), 44, 4, 0.6)
-	Kit.sound(ground, "Thunder", 1, 0.95)
+	Kit.sound(ground, "FireBoom", 1, 0.95)
 	Kit.shake(ground, 2.4, 0.5)
 end
 
@@ -192,7 +192,7 @@ function Clones.burst(c: any, told: { any })
 		local look = if way.Magnitude > 0.5 then way.Unit else from.LookVector
 		Rain.closing(ground, 2.2, time, MAIN)
 		Kit.ring(start - up(FEET - 0.3), 2, 12, 0.3, GOLD, DEEP)
-		Kit.sound(start, "Whoosh", 1, 0.7)
+		Kit.sound(start, "FireWhoosh", 1, 0.7)
 		if root and d.model:FindFirstChildOfClass("Highlight") then Kit.tween(d.model:FindFirstChildOfClass("Highlight"), time * 0.7, { FillTransparency = 0, FillColor = GOLD }) end
 		local flame = Kit.spot(start, V(2, 2.6, 2), time + 1)
 		local burning = { Dragon.fire(flame, 34 * FX.quality, 3.4, 0.35, -1), Dragon.embers(flame, 90 * FX.quality) }

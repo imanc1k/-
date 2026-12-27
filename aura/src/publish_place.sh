@@ -1,5 +1,5 @@
 # After Studio has imported geroi.glb and kartinki.glb (src/merge_glb.py) into a copy of the live place:
-# bash publish_place.sh IMPORTED.rbxl ids.txt OUT_DIR     ids.txt already holds SOUNDPACKA, SOUNDPACKB, SOUNDPACKC
+# bash publish_place.sh IMPORTED.rbxl ids.txt OUT_DIR     the sounds need no ids of their own (src/recordings.py)
 # makes OUT_DIR/ready.rbxl (to publish) and play.rbxl (to try), and adds the ids of the pictures to OUT_DIR/ids.txt
 set -e; here=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$3"
 lune run "$here/src/cube_place.luau" "$1" "$3/base.rbxl" | grep '^[A-Z]*=[0-9]*$' > "$3/new.txt" || true

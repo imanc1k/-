@@ -180,8 +180,8 @@ function Ride.cast(c: any)
 	Kit.glow(start, 3, 9, 0.25, colors(GOLD, MAIN), { Transparency = seq(0.3, 1) })
 	Kit.sparks(CFrame.lookAlong(start, look), math.floor(34 * FX.quality), 70, 1.1, 0.7, colors(PALE, GOLD, MAIN), { EmissionDirection = Enum.NormalId.Front, SpreadAngle = Vector2.new(28, 28) })
 	Kit.ring(Kit.ground(c.from.Position, Kit.people()) + up(0.4), 3, 26, 0.45, GOLD, DEEP)
-	Kit.sound(start, "Thunder", 1, 0.95)
-	Kit.sound(start, "Whoosh", 1, 0.45)
+	Kit.sound(start, "FireBoom", 1, 0.95)
+	Kit.sound(start, "FireWhoosh", 1, 0.45)
 	Kit.shake(start, 1.4, 0.35)
 
 	-- a thread of fire from his hands to the tail: everybody sees who steers and has to be hit
@@ -285,7 +285,7 @@ function Ride.cue(c: any, what: string, a: any, b: any)
 		Kit.star(at, 8, 0.14, colors(PALE, GOLD))
 		Kit.sparks(at, math.floor(26 * FX.quality), 34, 0.9, 0.5, colors(PALE, GOLD, MAIN), { SpreadAngle = Vector2.new(180, 180) })
 		Kit.ring(at, 2, 15, 0.3, GOLD, DEEP)
-		Kit.sound(at, "HitSound", 1, 0.55)
+		Kit.sound(at, "FireBurst", 1, 0.55)
 		Kit.shake(at, 1.6, 0.25)
 	elseif what == "over" then
 		if f then
@@ -321,7 +321,7 @@ function Ride.blast(at: Vector3)
 	Kit.smoke(at, math.floor(10 * FX.quality), 12, 14, 1.8, colors(rgb(70, 38, 30), rgb(20, 14, 16)), { ZOffset = -2 })
 	Kit.debris(at, 10, 1.6, 40, 1.8, rgb(120, 70, 46), { name = "Boulder", props = { Material = Enum.Material.CrackedLava, TextureID = "", Color = rgb(236, 140, 84) }, spread = 1 })
 	Kit.light(at, rgb(255, 120, 34), 60, 5, 0.8)
-	Kit.sound(at, "Thunder", 1, 0.7)
+	Kit.sound(at, "FireBoom", 1, 0.7)
 	Kit.shake(at, 3, 0.6)
 end
 
