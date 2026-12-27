@@ -462,7 +462,7 @@ local WORDS = [==[
 ВЗЯТО=TAKEN
 СЕГОДНЯ=TODAY
 ЗАВТРА=TOMORROW
-ЗАБРАТЬ НАГРАДУ=CLAIM REWARD
+ЗАБРАТЬ ОСКОЛКИ=CLAIM SHARDS
 Следующая награда через {}=Next reward in {1}
 {} ч {} мин={1} h {2} min
 {} мин={1} min
@@ -483,7 +483,6 @@ local WORDS = [==[
 БОССЫ=BOSSES
 Пока никого. Будь первым!=Nobody yet. Be the first!
 У тебя: {}=You: {1}
-Награда дня: +{}=Daily reward: +{1}
 Все задания дня готовы! +{}=All daily tasks done! +{1}
 Все задания дня готовы!=All daily tasks done!
 Задание дня готово! +{}=Daily task done! +{1}

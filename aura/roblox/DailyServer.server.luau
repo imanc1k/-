@@ -67,10 +67,9 @@ local function claim(player: Player, state: State)
 	if not ready or not mine or mine.trial then return end
 	s.day, s.row = today, row
 	local prize = Data.DAYS[row]
-	local sum = Data.coins(prize, mine.income)
-	bank:Invoke(player, s, { coins = sum, boosts = prize.boosts })
+	bank:Invoke(player, s, prize)
 	show(player, s)
-	remote:FireClient(player, "day", { row = row, coins = sum, boosts = prize.boosts })
+	remote:FireClient(player, "day", { row = row, shards = prize.shards })
 end
 
 -- Friends ------------------------------------------------------------------------------------------------------------------

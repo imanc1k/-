@@ -708,7 +708,8 @@ diary.OnInvoke = function(player: Player, daily: any, gift: any): any
 	if not p or not p.ready then return nil end
 	if daily then p.daily = daily end -- a copy: a table does not go through a BindableFunction as itself
 	if gift then
-		p.coins = math.min(p.coins + gift.coins, MOST)
+		p.coins = math.min(p.coins + (gift.coins or 0), MOST)
+		p.shards = math.min(p.shards + (gift.shards or 0), Shards.MOST)
 		for key, seconds in gift.boosts or {} do boost(p, key, seconds) end
 		show(p)
 		task.spawn(save, p, false)

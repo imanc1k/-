@@ -2,19 +2,21 @@
 -- All numbers are here. DailyServer counts, TycoonServer pays and saves, DailyClient shows.
 local Data = {}
 
-export type Prize = { flat: number, seconds: number, boosts: { [string]: number }? }
+export type Prize = { flat: number, seconds: number }
 function Data.coins(prize: Prize, income: number): number return math.floor(prize.flat + income * prize.seconds) end -- something for everybody, and more for a bigger base
 
--- Seven days in a row: from half a minute of the income up to ten minutes. boosts: seconds of what the shop sells (ShopData). The seventh is meant to become a rare egg as soon as there are pets.
+-- Seven days in a row bring shards of the eclipse (ShardData), a hundred a week: about as much as seven eclipses. boosts: seconds of what the shop sells (ShopData).
+-- The seventh is meant to get a rare egg as soon as there are pets.
+export type Day = { shards: number, boosts: { [string]: number }? }
 Data.DAYS = {
-	{ flat = 100, seconds = 30 },
-	{ flat = 150, seconds = 45 },
-	{ flat = 200, seconds = 60, boosts = { Life = 600 } },
-	{ flat = 300, seconds = 90 },
-	{ flat = 400, seconds = 120, boosts = { Power = 600 } },
-	{ flat = 600, seconds = 180 },
-	{ flat = 1500, seconds = 600, boosts = { Power = 900, Life = 900 } },
-} :: { Prize }
+	{ shards = 5 },
+	{ shards = 5 },
+	{ shards = 10, boosts = { Life = 600 } },
+	{ shards = 10 },
+	{ shards = 15, boosts = { Power = 600 } },
+	{ shards = 15 },
+	{ shards = 40, boosts = { Power = 900, Life = 900 } },
+} :: { Day }
 local LENGTH = 86400
 function Data.today(time: number): number return time // LENGTH end -- a day begins at midnight UTC, the same for everybody
 function Data.left(time: number): number return LENGTH - time % LENGTH end

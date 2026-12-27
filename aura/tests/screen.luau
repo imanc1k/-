@@ -241,7 +241,7 @@ check("the window of the rewards has opened by itself", gifts.Enabled and player
 moment("gifts, days")
 gifts:FindFirstChild("Claim", true).Activated:Fire()
 settle(1)
-check("taken with the button", player:GetAttribute("DayReady") == false and player:GetAttribute("DayRow") == 4 and player:GetAttribute("Coins") > 0)
+check("taken with the button", player:GetAttribute("DayReady") == false and player:GetAttribute("DayRow") == 4 and player:GetAttribute("Shards") > 0)
 moment("gifts, taken")
 gifts:FindFirstChild("quests", true).Activated:Fire()
 settle(1)

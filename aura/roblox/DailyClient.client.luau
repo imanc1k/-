@@ -14,7 +14,7 @@ local home = player:WaitForChild("PlayerGui")
 local make, text, round, stroke, shade, tween = Parts.make, Parts.text, Parts.round, Parts.stroke, Parts.shade, Parts.tween
 local rgb = Color3.fromRGB
 local WHITE, SOFT, GOLD, GREEN, GREY, CARD = Color3.new(1, 1, 1), rgb(205, 212, 232), rgb(255, 205, 70), rgb(52, 178, 84), rgb(58, 65, 94), rgb(34, 39, 62)
-local PALE, PINK = rgb(150, 255, 170), rgb(255, 150, 190)
+local PALE, PINK, LILAC = rgb(150, 255, 170), rgb(255, 150, 190), rgb(225, 185, 255)
 local BLACK = Enum.Font.GothamBlack
 local LEFT = Enum.TextXAlignment.Left
 
@@ -63,7 +63,7 @@ for i, tab in { { "days", "7 ДНЕЙ" }, { "quests", "ЗАДАНИЯ" }, { "bes
 end
 
 -- Seven days
-type Day = { card: Frame, edge: UIStroke, sum: TextLabel, more: TextLabel, state: TextLabel }
+type Day = { card: Frame, edge: UIStroke, state: TextLabel }
 local days: { Day } = {}
 local week = make("Frame", pages.days, { Size = UDim2.new(1, 0, 1, -96), BackgroundTransparency = 1 })
 local BOOST = { Power = "УРОН x2", Life = "ЖИЗНИ x2" }
@@ -75,23 +75,24 @@ for i, prize in Data.DAYS do
 	local edge = stroke(card, GREY, 2)
 	text(card, `ДЕНЬ {i}`, 12, WHITE, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 16), Font = BLACK })
 	local spot = make("Frame", card, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.new(0.8, 0, 1, -88), BackgroundTransparency = 1 })
+	local square = make("Frame", spot, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	make("UIAspectRatioConstraint", square, { AspectRatio = 1 })
 	if last then
-		local icon = make("Frame", spot, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
-		make("UIAspectRatioConstraint", icon, { AspectRatio = 1 })
-		Icons.other(icon, "gift")
+		Icons.other(square, "gift")
 	else
-		local coin = make("Frame", spot, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.8, 0.8), BackgroundColor3 = GOLD })
-		make("UIAspectRatioConstraint", coin, { AspectRatio = 1 })
-		round(coin)
-		stroke(coin, rgb(170, 105, 10), 2)
-		round(make("Frame", coin, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.6, 0.6), BackgroundColor3 = rgb(255, 228, 130) }))
+		for n, at in { { 0.3, 0.6, 0.3 }, { 0.72, 0.64, 0.26 }, { 0.5, 0.42, 0.44 } } do -- violet crystals, like the one under the coins
+			local crystal = make("Frame", square, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(at[1], at[2]), Size = UDim2.fromScale(at[3], at[3]), Rotation = 45, BackgroundColor3 = WHITE, ZIndex = n })
+			round(crystal, 3)
+			shade(crystal, rgb(240, 205, 255), rgb(130, 40, 235))
+			stroke(crystal, rgb(70, 14, 140), 2)
+		end
 	end
-	local sum = text(card, "", 13, GOLD, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -46), Size = UDim2.new(1, 0, 0, 16), Font = BLACK })
+	text(card, `+{prize.shards}`, 16, LILAC, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -46), Size = UDim2.new(1, 0, 0, 16), Font = BLACK })
 	local names = {}
 	for _, key in { "Power", "Life" } do if prize.boosts and prize.boosts[key] then table.insert(names, BOOST[key]) end end
-	local more = text(card, table.concat(names, "\n"), 9, PINK, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -22), Size = UDim2.new(1, 0, 0, 22), Font = BLACK })
+	text(card, table.concat(names, "\n"), 9, PINK, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -22), Size = UDim2.new(1, 0, 0, 22), Font = BLACK })
 	local state = text(card, "", 11, PALE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -5), Size = UDim2.new(1, 0, 0, 14), Font = BLACK })
-	days[i] = { card = card, edge = edge, sum = sum, more = more, state = state }
+	days[i] = { card = card, edge = edge, state = state }
 end
 local claim = make("TextButton", pages.days, { Name = "Claim", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.new(0.6, 0, 0, 42), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 17, TextColor3 = WHITE, Text = "" })
 round(claim, 12)
@@ -164,7 +165,6 @@ local function refresh()
 	if current == "days" then
 		for i, day in days do
 			local taken = i < shown or i == shown and not ready
-			day.sum.Text = short(Data.coins(Data.DAYS[i], income))
 			day.state.Text = if taken then "ВЗЯТО" elseif i == shown then "СЕГОДНЯ" elseif i == shown + 1 and not ready then "ЗАВТРА" else ""
 			day.state.TextColor3 = if taken then PALE else WHITE
 			day.edge.Color = if i == shown and ready then GOLD elseif taken then GREEN else GREY
@@ -172,7 +172,7 @@ local function refresh()
 			day.card.BackgroundTransparency = if taken then 0.45 else 0
 		end
 		claim.Visible, wait.Visible = ready, not ready
-		claim.Text = "ЗАБРАТЬ НАГРАДУ"
+		claim.Text = "ЗАБРАТЬ ОСКОЛКИ"
 		wait.Text = `Следующая награда через {long(rest)}`
 		local friends = player:GetAttribute("Friends") or 0
 		mates.Text = if friends > 0 then `Друзей рядом: {friends}. Монет больше на {math.floor(Data.FRIEND * math.min(friends, Data.FRIENDS) * 100 + 0.5)}%` else "Играй с другом: вам обоим +10% монет"
@@ -246,7 +246,7 @@ remote.OnClientEvent:Connect(function(what: string, x: any)
 		local bounce = card:FindFirstChildOfClass("UIScale") or make("UIScale", card, {})
 		bounce.Scale = 1.15
 		tween(bounce, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
-		say(`Награда дня: +{Text(x.coins)}`, GOLD, 2.5)
+		say(`Осколки затмения: +{x.shards}`, LILAC, 2.5)
 	elseif what == "quest" then
 		say(if x.all then `Все задания дня готовы! +{Text(x.coins)}` else `Задание дня готово! +{Text(x.coins)}`, PALE, 3)
 	elseif what == "friend" then

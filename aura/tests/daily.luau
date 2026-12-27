@@ -27,10 +27,11 @@ local function enter(id: number): any
 end
 local function coins(p: any): number return p:GetAttribute("Coins") end
 local function claim(p: any): number -- what it brought
-	local before = coins(p)
+	local before, money = p:GetAttribute("Shards"), coins(p)
 	remote.OnServerEvent:Fire(p, "claim")
 	Sim.advance(0.5)
-	return coins(p) - before
+	check("a day brings no coins", coins(p) == money)
+	return p:GetAttribute("Shards") - before
 end
 local function again(p: any, later: number): any
 	Sim.leave(p)
@@ -41,16 +42,16 @@ end
 
 -- Seven days in a row
 local a = enter(1)
-local income = a:GetAttribute("Income")
+local income: number
 check("an old save keeps its coins and gets day 1", coins(a) == 500 and a:GetAttribute("DayReady") == true and a:GetAttribute("DayRow") == 1, coins(a))
-check("day 1 pays", claim(a) == Data.coins(Data.DAYS[1], income))
+check("day 1 pays", claim(a) == Data.DAYS[1].shards)
 check("only once", claim(a) == 0 and not a:GetAttribute("DayReady"))
-check("coins and day lie in the same save", Sim.saves.p1.coins >= 500 + Data.coins(Data.DAYS[1], income) and Sim.saves.p1.daily.row == 1 and #Sim.saves.p1.items == 2)
+check("shards and day lie in the same save", Sim.saves.p1.coins >= 500 and Sim.saves.p1.shards == Data.DAYS[1].shards and Sim.saves.p1.daily.row == 1 and #Sim.saves.p1.items == 2)
 a = again(a, 0)
 check("nothing more after coming back on the same day", not a:GetAttribute("DayReady") and claim(a) == 0)
 for day = 2, 7 do
 	a = again(a, DAY)
-	check(`day {day}`, a:GetAttribute("DayRow") == day and claim(a) == Data.coins(Data.DAYS[day], a:GetAttribute("Income")))
+	check(`day {day}`, a:GetAttribute("DayRow") == day and claim(a) == Data.DAYS[day].shards)
 end
 check("the seventh day also brings the strength", a:GetAttribute("Boost_Power") ~= nil and a:GetAttribute("Boost_Life") ~= nil)
 Sim.later += DAY
