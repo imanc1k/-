@@ -11,66 +11,66 @@ Data.SIZE = 60 -- width; the entrance is SIZE / 2 in front of the middle
 Data.BACK = 46 -- the back wall is so far behind the middle
 Data.LEVEL = 15 -- height of a storey
 Data.FRONT = -14 -- here the house begins, in front of it is the open yard
-Data.STAIRS = { { foot = { 0, 22 }, top = { 0, 41.5 }, wide = 9 }, { foot = { 8, 36 }, top = { 24.5, 36 }, wide = 6.4 }, { foot = { 24.6, 25 }, top = { 24.6, 8.5 }, wide = 5.6 } } -- from each storey to the next
-Data.CORNER = { 7.4, 43 } -- the first stairs end behind a railing: round this corner to the rest of the second floor
-Data.PORTAL = { -18, 36 } -- a ring on every storey
-Data.COLLECT = { 0, 8 } -- pad in front of the vault
-Data.VAULT = { 0, 16 }
-Data.BELT = 16 -- z of the conveyor
+Data.STAIRS = { { foot = { -12, 40.6 }, top = { 12, 40.6 }, wide = 7 }, { foot = { 12, 32.8 }, top = { -12, 32.8 }, wide = 7 }, { foot = { -12, 40.6 }, top = { 12, 40.6 }, wide = 7 } } -- one staircase at the back wall: each flight begins where the last one ends
+Data.LANDING = 15.5 -- to the left and right of the staircase, the free lane in front of it is at z = 26
+Data.PORTAL = { -23.5, 36 } -- a ring on every storey
+Data.COLLECT = { 0, 3 } -- pad in front of the vault
+Data.VAULT = { 0, 11 }
+Data.BELT = 11 -- z of the conveyor
 
 -- Prices follow the simulation in tests/balance.luau: the first power after a minute, all six within half an hour, the whole base in about an hour.
 -- The ids are in the saves: never rename them.
 Data.ITEMS = {
 	-- the yard and the ground floor
-	{ id = "gen1", name = "Источник силы", price = 0, income = 2, x = -13, z = 24, pad = { -11, 9 } },
-	{ id = "gen2", name = "Источник силы II", price = 50, needs = "gen1", income = 3, x = 13, z = 24, pad = { 11, 9 } },
+	{ id = "gen1", name = "Источник силы", price = 0, income = 2, x = -14.5, z = 19, pad = { -11, 4 } },
+	{ id = "gen2", name = "Источник силы II", price = 50, needs = "gen1", income = 3, x = 14.5, z = 19, pad = { 11, 4 } },
 	{ id = "wave", name = "1-я способность", price = 120, needs = "gen2", unlock = "wave", x = -21, z = 2, pad = { -11, 0 } },
 	{ id = "walls", name = "Стены", price = 200, needs = "gen2", income = 1, x = 0, z = 0, pad = { -8, -20 } },
-	{ id = "gen3", name = "Источник силы III", price = 280, needs = "wave", income = 6, x = -22.5, z = 24, pad = { -22, 11 } },
+	{ id = "gen3", name = "Источник силы III", price = 280, needs = "wave", income = 6, x = -23.5, z = 19, pad = { -11, 4 } },
 	{ id = "gate", name = "Врата", price = 450, needs = "walls", income = 3, x = 0, z = -29, pad = { 8, -20 } },
 	{ id = "rain", name = "2-я способность", price = 600, needs = "gen3", unlock = "rain", x = 21, z = 2, pad = { 11, 0 } },
 	{ id = "path", name = "Дорога фонарей", price = 700, needs = "gate", income = 2, x = 0, z = 0, pad = { 8, -20 } },
-	{ id = "gen4", name = "Источник силы IV", price = 900, needs = "rain", income = 14, x = 22.5, z = 24, pad = { 22, 11 } },
-	{ id = "heal", name = "Источник жизни", price = 1000, needs = "gen4", help = "Встань в источник, и он вылечит", x = 18, z = 36, pad = { 18, 36 } },
+	{ id = "gen4", name = "Источник силы IV", price = 900, needs = "rain", income = 14, x = 23.5, z = 19, pad = { 11, 4 } },
+	{ id = "heal", name = "Источник жизни", price = 1000, needs = "gen4", help = "Встань в источник, и он вылечит", x = 23.5, z = 36, pad = { 23.5, 36 } },
 	{ id = "towers", name = "Башни", price = 1300, needs = "gate", income = 8, x = 0, z = 0, pad = { -8, -20 } },
 	{ id = "skill", name = "3-я способность", price = 1800, needs = "gen4", unlock = "skill", x = -21, z = -10.5, pad = { -11, -8 } },
 	{ id = "bowls", name = "Огненные чаши", price = 1600, needs = "path", income = 3, x = 0, z = -34, pad = { 8, -20 } },
 	{ id = "garden", name = "Сад сакуры", price = 2000, needs = "towers", income = 4, x = 0, z = 0, pad = { -8, -20 } },
-	{ id = "boost", name = "Ускоритель: доход x1,5", price = 2600, needs = "skill", times = 1.5, help = "Доход базы вырос в полтора раза!", x = 0, z = 16, pad = { 0, 0 } },
+	{ id = "boost", name = "Ускоритель: доход x1,5", price = 2600, needs = "skill", times = 1.5, help = "Доход базы вырос в полтора раза!", x = 0, z = 11, pad = { 0, -6 } },
 	{ id = "four", name = "4-я способность", price = 4000, needs = "boost", unlock = "four", x = 21, z = -10.5, pad = { 11, -8 } },
-	{ id = "floor2", name = "ВТОРОЙ ЭТАЖ", price = 5000, needs = "four", help = "Второй этаж открыт! Поднимись по лестнице", x = 0, z = 0, pad = { 0, 0 } },
+	{ id = "floor2", name = "ВТОРОЙ ЭТАЖ", price = 5000, needs = "four", help = "Второй этаж открыт! Поднимись по лестнице", x = 0, z = 0, pad = { 0, -6 } },
 	{ id = "five", name = "5-я способность", price = 11000, needs = "gen5", unlock = "five", x = -17.5, z = -22.5, pad = { -9.5, -14 } },
 	{ id = "ult", name = "УЛЬТА", price = 16000, needs = "five", unlock = "ult", x = 17.5, z = -22.5, pad = { 9.5, -14 } },
-	{ id = "heart", name = "Сердце базы: доход x2", price = 30000, needs = "ult", times = 2, help = "Доход базы вырос в 2 раза!", x = 0, z = -8, pad = { 0, -18 } },
+	{ id = "heart", name = "Сердце базы: доход x2", price = 30000, needs = "ult", times = 2, help = "Доход базы вырос в 2 раза!", x = 0, z = 19.5, pad = { 0, -18 } },
 	{ id = "statues", name = "Стражи дороги", price = 8000, needs = "garden", income = 6, x = 0, z = -56, pad = { -8, -20 } },
 	{ id = "arches", name = "Аллея арок", price = 10000, needs = "bowls", income = 6, x = 0, z = 0, pad = { 8, -20 } },
 	{ id = "dojo", name = "Тренировочный двор", price = 9000, needs = "four", income = 5, help = "Слева от ворот тебя ждёт свой манекен!", x = -30, z = -52, pad = { 11, 0 } },
 	{ id = "pond", name = "Священный пруд", price = 14000, needs = "statues", income = 8, x = 30, z = -52, pad = { -8, -20 } },
 	{ id = "beacons", name = "Огни на башнях", price = 18000, needs = "arches", income = 8, x = 0, z = 0, pad = { 8, -20 } },
 	-- the second floor
-	{ id = "gen5", name = "Великий источник", price = 6000, needs = "floor2", income = 40, x = -13, z = 24, level = 2, pad = { -11, 9, 2 } },
+	{ id = "gen5", name = "Великий источник", price = 6000, needs = "floor2", income = 40, x = -14.5, z = 19, level = 2, pad = { -11, 4, 2 } },
 	{ id = "rooms", name = "Колонны и балкон", price = 7000, needs = "floor2", income = 5, x = 0, z = 0, level = 2, pad = { 0, 4, 2 } },
 	{ id = "hall", name = "Зал стихий", price = 9000, needs = "rooms", income = 5, help = "Зал стихий: здесь загорается каждая твоя стихия", x = 0, z = 0, level = 2, pad = { 0, 4, 2 } },
-	{ id = "gen6", name = "Великий источник II", price = 15000, needs = "gen5", income = 25, x = 13, z = 24, level = 2, pad = { 11, 9, 2 } },
+	{ id = "gen6", name = "Великий источник II", price = 15000, needs = "gen5", income = 25, x = 14.5, z = 19, level = 2, pad = { 11, 4, 2 } },
 	{ id = "banners", name = "Знамёна", price = 12000, needs = "rooms", income = 5, x = 0, z = 0, level = 2, pad = { -10, -4, 2 } },
 	{ id = "throne", name = "Трон", price = 18000, needs = "hall", income = 8, x = 0, z = -6, level = 2, pad = { 0, 4, 2 } },
 	{ id = "suit", name = "Костюм героя", price = 45000, needs = "throne", help = "Костюм надет! Встань в арку ещё раз, чтобы снять его", x = -13, z = -9.4, level = 2, pad = { -13, -9.4, 2 } }, -- only looks: no income, no strength
-	{ id = "gen7", name = "Великий источник III", price = 24000, needs = "gen6", income = 30, x = -22.5, z = 24, level = 2, pad = { -19, 11.5, 2 } },
+	{ id = "gen7", name = "Великий источник III", price = 24000, needs = "gen6", income = 30, x = -23.5, z = 19, level = 2, pad = { -11, 4, 2 } },
 	{ id = "roof", name = "ТРЕТИЙ ЭТАЖ", price = 30000, needs = "gen6", help = "Третий этаж открыт! Поднимись по второй лестнице", x = 0, z = 0, level = 2, pad = { 10, -4, 2 } },
-	{ id = "gen8", name = "Великий источник IV", price = 36000, needs = "gen7", income = 40, x = 22.5, z = 24, level = 2, pad = { 19, 11.5, 2 } },
+	{ id = "gen8", name = "Великий источник IV", price = 36000, needs = "gen7", income = 40, x = 23.5, z = 19, level = 2, pad = { 11, 4, 2 } },
 	-- the third floor
 	{ id = "rooms3", name = "Витражи", price = 32000, needs = "roof", income = 10, x = 0, z = 0, level = 3, pad = { 0, 4, 3 } },
-	{ id = "gen11", name = "Звёздный источник", price = 36000, needs = "rooms3", income = 30, x = -22.5, z = 22, level = 3, pad = { -14.5, 20, 3 } },
+	{ id = "gen11", name = "Звёздный источник", price = 36000, needs = "rooms3", income = 30, x = -22.5, z = 20, level = 3, pad = { -14.5, 20, 3 } },
 	{ id = "lamps", name = "Люстры", price = 34000, needs = "rooms3", income = 10, x = 0, z = 0, level = 3, pad = { 0, -8, 3 } },
 	{ id = "library", name = "Библиотека стихий", price = 40000, needs = "rooms3", income = 15, x = -25, z = 4, level = 3, pad = { -18, 4, 3 } },
-	{ id = "trove", name = "Сокровищница", price = 45000, needs = "rooms3", income = 20, x = 0, z = 37, level = 3, pad = { 0, 28.5, 3 } },
-	{ id = "forge", name = "Кузница стихий", price = 50000, needs = "lamps", income = 20, x = 14, z = -6, level = 3, pad = { 7.5, -2, 3 } },
-	{ id = "globe", name = "Обсерватория", price = 55000, needs = "library", income = 20, x = -14, z = -6, level = 3, pad = { -7.5, -2, 3 } },
-	{ id = "gen12", name = "Звёздный источник II", price = 60000, needs = "gen11", income = 35, x = 10, z = 24, level = 3, pad = { 3, 20, 3 } },
-	{ id = "pets", name = "Питомник духов", price = 60000, needs = "trove", income = 20, x = 13, z = 9, level = 3, pad = { 5.5, 10, 3 } },
+	{ id = "trove", name = "Сокровищница", price = 45000, needs = "rooms3", income = 20, x = 0, z = 20, level = 3, pad = { 0, 12, 3 } },
+	{ id = "forge", name = "Кузница стихий", price = 50000, needs = "lamps", income = 20, x = 15, z = -8, level = 3, pad = { 7.5, -4, 3 } },
+	{ id = "globe", name = "Обсерватория", price = 55000, needs = "library", income = 20, x = -15, z = -8, level = 3, pad = { -7.5, -4, 3 } },
+	{ id = "gen12", name = "Звёздный источник II", price = 60000, needs = "gen11", income = 35, x = 22.5, z = 20, level = 3, pad = { 14.5, 20, 3 } },
+	{ id = "pets", name = "Питомник духов", price = 60000, needs = "trove", income = 20, x = 22.5, z = 7, level = 3, pad = { 15, 7, 3 } },
 	{ id = "sky", name = "КРЫША", price = 70000, needs = "gen12", help = "Крыша открыта! Поднимись по третьей лестнице", x = 0, z = 0, level = 3, pad = { 0, -8, 3 } },
 	-- the roof
-	{ id = "portal", name = "Портал между этажами", price = 24000, needs = "sky", help = "Встань в кольцо, и окажешься этажом выше", x = -18, z = 36, pad = { -18, 36 } },
+	{ id = "portal", name = "Портал между этажами", price = 24000, needs = "sky", help = "Встань в кольцо, и окажешься этажом выше", x = -23.5, z = 36, pad = { -23.5, 36 } },
 	{ id = "launch", name = "Прыжок на арену", price = 30000, needs = "sky", help = "Встань на круг, и полетишь прямо на арену!", x = 0, z = -9, level = 4, pad = { 0, -9, 4 } },
 	{ id = "pagoda", name = "Пагода", price = 55000, needs = "sky", income = 20, x = 0, z = 8, level = 4, pad = { 0, 26, 4 } },
 	{ id = "gen9", name = "Небесный источник", price = 75000, needs = "pagoda", income = 50, x = -23, z = 8, level = 4, pad = { -23, 0, 4 } },
@@ -85,7 +85,7 @@ Data.ITEMS = {
 Data.plan = { SIZE = Data.SIZE, BACK = Data.BACK, LEVEL = Data.LEVEL, FRONT = Data.FRONT, STAIRS = Data.STAIRS, BELT = Data.BELT }
 local function grown(list: { number }): { number } return { list[1] * Data.GROW, list[2] * Data.GROW, list[3] } end -- the third number is a storey
 for _, name in { "SIZE", "BACK", "LEVEL", "FRONT", "BELT" } do Data[name] *= Data.GROW end
-for _, name in { "CORNER", "PORTAL", "COLLECT", "VAULT" } do Data[name] = grown(Data[name]) end
+for _, name in { "PORTAL", "COLLECT", "VAULT" } do Data[name] = grown(Data[name]) end
 local stairs = {}
 for i, s in Data.STAIRS do stairs[i] = { foot = grown(s.foot), top = grown(s.top), wide = s.wide * Data.GROW } end
 Data.STAIRS = stairs
@@ -158,19 +158,24 @@ function Data.way(at: Vector3, level: number): Vector3?
 		local along = (top - foot) * Vector3.new(1, 0, 1)
 		local from = (at - foot) * Vector3.new(1, 0, 1)
 		local t = from:Dot(along.Unit) / along.Magnitude
-		if (from - along * t).Magnitude > s.wide / 2 + (if t > 1 then -1 else 1) or t < -0.15 or t > 1.15 or math.abs(feet - low - math.clamp(t, 0, 1) * Data.LEVEL) > 1.5 then continue end
+		if (from - along * t).Magnitude > (if t < 0.05 and level > i then s.wide * 0.3 else s.wide / 2 + (if t > 1 then -1 else 1)) or t < -0.15 or t > 1.15 or math.abs(feet - low - math.clamp(t, 0, 1) * Data.LEVEL) > 1.5 then continue end
 		if level > i then
 			if t < 1 then return top + along.Unit * 2 end
 		elseif t > 0 then
 			return foot - along.Unit * 2
 		end
 	end
-	local corner = Vector3.new(Data.CORNER[1], Data.LEVEL, Data.CORNER[2])
-	if mine == 2 and level > 1 and math.abs(at.X) < 6.5 * Data.GROW and at.Z > 40.5 * Data.GROW then return corner end
-	if mine == 2 and level == 1 and at.Z < 41.8 * Data.GROW then return corner end
 	if mine == level then return nil end
-	local s = Data.STAIRS[if level > mine then mine else mine - 1]
-	return if level > mine then Vector3.new(s.foot[1], Data.high(mine), s.foot[2]) else beyond(s, Data.high(mine))
+	local s, high = Data.STAIRS[if level > mine then mine else mine - 1], Data.high(mine)
+	local goal = if level > mine then Vector3.new(s.foot[1] - math.sign(s.top[1] - s.foot[1]) * 3.5, high, s.foot[2]) else beyond(s, high) -- first right before the lowest step, or he would run into the side of the stairs
+	local side = math.sign(goal.X)
+	local x, z = at.X * side / Data.GROW, at.Z / Data.GROW -- on the small plan, the end of the stairs is always at the right
+	local function spot(px: number, pz: number): Vector3 return Vector3.new(px * side, 0, pz) * Data.GROW + Vector3.new(0, high, 0) end
+	local lane = if mine < 3 then 7.2 else Data.LANDING -- between the machines, past the house on the roof
+	if z < 13.5 then return spot(lane, 14) end
+	if z < 25.5 then return spot(lane, 26.5) end
+	if x < 11 then return if z > 28.5 then spot(-Data.LANDING, 26.5) else spot(Data.LANDING, 27) end
+	return goal
 end
 
 function Data.text(value: number): string -- 12500 -> "12 500"

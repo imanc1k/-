@@ -221,7 +221,7 @@ local function lamps() -- far bases without their lamps and their smallest parts
 		if lit[base] == state then continue end
 		lit[base] = state
 		for _, d in base:GetDescendants() do
-			if d:IsA("PointLight") then
+			if d:IsA("PointLight") or d:IsA("ParticleEmitter") then
 				d.Enabled = near
 			elseif d:IsA("BillboardGui") then
 				d.Enabled = not gone
@@ -264,7 +264,7 @@ local function emit(origin: CFrame, item: any, color: Color3)
 	p.Color = color
 	p.Transparency = 0
 	origin *= CFrame.new(0, Data.high(item.level), 0)
-	local y = 1.05 + size / 2
+	local y = 0.35 + size / 2
 	table.insert(orbs, { part = p, t = 0, points = { origin * Vector3.new(item.x, 2.4 + size / 2, item.z - 4.2), origin * Vector3.new(item.x, y, Data.BELT), origin * Vector3.new(if item.x == 0 then 0 else math.sign(item.x) * 3.4, y, Data.BELT) } })
 end
 

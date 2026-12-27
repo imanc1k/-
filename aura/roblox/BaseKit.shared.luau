@@ -36,12 +36,30 @@ function Kit.drum(parent: Instance, origin: CFrame, height: number, width: numbe
 	if not (P.square and height > width * 1.5) then p.Shape = Enum.PartType.Cylinder end -- some elements have square columns
 	return p
 end
-function Kit.glow(p: Part, tone: number): Part
+Kit.live = false -- while a fire is being drawn: its flames shine as well
+function Kit.shine(p: Part, tone: number): Part -- real light. Few things may: what the eye has to find (sources, the fires at the gate, the lamps)
 	p.Material = Enum.Material.Neon
 	p.Color = P[tone]
 	p.CastShadow = false
 	p:SetAttribute("Tone", tone)
 	return p
+end
+function Kit.glow(p: Part, tone: number): Part -- trimmings in the two bright colours of the element: painted, not shining
+	Kit.shine(p, tone)
+	if not Kit.live then p.Material = Enum.Material.SmoothPlastic end
+	return p
+end
+local FLAME = "rbxassetid://__FLAME__"
+function Kit.flames(p: BasePart, size: number, rate: number?) -- a real fire on a part, in the two bright colours; far bases go without (TycoonClient)
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Flames"
+	e.Texture, e.FlipbookLayout, e.FlipbookMode = FLAME, Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
+	e.Color = ColorSequence.new(P[2], P[1])
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.7), NumberSequenceKeypoint.new(0.4, size), NumberSequenceKeypoint.new(1, size * 0.4) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime, e.Speed, e.Rate = NumberRange.new(0.6, 0.9), NumberRange.new(size * 0.7, size * 1.1), rate or 8
+	e.EmissionDirection, e.SpreadAngle, e.LightEmission = Enum.NormalId.Top, Vector2.new(8, 8), 0.7
+	e.Parent = p
 end
 function Kit.float(p: Part, spin: number, bob: number): Part -- turned by the clients
 	p.CanCollide = false

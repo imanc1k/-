@@ -245,6 +245,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		disc.LocalTransparencyModifier = if inside then 1 else 0
 		if not inside then
 			veil(world:FindFirstChild("Hill"))
+			veil(world:FindFirstChild("SkyCrystal"))
 			veil(yard)
 		end
 	end
@@ -254,6 +255,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		paintHill(hill)
 		if inside then -- again and again: a crate may come down meanwhile
 			veil(hill)
+			veil(world:FindFirstChild("SkyCrystal"))
 			veil(yard)
 		end
 		local king = hill and Players:GetPlayerByUserId(hill:GetAttribute("King") or 0)

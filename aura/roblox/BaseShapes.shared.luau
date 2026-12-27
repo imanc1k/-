@@ -6,7 +6,8 @@ local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
 local Styles = require(ReplicatedStorage:WaitForChild("BaseStyles")) :: any
-local P, block, drum, glow, float, light, gem = Kit.P, Kit.block, Kit.drum, Kit.glow, Kit.float, Kit.light, Kit.gem
+local P, block, drum, glow, shine, float, light, gem = Kit.P, Kit.block, Kit.drum, Kit.glow, Kit.shine, Kit.float, Kit.light, Kit.gem
+local LAMP = Color3.fromRGB(255, 238, 208) -- the lamps under the ceilings are the same warm white everywhere
 local V, C = Vector3.new, CFrame.new
 local Plan = Data.plan -- everything here is drawn on the small plan, `Shapes.build` makes it as large as it stands
 local function roof(m: Instance, o: CFrame, size: Vector3, at: CFrame): Part return block(m, o, size, at, P[3]) end
@@ -23,9 +24,8 @@ local function generator(m: Instance, o: CFrame, tier: number)
 			glow(block(m, o, V(0.7, 0.9, 0.7), claw * C(-i * 0.32, 5.7, -j * 0.32), P[4]), 2)
 		end
 	end
-	local crystal = float(gem(m, o, size, C(0, 4.6, 0), 2), 1.2, 0.35)
+	local crystal = float(shine(gem(m, o, size, C(0, 4.6, 0), 2), 2), 1.2, 0.35)
 	light(crystal, 12, 0.4)
-	float(gem(m, o, size * 0.4, C(0, 7 + tier * 0.25, 0), 1), -2, 0.5)
 	block(m, o, V(2.6, 0.5, 4.2), C(0, 1.9, -5) * CFrame.Angles(math.rad(-12), 0, 0), P[4], Enum.Material.Metal) -- chute to the belt
 end
 
@@ -109,7 +109,7 @@ local function slab(m: Instance, o: CFrame, hole: { number }, color: Color3, mat
 	local w, z0, z1 = H - 1.2, FRONT, BACK - 1.2
 	local function plate(x0: number, x1: number, a: number, b: number)
 		block(m, o, V(x1 - x0, 0.4, b - a), C((x0 + x1) / 2, -0.2, (a + b) / 2), color, material)
-		block(m, o, V(x1 - x0, 0.6, b - a), C((x0 + x1) / 2, -0.7, (a + b) / 2), P[4])
+		block(m, o, V(x1 - x0, 0.6, b - a), C((x0 + x1) / 2, -0.7, (a + b) / 2), P[5]:Lerp(P[6], 0.7), P.fine) -- a bright ceiling
 	end
 	plate(-w, w, z0, hole[3])
 	plate(-w, w, hole[4], z1)
@@ -117,15 +117,17 @@ local function slab(m: Instance, o: CFrame, hole: { number }, color: Color3, mat
 	plate(hole[2], w, hole[3], hole[4])
 	roof(m, o, V(w * 2 + 3, 0.7, 2.2), C(0, -0.35, z0 - 0.9) * CFrame.Angles(-0.2, 0, 0)) -- eaves towards the arena
 	glow(block(m, o, V(w * 2 + 0.4, 0.3, 0.3), C(0, -0.8, z0 - 0.1), P[4]), 1)
-	if P.bay then -- what hangs from the edge of the floor, front and sides
-		for i = -1, 1 do
-			P.bay(m, o * C(i * 18.6, -1, z0 - 0.3), if i == 0 then 14 else 18, i)
-			for side = -1, 1, 2 do P.bay(m, o * C(side * (w + 0.2), -1, 13.5 + i * 18) * CFrame.Angles(0, side * -math.pi / 2, 0), 17, i) end
-		end
+	if P.bay then -- what hangs from the edge of the floor, only at the front
+		for i = -1, 1 do P.bay(m, o * C(i * 18.6, -1, z0 - 0.3), if i == 0 then 14 else 18, i) end
 	end
 	for i = -1, 1, 2 do -- lamps under the ceiling
-		for _, z in { 0, 30 } do glow(block(m, o, V(9, 0.25, 1), C(i * 13, -1.1, z), P[4]), 2).CanCollide = false end
-		light(block(m, o, V(3, 0.3, 3), C(i * 13, -1.1, 10), P[4]), 34, 0.45)
+		for _, z in { 0, 25 } do
+			block(m, o, V(4.6, 0.3, 1.9), C(i * 13, -1.1, z), P[4]).CanCollide = false
+			local lamp = shine(block(m, o, V(4, 0.2, 1.3), C(i * 13, -1.25, z), P[4]), 2)
+			lamp.Color, lamp.CanCollide = LAMP, false
+		end
+		local mid = block(m, o, V(3, 0.3, 3), C(i * 13, -1.1, 10), LAMP, P.fine)
+		light(mid, 40, 0.4)
 	end
 end
 local function rail(m: Instance, o: CFrame, a: Vector3, b: Vector3) -- low fence between two points of a floor
@@ -169,7 +171,7 @@ local function curved(m: Instance, o: CFrame, w: number, d: number, y: number) -
 end
 local function ring(m: Instance, o: CFrame, at: CFrame, radius: number, count: number, thick: number, tone: number, spin: number)
 	for i = 1, count do
-		local link = float(glow(block(m, o, V(thick, thick, radius * 2 * math.pi / count * 0.82), at * CFrame.Angles(0, i * 2 * math.pi / count, 0) * C(radius, 0, 0), P[4]), tone), spin, 0)
+		local link = float(glow(block(m, o, V(thick, thick, radius * 2 * math.pi / count * 1.06), at * CFrame.Angles(0, i * 2 * math.pi / count, 0) * C(radius, 0, 0), P[4]), tone), spin, 0)
 		link:SetAttribute("Around", o * V(0, 0, 0))
 	end
 end
@@ -177,14 +179,16 @@ local function open(m: Instance, o: CFrame) -- open walls of a storey: columns, 
 	local z1 = BACK - 1.8
 	for i = -1, 1, 2 do
 		local x = i * (H - 1.8)
-		rail(m, o, V(x, 0, FRONT + 0.6), V(x, 0, z1 - 4))
+		block(m, o, V(1, 3.2, z1 - 4 - FRONT), C(x, 1.6, (z1 - 4 + FRONT) / 2), P[6], P.fine) -- walls with wide windows, so that it is a house and no scaffold
+		roof(m, o, V(1.6, 0.4, z1 - 4 - FRONT), C(x, 3.3, (z1 - 4 + FRONT) / 2))
+		block(m, o, V(1, 2.6, z1 - FRONT), C(x, LEVEL - 3.2, (z1 + FRONT) / 2), P[6], P.fine)
 		for _, z in { FRONT + 0.8, 1, 15, 29 } do
 			drum(m, o, LEVEL - 1, 1.5, V(x, LEVEL / 2 - 0.5, z), P[6], P.fine)
 			glow(block(m, o, V(2.1, 0.4, 2.1), C(x, LEVEL - 2.4, z), P[4]), 1)
 		end
 		block(m, o, V(1.2, 1.2, z1 - FRONT), C(x, LEVEL - 1.6, (z1 + FRONT) / 2), P[4])
-		drum(m, o, LEVEL - 1, 1.5, V(i * 10, LEVEL / 2 - 0.5, FRONT + 0.8), P[6], P.fine)
-		glow(block(m, o, V(2.1, 0.4, 2.1), C(i * 10, LEVEL - 2.4, FRONT + 0.8), P[4]), 1)
+		drum(m, o, LEVEL - 1, 1.5, V(i * 13.5, LEVEL / 2 - 0.5, FRONT + 0.8), P[6], P.fine)
+		glow(block(m, o, V(2.1, 0.4, 2.1), C(i * 13.5, LEVEL - 2.4, FRONT + 0.8), P[4]), 1)
 	end
 	rail(m, o, V(1.8 - H, 0, FRONT + 0.6), V(H - 1.8, 0, FRONT + 0.6))
 	rail(m, o, V(5 - H, 0, z1), V(H - 5, 0, z1))
@@ -244,11 +248,11 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		end
 	end,
 	boost = function(m, o) -- arches that hurry the energy along the belt
-		for _, x in { -17.5, -6.5, 6.5, 17.5 } do
+		for _, x in { -19, 19 } do
 			for j = -1, 1, 2 do
 				block(m, o, V(1, 4.6, 1), C(x, 2.3, j * 2.5), P[6], P.fine)
 				glow(block(m, o, V(1.2, 0.35, 1.2), C(x, 3.5, j * 2.5), P[4]), 1)
-				glow(block(m, o, V(2, 0.12, 0.4), C(x - math.sign(x) * 0.5, 0.78, j * 0.62) * CFrame.Angles(0, j * math.sign(x) * 0.7, 0), P[4]), 2) -- arrows on the belt
+				glow(block(m, o, V(2, 0.12, 0.4), C(x - math.sign(x) * 0.5, 0.28, j * 0.62) * CFrame.Angles(0, j * math.sign(x) * 0.7, 0), P[4]), 2) -- arrows on the belt
 			end
 			roof(m, o, V(1.8, 0.6, 6.8), C(x, 4.9, 0))
 			float(gem(m, o, 0.95, C(x, 6.2, 0), 2), 2.6, 0.2)
@@ -258,9 +262,9 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		drum(m, o, 0.7, 9, V(0, 0.35, 0), P[4])
 		glow(drum(m, o, 0.2, 8.2, V(0, 0.75, 0), P[4]), 1)
 		drum(m, o, 0.8, 6, V(0, 1, 0), P[5])
-		light(float(gem(m, o, 4, C(0, 9, 0), 2), 0.8, 0.6), 34)
+		light(float(shine(gem(m, o, 3.4, C(0, 8, 0), 2), 2), 0.8, 0.4), 34)
 		for i = 1, 8 do
-			local shard = float(glow(block(m, o, V(0.7, 1.9, 0.7), C(0, 9, 0) * CFrame.Angles(0, i * math.pi / 4, 0) * C(5, 0, 0), P[4]), 1), -1, 0.6)
+			local shard = float(glow(block(m, o, V(0.7, 1.9, 0.7), C(0, 8, 0) * CFrame.Angles(0, i * math.pi / 4, 0) * C(4.2, 0, 0), P[4]), 1), -1, 0.6)
 			shard:SetAttribute("Around", o * V(0, 0, 0))
 		end
 	end,
@@ -269,7 +273,8 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 			for i = -1, 1, 2 do
 				local at = C(i * 7, -0.5, -39 - k * 13)
 				if P.lantern then
-					local lamp = P.lantern(m, o * at)
+					local lamp = shine(P.lantern(m, o * at), 2)
+					lamp.Size *= 0.7
 					if k % 2 == 0 and i > 0 then light(lamp, 18) end
 					continue
 				end
@@ -304,7 +309,9 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		for i = -1, 1, 2 do
 			local at = C(i * 14, -0.5, 0)
 			if P.fire then
+				Kit.live = true
 				light(P.fire(m, o * at), 22)
+				Kit.live = false
 				continue
 			end
 			block(m, o, V(4.6, 1.2, 4.6), at * C(0, 0.6, 0), P[4])
@@ -312,7 +319,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 			drum(m, o, 1.4, 5.6, at * V(0, 5.6, 0), P[4], Enum.Material.Metal)
 			glow(drum(m, o, 0.3, 5, at * V(0, 6.35, 0), P[4]), 1)
 			for k = 0, 5 do
-				local flame = float(glow(block(m, o, V(1.3, 3.4 - k % 2, 1.3), at * CFrame.Angles(0, k * math.pi / 3, 0) * C(1.1, 7.4 + k % 3 * 0.6, 0) * CFrame.Angles(0.3, 0, 0.5), P[4]), 1 + k % 2), 1.6, 0.5)
+				local flame = float(shine(block(m, o, V(1.3, 3.4 - k % 2, 1.3), at * CFrame.Angles(0, k * math.pi / 3, 0) * C(1.1, 7.4 + k % 3 * 0.6, 0) * CFrame.Angles(0.3, 0, 0.5), P[4]), 1 + k % 2), 1.6, 0.5)
 				flame:SetAttribute("Around", o * (at * V(0, 0, 0)))
 				if k == 0 then light(flame, 22) end
 			end
@@ -320,8 +327,8 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 	end,
 	heal = function(m, o) -- a pool: whoever stands in it is healed (TycoonServer)
 		drum(m, o, 0.5, 12, V(0, 0.25, 0), P[4])
-		local water = glow(drum(m, o, 0.2, 10, V(0, 0.5, 0), P[4]), 1)
-		water.Transparency = 0.25
+		local water = shine(drum(m, o, 0.2, 10, V(0, 0.5, 0), P[4]), 1)
+		water.Transparency = 0.35
 		for q = 0, 5 do
 			local a = q * math.pi / 3
 			block(m, o, V(1.6, 1.4, 1.6), C(math.cos(a) * 5.6, 0.7, math.sin(a) * 5.6) * CFrame.Angles(0, -a, 0), P[5])
@@ -332,21 +339,22 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 	end,
 	floor2 = function(m, o)
 		local up = o * C(0, LEVEL, 0)
-		slab(m, up, { -4.9, 4.9, 31.5, 41.5 }, P[7], Enum.Material.WoodPlanks)
+		slab(m, up, { -12, 12, 37, 44.2 }, P[7], Enum.Material.WoodPlanks)
 		stairs(m, o, Plan.STAIRS[1])
-		rail(m, up, V(-4.9, 0, 31.5), V(4.9, 0, 31.5))
+		rail(m, up, V(-12.2, 0, 36.8), V(11.8, 0, 36.8))
+		rail(m, up, V(-12.2, 0, 36.8), V(-12.2, 0, 44))
+		rail(m, up, V(-12.2, 0, 44.3), V(11.8, 0, 44.3))
 		for i = -1, 1, 2 do
-			rail(m, up, V(i * 5.2, 0, 31.5), V(i * 5.2, 0, 41))
-			for _, spot in { { 7, -13 }, { 27.6, -13 }, { 6.4, 12.4 }, { 27.6, 14.5 }, { 7.6, 31.5 }, { 27.6, 31.5 } } do -- columns that carry it
+			for _, spot in { { 13.5, -13 }, { 27.6, -13 }, { 27.6, 8.6 }, { 27.6, 28.6 } } do -- columns that carry it: only along the edge, the hall stays free
 				drum(m, o, LEVEL - 1, 1.7, V(i * spot[1], LEVEL / 2 - 0.5, spot[2]), P[6], P.fine)
 				block(m, o, V(2.6, 0.9, 2.6), C(i * spot[1], 0.45, spot[2]), P[4])
 				glow(block(m, o, V(2.3, 0.4, 2.3), C(i * spot[1], LEVEL - 1.6, spot[2]), P[4]), 1)
 			end
 		end
-		block(m, up, V(48, 0.7, 3.4), C(0, 0.35, Plan.BELT), P[4], Enum.Material.Metal) -- a second belt, its light falls down into the vault
-		for i = -1, 1, 2 do glow(block(m, up, V(48, 0.25, 0.3), C(0, 0.8, Plan.BELT + i * 1.7), P[4]), 1) end
-		local fall = glow(drum(m, o, LEVEL - 5, 1.6, V(0, LEVEL / 2 + 2.4, Plan.BELT), P[4]), 2)
-		fall.Transparency, fall.CanCollide = 0.35, false
+		block(m, up, V(48, 0.2, 3.4), C(0, 0.1, Plan.BELT), P[4], Enum.Material.Metal) -- a second belt, its light falls down into the vault
+		for i = -1, 1, 2 do glow(block(m, up, V(48, 0.16, 0.3), C(0, 0.16, Plan.BELT + i * 1.7), P[4]), 1) end
+		local fall = glow(drum(m, o, LEVEL - 5, 1, V(0, LEVEL / 2 + 2.4, Plan.BELT), P[4]), 2)
+		fall.Transparency, fall.CanCollide = 0.6, false
 	end,
 	rooms = function(m, o)
 		open(m, o)
@@ -401,7 +409,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		for i = -1, 1, 2 do
 			block(m, o, V(0.9, 2.2, 3), C(i * 2.3, 2.9, -1), P[6], P.fine)
 			gem(m, o, 0.8, C(i * 2.3, 4.5, 0.2), 2)
-			for k = 0, 3 do glow(block(m, o, V(0.6, 4.6 - k * 0.7, 0.4), C(i * (0.7 + k * 0.95), 9 - k * 0.8, -2.8) * CFrame.Angles(0, 0, i * (-0.12 - k * 0.24)), P[4]), 1 + k % 2) end -- rays behind it
+			for k = 0, 3 do glow(block(m, o, V(0.35, 3.4 - k * 0.5, 0.3), C(i * (0.6 + k * 0.8), 9 - k * 0.8, -2.8) * CFrame.Angles(0, 0, i * (-0.12 - k * 0.24)), P[4]), 1) end -- rays behind it
 		end
 		light(float(gem(m, o, 1.3, C(0, 9.2, -2.2), 2), 1, 0.2), 16)
 	end,
@@ -421,18 +429,17 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 	end,
 	roof = function(m, o) -- the third floor: it was the roof before the house grew, the saves know it by this name
 		local up = o * C(0, LEVEL, 0)
-		slab(m, up, { 15.6, 24.5, 32.4, 39.6 }, P[7], Enum.Material.WoodPlanks)
+		slab(m, up, { -12, 12, 29.2, 36.4 }, P[7], Enum.Material.WoodPlanks)
 		stairs(m, o, Plan.STAIRS[2])
-		rail(m, up, V(15.4, 0, 32.2), V(15.4, 0, 39.8))
-		rail(m, up, V(15.4, 0, 32.2), V(24.1, 0, 32.2))
-		rail(m, up, V(15.4, 0, 39.8), V(24.1, 0, 39.8))
+		for _, z in { 29, 36.6 } do rail(m, up, V(-11.8, 0, z), V(12.2, 0, z)) end
+		rail(m, up, V(12.2, 0, 29), V(12.2, 0, 36.6))
 	end,
 	sky = function(m, o)
 		local up = o * C(0, LEVEL, 0)
-		slab(m, up, { 21.4, 27.8, 8.5, 17.6 }, P[5], P.fine)
+		slab(m, up, { -12, 12, 37, 44.2 }, P[5], P.fine)
 		stairs(m, o, Plan.STAIRS[3])
-		rail(m, up, V(21.2, 0, 8.9), V(21.2, 0, 17.8))
-		rail(m, up, V(21.2, 0, 17.8), V(27.8, 0, 17.8))
+		rail(m, up, V(-12.2, 0, 36.8), V(11.8, 0, 36.8))
+		rail(m, up, V(-12.2, 0, 36.8), V(-12.2, 0, 44))
 		local x, z1 = H - 1.8, BACK - 1.8
 		for i = -1, 1, 2 do
 			rail(m, up, V(i * x, 0, FRONT + 0.6), V(i * x, 0, z1 - 4))
@@ -473,7 +480,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		end
 	end,
 	pagoda = function(m, o)
-		if P.top then light(P.top(m, o * CFrame.Angles(0, math.pi, 0)), 30) return end -- its front looks at the arena
+		if P.top then light(shine(P.top(m, o * CFrame.Angles(0, math.pi, 0)), 2), 30) return end -- its front looks at the arena
 		block(m, o, V(26, 0.5, 21), C(0, 0.25, 0), P[4])
 		block(m, o, V(24.5, 0.3, 19.5), C(0, 0.6, 0), P[7], Enum.Material.WoodPlanks)
 		for i = -1, 1, 2 do
@@ -562,20 +569,22 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		for i = -1, 1, 2 do
 			for j = -1, 1, 2 do
 				local at = C(i * (H - 2.5), (if j < 0 then 11 else TALL) + 13, if j < 0 then 2.5 - H else BACK - 2.5)
-				local fire = float(gem(m, o, if j < 0 then 2.2 else 3.4, at, 2), 0.9, 0.5)
+				local fire = float(shine(gem(m, o, if j < 0 then 1.8 else 2.8, at, 2), 2), 0.9, 0.5)
 				if j > 0 then light(fire, 30) end
-				for k = 1, 4 do float(glow(block(m, o, V(0.5, 1.8, 0.5), at * CFrame.Angles(0, k * math.pi / 2, 0) * C(3.4, 0, 0), P[4]), 1), -1.2, 0.4):SetAttribute("Around", o * (at * V(0, 0, 0))) end
 			end
 		end
 	end,
 	lamps = function(m, o) -- they hang from the ceiling
-		for _, at in { { 0, 14 }, { -14, 11 }, { 0, -2 } } do
+		for _, at in { { 0, 4 }, { -14, 10 }, { 14, 10 } } do
 			local c = C(at[1], LEVEL - 4.2, at[2])
 			block(m, o, V(0.3, 3.4, 0.3), c * C(0, 1.6, 0), P[4], Enum.Material.Metal).CanCollide = false
 			for k = 0, 7 do
 				local a = k * math.pi / 4
 				block(m, o, V(0.4, 0.4, 2.3), c * CFrame.Angles(0, a, 0) * C(2.7, 0, 0), P[6], P.fine).CanCollide = false
-				if k % 2 == 0 then gem(m, o, 0.7, c * CFrame.Angles(0, a, 0) * C(2.8, 0.9, 0), 2).CanCollide = false end
+				if k % 2 == 0 then
+					local bulb = shine(block(m, o, Vector3.one * 0.7, c * CFrame.Angles(0, a, 0) * C(2.8, 0.6, 0), LAMP), 2)
+					bulb.Color, bulb.Shape, bulb.CanCollide = LAMP, Enum.PartType.Ball, false
+				end
 			end
 			light(float(gem(m, o, 1.5, c * C(0, -0.6, 0), 2), 1, 0), 24, 0.5)
 		end
@@ -669,7 +678,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		end
 	end,
 	terrace = function(m, o) -- trees on the roof
-		for i, spot in { { -7, 37, 0.62 }, { 7, 38, 0.7 }, { 22, 34, 0.75 }, { -23, 24, 0.6 } } do
+		for i, spot in { { 24, 38, 0.7 }, { 24, 24, 0.75 }, { -24, 24, 0.7 }, { -24, -9, 0.6 } } do
 			local at = o * C(spot[1], 0, spot[2])
 			drum(m, at, 1, 5, V(0, 0.5, 0), P[4])
 			if P.tree then P.tree(m, at * C(0, 0.9, 0) * CFrame.Angles(0, i, 0), spot[3] * 0.7, if i % 2 == 0 then 1 else -1) end
@@ -681,13 +690,13 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 	end,
 	beam = function(m, o)
 		for k, wide in { 1.4, 3.6 } do
-			local ray = glow(drum(m, o, 170, wide, V(0, 28 + 85, 0), P[4]), 3 - k)
+			local ray = shine(drum(m, o, 170, wide, V(0, 28 + 85, 0), P[4]), 3 - k)
 			ray.Transparency, ray.CanCollide = if k == 1 then 0.25 else 0.75, false
 		end
 		ring(m, o, C(0, 27.5, 0), 3.4, 8, 0.5, 2, 1.8)
 	end,
 	core = function(m, o) -- hangs over the pagoda, the whole map sees it
-		light(float(gem(m, o, 5.5, C(0, 37, 0), 2), 0.7, 0.5), 50)
+		light(float(shine(gem(m, o, 5.5, C(0, 37, 0), 2), 2), 0.7, 0.5), 50)
 		ring(m, o, C(0, 37, 0) * CFrame.Angles(0.4, 0, 0.2), 8, 14, 0.9, 1, 0.9)
 		ring(m, o, C(0, 37, 0) * CFrame.Angles(-0.5, 0, 0.4), 11, 18, 0.7, 2, -0.6)
 		for i = 1, 6 do
@@ -709,6 +718,7 @@ function Shapes.build(kind: string?, id: string, m: Instance, o: CFrame) -- one 
 	local grow = if THINGS[id] or EMBLEM[id] or string.match(id, "^gen%d") then Data.THING else Data.GROW
 	for _, p in m:GetDescendants() do
 		if p:IsA("PointLight") then p.Range = math.min(p.Range * grow, 60) end
+		if p:IsA("ParticleEmitter") then p.Speed = NumberRange.new(p.Speed.Min * grow, p.Speed.Max * grow) end
 		if not p:IsA("BasePart") then continue end
 		local cf, around = p.CFrame, p:GetAttribute("Around")
 		p.Size *= grow

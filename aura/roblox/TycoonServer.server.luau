@@ -36,7 +36,7 @@ local profiles: { [Player]: Profile } = {}
 
 -- Building ----------------------------------------------------------------------------------
 local function paint(base: Base) -- the plot itself in the colours of the element, the buildings have theirs from the beginning
-	local style = Shapes.styles[base.kind] or Kit.normal
+	local style = Shapes.styles[base.kind or Heroes.order[(base.index - 1) % #Heroes.order + 1]] or Kit.normal -- a free plot goes with the land it lies in (IslandServer)
 	for _, p in base.model:GetDescendants() do
 		local number = p:IsA("BasePart") and p:GetAttribute("Tone")
 		if not number or p:IsDescendantOf(base.builds) then continue end
@@ -173,8 +173,8 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	local m = Instance.new("Model")
 	m.Name = "Core"
 	local o = base.origin
-	block(m, o, V(67.2, 0.98, 4.8), C(0, 0.49, Data.BELT), DARK, Enum.Material.Metal)
-	for i = -1, 1, 2 do glow(block(m, o, V(67.2, 0.35, 0.4), C(0, 1.12, Data.BELT + i * 2.4), DARK), 1) end
+	block(m, o, V(67.2, 0.3, 4.8), C(0, 0.15, Data.BELT), DARK, Enum.Material.Metal)
+	for i = -1, 1, 2 do glow(block(m, o, V(67.2, 0.24, 0.4), C(0, 0.22, Data.BELT + i * 2.4), DARK), 1) end
 	local v = o * C(Data.VAULT[1], 0, Data.VAULT[2])
 	block(m, v, V(7, 1.4, 7), C(0, 0.7, 0), DARK)
 	block(m, v, V(6.2, 4.2, 6.2), C(0, 3.4, 0), Color3.fromRGB(196, 138, 38), Enum.Material.Metal)
@@ -732,11 +732,8 @@ end
 
 for i = 1, Data.BASES do
 	table.insert(bases, ground(i))
-	local o = Data.origin(i)
-	block(world, o, V(10, 0.12, Data.RING - H - 40), C(0, -0.5, -H - (Data.RING - H - 40) / 2), DARK) -- road to the arena
 end
-drum(world, C(0, 0, 0), 0.1, 84, V(0, 0.02, 0), STONE)
-glow(drum(world, C(0, 0, 0), 0.08, 86, V(0, 0.01, 0), DARK), 1)
+-- the roads and the square in the middle: IslandShapes
 
 Players.PlayerAdded:Connect(join)
 Players.PlayerRemoving:Connect(leave)
