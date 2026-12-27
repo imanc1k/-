@@ -10,8 +10,8 @@ Shop.GOODS = {
 	{ key = "Auto", pass = true, id = 2133001814, name = "АВТОСБОР", about = "Монеты сами идут из кассы к тебе. Навсегда", picture = { "bolt", "four" } },
 	{ key = "Power", pass = false, id = 3752210312, name = "УРОН x2", about = "Бьёшь вдвое сильнее 15 минут", picture = { "wind", "skill" }, minutes = 15 },
 	{ key = "Life", pass = false, id = 3752210554, name = "ЖИЗНИ x2", about = "Вдвое больше здоровья 15 минут", picture = { "demon", "rain" }, minutes = 15 },
-	-- 399 Robux. The pass is not made on the site yet: with the number 0 the hero can only be had for shards.
-	{ key = "Void", pass = true, id = 0, name = "ПОГЛОТИТЕЛЬ", about = "Особый герой: крадёт способности врагов. Навсегда", picture = { "void", "wave" }, hero = "void", price = 399 },
+	-- 300 Robux. The pass is not made on the site yet: with the number 0 the hero can only be had for shards.
+	{ key = "Void", pass = true, id = 0, name = "ПОГЛОТИТЕЛЬ", about = "Особый герой: крадёт способности врагов. Навсегда", picture = { "void", "wave" }, hero = "void", price = 300 },
 } :: { Good }
 
 function Shop.byKey(key: any): Good?
