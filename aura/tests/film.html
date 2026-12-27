@@ -122,7 +122,22 @@ function draw(index) {
   const z0 = -(far + near) / (far - near), z1 = -2 * far * near / (far - near), vp = new Float32Array([right[0]*A, up[0]*t, back[0]*z0, -back[0], right[1]*A, up[1]*t, back[1]*z0, -back[1], right[2]*A, up[2]*t, back[2]*z0, -back[2], e[0]*A, e[1]*t, e[2]*z0 + z1, -e[2]])
   const solid = [], items = [] // items: distance, vertices
   const body = (out, p, layer, emission) => {
-    const [kind, sx, sy, sz, x, y, z, a, b, c, d, e1, f1, g, h, i, r, gr, bl, alpha, mat, plain, fr, fg, fb, fa] = p, m = meshes[kind] || meshes.block, col = [lin(r), lin(gr), lin(bl)], boost = mat == 1 ? 1.5 : 1
+    const [kind, sx, sy, sz, x, y, z, a, b, c, d, e1, f1, g, h, i, r, gr, bl, alpha, mat, plain, fr, fg, fb, fa, bones] = p, m = meshes[kind] || meshes.block, col = [lin(r), lin(gr), lin(bl)], boost = mat == 1 ? 1.5 : 1
+    if (bones && m.j) { // bent by its bones; what is see-through and wet gets its light here
+      for (let k = 0; k < m.p.length; k += 3) {
+        const l = [m.p[k] * sx, m.p[k + 1] * sy, m.p[k + 2] * sz], q = [m.n[k], m.n[k + 1], m.n[k + 2]], i0 = Math.min(Math.floor(m.j[k / 3]), bones.length / 12 - 1), i1 = Math.min(i0 + 1, bones.length / 12 - 1), s = m.j[k / 3] - i0
+        const o = (n, v, w) => { const b = n * 12; return [0, 1, 2].map(r => w * bones[b + r] + bones[b + 3 + r] * v[0] + bones[b + 6 + r] * v[1] + bones[b + 9 + r] * v[2]) }
+        const mix = (v, w) => { const e = o(i0, v, w), f = o(i1, v, w); return e.map((x, r) => x * (1 - s) + f[r] * s) }
+        const at = mix(l, 1), no = unit(mix(q, 0)), view = unit(sub(eye, at)), half = unit([view[0] + .53, view[1] + .72, view[2] + .45]), dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2]
+        const own = m.c && !plain ? [lin(m.c[k]), lin(m.c[k + 1]), lin(m.c[k + 2])] : col, light = mat == 1 ? boost * (alpha > .985 ? 1 : 1.9) : alpha > .985 ? 1 : .3 + .62 * Math.max(dot(no, [.45, .8, .4]), 0), shine = mat == 1 ? 0 : .3 * Math.max(dot(no, half), 0) ** 40
+        out.push(...at, ...no, ...own.map(x => x * light + shine), alpha, ...(layer === undefined ? [mat == 1 ? 1 : 0, 0, 0, 0, 0, 0, 0, 0, 0] : [0, 0, layer, emission || 0, 0, 0, 0, 0, 0]))
+        if (k % 9 == 6 && layer !== undefined) { // the far wall of it is not drawn
+          const n = out.length, [a, b, c] = [57, 38, 19].map(o => out.slice(n - o, n - o + 3))
+          if (dot(cross(sub(b, a), sub(c, a)), sub(eye, a)) < 0) out.length = n - 57
+        }
+      }
+      return
+    }
     for (let k = 0; k < m.p.length; k += 3) {
       const u = m.p[k] * sx, v = m.p[k + 1] * sy, w = m.p[k + 2] * sz, nx = m.n[k] / sx, ny = m.n[k + 1] / sy, nz = m.n[k + 2] / sz
       const own = m.c && !plain ? [lin(m.c[k]), lin(m.c[k + 1]), lin(m.c[k + 2])] : col // a picture hides the colour of the part

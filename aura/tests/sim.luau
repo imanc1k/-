@@ -409,7 +409,17 @@ end
 function M:FireClient(player, ...)
 	if player == Sim.player then self:FireAllClients(...) else table.insert(Sim.others, { Sim.now, self.Name, player, ... }) end
 end
-function M:Invoke(...) return self._invoke(...) end
+local function copied(v: any): any -- like the engine: a plain table arrives as a copy
+	if type(v) ~= "table" or getmetatable(v) then return v end
+	local out = {}
+	for k, x in v do out[k] = copied(x) end
+	return out
+end
+function M:Invoke(...)
+	local list = table.pack(...)
+	for i = 1, list.n do list[i] = copied(list[i]) end
+	return copied((self._invoke(table.unpack(list, 1, list.n))))
+end
 function M:RequestStreamAroundAsync() task_.wait(0.1) end
 function M:Fire(...) fire(self, "Event", ...) end
 Sim.sent, Sim.others = {}, {} -- what the server says to everybody and to the player of this screen, what it says to others
@@ -531,7 +541,38 @@ local function plain(v: any): any -- a copy; only what fits into a save
 	end
 	return out
 end
-own.DataStoreService = { GetDataStore = function(_, _name)
+Sim.later = 0 -- seconds the calendar is ahead: 86400 is tomorrow
+Sim.boards = {} :: { [string]: { [string]: number } } -- the ordered stores
+Sim.friends = {} :: { [string]: boolean } -- "1 2": player 1 and player 2 are friends
+function M:IsFriendsWithAsync(id) task_.wait(0.1) return Sim.friends[`{self.UserId} {id}`] == true or Sim.friends[`{id} {self.UserId}`] == true end
+function M:GetNameFromUserIdAsync(id) task_.wait(0.1) return "Name" .. id end
+own.SocialService = {
+	CanSendGameInviteAsync = function() task_.wait(0.1) return true end,
+	PromptGameInvite = function() table.insert(Sim.market.prompts, 0) end,
+}
+own.DataStoreService = { GetOrderedDataStore = function(_, name)
+	Sim.boards[name] = Sim.boards[name] or {}
+	local board = Sim.boards[name]
+	return {
+		UpdateAsync = function(_, key, change)
+			task_.wait(0.1)
+			if Sim.offline then error("the cloud does not answer", 0) end
+			local new = change(board[key])
+			assert(new == nil or type(new) == "number" and new % 1 == 0, "an ordered store takes whole numbers")
+			if new then board[key] = new end
+			return new
+		end,
+		GetSortedAsync = function(_, up, size)
+			task_.wait(0.1)
+			if Sim.offline then error("the cloud does not answer", 0) end
+			local list = {}
+			for key, value in board do table.insert(list, { key = key, value = value }) end
+			table.sort(list, function(a, b) return if up then a.value < b.value else a.value > b.value end)
+			for i = #list, size + 1, -1 do table.remove(list, i) end
+			return { GetCurrentPage = function() return list end }
+		end,
+	}
+end, GetDataStore = function(_, _name)
 	return { UpdateAsync = function(_, key, change)
 		task_.wait(0.1)
 		if Sim.offline then error("the cloud does not answer", 0) end
@@ -881,7 +922,7 @@ local function environment(side: string, script: any): any
 		game = game_, workspace = workspace_, script = script, Enum = Enum, task = task_, typeof = typeof_, Vector3 = V3, Vector2 = V2, CFrame = CF, Color3 = Color, UDim = UDim, UDim2 = UDim2, Rect = R.Rect, Ray = R.Ray,
 		NumberRange = R.NumberRange, NumberSequence = R.NumberSequence, NumberSequenceKeypoint = R.NumberSequenceKeypoint, ColorSequence = R.ColorSequence, ColorSequenceKeypoint = R.ColorSequenceKeypoint, BrickColor = R.BrickColor,
 		Font = R.Font, PhysicalProperties = R.PhysicalProperties, TweenInfo = TweenInfo, Random = Random, RaycastParams = { new = function() return { _type = "RaycastParams" } end }, OverlapParams = { new = function() return { _type = "OverlapParams" } end },
-		Instance = { new = function(name, parent) return new(name, parent) end }, os = setmetatable({ clock = function() return Sim.now end }, { __index = os }), tick = function() return Sim.now end, time = function() return Sim.now end,
+		Instance = { new = function(name, parent) return new(name, parent) end }, os = setmetatable({ clock = function() return Sim.now end, time = function() return os.time() + Sim.later end }, { __index = os }), tick = function() return Sim.now end, time = function() return Sim.now end,
 		warn = function(...) problem("warn: " .. table.concat({ tostring((...)) }, " ")) end,
 		require = function(m)
 			local cache = caches[side]

@@ -229,6 +229,10 @@ end)
 remote.OnClientEvent:Connect(function(what: string, value: any)
 	if what ~= "hatched" then return end
 	waiting = 0
-	open(true) -- an egg that was a present
+	for _ = 1, 60 do -- an egg that was a present: it waits until the other window is closed
+		if menu.Enabled then break end
+		open(true)
+		if not menu.Enabled then task.wait(0.5) end
+	end
 	if menu.Enabled then hatched(value.egg, value.kind, value.level) end
 end)

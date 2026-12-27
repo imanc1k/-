@@ -1,15 +1,15 @@
--- The demon on the screen: horns, black armour with a heart that beats in the crack of the breast, six red tendrils on the back that only open in his powers; the huge arm, the heart in his hand,
+-- The demon on the screen: horns, black armour with a heart that beats in the crack of the breast, six wet tendrils full of violet light on the back that open in his powers; the huge arm, the heart in his hand,
 -- the gates, the burning thread, his true form with four arms; also his plain blows. No circles and no red light on the floor: he is black, and only what is alive in him glows.
 -- What it does to people is decided by HeroFiend after the same times; the ultimate is in DrownFX. Shapes: src/fiend_meshes.py, pictures: src/fiend_textures.py.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local function module(name: string): any return require(ReplicatedStorage:WaitForChild(name)) :: any end
-local Kit = module("HeroKit")
+local Kit, Moves = module("HeroKit"), module("CombatMoves")
 local FX, ID, up, around, smooth, rng, range, seq, colors = Kit.FX, Kit.ID, Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
 local V, C, A, TAU, rgb = Vector3.new, CFrame.new, CFrame.Angles, 2 * math.pi, Color3.fromRGB
 local PALE, MAIN, DEEP, BLACK = rgb(255, 170, 150), rgb(236, 36, 44), rgb(120, 6, 20), rgb(18, 7, 12)
 local HOT = colors(PALE, MAIN, DEEP)
 local FLAT, HIDDEN = Kit.FLAT, C(0, -500, 0)
-local Fiend = { cast = {}, cue = {} }
+local Fiend = { cast = {}, cue = {}, early = 0.26 }
 local function during(time: number, step: (number, number) -> (), done: (() -> ())?) Kit.during(time, step, done or function() end) end
 local function flat(way: Vector3, other: Vector3): Vector3
 	way *= FLAT
@@ -50,11 +50,96 @@ local function band(life: number, layers: { any }): any
 	end
 	return r
 end
--- A tendril: thin where it grows, a scaly belly, a dark point. The picture brings the whole shape.
-function Fiend.tendril(width: number, life: number): any
-	local list = { { ID.FiendTail, width, { Brightness = 1.25 } } }
-	if FX.quality >= 0.6 then table.insert(list, { ID.FiendTail, width * 1.18, { LightEmission = 1, LightInfluence = 0, Brightness = 0.6, Color = colors(rgb(255, 60, 40)), Transparency = NumberSequence.new(0.84), ZOffset = -0.2 } }) end
-	return band(life, list)
+-- A tendril: a wet skin that can be seen through, bright liquid in it that runs to the point. Two shapes on the same row of bones (src/tendril_meshes.py), laid along a curve.
+local LIQUID, LIGHT = rgb(150, 44, 255), rgb(222, 180, 255)
+local JOINTS = 14
+local function rig(name: string, life: number, props: { [string]: any }): any
+	local part = Kit.mesh(name, HIDDEN, 1, life, props)
+	local r = { part = part, bones = {}, rest = {} }
+	for i = 1, JOINTS do
+		local bone = part:FindFirstChild(string.format("Joint%02d", i), true)
+		if not bone then -- the shapes are not in this place yet
+			part:Destroy()
+			return nil
+		end
+		r.bones[i] = bone
+	end
+	for i, bone in r.bones do
+		local rest = (bone :: any).CFrame
+		local above = bone.Parent
+		while above and above ~= part do
+			if above:IsA("Bone") then rest = above.CFrame * rest end
+			above = above.Parent
+		end
+		r.rest[i] = rest
+	end
+	return r
+end
+local function lay(r: any, frames: { CFrame }) -- every bone goes to its place on the curve; a bone hangs on the part or on the bone before it
+	local part = r.part
+	if not part.Parent then return end
+	part.CFrame = frames[1] -- so that it is not left out while its bones are in the picture
+	local now = {}
+	for i, bone in r.bones do
+		local goal = frames[i] * r.rest[i].Rotation
+		local above = if i > 1 and bone.Parent == r.bones[i - 1] then now[i - 1] else frames[1] * (r.rest[i] * bone.CFrame:Inverse())
+		bone.Transform = (above * bone.CFrame):Inverse() * goal
+		now[i] = goal
+	end
+end
+function Fiend.tendril(great: boolean, life: number): any
+	local name = if great then "FiendCoil" else "FiendLash"
+	local skin = rig(name, life, { Transparency = if FX.quality < 0.6 then 0 else 0.28, Reflectance = 0.06 })
+	if not skin then return band(life, { { ID.FiendTail, if great then 1.05 else 0.72, { Brightness = 1.25 } } }) end
+	local core = if FX.quality < 0.6 then nil else rig(name .. "Core", life, Kit.with({ TextureID = "" }, Kit.neon(LIQUID)))
+	local thick = if great then 0.5 else 0.33
+	local holder = Instance.new("Folder")
+	holder.Name, holder.Parent = "Tendril", workspace
+	skin.part.Parent = holder
+	if core then core.part.Parent = holder end
+	local clots = {} -- brighter clots that swim along in it
+	for i = 1, if core then 2 else 0 do
+		local clot = FX.anchor(HIDDEN, Vector3.one * 0.1, life)
+		clot.Shape, clot.Material, clot.Color, clot.Transparency, clot.Parent = Enum.PartType.Ball, Enum.Material.Neon, LIQUID, 0, holder
+		clots[i] = clot
+	end
+	module("Later"):AddItem(holder, life)
+	local r = { holder = holder, frames = {}, phase = rng:NextNumber(0, 6) }
+	-- as the ropes: leaves `a` along `out`, arrives at `b` along `way`. k below 1: a part of it is still in his back
+	function r.set(a: Vector3, out: Vector3, b: Vector3, way: Vector3, k: number?, bend: number?)
+		if not holder.Parent then return end
+		local clock, slide = os.clock(), 1 - math.min(k or 1, 1)
+		local far = (b - a).Magnitude * (bend or 1)
+		local p1, p2 = a + out * far * 0.52, b - way * far * 0.42
+		local side = out:Cross(if math.abs(out.Y) < 0.95 then Kit.UP else Vector3.xAxis).Unit
+		local frames = r.frames
+		local function point(t: number): Vector3
+			local s = 1 - t
+			local ripple = math.sin(t * 8 - clock * 3.2 + r.phase) * 0.2 * t * thick * 2
+			return a * s ^ 3 + p1 * 3 * s * s * t + p2 * 3 * s * t * t + b * t ^ 3 + side * ripple
+		end
+		for i = 1, JOINTS do
+			local t = math.max((i - 1) / (JOINTS - 1) - slide, 0)
+			local at = point(t)
+			local along = unit(if t < 0.97 then point(t + 0.03) - at else at - point(t - 0.03), out)
+			side = unit(side - along * side:Dot(along), side) -- carried along, so that it never twists
+			frames[i] = CFrame.fromMatrix(at, side, along)
+		end
+		lay(skin, frames)
+		if core then lay(core, frames) end
+		for i, clot in clots do
+			local t = (clock * 0.42 + r.phase + i / #clots) % 1
+			local size = thick * 0.8 * math.sin(math.pi * math.min(t * 1.15 + 0.08, 1)) * (1 - slide)
+			clot.Size = Vector3.one * math.max(size, 0.05)
+			clot.CFrame = if slide > 0.6 then HIDDEN else C(point(t * 0.86))
+		end
+	end
+	function r.away() for i = 1, JOINTS do r.frames[i] = HIDDEN * C(0, i * 0.5, 0) end lay(skin, r.frames) if core then lay(core, r.frames) end for _, clot in clots do clot.CFrame = HIDDEN end end
+	function r.at(t: number): Vector3 -- a place on it
+		local f = r.frames[math.clamp(math.round(t * (JOINTS - 1)) + 1, 1, JOINTS)]
+		return if f then f.Position else HIDDEN.Position
+	end
+	return r
 end
 -- An arm with a hand that is open or closed. o: width (of the arm), scale (of the hand), life, clear
 function Fiend.arm(o: { [string]: any }): any
@@ -100,18 +185,37 @@ local function chips(at: Vector3, count: number, size: number, speed: number, li
 		end, function() part:Destroy() end)
 	end
 end
-local function cut(at: Vector3, look: Vector3, size: number, tilt: number, life: number) -- five claws go through the air
+local function cut(at: Vector3, look: Vector3, size: number, tilt: number, life: number) -- the way of the tendrils through the air
 	local side = look:Cross(up(1))
-	for i = -2, 2 do
-		local r = band(life + 0.05, { { ID.FiendThread, 0.62 * size / 8, { LightEmission = 0.8, LightInfluence = 0, Brightness = 2.6, Color = colors(PALE, MAIN) } } })
+	for i = -1, 1 do
+		local r = band(life + 0.05, { { ID.PlasmaBeam, (if i == 0 then 1.5 else 0.6) * size / 8, { LightEmission = 0.8, LightInfluence = 0, Brightness = 2, Color = colors(LIGHT, LIQUID) } } })
 		local lean = CFrame.fromAxisAngle(look, tilt)
 		local along, across = lean:VectorToWorldSpace(side), lean:VectorToWorldSpace(up(1))
-		local mid = at + across * i * size * 0.11
+		local mid = at + across * i * size * 0.13
 		during(life, function(t)
 			local k, l = math.min(t / 0.35, 1), smooth(0.3, 1, t)
 			local a, b = mid + along * size * (-0.5 + l), mid + along * size * (-0.5 + k)
 			r.set(a, unit(along + look * 0.9, along), b, unit(along - look * 0.9, along), 1 - 0.6 * l)
 		end)
+	end
+end
+
+local function floorOf(root: BasePart): number return Kit.ground(root.Position).Y end
+-- The liquid spatters: round drops that fly on with the blow, fall and lie on the floor for a moment
+local function splash(at: Vector3, look: Vector3, count: number, floor: number)
+	for _ = 1, math.max(math.floor(count * FX.quality), 2) do
+		local drop = FX.anchor(C(at), Vector3.one * 0.1, 0.8)
+		drop.Shape, drop.Material, drop.Color, drop.Transparency = Enum.PartType.Ball, Enum.Material.Neon, LIQUID, 0
+		local speed = look * rng:NextNumber(4, 20) + V(rng:NextNumber(-9, 9), rng:NextNumber(0, 13), rng:NextNumber(-9, 9))
+		local size = rng:NextNumber(0.16, 0.5)
+		during(0.7, function(t)
+			local now = t * 0.7
+			local p = at + speed * now + up(-32 * now * now)
+			local down = p.Y < floor + 0.06
+			if down then p = V(p.X, floor + 0.06, p.Z) end
+			drop.Size = Vector3.one * size * (1 - smooth(0.55, 1, t)) + Vector3.one * 0.02
+			drop.CFrame = C(p)
+		end, function() drop:Destroy() end)
 	end
 end
 
@@ -124,9 +228,11 @@ function Fiend.open(character: Model, open: number, time: number) -- the tendril
 	s.goal, s.mark = open, mark
 	task.delay(time, function() if s.mark == mark then s.goal = 0 end end)
 end
-function Fiend.stab(character: Model, i: number, goal: Vector3, time: number, late: number?) -- one of them shoots out and comes back
+-- One of them lashes: it coils back to `coil`, shoots to `from`, tears through to `to` and comes home. In studs from the middle of his breast, z back, so that it goes with him.
+-- `hit`: when it is in the middle of its way through them, `rest`: how long it takes to come home.
+function Fiend.lash(character: Model, i: number, coil: Vector3, from: Vector3, to: Vector3, hit: number, rest: number)
 	local s = states[character]
-	if s then s.stabs[i] = { goal = goal, born = os.clock() + (late or 0), time = time } end
+	if s then s.stabs[i] = { coil = coil, from = from, to = to, born = os.clock(), hit = hit, rest = rest } end
 end
 local function veil(character: Model, on: boolean) -- in his true form there is nothing left of the man
 	local s = states[character]
@@ -134,11 +240,11 @@ local function veil(character: Model, on: boolean) -- in his true form there is 
 	Fiend.aura.veil(character, on)
 	for _, item in character:GetDescendants() do if item:IsA("BasePart") or item:IsA("Decal") then (item :: any).LocalTransparencyModifier = if on then 1 else 0 end end
 end
--- side, where it grows, its width, folded: tip and where the tip points, open: the same. In studs from the middle of the breast, x outwards, z back.
+-- where it grows, whether it is a great one, folded: tip and where the tip points, open: the same. In studs from the middle of the breast, x outwards, z back.
 local TENDRILS = {
-	{ V(0.34, 0.62, 0.5), 1.05, V(4.1, 0.3, 1.2), V(0.35, -0.9, -0.25), V(6.4, 5.4, -1.4), V(0.45, -0.25, -0.85) },
-	{ V(0.42, 0.2, 0.55), 0.9, V(3.4, -1.9, 1.3), V(-0.3, -0.75, -0.5), V(7.2, 1.2, -1.8), V(-0.1, -0.5, -0.85) },
-	{ V(0.3, -0.35, 0.5), 0.72, V(2.3, -2.6, 2), V(0.3, -0.35, 0.85), V(5.2, -1.9, -1), V(-0.2, 0.35, -0.9) },
+	{ V(0.42, 0.62, 0.42), true, V(3.5, 3.1, 1.3), V(0.5, -0.8, -0.35), V(5.6, 5.6, -2.2), V(0.1, -0.6, -0.8) },
+	{ V(0.5, 0.05, 0.45), true, V(4.3, -0.4, 1.3), V(-0.1, -0.9, -0.45), V(6.9, 1.1, -2.2), V(-0.35, -0.35, -0.85) },
+	{ V(0.34, -0.45, 0.42), false, V(2.9, -2.1, 1.7), V(-0.35, -0.5, -0.8), V(4.9, -1.7, -1.6), V(-0.4, 0.2, -0.9) },
 }
 Fiend.aura = Kit.aura("demon", function(character: Model, root: BasePart, limbs: any, keep: (any) -> any)
 	local state = { open = 0, goal = 0, stabs = {}, away = false } :: any
@@ -161,10 +267,17 @@ Fiend.aura = Kit.aura("demon", function(character: Model, root: BasePart, limbs:
 	local tendrils = {}
 	for i = 1, 6 do
 		tendrils[i] = Fiend.tendril(TENDRILS[(i + 1) // 2][2], 1e6)
+		if tendrils[i].at then for _, part in tendrils[i].holder:GetChildren() do keep(part) end end -- they fade one by one
 		keep(tendrils[i].holder)
 	end
 	local dust = Kit.carrier(keep, V(2.4, 3.6, 1.6))
 	Kit.emitter(dust, { Texture = ID.FiendAsh, Color = colors(Color3.new(1, 1, 1)), LightEmission = 0.1, LightInfluence = 0, Brightness = 1.6, Rate = 6 * FX.quality, Lifetime = range(0.9, 1.7), Speed = range(0.3, 1), Acceleration = up(1.4), SpreadAngle = Vector2.new(180, 180), Rotation = range(0, 360), RotSpeed = range(-90, 90), Size = seq(0, 0.26, 0.18, 0) })
+	local drops = {} -- of the liquid: they come off the great ones and fall
+	for i = 1, math.floor(6 * FX.quality) do
+		local part = keep(FX.anchor(HIDDEN, Vector3.one * 0.1, 1e6))
+		part.Shape, part.Material, part.Color, part.Transparency = Enum.PartType.Ball, Enum.Material.Neon, LIQUID, 0
+		drops[i] = { part = part, age = -i * 0.27, life = 0.9, from = HIDDEN.Position, speed = Vector3.zero, size = 0.2 }
+	end
 	local pace, last = Vector3.zero, root.Position
 	return function(dt, t)
 		state.open += (state.goal - state.open) * math.min(dt * 10, 1)
@@ -177,7 +290,8 @@ Fiend.aura = Kit.aura("demon", function(character: Model, root: BasePart, limbs:
 		local beat = math.max(math.sin(t * 5.2), 0) ^ 6 + 0.6 * math.max(math.sin(t * 5.2 - 0.9), 0) ^ 6
 		if state.away then
 			for _, part in { horns, cage, heart, cuffs[1], cuffs[2], caps[1], caps[2] } do Kit.hide(part) end
-			for i = 1, 6 do tendrils[i].set(HIDDEN.Position, up(1), HIDDEN.Position + up(1), up(1), 0) end
+			for i = 1, 6 do if tendrils[i].away then tendrils[i].away() else tendrils[i].set(HIDDEN.Position, up(1), HIDDEN.Position + up(1), up(1), 0) end end
+			for _, drop in drops do drop.part.CFrame = HIDDEN end
 			dust.CFrame = HIDDEN
 			return
 		end
@@ -192,6 +306,7 @@ Fiend.aura = Kit.aura("demon", function(character: Model, root: BasePart, limbs:
 			Kit.put(caps[i], shoulders[i].CFrame * C(side * (0.04 + 3 * arrive), if old then 0.5 else 0.32, 0) * A(0, -side * math.pi / 2, 0) * A(-0.14, 0, 0), V(0.8, 0.7, 0.86) * grow)
 		end
 		local body = chest.CFrame
+		local turn = CFrame.lookAlong(body.Position, flat(root.CFrame.LookVector, -Vector3.zAxis)) -- blows go where he goes, however his breast turns in them
 		local drag = body:VectorToObjectSpace(pace) * 0.035 -- they trail behind when he runs
 		drag = V(math.clamp(drag.X, -1, 1), math.clamp(drag.Y, -1.2, 1.2), math.clamp(drag.Z, -1.6, 1.6))
 		for i = 1, 6 do
@@ -204,18 +319,43 @@ Fiend.aura = Kit.aura("demon", function(character: Model, root: BasePart, limbs:
 			local function to(v: Vector3): Vector3 return V(v.X * side, v.Y, v.Z) end
 			local a, out = body * to(base), body:VectorToWorldSpace(to(V(0.7, 1.05 - 0.75 * ((i + 1) // 2 - 1), 0.6)).Unit)
 			local b, along = body * to(tip), body:VectorToWorldSpace(unit(to(way), up(1)))
-			local wide, bend = 1, 1.5
+			local bend = 1.2
 			local stab = state.stabs[i]
 			if stab then
-				local s = (os.clock() - stab.born) / stab.time
-				if s >= 1 then state.stabs[i] = nil elseif s > 0 then
-					local out2 = if s < 0.3 then (s / 0.3) ^ 0.6 else 1 - smooth(0.45, 1, s)
-					b = b:Lerp(stab.goal, out2)
-					along = unit(along:Lerp(unit(stab.goal - a, along), out2), along)
-					wide, bend = 1 + 0.25 * out2, 1.5 - 1 * out2
+				local now, home = os.clock() - stab.born, b
+				local reach, sweep = stab.hit - 0.045, 0.1 -- the last moment before it is there, how long it tears
+				local coil, from, to2 = turn * stab.coil, turn * stab.from, turn * stab.to
+				local out2 = 0 -- how straight it is
+				if now < reach - 0.05 then
+					b = home:Lerp(coil, smooth(0, 1, now / math.max(reach - 0.05, 0.01)))
+				elseif now < reach then
+					out2 = (now - reach + 0.05) / 0.05
+					b = coil:Lerp(from, out2)
+				elseif now < reach + sweep then
+					out2 = 1
+					b = from:Lerp(to2, (now - reach) / sweep) + turn.LookVector * 1.2 * math.sin(math.pi * (now - reach) / sweep)
+				elseif now < reach + sweep + stab.rest then
+					local k = smooth(0, 1, (now - reach - sweep) / stab.rest)
+					out2 = 1 - k
+					b = to2:Lerp(home, k)
+				else
+					state.stabs[i] = nil
 				end
+				along = unit(along:Lerp(unit(b - a, along), out2), along)
+				bend = 1.2 - 0.5 * out2
 			end
-			tendrils[i].set(a, out, a:Lerp(b, grow), along, grow * wide, bend)
+			tendrils[i].set(a, out, a:Lerp(b, grow), along, if tendrils[i].at then smooth(0.05, 0.7, t) else grow, bend)
+		end
+		for i, d in drops do
+			d.age += dt
+			if d.age > d.life and tendrils[1].at then
+				d.age, d.life, d.size = 0, rng:NextNumber(0.6, 1), rng:NextNumber(0.12, 0.26)
+				d.from = tendrils[1 + i % 4].at(rng:NextNumber(0.45, 1))
+				d.speed = V(rng:NextNumber(-1.6, 1.6), rng:NextNumber(0.5, 3), rng:NextNumber(-1.6, 1.6)) * (1 + state.open)
+			end
+			if d.age < 0 or not tendrils[1].at then continue end
+			d.part.Size = Vector3.one * (d.size * (1 - 0.8 * math.clamp(d.age / d.life, 0, 1)))
+			d.part.CFrame = C(d.from + d.speed * d.age + up(-14 * d.age * d.age))
 		end
 		dust.CFrame = root.CFrame
 	end
@@ -278,18 +418,24 @@ end
 function Fiend.swing(root: BasePart, index: number)
 	local character = root.Parent :: Model
 	if character:GetAttribute("Fiend") then return end
-	local look, side = root.CFrame.LookVector, root.CFrame.RightVector
-	local goal = root.Position + look * 9
-	Fiend.open(character, 0.6, 0.5)
-	if index < 3 then -- the big one of that side, and the one below it
+	local hit = math.min(Moves.kits.demon[index].impact, Fiend.early)
+	Fiend.open(character, 0.8, hit + 0.5)
+	if index < 3 then -- both great ones of one side tear across, the small one after them
 		local s = if index == 1 then 1 else -1
 		local n = if index == 1 then 1 else 2
-		Fiend.stab(character, n, goal - side * s * 1.4 + up(0.9), 0.36)
-		Fiend.stab(character, n + 2, goal - side * s * 0.4 - up(0.6), 0.36, 0.05)
-	elseif index == 3 then
-		for i = 1, 2 do Fiend.stab(character, i, goal + side * (3 - i * 2) * 0.8 + up(2.4), 0.42) end
-	else
-		for i = 1, 6 do Fiend.stab(character, i, goal + side * (if i % 2 == 1 then 1 else -1) * (0.6 + (i + 1) // 2 * 0.7) + up(-2.4 + rng:NextNumber(0, 0.8)), 0.6, (i // 2) * 0.03) end
+		Fiend.lash(character, n, V(s * 6, 4.5, 4), V(s * 5, 3, -7.5), V(-s * 4.5, -0.6, -8), hit, 0.3)
+		Fiend.lash(character, n + 2, V(s * 7, 0.5, 4), V(s * 6, 0.6, -6.5), V(-s * 3.5, 0.8, -8.4), hit + 0.03, 0.28)
+		Fiend.lash(character, n + 4, V(s * 5, -1.5, 4), V(s * 5, -1.4, -5), V(-s * 2, -0.6, -7), hit + 0.06, 0.26)
+	elseif index == 3 then -- from below, up into the air
+		for i = 1, 4 do
+			local s = if i % 2 == 1 then 1 else -1
+			Fiend.lash(character, i, V(s * 5, -1.6, 4), V(s * (0.8 + i * 0.5), -2.2, -6), V(s * (0.4 + i * 0.3), 5.4, -7.6), hit + (i // 3) * 0.03, 0.32)
+		end
+	else -- all six high up, then down on one place
+		for i = 1, 6 do
+			local s, row = if i % 2 == 1 then 1 else -1, (i + 1) // 2
+			Fiend.lash(character, i, V(s * (1.5 + row * 1.6), 8.6 - row, 2), V(s * (0.5 + row), 5.5 - row * 0.8, -5.5), V(s * (0.2 + row * 0.8), -2.6, -8.6 + row * 0.5), hit + row * 0.015, 0.4)
+		end
 	end
 	Kit.sound(root, "FiendRake", if index == 4 then 0.8 else 0.5, 1.15 + index * 0.05)
 end
@@ -298,12 +444,14 @@ function Fiend.strike(root: BasePart, index: number)
 	local look = flat(root.CFrame.LookVector, -Vector3.zAxis)
 	local at = root.Position + look * 6 + up(0.6)
 	if index < 4 then
-		cut(at, look, 7, if index == 1 then 0.4 elseif index == 2 then -0.4 else 1.4, 0.26)
+		cut(at, look, 8, if index == 1 then 0.4 elseif index == 2 then -0.4 else 1.4, 0.24)
+		splash(at + look * 2, look, 9, floorOf(root))
 		ash(at, 6, 0.4, 16, 0.6, { way = look, spread = 40 })
 		Kit.sound(root, "FiendHit", if index == 3 then 0.8 else 0.6, 1 + index * 0.05)
 	else -- all six into the floor
 		local floor = Kit.ground(root.Position + look * 8)
-		Kit.crack(floor, 12, 1.3, rgb(255, 60, 40))
+		Kit.crack(floor, 12, 1.3, LIQUID)
+		splash(floor + up(0.8), up(0.4), 16, floor.Y)
 		ash(floor + up(0.6), 20, 0.7, 26, 1, { up = -30 })
 		chips(floor + up(0.6), 5, 0.6, 22, 0.8, floor.Y)
 		Kit.shake(floor, 2, 0.3)
