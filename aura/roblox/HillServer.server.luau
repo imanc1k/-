@@ -4,7 +4,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Players = game:GetService("Players")
 local Data = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
-local block, drum, glow, float = Kit.block, Kit.drum, Kit.shine, Kit.float
+local block, drum, glow, float = Kit.block, Kit.drum, Kit.glow, Kit.float
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local GOLD, PALE = Color3.fromRGB(255, 190, 50), Color3.fromRGB(255, 226, 140)
 local rng = Random.new()
@@ -138,7 +138,7 @@ local function drop()
 	local wood, band, shine = if gold then GOLD else Color3.fromRGB(122, 74, 40), if gold then Color3.fromRGB(150, 60, 170) else Color3.fromRGB(70, 74, 92), if gold then 2 else 1
 	local skin = if gold then Enum.Material.Metal else Enum.Material.WoodPlanks
 	block(m, place, V(4.2, 2.2, 3), C(0, 1.1, 0), wood, skin)
-	glow(block(m, place, V(4.05, 0.3, 2.85), C(0, 2.3, 0), DARK), shine) -- light from the gap under the lid
+	Kit.shine(block(m, place, V(4.05, 0.3, 2.85), C(0, 2.3, 0), DARK), shine) -- light from the gap under the lid
 	block(m, place, V(4.4, 0.6, 3.2), C(0, 2.75, 0), wood, skin)
 	block(m, place, V(4.1, 0.6, 2.2), C(0, 3.3, 0), wood, skin)
 	for i = -1, 1, 2 do

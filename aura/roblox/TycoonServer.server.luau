@@ -65,7 +65,7 @@ local function honour(p: Profile, base: Base) -- the hall of elements: the stone
 		if not kind then continue end
 		local hero = Heroes.list[kind]
 		local mine = hero.price == 0 or p.heroes[kind] == true
-		part.Material = if mine then Enum.Material.Neon else Enum.Material.Slate
+		part.Material = if mine then Enum.Material.SmoothPlastic else Enum.Material.Slate
 		part.Color = if mine then hero.main else DARK
 		if part.Name ~= "Stone" then continue end
 		for _, old in part:GetChildren() do old:Destroy() end
@@ -180,7 +180,7 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	block(m, v, V(6.2, 4.2, 6.2), C(0, 3.4, 0), Color3.fromRGB(196, 138, 38), Enum.Material.Metal)
 	block(m, v, V(6.8, 1, 6.8), C(0, 5.8, 0), DARK)
 	light(float(glow(block(m, v, Vector3.one * 2.1, C(0, 8.7, 0) * DIAMOND, DARK), 2), 1.6, 0.3), 14)
-	local pad = drum(m, o, 0.3, 9, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(235, 180, 40), Enum.Material.Neon)
+	local pad = drum(m, o, 0.3, 9, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(240, 172, 44), Enum.Material.SmoothPlastic)
 	pad.Name = "Collect"
 	pad.CastShadow = false
 	board(pad, "ЗАБРАТЬ", "0", 9, 4.6, true)

@@ -155,7 +155,7 @@ local peak = 0
 Sim.advance(2.4, function() peak = math.max(peak, inside().Y) end)
 check("the pad on the roof throws him to the arena", peak > 40 and inside().Z < -85 and math.abs(inside().X) < 4 and root:FindFirstChildOfClass("LinearVelocity") == nil, `{math.floor(peak)} high, {math.floor(-inside().Z)} far`)
 local stones = 0
-for _, d in workspace:GetDescendants() do if d.Name == "Stone" and d.Material == R.Enum.Material.Neon then stones += 1 end end
+for _, d in workspace:GetDescendants() do if d.Name == "Stone" and d.Material == R.Enum.Material.SmoothPlastic then stones += 1 end end
 check("the hall shows all ten elements", stones == 10, stones)
 for _, item in Data.ITEMS do -- the pads can be reached: nothing solid stands on them (checked against the real parts)
 	local spot = V3.new(item.pad[1], Data.high(item.pad[3]) + 3.2, item.pad[2])

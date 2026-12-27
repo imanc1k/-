@@ -965,6 +965,7 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 		if workspace:GetAttribute("Event") == "eclipse" and not dummy:GetAttribute("Caged") then -- the giant needs the arena
 			dummy.Parent = ServerStorage
 			while workspace:GetAttribute("Event") == "eclipse" do task.wait(0.5) end
+			if not root.Parent then return end -- his base was rebuilt meanwhile
 			humanoid.Health = humanoid.MaxHealth
 			root.AssemblyLinearVelocity = Vector3.zero
 			dummy:PivotTo(CFrame.new(home) * CFrame.Angles(0, math.pi, 0))
