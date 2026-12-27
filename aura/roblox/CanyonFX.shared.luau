@@ -56,16 +56,23 @@ local function fits(ground: Vector3, look: Vector3, length: number): BasePart? -
 	local base = found :: BasePart
 	if base.CFrame.UpVector.Y < 0.999 or math.min(base.Size.X, base.Size.Z) < 60 or base.Transparency > 0.1 then return nil end
 	table.clear(rugs)
-	local middle, reach = ground + look * (S.start + length / 2), length / 2 + 25
+	local marks = {} -- places in the gap and under its edges: what lies on none of them may stay
+	for z = S.start - 4, S.start + length + 4, 2 do
+		for x = -14, 14, 4 do table.insert(marks, ground + look * z + look:Cross(up(1)) * x) end
+	end
 	local homes = { workspace:FindFirstChild("Tycoon"), workspace:FindFirstChild("BossCave") }
 	local island = workspace:FindFirstChild("Island")
 	for _, land in if island then island:GetChildren() else {} do table.insert(homes, land) end
 	for _, home in homes do -- also those that lie beside the rays, or they would hang over the gap
 		for _, item in home:GetChildren() do
 			if item:IsA("BasePart") and math.abs(item.Position.Y - ground.Y) < 0.5 and item.Transparency < 1 and thin(item) then
-				local off = item.CFrame:PointToObjectSpace(middle)
-				local x, y, z = math.max(math.abs(off.X) - item.Size.X / 2, 0), math.max(math.abs(off.Y) - item.Size.Y / 2, 0), math.max(math.abs(off.Z) - item.Size.Z / 2, 0)
-				if x * x + y * y + z * z < reach * reach then table.insert(rugs, item) end
+				local half, round = item.Size / 2, item:IsA("Part") and item.Shape == Enum.PartType.Cylinder
+				for _, mark in marks do
+					local off = item.CFrame:PointToObjectSpace(V(mark.X, item.Position.Y, mark.Z))
+					if math.abs(off.X) > half.X + 0.1 or (if round then V(0, off.Y, off.Z).Magnitude > half.Y else math.abs(off.Y) > half.Y + 0.1 or math.abs(off.Z) > half.Z) then continue end
+					table.insert(rugs, item)
+					break
+				end
 			end
 		end
 	end
@@ -86,6 +93,50 @@ local function piece(base: BasePart, size: Vector3, cf: CFrame, folder: Instance
 	part.Parent = folder
 	return part
 end
+-- The sea of the island goes on under its ground, and only a little below it: without this the canyon would be full of blue water. Until it shuts there is sea round the ground only.
+local function dry(base: BasePart, folder: Instance)
+	local island = workspace:FindFirstChild("Island")
+	local sea = island and island:FindFirstChild("Sea", true)
+	if not sea or not sea:IsA("BasePart") then return end
+	table.insert(rugs, sea)
+	local w, d, from = sea.Size.X / 2, sea.Size.Z / 2, base.Position - sea.Position
+	local x0, x1, z0, z1 = from.X - base.Size.X / 2 + 1, from.X + base.Size.X / 2 - 1, from.Z - base.Size.Z / 2 + 1, from.Z + base.Size.Z / 2 - 1
+	for _, r in { { -w, x0, -d, d }, { x1, w, -d, d }, { x0, x1, -d, z0 }, { x0, x1, z1, d } } do
+		if r[2] - r[1] > 0.05 and r[4] - r[3] > 0.05 then piece(sea, V(r[2] - r[1], sea.Size.Y, r[4] - r[3]), C(sea.Position) * C((r[1] + r[2]) / 2, 0, (r[3] + r[4]) / 2), folder) end
+	end
+end
+-- A great round floor, such as the arena, is laid again out of strips across the canyon; those beside the gap are cut in two and go apart with it.
+type Strip = { part: BasePart, at: Vector3, hand: number, k: number, near: number, far: number }
+local function lay(rug: BasePart, ground: Vector3, look: Vector3, side: Vector3, length: number, folder: Instance, strips: { Strip })
+	local radius, off = rug.Size.Y / 2, (rug.Position - ground) * FLAT
+	local z0, x0 = off:Dot(look), off:Dot(side)
+	local count = if FX.quality < 0.6 then 14 else 24
+	for i = 1, count do -- by equal angles, so that the edge is as round everywhere; wedges fill what is left between two lengths
+		local a1, a2 = (i - 1) / count * math.pi, i / count * math.pi
+		local from, to = z0 - radius * math.cos(a1), z0 - radius * math.cos(a2)
+		local c1, c2 = radius * math.sin(a1), radius * math.sin(a2)
+		local chord, more, wide = math.min(c1, c2), math.abs(c1 - c2), to - from
+		local at = V(ground.X, rug.Position.Y, ground.Z) + look * ((from + to) / 2)
+		local a, b, k = x0 - chord, x0 + chord, ((from + to) / 2 - S.start) / length
+		local whole = k <= 0 or k >= 1
+		for hand = -1, 1, 2 do
+			if more > 0.02 then
+				local wedge = Instance.new("WedgePart")
+				wedge.Name = "GroundPiece"
+				wedge.Anchored, wedge.CanCollide, wedge.CanQuery, wedge.CanTouch, wedge.CastShadow = true, false, false, false, false
+				wedge.Material, wedge.Color, wedge.Size = rug.Material, rug.Color, V(rug.Size.X, more, wide)
+				local out, back = side * hand, look * (if c2 > c1 then 1 else -1) -- the right angle lies at the strip, where the disc is wider
+				wedge.CFrame = CFrame.fromMatrix(at + side * (x0 + hand * (chord + more / 2)), out:Cross(back), out, back)
+				wedge.Parent = folder
+			end
+			if whole and hand > 0 then break end
+			local near, far = if whole then a else math.max(if hand > 0 then a else -b, 0), if whole then b else (if hand > 0 then b else -a)
+			if far - near < 0.1 then continue end
+			local part = piece(rug, V(far - near, rug.Size.X, wide + 0.02), CFrame.lookAlong(at + side * (if whole then (a + b) / 2 else hand * (near + far) / 2), look), folder)
+			if not whole then table.insert(strips, { part = part, at = at, hand = hand, k = k, far = far, near = near }) end
+		end
+	end
+end
 -- Everything that moves apart. `real`: the floor is really open.
 local function land(f: any): any
 	local ground, look, side, length = f.ground :: Vector3, f.look :: Vector3, f.side :: Vector3, f.length :: number
@@ -97,10 +148,15 @@ local function land(f: any): any
 	local N = if weak then 6 else 9
 	local long = length / N
 	local middle = ground + look * (S.start + length / 2)
+	local strips: { Strip } = {}
 	local w = { folder = folder, real = base ~= nil, segments = {} }
 	if base then
 		cut = base
 		skin(base, 1)
+		for _, rug in table.clone(rugs) do
+			if rug:IsA("Part") and rug.Shape == Enum.PartType.Cylinder and rug.Size.Y > 30 and rug.Transparency < 0.1 then lay(rug, ground, look, side, length, folder, strips) end
+		end
+		dry(base, folder)
 		for _, rug in rugs do skin(rug, 1) end
 		-- what is left of the floor: four pieces round a square, they lie as the floor itself lies
 		local half, own = base.Size / 2, base.CFrame:PointToObjectSpace(middle)
@@ -131,7 +187,7 @@ local function land(f: any): any
 			local k = (i - 0.5) / N
 			local g = { hand = hand, at = ground + look * (S.start + long * (i - 0.5)), wide = Moves.gape(k), high = rng:NextNumber(0.7, 1.35), size = V(long * rng:NextNumber(1.2, 1.42), rng:NextNumber(5.4, 7.4), 6), turn = rng:NextNumber(-0.12, 0.12), late = 0.16 * k } :: any
 			if base then
-				g.plate = piece(base, V(REACH, 2, long + 0.04), HIDDEN, folder)
+				g.plate = piece(base, V(REACH, 0.3, long + 0.04), HIDDEN, folder) -- only a skin: below it the edge is rock
 				g.wall = Kit.mesh(if (i + hand) % 2 == 0 then "CanyonA" else "CanyonB", HIDDEN, 1, S.rest, STONE)
 				g.deep = S.deep * rng:NextNumber(1.08, 1.2)
 				g.wall.Parent = folder
@@ -153,15 +209,22 @@ local function land(f: any): any
 		lights[2] = Kit.emitter(glow, { Texture = ID.Glow, Color = colors(rgb(255, 200, 120)), LightEmission = 1, LightInfluence = 0, Brightness = 2, Rate = 22 * FX.quality, Lifetime = range(1.6, 2.6), Speed = range(5, 15), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(8, 8), Size = seq(0.1, 0.3, 0) })
 	end
 	function w.set(s: number)
+		for _, t in strips do
+			local x = Moves.gape(t.k) * opened(if s < S.clench then math.max(s - 0.16 * t.k, 0) else s)
+			local near = math.max(t.near, x) -- the outer end stays: the arena keeps its round edge
+			local wide = math.max(t.far - near, 0.05)
+			t.part.Size = V(wide, t.part.Size.Y, t.part.Size.Z)
+			t.part.CFrame = CFrame.lookAlong(t.at + side * t.hand * (near + wide / 2), look)
+		end
 		for _, g in w.segments do
 			local o = opened(if s < S.clench then math.max(s - g.late, 0) else s)
 			local x = g.wide * o
 			local out = side * g.hand
 			local edge = g.at + out * x
 			if g.plate then
-				g.plate.CFrame = CFrame.lookAlong(g.at + out * (x + REACH / 2) - up(1.05), look)
+				g.plate.CFrame = CFrame.lookAlong(g.at + out * (x + REACH / 2) - up(0.2), look)
 				Kit.put(g.wall, CFrame.lookAlong(edge + out * 1.7 - up(0.5), -out), V(long * 1.16, g.deep, 7.5))
-				g.back.CFrame = CFrame.lookAlong(g.at + out * (x + 1.4 + 12) - up(S.deep * 0.55 + 2.1), look)
+				g.back.CFrame = CFrame.lookAlong(g.at + out * (x + 1.4 + 12) - up(S.deep * 0.55 + 0.36), look)
 			end
 			-- the edge breaks and stands up a little
 			local tilt = 0.42 * smooth(0.06, 0.7, o) * g.high
