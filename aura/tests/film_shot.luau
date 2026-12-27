@@ -120,6 +120,15 @@ return function(Sim: any, eye: any): any -- eye: see film.luau
 			add(p, color.R, color.G, color.B, 1 - clear, if fill > 0.5 then 1 elseif o.Name == "GroundPiece" and not Sim.meadow then 5 else MATERIAL[o.Material] or 0)
 			add(p, if class == "MeshPart" and o.TextureID == "" then 1 else 0) -- its own colour instead of the picture
 			if fill > 0 and fill <= 0.5 then add(p, glow.FillColor.R, glow.FillColor.G, glow.FillColor.B, fill) end -- lies over it whatever the light is
+			local bones = {}
+			for _, bone in o:GetChildren() do if bone.ClassName == "Bone" then table.insert(bones, bone) end end
+			if #bones > 0 then -- how far every bone has gone from its rest
+				table.sort(bones, function(a, b) return a.Name < b.Name end)
+				local moved = {}
+				for _, bone in bones do frameOf(moved, o.CFrame * bone.CFrame * bone.Transform * bone.CFrame:Inverse()) end
+				while #p < 26 do table.insert(p, 0) end
+				table.insert(p, moved)
+			end
 			table.insert(f.p, p)
 			if o.Name ~= "Head" then continue end
 			for x = -1, 1, 2 do -- eyes, to see where somebody looks

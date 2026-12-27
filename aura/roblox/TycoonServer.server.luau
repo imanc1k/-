@@ -8,6 +8,7 @@ local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 local Trial = require(ReplicatedStorage:WaitForChild("TrialData")) :: any
+local Daily = require(ReplicatedStorage:WaitForChild("DailyData")) :: any
 local Shards = require(ReplicatedStorage:WaitForChild("ShardData")) :: any
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -33,7 +34,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number } }
+type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -233,7 +234,7 @@ local function show(p: Profile)
 end
 
 local function unlock(p: Profile)
-	p.income = Data.income(p.owned) * (if p.passes.Double then 2 else 1) -- the rewards of the fight, the hill and the crates follow the income
+	p.income = Data.income(p.owned) * (if p.passes.Double then 2 else 1) * Daily.company(p.player:GetAttribute("Friends") or 0) -- the rewards of the fight, the hill and the crates follow the income
 	for _, item in Data.ITEMS do
 		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true or p.trial) end
 	end
@@ -260,7 +261,11 @@ local function lead(p: Profile) -- shows the running task, and sends the shadows
 		end)
 	end
 end
+local happened = Instance.new("BindableEvent") -- DailyServer: the tasks of the day
+happened.Name = "TycoonEvent"
+happened.Parent = ServerStorage
 local function step(p: Profile, what: string, id: string?) -- something has happened: was it the task
+	if not p.trial then happened:Fire(p.player, what) end
 	local job = Trial.TASKS[p.settings.step or 0]
 	if not job or job.what ~= what or job.item ~= id or p.trial then return end
 	if job.count then
@@ -441,6 +446,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 	for id in p.owned do table.insert(list, id) end
 	for kind in p.heroes do table.insert(heroes, kind) end
 	local coins, shards, receipts = p.coins + math.floor(p.bank), p.shards, table.clone(p.receipts)
+	local daily = p.daily -- never changed, only replaced (TycoonDaily)
 	local boosts = {} -- seconds left
 	for key, ends in p.boosts do boosts[key] = math.max(math.floor(ends - os.clock()), 0) end
 	for _ = 1, if leaving then 3 else 1 do
@@ -450,7 +456,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 				mine = type(old) == "table" and old.session == game.JobId
 				if not mine then return nil end -- another server has taken over
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
-				old.receipts, old.boosts, old.shards = receipts, boosts, shards
+				old.receipts, old.boosts, old.shards, old.daily = receipts, boosts, shards, daily
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -695,6 +701,23 @@ till.OnInvoke = function(player: Player, what: string, value: boolean): number?
 end
 till.Parent = ServerStorage
 
+local diary = Instance.new("BindableFunction") -- DailyServer: its numbers lie in this save. With a gift both are written together
+diary.Name = "TycoonDaily"
+diary.OnInvoke = function(player: Player, daily: any, gift: any): any
+	local p = profiles[player]
+	if not p or not p.ready then return nil end
+	if daily then p.daily = daily end -- a copy: a table does not go through a BindableFunction as itself
+	if gift then
+		p.coins = math.min(p.coins + (gift.coins or 0), MOST)
+		p.shards = math.min(p.shards + (gift.shards or 0), Shards.MOST)
+		for key, seconds in gift.boosts or {} do boost(p, key, seconds) end
+		show(p)
+		task.spawn(save, p, false)
+	end
+	return { daily = p.daily, income = p.income, trial = p.trial }
+end
+diary.Parent = ServerStorage
+
 local vault = Instance.new("BindableFunction") -- shards (ShardData) come and go: the bosses (CombatServer) and whoever sells something for them
 vault.Name = "TycoonShards"
 vault.OnInvoke = function(player: Player, change: number): boolean
@@ -730,7 +753,7 @@ over.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {} }
+	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {}, daily = nil }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -758,6 +781,11 @@ local function join(player: Player)
 		if entered then return end
 		entered = true -- the first hero is picked at the entrance: from there everybody comes to the own base
 		if p.base and player.Character then home(p, player.Character) end
+	end)
+	player:GetAttributeChangedSignal("Friends"):Connect(function() -- DailyServer has counted
+		if not p.ready then return end
+		unlock(p)
+		show(p)
 	end)
 	for name, dummy in { Kills = false, Trained = true, Crowns = false } do -- counted by the fight: players, training dummies and the king of the hill, who brings more
 		local before = 0
@@ -789,6 +817,7 @@ local function join(player: Player)
 		for key, left in if type(data.boosts) == "table" then data.boosts else {} do
 			if type(left) == "number" and left > 0 then boost(p, key, left) end
 		end
+		p.daily = data.daily
 		configure(p, data.settings)
 		if type(data.settings) == "table" and data.settings.costume == false then p.settings.costume = false end
 		if type(data.settings) == "table" and type(data.settings.step) == "number" then p.settings.step = data.settings.step end

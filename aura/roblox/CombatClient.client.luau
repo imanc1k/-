@@ -346,7 +346,7 @@ local function swing(character: Model, index: number, kind: string)
 	local newer = HeroFX.modules[kind]
 	newer = if newer and newer.swing then newer else nil
 	for i, moment in move.hits or { move.impact } do
-		task.delay(math.max(moment - 0.07, 0), function()
+		task.delay(math.max(moment - (if newer and newer.early then newer.early else 0.07), 0), function() -- early: who has to reach back first
 			if not root.Parent then return end
 			if newer then
 				newer.swing(root, index)
