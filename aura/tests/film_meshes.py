@@ -51,5 +51,10 @@ for file in ('ice_lance', 'dragon_head', 'cube_frame', 'vortex', 'rocks', 'heroe
         out[node['name']] = {'p': p.round(4).ravel().tolist(), 'n': n.round(3).ravel().tolist()}
         if joints: out[node['name']]['j'] = np.concatenate(joints).round(3).tolist()
         if colors and colors[0] is not None: out[node['name']]['c'] = np.concatenate(colors).round(3).ravel().tolist()
+skin = models.parent / 'textures' / 'void_skin.png'  # the shapes of the demon's powers wear another picture in the game (ID.VoidSkin): film_shot.luau asks for them as <Name>Void
+def void(c):
+    sys.path.insert(0, str(models.parent / 'src')); from void_textures import violet
+    return violet((np.array(c) * 255).round().astype(np.uint8).reshape(-1, 3)).astype(float)
+for name in [n for n in out if n.startswith('Fiend') and 'c' in out[n] and 'j' not in out[n]]: out[name + 'Void'] = {**out[name], 'c': (void(out[name]['c']) / 255).round(3).ravel().tolist()}
 json.dump(out, open(sys.argv[1], 'w'))
 print(len(out), 'meshes')
