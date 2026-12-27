@@ -29,7 +29,7 @@ local function enter(f: Fighter, kind: string, at: any, health: number) -- a fre
 	f.body = f.spawn()
 	f.root, f.human = f.body:FindFirstChild("HumanoidRootPart"), f.body:FindFirstChildOfClass("Humanoid")
 	Sim.advance(1)
-	for _ = 1, 10 do -- what is left of the last fight may still have hold of him
+	for _ = 1, 30 do -- what is left of the last fight may still have hold of him
 		if Heroes.modeOf(f.body) == kind then break end
 		remote.OnServerEvent:Fire(f.player, kind)
 		Sim.advance(0.5)

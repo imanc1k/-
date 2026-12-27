@@ -40,6 +40,9 @@ ID.Riven, ID.Seam, ID.Crater = fresh("__STONERIFT__", ID.Crack), fresh("__STONES
 ID.DawnRay, ID.DawnSeam, ID.DawnCrack, ID.DawnPanes, ID.DawnChip = fresh("__DAWNSHINE__", ID.Stream), fresh("__DAWNSEAM__", ID.Stream), fresh("__DAWNSPLIT__", ID.Crack), fresh("__DAWNPANES__", ID.Flow), fresh("__DAWNCHIP__", ID.Star) -- src/dawn_textures.py
 ID.FiendTail, ID.FiendArm, ID.FiendPrint, ID.FiendThread, ID.FiendRift = fresh("__FIENDTAIL__", ID.Arm), fresh("__VOIDARM__", fresh("__FIENDARM__", ID.Arm)), fresh("__VOIDPRINT__", fresh("__FIENDPRINT__", ID.Claw)), fresh("__VOIDTHREAD__", fresh("__FIENDTHREAD__", ID.Chain)), fresh("__VOIDRIFT__", fresh("__FIENDRIFT__", ID.Hole)) -- src/fiend_textures.py
 ID.FiendWater, ID.FiendDeep, ID.FiendWood, ID.FiendAsh, ID.FiendFar = fresh("__VOIDWATER__", fresh("__FIENDWATER__", ID.Pool)), fresh("__VOIDDEEP__", fresh("__FIENDDEEP__", ID.Flow)), fresh("__VOIDWOOD__", fresh("__FIENDWOOD__", ID.Flow)), fresh("__VOIDASH__", fresh("__FIENDASH__", ID.Star)), fresh("__VOIDFAR__", fresh("__FIENDFAR__", ID.Flow))
+ID.PrismWheel, ID.PrismEye, ID.PrismFrame, ID.PrismPlume, ID.PrismCut = fresh("__PRISMWHEEL__", ID.Halo), fresh("__PRISMEYE__", ID.Swirl), fresh("__PRISMFRAME__", ID.Star), fresh("__PRISMPLUME__", ID.Stream), fresh("__PRISMCUT__", ID.Slash) -- src/prism_textures.py
+ID.PrismRift = fresh("__PRISMRIFT__", ID.Slash) -- a tear in the air
+ID.PrismHole, ID.PrismDisk, ID.PrismCloud = fresh("__PRISMHOLE__", ID.Halo), fresh("__PRISMDISK__", ID.Swirl), fresh("__PRISMCLOUD__", ID.Swirl) -- the black hole of the thief
 ID.VoidSkin = fresh("__VOIDSKIN__", "") -- src/void_textures.py: the same in violet, and the palette for the shapes of his powers
 ID.DawnSun, ID.DawnFar, ID.DawnShadeA, ID.DawnShadeB = fresh("__DAWNSUN__", ID.Glow), fresh("__DAWNFAR__", ID.Flow), fresh("__DAWNSHADEA__", ID.Glow), fresh("__DAWNSHADEB__", ID.Glow)
 task.spawn(function()
@@ -282,6 +285,31 @@ local OFFSET: { [string]: Vector3 } = {
 	DawnGlass = Vector3.new(0, 0.749, 0),
 	DawnSword = Vector3.new(0, 0.425, 0),
 	DawnChip = Vector3.new(0, 0, 0),
+	PrismShardA = Vector3.new(-0.110, 0.499, 0.000), -- src/prism_meshes.py
+	PrismShardB = Vector3.new(-0.057, 0.499, 0.000),
+	PrismCoreA = Vector3.new(-0.093, 0.483, 0.000),
+	PrismCoreB = Vector3.new(-0.065, 0.491, 0.000),
+	PrismBone = Vector3.new(-0.541, 0.456, -0.005),
+	PrismBoneLit = Vector3.new(-0.512, 0.351, 0.000),
+	PrismBoneL = Vector3.new(0.541, 0.456, -0.005),
+	PrismBoneLitL = Vector3.new(0.512, 0.351, 0.000),
+	PrismSword = Vector3.new(0.006, 0.420, 0.000),
+	PrismSwordLit = Vector3.new(-0.031, 0.381, 0.000),
+	PrismPlate = Vector3.new(0.000, -0.049, 0.084),
+	PrismPlateLit = Vector3.new(0.006, -0.049, 0.152),
+	PrismPauldron = Vector3.new(0.011, 0.490, 0.526),
+	PrismPauldronLit = Vector3.new(-0.003, 0.496, 0.539),
+	PrismPauldronL = Vector3.new(-0.011, 0.490, 0.526),
+	PrismPauldronLitL = Vector3.new(0.003, 0.496, 0.539),
+	PrismBracer = Vector3.new(0.001, 0.161, 0.090),
+	PrismBracerLit = Vector3.new(0.000, 0.573, 0.251),
+	PrismCrown = Vector3.new(0.000, 1.283, -0.017),
+	PrismCrownLit = Vector3.new(0.000, 1.294, 0.040),
+	PrismCrystal = Vector3.new(0.025, 0.000, 0.000),
+	PrismHand = Vector3.new(0.158, 0.608, -0.020),
+	PrismHandLit = Vector3.new(0.162, 0.826, -0.068),
+	PrismArc = Vector3.new(0.000, 0.411, 0.000),
+	PrismArrow = Vector3.new(0.000, 0.500, 0.000),
 	VoidFeatherA = Vector3.new(-0.077, 0.500, 0.000), -- src/void_meshes.py
 	VoidFeatherB = Vector3.new(-0.044, 0.500, 0.000),
 	VoidWing = Vector3.new(-0.699, 0.324, 0.005),
@@ -338,7 +366,7 @@ local USES: { [string]: { string } } = {
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
 	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "RockFist", "RockPlateA", "RockPlateB", "RockSlab", "RockLump", "RockRidge", "CanyonA", "CanyonB", "CanyonVein", "GolemTorso", "GolemHead", "GolemEyes", "GolemArm", "GolemFore" },
-	void = { "VoidFeatherA", "VoidFeatherB", "VoidWing", "VoidWingL", "VoidBlade", "VoidPlate", "VoidPauldron", "VoidPauldronL", "VoidBracer", "VoidCrown", "VoidPane", "VoidComet" },
+	void = { "PrismShardA", "PrismShardB", "PrismCoreA", "PrismCoreB", "PrismBone", "PrismBoneLit", "PrismBoneL", "PrismBoneLitL", "PrismSword", "PrismSwordLit", "PrismPlate", "PrismPlateLit", "PrismPauldron", "PrismPauldronLit", "PrismPauldronL", "PrismPauldronLitL", "PrismBracer", "PrismBracerLit", "PrismCrown", "PrismCrownLit", "PrismCrystal", "PrismHand", "PrismHandLit", "PrismArc", "PrismArrow", "VoidPane", "VoidComet" },
 	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "DawnPlate", "DawnPauldron", "DawnBracer", "DawnSplinter", "DawnFeatherA", "DawnFeatherB", "DawnPrism", "DawnPost", "DawnBeam", "DawnPan", "DawnFrame", "DawnGlass", "DawnSword", "DawnChip" }, demon = { "FiendCoil", "FiendCoilCore", "FiendLash", "FiendLashCore", "FiendGreat", "FiendGreatCore", "FiendHorns", "FiendCage", "FiendHeart", "FiendGauntlet", "FiendPauldron", "FiendHand", "FiendFist", "FiendGate", "FiendTorso", "FiendHead", "FiendArm", "FiendFore", "FiendShroud" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
@@ -347,7 +375,7 @@ local USES: { [string]: { string } } = {
 local FILMS = { Smoke = true, Splash = true, Arc = true, Flame = true, Wisp = true, Twister = true, Spray = true } -- pictures of 4 x 4 steps
 local PICTURES: { [string]: { string } } = {
 	dragon = { "Flame", "Smoke", "Splash" }, ice = { "Flake", "Smoke", "Splash" }, atom = { "Puff", "Ring", "Smoke" }, wind = { "Leaf", "Smoke", "Dust", "Feather" }, water = { "Spray", "Bubble", "Dust" },
-	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "DawnChip", "Dust" }, demon = { "FiendAsh", "FiendPrint", "Dust" }, void = { "DawnChip", "Star" },
+	poison = { "Spray", "Petal", "Smoke", "Dust" }, earth = { "CloudA", "CloudB", "CloudC", "Dust" }, bolt = { "CloudA", "CloudB", "Plus", "Minus", "Dust" }, light = { "DawnChip", "Dust" }, demon = { "FiendAsh", "FiendPrint", "Dust" }, void = { "PrismFrame", "DawnChip", "Star" },
 }
 local specks: { [string]: BasePart } = {}
 local gallery: Part? = nil
