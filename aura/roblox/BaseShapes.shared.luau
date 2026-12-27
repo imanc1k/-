@@ -6,7 +6,7 @@ local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
 local Styles = require(ReplicatedStorage:WaitForChild("BaseStyles")) :: any
-local P, block, drum, glow, shine, float, light, gem = Kit.P, Kit.block, Kit.drum, Kit.glow, Kit.shine, Kit.float, Kit.light, Kit.gem
+local P, block, drum, glow, shine, jewel, float, light, gem = Kit.P, Kit.block, Kit.drum, Kit.glow, Kit.shine, Kit.jewel, Kit.float, Kit.light, Kit.gem
 local LAMP = Color3.fromRGB(255, 238, 208) -- the lamps under the ceilings are the same warm white everywhere
 local V, C = Vector3.new, CFrame.new
 local Plan = Data.plan -- everything here is drawn on the small plan, `Shapes.build` makes it as large as it stands
@@ -24,7 +24,7 @@ local function generator(m: Instance, o: CFrame, tier: number)
 			glow(block(m, o, V(0.7, 0.9, 0.7), claw * C(-i * 0.32, 5.7, -j * 0.32), P[4]), 2)
 		end
 	end
-	local crystal = float(shine(gem(m, o, size, C(0, 4.6, 0), 2), 2), 1.2, 0.35)
+	local crystal = float(jewel(gem(m, o, size, C(0, 4.6, 0), 2)), 1.2, 0.35)
 	light(crystal, 12, 0.4)
 	block(m, o, V(2.6, 0.5, 4.2), C(0, 1.9, -5) * CFrame.Angles(math.rad(-12), 0, 0), P[4], Enum.Material.Metal) -- chute to the belt
 end
@@ -130,12 +130,17 @@ local function slab(m: Instance, o: CFrame, hole: { number }, color: Color3, mat
 		light(mid, 40, 0.4)
 	end
 end
+local function fence(m: Instance, size: Vector3, at: CFrame, seen: { Part }) -- one unseen wall holds the hero; what is seen lets him through, or the camera would jump in front of every rail
+	for _, p in seen do p.CanCollide = false end
+	local wall = block(m, at, size, CFrame.identity, P[4])
+	wall.Name, wall.Transparency, wall.CastShadow, wall.CanQuery = "Fence", 1, false, false
+end
 local function rail(m: Instance, o: CFrame, a: Vector3, b: Vector3) -- low fence between two points of a floor
 	local long = (b - a).Magnitude
 	local cf = CFrame.lookAt((a + b) / 2, b)
-	block(m, o, V(0.5, 0.4, long), cf * C(0, 3, 0), P[6], P.fine)
-	glow(block(m, o, V(0.2, 0.2, long), cf * C(0, 1.6, 0), P[4]), 1)
-	for i = 0, math.ceil(long / 9) do block(m, o, V(0.7, 3.2, 0.7), cf * C(0, 1.6, -long / 2 + long * i / math.ceil(long / 9)), P[4]) end
+	local seen = { block(m, o, V(0.5, 0.4, long), cf * C(0, 3, 0), P[6], P.fine), glow(block(m, o, V(0.2, 0.2, long), cf * C(0, 1.6, 0), P[4]), 1) }
+	for i = 0, math.ceil(long / 9) do table.insert(seen, block(m, o, V(0.7, 3.2, 0.7), cf * C(0, 1.6, -long / 2 + long * i / math.ceil(long / 9)), P[4])) end
+	fence(m, V(0.5, 3.2, long), o * cf * C(0, 1.6, 0), seen)
 end
 local function stairs(m: Instance, o: CFrame, s: any) -- a smooth ramp to walk on, the steps are only seen. `o`: the floor below
 	local foot, top = V(s.foot[1], 0, s.foot[2]), V(s.top[1], LEVEL, s.top[2])
@@ -148,9 +153,10 @@ local function stairs(m: Instance, o: CFrame, s: any) -- a smooth ramp to walk o
 		step.CastShadow = false
 	end
 	for i = -1, 1, 2 do
-		glow(block(m, o, V(0.4, 0.5, long), cf * C(i * (s.wide / 2 + 0.1), 0.3, 0), P[4]), 1)
-		roof(m, o, V(0.6, 0.5, long), cf * C(i * (s.wide / 2 + 0.1), 3, 0))
-		for k = -2, 2 do block(m, o, V(0.4, 3, 0.4), cf * C(i * (s.wide / 2 + 0.1), 1.4, k * long / 5), P[6], P.fine) end
+		local side = cf * C(i * (s.wide / 2 + 0.1), 0, 0)
+		local seen = { glow(block(m, o, V(0.4, 0.5, long), side * C(0, 0.3, 0), P[4]), 1), roof(m, o, V(0.6, 0.5, long), side * C(0, 3, 0)) }
+		for k = -2, 2 do table.insert(seen, block(m, o, V(0.4, 3, 0.4), side * C(0, 1.4, k * long / 5), P[6], P.fine)) end
+		fence(m, V(0.4, 3.2, long), o * side * C(0, 1.6, 0), seen)
 	end
 end
 local function curved(m: Instance, o: CFrame, w: number, d: number, y: number) -- roof of a pagoda with raised corners
@@ -262,7 +268,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		drum(m, o, 0.7, 9, V(0, 0.35, 0), P[4])
 		glow(drum(m, o, 0.2, 8.2, V(0, 0.75, 0), P[4]), 1)
 		drum(m, o, 0.8, 6, V(0, 1, 0), P[5])
-		light(float(shine(gem(m, o, 3.4, C(0, 8, 0), 2), 2), 0.8, 0.4), 34)
+		light(float(jewel(gem(m, o, 3.4, C(0, 8, 0), 2)), 0.8, 0.4), 34)
 		for i = 1, 8 do
 			local shard = float(glow(block(m, o, V(0.7, 1.9, 0.7), C(0, 8, 0) * CFrame.Angles(0, i * math.pi / 4, 0) * C(4.2, 0, 0), P[4]), 1), -1, 0.6)
 			shard:SetAttribute("Around", o * V(0, 0, 0))
@@ -569,7 +575,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		for i = -1, 1, 2 do
 			for j = -1, 1, 2 do
 				local at = C(i * (H - 2.5), (if j < 0 then 11 else TALL) + 13, if j < 0 then 2.5 - H else BACK - 2.5)
-				local fire = float(shine(gem(m, o, if j < 0 then 1.8 else 2.8, at, 2), 2), 0.9, 0.5)
+				local fire = float(jewel(gem(m, o, if j < 0 then 1.8 else 2.8, at, 2)), 0.9, 0.5)
 				if j > 0 then light(fire, 30) end
 			end
 		end
@@ -696,7 +702,7 @@ local SHAPES: { [string]: (Instance, CFrame) -> () } = {
 		ring(m, o, C(0, 27.5, 0), 3.4, 8, 0.5, 2, 1.8)
 	end,
 	core = function(m, o) -- hangs over the pagoda, the whole map sees it
-		light(float(shine(gem(m, o, 5.5, C(0, 37, 0), 2), 2), 0.7, 0.5), 50)
+		light(float(jewel(gem(m, o, 5.5, C(0, 37, 0), 2)), 0.7, 0.5), 50)
 		ring(m, o, C(0, 37, 0) * CFrame.Angles(0.4, 0, 0.2), 8, 14, 0.9, 1, 0.9)
 		ring(m, o, C(0, 37, 0) * CFrame.Angles(-0.5, 0, 0.4), 11, 18, 0.7, 2, -0.6)
 		for i = 1, 6 do

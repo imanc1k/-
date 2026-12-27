@@ -49,6 +49,12 @@ function Kit.glow(p: Part, tone: number): Part -- trimmings in the two bright co
 	if not Kit.live then p.Material = Enum.Material.SmoothPlastic end
 	return p
 end
+function Kit.jewel(p: Part): Part -- the crystals: polished stone in the deep colour. As Neon they burn out to a flat yellow spot in the real game
+	p.Material, p.Reflectance, p.CastShadow = Enum.Material.SmoothPlastic, 0.18, false
+	p.Color = P[1]:Lerp(P[2], 0.35)
+	p:SetAttribute("Tone", 2)
+	return p
+end
 local FLAME = "rbxassetid://__FLAME__"
 function Kit.flames(p: BasePart, size: number, rate: number?) -- a real fire on a part, in the two bright colours; far bases go without (TycoonClient)
 	local e = Instance.new("ParticleEmitter")

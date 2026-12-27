@@ -260,7 +260,7 @@ local function emit(origin: CFrame, item: any, color: Color3)
 	local size = 0.7 + (item.income or 0) ^ 0.4 * 0.2
 	local p = FX.anchor(origin, Vector3.one * size, 12)
 	p.Shape = Enum.PartType.Ball
-	p.Material = Enum.Material.Neon
+	p.Material, p.Reflectance = Enum.Material.SmoothPlastic, 0.12
 	p.Color = color
 	p.Transparency = 0
 	origin *= CFrame.new(0, Data.high(item.level), 0)
