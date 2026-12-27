@@ -40,8 +40,15 @@ local function tell(words: string, small: string)
 	local bell = line and line:FindFirstChild("Say") :: BindableEvent?
 	if bell then bell:Fire(words, edge.Color, 2.6) end
 end
+local function sea() -- from the high cameras of the ultimates the far sea of the great island would be a blue square with straight edges
+	local island = workspace:FindFirstChild("Island")
+	local water = island and island:FindFirstChild("Sea", true)
+	if water and water:IsA("BasePart") then water.Transparency = if player:GetAttribute("Trial") then 1 else 0 end
+end
+player:GetAttributeChangedSignal("Trial"):Connect(sea)
 local acts: { [string]: () -> () } = {
 	begin = function()
+		sea()
 		local hero = Heroes.list[player:GetAttribute("Hero") or "dragon"]
 		edge.Color = hero.main
 		tell("ПОБЕДИ ТЕНЕЙ!", "Все силы твои: жми кнопки")

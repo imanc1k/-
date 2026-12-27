@@ -58,7 +58,7 @@ local function rig(name: string, joints: number, life: number, props: { [string]
 	local part = Kit.mesh(name, HIDDEN, 1, life, props)
 	local r = { part = part, bones = {}, rest = {} }
 	for i = 1, joints do
-		local bone = part:FindFirstChild(string.format("Joint%02d", i), true)
+		local bone = part:FindFirstChild(string.format("%sJoint%02d", name, i), true)
 		if not bone then -- the shapes are not in this place yet
 			part:Destroy()
 			return nil
