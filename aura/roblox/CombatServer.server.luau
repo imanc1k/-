@@ -7,6 +7,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Powers = require(ReplicatedStorage:WaitForChild("HeroPowers")) :: any
+local Gifts = require(ReplicatedStorage:WaitForChild("HeroGifts")) :: any
 local Shards = require(ReplicatedStorage:WaitForChild("ShardData")) :: any
 local COMBO_RESET = Moves.COMBO_RESET
 local rng = Random.new()
@@ -727,6 +728,14 @@ end
 
 local OLDER: { [string]: (Player, Model, string, any) -> () } = { wave = releaseWave, rain = releaseRain, skill = releasePower("skill"), ult = releasePower("ult") }
 
+local function solid(): RaycastParams -- the walls, not the people
+	local params = RaycastParams.new()
+	local people: { Instance } = {}
+	for _, item in workspace:GetChildren() do if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(people, item) end end
+	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, people
+	return params
+end
+
 -- The powers of HeroData: this script lends them its rules, HeroPowers says what each of them does.
 local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, dawn, fiend = Powers.bind({
 	remote = remote, applyHit = applyHit, eachTarget = eachTarget, thaw = thaw, stun = stun, shield = shield, slow = slow, bind = bind, heal = heal, floorAt = floorAt,
@@ -745,13 +754,7 @@ local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, d
 	ownerOf = function(model: Model): Model? return masters[model] end,
 	adopt = function(model: Model, owner: Model) masters[model] = owner end,
 	forget = function(model: Model) masters[model] = nil end,
-	solid = function(): RaycastParams -- the walls, not the people
-		local params = RaycastParams.new()
-		local people: { Instance } = {}
-		for _, item in workspace:GetChildren() do if item:IsA("Model") and item:FindFirstChildOfClass("Humanoid") then table.insert(people, item) end end
-		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, people
-		return params
-	end,
+	solid = solid,
 	drop = function(humanoid: Humanoid) shields[humanoid] = nil end,
 	kill = function(target: Model, humanoid: Humanoid) -- an ultimate has got him. Bosses, immortals and whoever is safe right now stay alive
 		if target:GetAttribute("Radius") or humanoid:GetAttribute("Immortal") or humanoid.Health <= 0 or (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
@@ -775,6 +778,11 @@ local playPower, burstDoubles, ride, dive, frost, nucleus, gale, stone, storm, d
 	end,
 })
 POWERS.dragon.ult = dive
+local useGift = Gifts.bind({ -- the seventh button: whoever has begun his base anew has it (RebirthData)
+	remote = remote, heal = heal, solid = solid,
+	wall = function(humanoid: Humanoid) return barriers[humanoid] end,
+	setWall = function(humanoid: Humanoid, wall: any) barriers[humanoid] = wall end,
+})
 crush = nucleus.crush
 local function releaseNew(slot: string): (Player, Model, string, any) -> ()
 	return function(player, character, kind, aim)
@@ -848,6 +856,15 @@ remote.OnServerEvent:Connect(function(player, action: any, aim: any, more: any)
 		for _, other in Players:GetPlayers() do
 			if other ~= player then remote:FireClient(other, "dash", character, modeOf(character), way.Unit) end
 		end
+		return
+	end
+
+	if action == "gift" then
+		local root = readyRoot(character)
+		if not root or player:GetAttribute("Entering") then return end
+		if now < (state.ready.gift or 0) and not rush then return end
+		local rest = useGift(player, character, humanoid, root, aim)
+		if rest then state.ready.gift = now + rest * 0.95 else remote:FireClient(player, "giftBack") end
 		return
 	end
 

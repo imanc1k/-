@@ -12,6 +12,7 @@ local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Daily = require(ReplicatedStorage:WaitForChild("DailyData")) :: any
 local Shards = require(ReplicatedStorage:WaitForChild("ShardData")) :: any
 local Pets = require(ReplicatedStorage:WaitForChild("PetData")) :: any
+local Rebirth = require(ReplicatedStorage:WaitForChild("RebirthData")) :: any
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
@@ -36,7 +37,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string? }
+type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string?, rebirths: number }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -152,7 +153,37 @@ function board(parent: BasePart, text: string, sub: string, width: number, heigh
 	gui.Parent = parent
 end
 
-local function pads(base: Base, owned: { [string]: boolean })
+local function altar(p: Profile, base: Base) -- on the roof, once nothing is left to build: here he may begin anew (RebirthData)
+	local old = base.model:FindFirstChild("Altar")
+	local open = base.kind ~= nil and p.rebirths < Rebirth.MOST and Rebirth.whole(p.owned)
+	if old and not open then old:Destroy() end
+	if old or not open then return end
+	local m = Instance.new("Model")
+	m.Name = "Altar"
+	local o = base.origin * C(Rebirth.ALTAR[1], Data.high(Rebirth.ALTAR[3]), Rebirth.ALTAR[2])
+	local GOLD, PALE, NIGHT = Color3.fromRGB(255, 196, 60), Color3.fromRGB(255, 240, 190), Color3.fromRGB(38, 32, 54)
+	drum(m, o, 0.4, 12, V(0, 0.2, 0), NIGHT, Enum.Material.Marble)
+	drum(m, o, 0.44, 10.4, V(0, 0.24, 0), GOLD, Enum.Material.Metal)
+	drum(m, o, 0.5, 9.4, V(0, 0.27, 0), NIGHT, Enum.Material.Marble)
+	local plate = drum(m, o, 0.54, 5.4, V(0, 0.29, 0), PALE, Enum.Material.Neon)
+	plate.Name, plate.CastShadow = "Plate", false
+	for i = 0, 7 do -- a gold line from the middle to every corner, a splinter floats over every other one
+		local side = o * CFrame.Angles(0, i * math.pi / 4, 0)
+		block(m, side, V(0.3, 0.12, 1.7), C(0, 0.5, 3.7), GOLD, Enum.Material.Metal)
+		if i % 2 == 1 then
+			block(m, side, V(1.5, 1.1, 1.5), C(0, 0.75, 5.6), NIGHT, Enum.Material.Marble)
+			block(m, side, V(1.1, 0.24, 1.1), C(0, 1.4, 5.6), GOLD, Enum.Material.Metal)
+			float(block(m, side, V(0.75, 1.9, 0.75), C(0, 3, 5.6), PALE, Enum.Material.Neon), 0.9, 0.25).CanCollide = false
+		end
+	end
+	light(plate, 16)
+	board(plate, "ПЕРЕРОЖДЕНИЕ", `ДОХОД x{Rebirth.times(p.rebirths + 1)}`, 9, 6.4, false)
+	m.Parent = base.model
+end
+
+local function pads(p: Profile, base: Base)
+	local owned = p.owned
+	altar(p, base)
 	for _, item in Data.ITEMS do
 		local old = base.pads:FindFirstChild(item.id)
 		local open = Data.open(item, owned)
@@ -161,8 +192,9 @@ local function pads(base: Base, owned: { [string]: boolean })
 		local pad = drum(base.pads, base.origin, 0.3, 7.4, V(item.pad[1], Data.high(item.pad[3]) + 0.15, item.pad[2]), Color3.fromRGB(200, 60, 60), Enum.Material.Neon)
 		pad.CastShadow = false
 		pad.Name = item.id
-		pad:SetAttribute("Price", item.price)
-		board(pad, Data.name(item, base.kind), if item.price == 0 then "БЕСПЛАТНО" else Data.text(item.price), 9, 4.6, item.price > 0)
+		local price = Rebirth.price(item, p.rebirths)
+		pad:SetAttribute("Price", price)
+		board(pad, Data.name(item, base.kind), if price == 0 then "БЕСПЛАТНО" else Data.text(price), 9, 4.6, price > 0)
 	end
 end
 
@@ -247,13 +279,14 @@ local function show(p: Profile)
 end
 
 local function unlock(p: Profile)
-	p.income = Data.income(p.owned) * (if p.passes.Double then 2 else 1) * Daily.company(p.player:GetAttribute("Friends") or 0) * (1 + Pets.bonus(p.pet, p.pets[p.pet or ""]) / 100) -- the rewards of the fight, the hill and the crates follow the income
+	p.income = Data.income(p.owned) * Rebirth.times(p.rebirths) * (if p.passes.Double then 2 else 1) * Daily.company(p.player:GetAttribute("Friends") or 0) * (1 + Pets.bonus(p.pet, p.pets[p.pet or ""]) / 100) -- the rewards of the fight, the hill and the crates follow the income
 	for _, item in Data.ITEMS do
-		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true or p.trial) end
+		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true or p.rebirths > 0 or p.trial) end
 	end
 	p.player:SetAttribute("Pets", Pets.write(p.pets))
 	p.player:SetAttribute("Pet", p.pet)
-	p.player:SetAttribute("Costume", if p.owned.suit and p.settings.costume ~= false then true else nil) -- CostumeServer dresses him
+	p.player:SetAttribute("Rebirths", p.rebirths)
+	p.player:SetAttribute("Costume", if (p.owned.suit or p.rebirths > 0) and p.settings.costume ~= false then true else nil) -- CostumeServer dresses him
 end
 
 -- The tasks of the first minutes (TrialData). The number of the running one is in the save as `step`; without it there are none.
@@ -298,11 +331,11 @@ local function step(p: Profile, what: string, id: string?) -- something has happ
 end
 
 local function buy(p: Profile, base: Base, item: any)
-	p.coins -= item.price
+	p.coins -= Rebirth.price(item, p.rebirths)
 	p.owned[item.id] = true
 	unlock(p)
 	build(base, item, true)
-	pads(base, p.owned)
+	pads(p, base)
 	if item.id == "hall" then honour(p, base) end
 	show(p)
 	remote:FireClient(p.player, "bought", item.id)
@@ -417,13 +450,20 @@ local function walk(p: Profile, base: Base, dt: number) -- which pad is the play
 		if not Data.open(item, p.owned) or not under(at, item.pad) then continue end
 		local spot = table.concat(item.pad, " ")
 		if p.on == spot then return end -- the next thing may have its pad in the same place: first step off
-		if p.coins >= item.price then
+		local price = Rebirth.price(item, p.rebirths)
+		if p.coins >= price then
 			buy(p, base, item)
 			p.on = if item.id == "portal" or item.id == "suit" then item.id elseif item.id == "launch" then "launch bought" else spot -- not at once: he has only paid
 		elseif p.on ~= item.id then
 			p.on = item.id
-			remote:FireClient(p.player, "poor", item.price - p.coins)
+			remote:FireClient(p.player, "poor", price - p.coins)
 		end
+		return
+	end
+	if base.model:FindFirstChild("Altar") and under(at, Rebirth.ALTAR) then
+		if p.on == table.concat(Rebirth.ALTAR, " ") then return end -- has just built the last thing in the same place: first step off
+		if p.on ~= "altar" then remote:FireClient(p.player, "altar") end -- RebirthClient asks him
+		p.on = "altar"
 		return
 	end
 	p.on = nil
@@ -461,7 +501,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 	for id in p.owned do table.insert(list, id) end
 	for kind in p.heroes do table.insert(heroes, kind) end
 	local coins, shards, receipts = p.coins + math.floor(p.bank), p.shards, table.clone(p.receipts)
-	local pets, pet = table.clone(p.pets), p.pet
+	local pets, pet, rebirths = table.clone(p.pets), p.pet, p.rebirths
 	local daily = p.daily -- never changed, only replaced (TycoonDaily)
 	local boosts = {} -- seconds left
 	for key, ends in p.boosts do boosts[key] = math.max(math.floor(ends - os.clock()), 0) end
@@ -473,7 +513,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 				if not mine then return nil end -- another server has taken over
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
 				old.receipts, old.boosts, old.shards, old.daily = receipts, boosts, shards, daily
-				old.pets, old.pet = pets, pet
+				old.pets, old.pet, old.rebirths = pets, pet, rebirths
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -502,7 +542,7 @@ local function raise(p: Profile, base: Base) -- everything he has, in the style 
 		if p.owned[item.id] then build(base, item, false) end
 	end
 	settleCamp(base)
-	pads(base, p.owned)
+	pads(p, base)
 	paint(base)
 	honour(p, base)
 end
@@ -531,6 +571,7 @@ local function configure(p: Profile, wanted: any) -- how rich the effects are, w
 	for _, name in { "shake", "flash", "music" } do
 		if type(wanted[name]) == "boolean" then p.settings[name] = wanted[name] end
 	end
+	if type(wanted.gift) == "number" and Rebirth.gift(p.rebirths, wanted.gift) == wanted.gift then p.settings.gift = wanted.gift end
 	for name, value in p.settings do p.player:SetAttribute("Set_" .. name, value) end
 end
 
@@ -553,6 +594,30 @@ local function sell(p: Profile, kind: any) -- a hero
 	show(p)
 	remote:FireClient(p.player, "hero", kind)
 	task.spawn(save, p, false) -- a big one: do not wait for the next round
+end
+
+local function rebirth(p: Profile) -- his whole base for more income and a gift. The window of the altar has asked him, here everything is looked at again
+	local base, character = p.base, p.player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not base or not character or not humanoid or not root or humanoid.Health <= 0 or p.trial or p.rebirths >= Rebirth.MOST or not Rebirth.whole(p.owned) then return end
+	if not under(base.origin:Inverse() * root.Position, Rebirth.ALTAR) or root.Anchored or character:GetAttribute("Held") or character:GetAttribute("Caged") then return end
+	if not p.canSave and not RunService:IsStudio() then remote:FireClient(p.player, "nosave") return end
+	p.rebirths += 1
+	p.coins, p.bank = 0, 0
+	table.clear(p.owned)
+	p.settings.gift = Rebirth.gift(p.rebirths) -- the newest one lies on the button
+	p.player:SetAttribute("Set_gift", p.settings.gift)
+	p.on = nil
+	unlock(p)
+	show(p)
+	base.builds:ClearAllChildren()
+	base.pads:ClearAllChildren()
+	pads(p, base)
+	if not p.guard then guard(p, base, true) end
+	home(p, character)
+	remote:FireAllClients("rebirth", { who = p.player, count = p.rebirths })
+	task.spawn(save, p, false)
 end
 
 -- Pets (PetData) --------------------------------------------------------------------------------------------------------
@@ -687,7 +752,7 @@ end
 remote.OnServerEvent:Connect(function(player: Player, what: any, value: any)
 	local p = profiles[player]
 	if not p or not p.ready then return end
-	if what == "hero" then sell(p, value) elseif what == "settings" then configure(p, value) elseif what == "shop" then offer(p, value) elseif what == "egg" then buyEgg(p, value) elseif what == "pet" then walkPet(p, value) end
+	if what == "hero" then sell(p, value) elseif what == "settings" then configure(p, value) elseif what == "shop" then offer(p, value) elseif what == "egg" then buyEgg(p, value) elseif what == "pet" then walkPet(p, value) elseif what == "rebirth" then rebirth(p) end
 end)
 
 -- What the owner of the game can do for somebody (AdminServer asks). -------------------------------------------------
@@ -702,7 +767,7 @@ local function complete(p: Profile) -- everything that can be built
 	show(p)
 	local base = p.base
 	if not base then return end -- still waits for a plot: settle builds it
-	pads(base, p.owned)
+	pads(p, base)
 	task.spawn(function() -- one thing jumps out of the ground after the other
 		for _, item in new do
 			if p.base ~= base or not p.owned[item.id] then return end
@@ -716,8 +781,9 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	p.coins, p.bank, p.shards = 0, 0, 0
 	table.clear(p.owned)
 	table.clear(p.pets)
-	p.pet = nil
-	p.settings.costume, p.settings.step, p.new = nil, nil, true
+	p.pet, p.rebirths = nil, 0
+	p.settings.costume, p.settings.step, p.settings.gift, p.new = nil, nil, nil, true
+	p.player:SetAttribute("Set_gift", nil)
 	lead(p)
 	for kind in p.heroes do p.player:SetAttribute("Own_" .. kind, nil) end
 	table.clear(p.heroes)
@@ -729,7 +795,7 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	if not base then return end
 	base.builds:ClearAllChildren()
 	base.pads:ClearAllChildren()
-	pads(base, p.owned)
+	pads(p, base)
 	if p.player.Character then home(p, p.player.Character) end
 end
 local GRANTS: { [string]: (Profile, any) -> () } = {
@@ -824,7 +890,7 @@ over.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil }
+	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil, rebirths = 0 }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -893,11 +959,12 @@ local function join(player: Player)
 			if type(left) == "number" and left > 0 then boost(p, key, left) end
 		end
 		p.daily = data.daily
+		if type(data.rebirths) == "number" and data.rebirths >= 1 then p.rebirths = math.min(math.floor(data.rebirths), Rebirth.MOST) end
 		configure(p, data.settings)
 		if type(data.settings) == "table" and data.settings.costume == false then p.settings.costume = false end
 		if type(data.settings) == "table" and type(data.settings.step) == "number" then p.settings.step = data.settings.step end
 	end
-	p.new = next(p.owned) == nil and p.settings.step == nil and (canSave or RunService:IsStudio()) -- a save that could not be read says nothing about him
+	p.new = next(p.owned) == nil and p.rebirths == 0 and p.settings.step == nil and (canSave or RunService:IsStudio()) -- a save that could not be read says nothing about him
 	if p.new and player:GetAttribute("Hero") then -- was quicker than his save: straight on to the tasks
 		p.new = false
 		p.settings.step = 1
@@ -924,6 +991,8 @@ local function leave(player: Player)
 		base.model:SetAttribute("Shut", nil)
 		base.builds:ClearAllChildren()
 		base.pads:ClearAllChildren()
+		local stand = base.model:FindFirstChild("Altar")
+		if stand then stand:Destroy() end
 		local core = base.model:FindFirstChild("Core")
 		if core then core:Destroy() end
 		paint(base)

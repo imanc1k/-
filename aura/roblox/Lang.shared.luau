@@ -3,6 +3,32 @@
 -- New text in the game needs a line here: tests/lang.luau tells which one is missing.
 local Lang = {}
 local WORDS = [==[
+Здоровье и так полное=Your health is already full
+ПЕРЕРОЖДЕНИЕ=REBIRTH
+ПЕРЕРОЖДЕНИЕ {}=REBIRTH {1}
+ТЫ ПОЛУЧИШЬ НАВСЕГДА=YOU GET FOREVER
+Звезда над именем и золотое кольцо=A star over your name and a golden ring
+НАЧНЁТСЯ ЗАНОВО=STARTS OVER
+ОСТАНЕТСЯ С ТОБОЙ=STAYS WITH YOU
+Герои, все способности и ульта, костюм, питомцы, осколки, покупки=Heroes, all powers and the ultimate, costume, pets, shards, purchases
+ПОЗЖЕ=LATER
+ТОЧНО? НАЖМИ ЕЩЁ РАЗ=SURE? PRESS AGAIN
+ПЕРЕРОДИТЬСЯ=REBIRTH NOW
+Доход x{} → x{}=Income x{1} → x{2}
+НОВЫЙ ДАР: {}=NEW GIFT: {1}
+ТВОЙ ДАР: {}=YOUR GIFT: {1}
+Все постройки базы и монеты.\nСейчас у тебя {}: сначала можно потратить их на яйца питомцев=All buildings of the base and coins.\nYou have {1} now: you can spend them on pet eggs first
+Доход x{} навсегда=Income x{1} forever
+Доход x{} навсегда. Новый дар: {}=Income x{1} forever. New gift: {2}
+Дар перерождения=Gift of rebirth
+ЩИТ=SHIELD
+МИГ=BLINK
+ЛЕЧЕНИЕ=HEAL
+3 секунды принимает удары на себя=Takes the hits for you for 3 seconds
+Мгновенный прыжок туда, куда ты идёшь=An instant jump the way you are walking
+Сразу возвращает треть здоровья=Gives back a third of your health at once
+Всё построено! Алтарь на крыше: перерождение, доход x{}=All built! Altar on the roof: rebirth, income x{1}
+ДОХОД x{}=INCOME x{1}
 ПОГЛОТИТЕЛЬ=ABSORBER
 ВСЕ ЗА ОДНОГО=ALL FOR ONE
 ВСЕ СТИХИИ=ALL TEN
