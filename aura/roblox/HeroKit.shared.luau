@@ -250,6 +250,10 @@ local OFFSET: { [string]: Vector3 } = {
 	FiendHorns = Vector3.new(0, 0.642, 0.075), -- src/fiend_meshes.py
 	FiendCage = Vector3.new(-0.003, 0.152, -0.122),
 	FiendHeart = Vector3.new(-0.004, 0.090, 0.010),
+	FiendCoil = Vector3.zero, -- src/tendril_meshes.py: these four are laid by their bones
+	FiendCoilCore = Vector3.zero,
+	FiendLash = Vector3.zero,
+	FiendLashCore = Vector3.zero,
 	FiendGauntlet = Vector3.new(0, -0.156, 0.167),
 	FiendPauldron = Vector3.new(-0.002, 0.283, 0.460),
 	FiendHand = Vector3.new(0.024, 0.266, 0.187),
@@ -318,7 +322,7 @@ local USES: { [string]: { string } } = {
 	atom = { "AtomReactor", "AtomVeins", "AtomCluster", "AtomCell", "AtomPalm", "AtomPalmL" },
 	wind = { "WindMantle", "StormCloak1", "StormCloak2", "StormCloak3", "StormCloak4", "StormCloak5", "StormCloak6", "HawkBody", "HawkWing", "HawkWingL", "HawkTip", "HawkTipL", "WindBlade", "Boulder" },
 	water = { "SeaShark", "SeaSharkTail", "SeaSharkJaw", "WhaleBody", "WhaleJaw", "WhaleTail", "WhaleFin", "WhaleFinL", "OceanWave", "SeaDrop", "ShieldBall" }, poison = { "ViperTop", "ViperJaw", "StingLink", "StingTip", "NightPetal", "NightBloom", "NightBud", "Drop" }, earth = { "RockFist", "RockPlateA", "RockPlateB", "RockSlab", "RockLump", "RockRidge", "CanyonA", "CanyonB", "CanyonVein", "GolemTorso", "GolemHead", "GolemEyes", "GolemArm", "GolemFore" },
-	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "DawnPlate", "DawnPauldron", "DawnBracer", "DawnSplinter", "DawnFeatherA", "DawnFeatherB", "DawnPrism", "DawnPost", "DawnBeam", "DawnPan", "DawnFrame", "DawnGlass", "DawnSword", "DawnChip" }, demon = { "FiendHorns", "FiendCage", "FiendHeart", "FiendGauntlet", "FiendPauldron", "FiendHand", "FiendFist", "FiendGate", "FiendTorso", "FiendHead", "FiendArm", "FiendFore", "FiendShroud" },
+	bolt = { "StormRod", "StormBracer", "StormPauldron", "StormDrum", "BoltLimbA", "BoltLimbB", "BoltLimbC" }, light = { "DawnPlate", "DawnPauldron", "DawnBracer", "DawnSplinter", "DawnFeatherA", "DawnFeatherB", "DawnPrism", "DawnPost", "DawnBeam", "DawnPan", "DawnFrame", "DawnGlass", "DawnSword", "DawnChip" }, demon = { "FiendCoil", "FiendCoilCore", "FiendLash", "FiendLashCore", "FiendHorns", "FiendCage", "FiendHeart", "FiendGauntlet", "FiendPauldron", "FiendHand", "FiendFist", "FiendGate", "FiendTorso", "FiendHead", "FiendArm", "FiendFore", "FiendShroud" },
 	titan = { "TitanHead", "TitanHeadCore", "TitanTorso", "TitanTorsoCore", "TitanArm", "TitanArmCore", "TitanForearm", "TitanForearmCore", "TitanHand", "TitanHandCore", "TitanThigh", "TitanThighCore", "TitanShin", "TitanShinCore", "Boulder", "Shard" },
 }
 -- The same for the pictures of particles: one that nobody has looked at for a while is taken off the graphics card again and comes back seconds late. So those of every hero in
