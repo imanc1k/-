@@ -155,7 +155,20 @@ if film then
 				r.CFrame, r.Anchored = CF.new(({ 0, -4.5, 4 })[i], 3, ({ -22, -25, -26 })[i] + tonumber(process.env.CROWD) - 1) * CF.Angles(0, math.pi, 0), true
 			end
 		end
+		if process.env.FIGHT then player:SetAttribute("Entering", nil) end -- who still chooses his hero cannot be struck
+		if process.env.FIGHT then -- the plain dummy stands right before him and begins to strike so many seconds before the film
+			root.CFrame = CF.new(0, 3, -14)
+			for i, m in dummies do
+				local r = m:FindFirstChild("HumanoidRootPart")
+				r.CFrame, r.Anchored = if m.Name == "Обычный" then CF.new(0, 3, -18.6) * CF.Angles(0, math.pi, 0) else CF.new(-14 * i, 3, -40), true
+			end
+		end
+		if process.env.LOOT then for _, m in dummies do m:SetAttribute("LastPower", process.env.LOOT) end end -- "dragon_rain": what the thief takes from them
 		Sim.advance(3)
+		if process.env.FIGHT then
+			for _, m in dummies do if m.Name == "Обычный" then m:FindFirstChild("HumanoidRootPart").Anchored = false m:SetAttribute("Stunned", nil) end end
+			Sim.advance(tonumber(process.env.FIGHT))
+		end
 	end, function(name: string)
 		if not process.env.PLAIN then press(name) end -- PLAIN=1: only what BLOWS and WALK do
 		if process.env.CROWD and not process.env.STILL then for _, m in dummies do m:FindFirstChild("HumanoidRootPart").Anchored = false end end -- so that somebody can be seized
@@ -183,6 +196,7 @@ if film then
 				end
 			end)
 		end
+		if process.env.USE then Sim.task.delay(tonumber(process.env.USE), press, "Stolen") end -- after so many seconds he uses what he has taken
 		for _, after in string.split(process.env.BLOWS or "", ",") do if after ~= "" then Sim.task.delay(tonumber(after), strike) end end
 	end, hero, lengthOf(wanted :: string, process.args[4]))
 	for _, e in Sim.errors do print("ERROR", e) end
