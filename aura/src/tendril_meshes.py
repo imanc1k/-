@@ -35,11 +35,11 @@ if __name__ == '__main__':
         m = f(); o = publish(name, m, PALETTE)
         rig = bpy.data.objects.new(name + 'Rig', bpy.data.armatures.new(name + 'Rig')); bpy.context.collection.objects.link(rig)
         bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
-        for n, z in enumerate(at): b = rig.data.edit_bones.new(f'Joint{n + 1:02}'); b.head, b.tail = (0, 0, z), (0, 0, z + .3)
+        for n, z in enumerate(at): b = rig.data.edit_bones.new(f'{name}Joint{n + 1:02}'); b.head, b.tail = (0, 0, z), (0, 0, z + .3)
         bpy.ops.object.mode_set(mode='OBJECT')
         place = np.clip(m.v[:, 2] / long * (BONES - 1), 0, BONES - 1)
         for n in range(BONES):
-            group = o.vertex_groups.new(name=f'Joint{n + 1:02}'); w = np.clip(1 - np.abs(place - n), 0, 1)
+            group = o.vertex_groups.new(name=f'{name}Joint{n + 1:02}'); w = np.clip(1 - np.abs(place - n), 0, 1)
             for k in np.nonzero(w > .001)[0]: group.add([int(k)], float(w[k]), 'REPLACE')
         o.modifiers.new('Rig', 'ARMATURE').object = rig; o.parent = rig; rig.location.x = i * 3
         size = m.v.max(0) - m.v.min(0); print('SIZE', name, len(m.f), *(f'{v:.4f}' for v in (size[0], size[2], size[1])))

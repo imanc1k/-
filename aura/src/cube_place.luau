@@ -32,6 +32,8 @@ local function ours(model): boolean
 end
 for _, model in world:GetChildren() do
 	if model.ClassName ~= "Model" or not ours(model) then continue end
+	local bones = {}
+	for _, d in model:GetDescendants() do if d.ClassName == "Bone" then table.insert(bones, d) end end
 	for _, part in model:GetDescendants() do
 		if part.ClassName ~= "MeshPart" then continue end
 		if string.sub(part.Name, 1, 4) == "Card" then
@@ -42,10 +44,21 @@ for _, model in world:GetChildren() do
 		local old = home:FindFirstChild(part.Name)
 		if old then old:Destroy() end
 		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
+		for _, bone in bones do -- Studio hangs the bones of all skinned shapes on one part of the model: each goes to its own shape
+			if string.match(bone.Name, "^(.*)Joint%d+$") ~= part.Name then continue end
+			assert(bone.Parent.ClassName == "Part", bone.Name .. " hangs on another bone")
+			bone.CFrame = part.CFrame:Inverse() * bone.Parent.CFrame * bone.CFrame
+			bone.Parent = part
+		end
+		for _, joint in part:GetChildren() do if joint.ClassName == "Motor6D" then joint:Destroy() end end
 		part.CFrame = roblox.CFrame.new()
 		part.Parent = home
 	end
 	model:Destroy()
+end
+for name, count in { FiendCoil = 14, FiendCoilCore = 14, FiendLash = 14, FiendLashCore = 14, FiendGreat = 26, FiendGreatCore = 26 } do
+	local part = folder:FindFirstChild(name)
+	assert(not part or #part:GetChildren() >= count, name .. " has no bones")
 end
 for _, name in SHAPES do assert(storage:FindFirstChild(name), name .. " is missing") end
 local scripts = game:GetService("ServerScriptService")
