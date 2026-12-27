@@ -17,7 +17,7 @@ local make, text, round, stroke = Parts.make, Parts.text, Parts.round, Parts.str
 local rgb = Color3.fromRGB
 local WHITE, SOFT, GOLD, GREEN, RED, GREY = Color3.new(1, 1, 1), rgb(190, 198, 220), rgb(255, 205, 70), rgb(52, 178, 84), rgb(255, 130, 120), rgb(58, 65, 94)
 local BLACK = Enum.Font.GothamBlack
-local MONEY, OPEN, FIGHT, PLACE, EVENT, BOSS = rgb(182, 122, 22), rgb(38, 142, 78), rgb(46, 98, 186), rgb(108, 76, 178), rgb(176, 88, 26), rgb(168, 44, 62)
+local MONEY, OPEN, FIGHT, PLACE, BOSS = rgb(182, 122, 22), rgb(38, 142, 78), rgb(46, 98, 186), rgb(108, 76, 178), rgb(168, 44, 62)
 
 -- One line per kind of help. Buttons: words, what the server is asked for, and: value, wide (part of the line), who ("me" or "other": only for them), switch (attribute
 -- that tells if it is on), closes (when it is done, the window goes: there is something to see), sure (has to be pressed twice).
@@ -35,8 +35,10 @@ local LINES: { { caption: string, color: Color3, items: { Item } } } = {
 		{ words = "К ИГРОКУ", act = "go", who = "other", closes = true }, { words = "ИГРОКА\nКО МНЕ", act = "bring", who = "other", closes = true }, { words = "НА АРЕНУ", act = "arena", closes = true }, { words = "НА БАЗУ", act = "home", closes = true },
 		{ words = "НАЧАТЬ ЗАНОВО", act = "restart", who = "me", sure = true }, -- the hero menu comes instead of this window
 	} },
-	{ caption = "БОССЫ", color = BOSS, items = { { words = "ВЛАДЫКА\nЗАТМЕНИЯ", act = "eclipse", closes = true }, { words = "ГРОЗОВОЙ\nДРАКОН", act = "dragon", closes = true }, { words = "УБРАТЬ", act = "dismiss" } } },
-	{ caption = "СОБЫТИЯ", color = EVENT, items = { { words = "ЗОЛОТОЙ\nДОЖДЬ", act = "rain", closes = true }, { words = "ДВОЙНЫЕ\nМОНЕТЫ", act = "double", closes = true }, { words = "БИТВА\nКОМАНД", act = "teams", closes = true } } },
+	{ caption = "ВЫЗВАТЬ", color = BOSS, items = { -- the bosses, then the events for everybody
+		{ words = "ЗАТМЕНИЕ", act = "eclipse", wide = 1.35, closes = true }, { words = "ДРАКОН", act = "dragon", closes = true },
+		{ words = "ДОЖДЬ", act = "rain", wide = 0.9, closes = true }, { words = "МОНЕТЫ\nX2", act = "double", closes = true }, { words = "БИТВА", act = "teams", wide = 0.9, closes = true }, { words = "УБРАТЬ", act = "dismiss", wide = 1.05 },
+	} },
 }
 
 -- The button beside the gear -------------------------------------------------------------------------------------------
@@ -164,7 +166,7 @@ local function fit()
 	for _, c in cards do c.name.TextSize, c.coins.TextSize = if large then 15 else 13, if large then 13 else 11 end
 	for _, row in rows do
 		row.caption.TextSize = if large then 12 else 11
-		for _, b in row.buttons do b.button.TextSize = if large then 16 else 12 end
+		for _, b in row.buttons do b.button.TextSize = if large then 16 elseif #row.buttons > 5 then 11 else 12 end
 	end
 	note.TextSize = if large then 16 else 13
 end

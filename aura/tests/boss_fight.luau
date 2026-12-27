@@ -88,7 +88,7 @@ local env
 env = { game = { GetService = function(_, s) return services[s] end }, workspace = workspace_, Instance = { new = makeInstance }, Enum = enum, task = task_, Vector3 = V3, CFrame = CF, Color3 = R.Color3, Random = { new = function() local r = {} function r:NextNumber(a, b) return (a or 0) + math.random() * ((b or 1) - (a or 0)) end function r:NextInteger(a, b) return math.random(a, b) end return r end },
 	os = setmetatable({ clock = function() return now end }, { __index = os }), warn = print, RaycastParams = { new = function() return {} end }, require = function(m) return m.value end, typeof = typeof }
 local function load(file) return luau.load(fs.readFile(DIR .. file), { debugName = file, environment = env, injectGlobals = true }) end
-for _, m in { "Later", "CombatMoves", "HeroData", "HeroClones", "HeroRide", "HeroFrost", "HeroGale", "HeroTide", "HeroVenom", "HeroStone", "HeroStorm", "HeroDawn", "HeroFiend", "HeroAtom", "HeroPowers", "BossData" } do local o = new("ModuleScript", { Name = m, value = load(m .. ".shared.luau")() }) o.Parent = services.ReplicatedStorage end
+for _, m in { "Later", "CombatMoves", "HeroData", "HeroClones", "HeroRide", "HeroFrost", "HeroGale", "HeroTide", "HeroVenom", "HeroStone", "HeroStorm", "HeroDawn", "HeroFiend", "HeroAtom", "HeroPowers", "ShardData", "BossData" } do local o = new("ModuleScript", { Name = m, value = load(m .. ".shared.luau")() }) o.Parent = services.ReplicatedStorage end
 local Data = services.ReplicatedStorage:FindFirstChild("BossData").value
 
 local function join(name, at)
@@ -96,11 +96,13 @@ local function join(name, at)
 	local c = new("Model", { Name = name }) c.Parent = workspace_
 	local root = new("Part", { Name = "HumanoidRootPart", CFrame = CF.new(at) }) root.Parent = c
 	local h = new("Humanoid", { Health = 100, MaxHealth = 100 }) h.Parent = c
-	p.Character = c table.insert(players, p)
+	p.Character = c p.Parent = services.Players table.insert(players, p)
 	return p, root, h
 end
+local paid = {} -- what the tycoon would write down
+new("BindableFunction", { Name = "TycoonShards", Invoke = function(_, p, n) paid[p.Name] = (paid[p.Name] or 0) + n return true end }).Parent = services.ServerStorage
 -- CombatServer for real, without the dummies
-local src = fs.readFile(DIR .. "CombatServer.server.luau"):gsub("for _, info in DUMMIES do task.spawn%(spawnDummy, info%) end", "(workspace :: any).apply = applyHit")
+local src = fs.readFile(DIR .. "CombatServer.server.luau"):gsub("for _, info in DUMMIES do task.spawn%(spawnDummy, info%) end", ";(workspace :: any).apply = applyHit")
 luau.load(src, { debugName = "CombatServer", environment = env, injectGlobals = true })()
 mt.__index = (function(old) return function(o, k)
 	if k == "Clone" then return function() return new(o.ClassName, { Name = o.Name }) end end
@@ -172,13 +174,17 @@ bh.Health = 500 run(now + 7) check("rage", b:GetAttribute("Rage") == true)
 rootA.CFrame, rootB.CFrame = CF.new(0, 3, 0), CF.new(0, 3, 0) run(now + 24)
 check("heals when left alone", bh.Health == Data.HEALTH, bh.Health)
 rootA.CFrame = CF.new(C + V3.new(0, 3, 22)) run(now + 2)
+workspace_.apply(A.Character, b, bh, br, V3.zAxis, 1, "normal") -- one blow against four of the other
+local C_ = join("C", C + V3.new(9, 3, 20)) -- only looks on
 bh:TakeDamage(5000) run(now + 6)
 check("leaves after defeat", model() == nil and workspace_:GetAttribute("BossState") == nil)
-check("no kills, coins or shards for it", A:GetAttribute("Kills") == nil and B:GetAttribute("Kills") == nil)
+check("shards for both who struck it, more for the better one, none for the one who looked on", paid.A == 5 and paid.B == 7 and paid.C == nil, `{paid.A} {paid.B} {paid.C}`)
+check("no kills or coins for it", A:GetAttribute("Kills") == nil and B:GetAttribute("Kills") == nil)
 local wins = 0 for _, l in boss.log do if l[2] == "leave" and l[3] == true then wins += 1 end end check("players hear that it is beaten", wins == 1)
 local when = now rootA.CFrame, rootB.CFrame = CF.new(0, 3, 0), CF.new(0, 3, 0)
 run(now + Data.AGAIN + Data.WARNING + 14) check("comes again", model() ~= nil)
 run(now + Data.STAY + 10) check("goes away if nobody comes", model() == nil)
+check("then nobody gets anything", paid.A == 5 and paid.B == 7)
 -- called and sent away by the owner of the game (AdminServer)
 run(now + 20)
 check("it does not come by itself so soon", workspace_:GetAttribute("Event") == nil and model() == nil)

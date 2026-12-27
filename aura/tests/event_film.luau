@@ -52,7 +52,7 @@ if what == "rain" then
 	stand(1, at)
 	stand(2, CF.new(26, 3.2, 40))
 	stand(3, CF.new(-30, 3.2, 30))
-	Sim.advance(begin + 26)
+	Sim.advance(begin + 26.6)
 	look(V3.new(6, 9, 84), V3.new(-2, 8, 40), 0.1)
 	look(V3.new(-40, 34, 120), V3.new(0, 10, 20), 1.5)
 	for _, m in workspace:FindFirstChild("Tycoon"):FindFirstChild("Crates"):GetChildren() do -- one of them from close by

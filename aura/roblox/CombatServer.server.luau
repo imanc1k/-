@@ -7,6 +7,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Powers = require(ReplicatedStorage:WaitForChild("HeroPowers")) :: any
+local Shards = require(ReplicatedStorage:WaitForChild("ShardData")) :: any
 local COMBO_RESET = Moves.COMBO_RESET
 local rng = Random.new()
 local TOLERANCE = 0.8 -- network jitter allowance on the lock time
@@ -105,12 +106,26 @@ local function thaw(target: Model, humanoid: Humanoid, how: any)
 	remote:FireAllClients("status", target, "frozen", how)
 end
 
+local wounds: { [Model]: { [Player]: number } } = {} -- who has done how much to a boss: when it falls, they get shards
+local function reward(boss: Model)
+	local damage = wounds[boss]
+	wounds[boss] = nil
+	local vault: any = ServerStorage:FindFirstChild("TycoonShards")
+	if not damage or not vault then return end
+	for player, sum in Shards.share(boss:GetAttribute("Worth") or "", damage) do
+		if not player.Parent then continue end
+		player:SetAttribute("BossWins", (player:GetAttribute("BossWins") or 0) + 1) -- of this visit
+		task.spawn(function() vault:Invoke(player, sum) end)
+	end
+end
+
 local function statusOf(target: Model, humanoid: Humanoid): Status
 	local old = statuses[humanoid]
 	if old then return old end
 	local new: Status = { burnTicks = 0, poisonTicks = 0, cold = nil, slow = nil, slowMark = 0, bound = nil, frozen = nil, immuneUntil = 0, charges = 0, chargedAt = 0, by = nil, byAt = 0 }
 	statuses[humanoid] = new
 	humanoid.Died:Once(function()
+		reward(target)
 		local winner = new.by
 		if winner and os.clock() - new.byAt < CREDIT and not target:GetAttribute("Boss") and not CollectionService:HasTag(target, "FireClone") then -- the tycoon pays for it, but not for doubles
 			local count = if Players:GetPlayerFromCharacter(target) then "Kills" else "Trained"
@@ -124,6 +139,7 @@ local function statusOf(target: Model, humanoid: Humanoid): Status
 		new.charges, new.cold, new.slow, new.bound = 0, nil, nil, nil -- a running burn ends by itself
 	end)
 	humanoid.Destroying:Once(function()
+		wounds[target] = nil
 		statuses[humanoid] = nil
 		stunToken[humanoid] = nil
 		armors[humanoid] = nil
@@ -306,6 +322,11 @@ local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targ
 
 	local strong = strength(s.by)
 	damage *= strong
+	if s.by and target:GetAttribute("Worth") then -- before the blow: it may be the last one
+		local list = wounds[target] or {}
+		wounds[target] = list
+		list[s.by] = (list[s.by] or 0) + math.min(damage, humanoid.Health)
+	end
 	hurt(humanoid, damage)
 	damage = math.floor(softened(humanoid, damage) + 0.5)
 	for _, count in table.clone(scales[humanoid] or {}) do count(attacker, damage) end

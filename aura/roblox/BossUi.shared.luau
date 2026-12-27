@@ -139,7 +139,7 @@ local noteEdge = make("UIStroke", note, { Color = Color3.fromRGB(24, 0, 12), Thi
 local function place() -- on a phone the messages come at the lower edge, between the thumbs: nothing in front of the hero
 	local small = math.min(hud.AbsoluteSize.X, hud.AbsoluteSize.Y) <= 500
 	note.AnchorPoint, note.TextSize = Vector2.new(0.5, if small then 1 else 0.5), if small then 16 else 28
-	note.Position, note.Size = if small then UDim2.new(0.5, -40, 1, -6) else UDim2.new(0.5, 0, 0, math.max(hud.AbsoluteSize.Y * 0.24, 188)), if small then UDim2.new(1, -470, 0, 40) else UDim2.new(0.9, 0, 0, 40)
+	note.Position, note.Size = if small then UDim2.new(0.5, -40, 1, -6) else UDim2.new(0.5, 0, 0, math.max(hud.AbsoluteSize.Y * 0.24, 210)), if small then UDim2.new(1, -470, 0, 40) else UDim2.new(0.9, 0, 0, 40)
 	band.AnchorPoint, band.Position = note.AnchorPoint, note.Position
 	band.Size = if small then UDim2.new(1, -320, 0, 34) else UDim2.new(0, 900, 0, 52)
 	noteEdge.Thickness = if small then 1.5 else 2.5

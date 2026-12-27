@@ -9,6 +9,7 @@ local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 local Trial = require(ReplicatedStorage:WaitForChild("TrialData")) :: any
 local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
+local Shards = require(ReplicatedStorage:WaitForChild("ShardData")) :: any
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
@@ -33,7 +34,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number } }
+type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number } }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -224,6 +225,7 @@ end
 local function show(p: Profile)
 	local player = p.player
 	player:SetAttribute("Coins", p.coins)
+	player:SetAttribute("Shards", p.shards)
 	player:SetAttribute("Bank", math.floor(p.bank))
 	player:SetAttribute("Income", p.income)
 	local stats = player:FindFirstChild("leaderstats")
@@ -439,7 +441,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 	local list, heroes = {}, {}
 	for id in p.owned do table.insert(list, id) end
 	for kind in p.heroes do table.insert(heroes, kind) end
-	local coins, receipts = p.coins + math.floor(p.bank), table.clone(p.receipts)
+	local coins, shards, receipts = p.coins + math.floor(p.bank), p.shards, table.clone(p.receipts)
 	local boosts = {} -- seconds left
 	for key, ends in p.boosts do boosts[key] = math.max(math.floor(ends - os.clock()), 0) end
 	for _ = 1, if leaving then 3 else 1 do
@@ -449,7 +451,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 				mine = type(old) == "table" and old.session == game.JobId
 				if not mine then return nil end -- another server has taken over
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
-				old.receipts, old.boosts = receipts, boosts
+				old.receipts, old.boosts, old.shards = receipts, boosts, shards
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -638,7 +640,7 @@ local function complete(p: Profile) -- everything that can be built
 	end)
 end
 local function restart(p: Profile) -- everything from the beginning, as for somebody who has never been here
-	p.coins, p.bank = 0, 0
+	p.coins, p.bank, p.shards = 0, 0, 0
 	table.clear(p.owned)
 	p.settings.costume, p.settings.step, p.new = nil, nil, true
 	lead(p)
@@ -694,6 +696,19 @@ till.OnInvoke = function(player: Player, what: string, value: any): number?
 end
 till.Parent = ServerStorage
 
+local vault = Instance.new("BindableFunction") -- shards (ShardData) come and go: the bosses (CombatServer) and whoever sells something for them
+vault.Name = "TycoonShards"
+vault.OnInvoke = function(player: Player, change: number): boolean
+	local p = profiles[player]
+	if not p or not p.ready or change ~= change or p.shards + change < 0 then return false end
+	p.shards = math.min(p.shards + math.floor(change), Shards.MOST)
+	show(p)
+	if change > 0 then remote:FireClient(player, "shards", change) end
+	task.spawn(save, p, false) -- they are rare: do not wait for the next round
+	return true
+end
+vault.Parent = ServerStorage
+
 local function begin(p: Profile) -- the trial is over, or there was none: his base and the first task
 	p.trial = false
 	p.settings.step = 1
@@ -716,7 +731,7 @@ over.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {} }
+	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {} }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -763,6 +778,7 @@ local function join(player: Player)
 	p.canSave = canSave
 	if type(data) == "table" then
 		if type(data.coins) == "number" and data.coins >= 0 then p.coins = math.floor(data.coins) end
+		if type(data.shards) == "number" and data.shards >= 0 then p.shards = math.floor(data.shards) end
 		for _, id in if type(data.items) == "table" then data.items else {} do
 			if Data.byId[id] then p.owned[id] = true end
 		end

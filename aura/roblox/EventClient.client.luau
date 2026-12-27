@@ -30,7 +30,7 @@ end
 -- The capsule: in the place of the health bar of a boss, the two never come together --------------------------------------------------------------
 local gui = make("ScreenGui", home, { Name = "EventHud", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets })
 local pill = make("Frame", gui, { Name = "Capsule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 9), Size = UDim2.new(0.34, 0, 0, 26), BackgroundColor3 = DARK, BackgroundTransparency = 0.15, Visible = false })
-make("UISizeConstraint", pill, { MaxSize = Vector2.new(420, 26), MinSize = Vector2.new(210, 26) })
+local limit = make("UISizeConstraint", pill, { MaxSize = Vector2.new(420, 26), MinSize = Vector2.new(210, 26) })
 make("UICorner", pill, { CornerRadius = UDim.new(1, 0) })
 local edge = make("UIStroke", pill, { Thickness = 2 })
 local pop = make("UIScale", pill, {})
@@ -75,7 +75,12 @@ local function place()
 	card.AnchorPoint = Vector2.new(0.5, if small then 1 else 0.5)
 	card.Position = if small then UDim2.new(0.5, -40, 1, -4) else UDim2.new(0.5, 0, 0, math.max(gui.AbsoluteSize.Y * 0.24, 188))
 	title.TextSize, under.TextSize = if small then 15 elseif gui.AbsoluteSize.X < 1100 then 26 else 44, if small then 14 elseif gui.AbsoluteSize.X < 1100 then 18 else 24
-	hint.Size = if small then UDim2.fromOffset(270, 28) else UDim2.fromOffset(440, 16)
+	local wide = gui.AbsoluteSize.X >= 1300 -- a large screen
+	local high = if wide then 34 else 26
+	limit.MaxSize, limit.MinSize = Vector2.new(if wide then 560 else 420, high), Vector2.new(210, high)
+	pill.Size = UDim2.new(0.34, 0, 0, high)
+	left.TextSize, right.TextSize, middle.TextSize, hint.TextSize = if wide then 18 else 13, if wide then 18 else 13, if wide then 19 else 14, if wide then 15 else 12
+	hint.Size = if small then UDim2.fromOffset(270, 28) else UDim2.fromOffset(560, 20)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 place()
@@ -166,7 +171,7 @@ local function coins(on: boolean)
 	end
 end
 
-type Mark = { ring: BasePart, picture: Decal, gem: BasePart? }
+type Mark = { ring: BasePart, pictures: { Decal }, gem: BasePart? }
 local marks: { [Player]: Mark } = {}
 local function unmark(who: Player)
 	local m = marks[who]
@@ -190,14 +195,13 @@ local function colours(now: number, hidden: boolean) -- a ring at the feet, and 
 		if not m then
 			local ring = solid(V(6, 0.05, 6), info.main, Enum.Material.SmoothPlastic)
 			ring.Name, ring.Transparency = "SideRing", 1
-			local gem = if who ~= player then solid(V(0.8, 0.8, 0.8), info.main, Enum.Material.SmoothPlastic) else nil
+			local gem = if who ~= player then solid(V(1.1, 1.1, 1.1), info.main, Enum.Material.SmoothPlastic) else nil
 			if gem then gem.Name = "SideGem" end
-			m = { ring = ring, picture = make("Decal", ring, { Face = Enum.NormalId.Top, Texture = RING }), gem = gem }
+			m = { ring = ring, pictures = { make("Decal", ring, { Face = Enum.NormalId.Top, Texture = RING }), make("Decal", ring, { Face = Enum.NormalId.Top, Texture = RING }) }, gem = gem }
 			marks[who] = m
 		end
-		m.picture.Color3 = info.main
 		local root = if hidden then nil else seen(who)
-		m.picture.Transparency = if root then 0.1 else 1
+		for _, d in m.pictures do d.Color3, d.Transparency = info.main, if root then 0 else 1 end -- two of them: clear enough on the white stones of the arena
 		if m.gem then
 			m.gem.Color, m.gem.Transparency = info.main, if root then 0 else 1
 			if root then m.gem.CFrame = C(root.Position + V(0, 5.4 + math.sin(now * 3) * 0.2, 0)) * A(0, now * 2, 0) * A(math.pi / 4, 0, math.atan(math.sqrt(0.5))) end
