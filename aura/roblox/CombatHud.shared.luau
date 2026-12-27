@@ -237,7 +237,6 @@ function Hud.build(api: any): any
 		gift.button.Visible = worn ~= nil
 		if worn then
 			gift.name.Text = worn.name
-			for _, old in gift.icon:GetChildren() do old:Destroy() end
 			Icons.other(gift.icon, worn.id)
 		end
 		layout()
