@@ -100,8 +100,8 @@ function Rain.fireLanding(ground: Vector3, scale: number)
 		Speed = NumberRange.new(5 * scale, 12 * scale), SpreadAngle = Vector2.new(50, 50), Drag = 3, Rotation = NumberRange.new(0, 360),
 		Size = NumberSequence.new(2 * scale, 5 * scale), Transparency = NumberSequence.new(0.5, 1), ZOffset = -1,
 	})
-	FX.sound(base, "HitSound", math.min(0.35 * scale, 1), rng:NextNumber(0.75, 0.95) / math.max(scale * 0.6, 1))
-	if scale > 2 then FX.sound(base, "Thunder", 1, 0.85) end
+	FX.sound(base, "FireBurst", math.min(0.35 * scale, 1), rng:NextNumber(0.75, 0.95) / math.max(scale * 0.6, 1))
+	if scale > 2 then FX.sound(base, "FireBoom", 1, 0.85) end
 end
 
 function Rain.uppercut(root: BasePart) -- a column of fire follows the rising punch
@@ -157,7 +157,7 @@ local function shatter(folder: Folder, position: Vector3, scale: number)
 		Texture = ID.Flake, LightEmission = 0.6, Lifetime = NumberRange.new(0.5, 1.1), Speed = NumberRange.new(6, 18), SpreadAngle = Vector2.new(180, 180), Drag = 2.5,
 		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-150, 150), Size = NumberSequence.new(1.1, 0.1), Brightness = 2,
 	})
-	FX.sound(part, "HitSound", 0.15 * scale, rng:NextNumber(2, 2.4))
+	FX.sound(part, "IceCrack", 0.15 * scale, rng:NextNumber(2, 2.4))
 	for _, p in folder:GetChildren() do
 		if p:IsA("BasePart") then tween(p, 0.25, { Transparency = 1, Size = p.Size * 0.6 }) end
 	end
@@ -190,9 +190,9 @@ function Rain.lance(ground: Vector3, top: Vector3, scale: number, fall: number)
 			Texture = ID.Shards, Color = ColorSequence.new(CYAN), LightEmission = 0.3, FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4, FlipbookMode = Enum.ParticleFlipbookMode.OneShot,
 			Orientation = Enum.ParticleOrientation.FacingCameraWorldUp, Lifetime = NumberRange.new(0.5), Speed = NumberRange.new(0), Size = NumberSequence.new(splash), Brightness = 1.5,
 		})
-		FX.sound(base, "HitSound", math.min(0.3 * scale, 1), rng:NextNumber(1.5, 1.8) / math.max(scale * 0.6, 1))
+		FX.sound(base, "IceCrack", math.min(0.3 * scale, 1), rng:NextNumber(1.5, 1.8) / math.max(scale * 0.6, 1))
 		if final then
-			FX.sound(base, "Thunder", 1, 1.4)
+			FX.sound(base, "IceBoom", 1, 1.4)
 			for i = 1, 7 do -- a crown of crystals breaks out around the giant lance
 				local angle = i / 7 * 2 * math.pi + rng:NextNumber(-0.2, 0.2)
 				local out = Vector3.new(math.cos(angle), 0, math.sin(angle))

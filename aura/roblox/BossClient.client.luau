@@ -157,13 +157,13 @@ local EVENTS = { -- what happens besides the movement; the times are those of th
 	{ 1.55, function() -- left claw
 		local at = CAVE * v(-8.6, 6, 0.5)
 		dust(at, 7, 14)
-		FX.sound(FX.anchor(CFrame.new(at), Vector3.one, 4), "HitSound", 1, 0.5)
+		FX.sound(FX.anchor(CFrame.new(at), Vector3.one, 4), "CanyonStamp", 1, 0.5)
 		quake(1.4, 0.4)
 	end },
 	{ 2.15, function()
 		local at = CAVE * v(8.6, 6, 0.5)
 		dust(at, 7, 14)
-		FX.sound(FX.anchor(CFrame.new(at), Vector3.one, 4), "HitSound", 1, 0.45)
+		FX.sound(FX.anchor(CFrame.new(at), Vector3.one, 4), "CanyonStamp", 1, 0.45)
 		quake(1.6, 0.4)
 	end },
 	{ 2.5, function() quake(0.8, 0.8) end },
@@ -225,7 +225,7 @@ local SHOW: { [string]: (number, number, number) -> () } = {
 		after(start, a.wind, function()
 			dust(place, 12, 22)
 			plate(place, RING, PALE, 4, a.radius * 3, 0.4, 0.5)
-			FX.sound(FX.anchor(CFrame.new(place), Vector3.one, 4), "HitSound", 1, 0.4)
+			FX.sound(FX.anchor(CFrame.new(place), Vector3.one, 4), "CanyonStamp", 1, 0.4)
 			quake(2.6, 0.6)
 		end)
 	end,

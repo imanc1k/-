@@ -438,7 +438,7 @@ local function nuke(ground: Vector3, time: number)
 	end, function() light.Enabled = false end)
 	for i = 0, 4 do
 		task.delay(0.5 + i * 0.95, function()
-			FX.sound(hub, "Thunder", 0.75 - 0.12 * i, 0.4 + 0.03 * (i % 3))
+			FX.sound(hub, "AtomBoom", 0.75 - 0.12 * i, 0.4 + 0.03 * (i % 3))
 			if near(ground, 120) then FX.shake(0.9 - 0.17 * i, 0.9) end
 		end)
 	end
@@ -464,9 +464,9 @@ local function goOff(act: Act, mine: boolean)
 	for i = 0, 4 do task.delay(i * 0.05, bolt, center, center + around(i * 1.26, rng:NextNumber(20, 32), rng:NextNumber(-4, 26)), 1.3, true) end
 	Blocks.embers(ground + up(2), s, 60, 80, 0.8)
 	local base = FX.anchor(CFrame.new(ground), Vector3.one, 5)
-	FX.sound(base, "Thunder", 1, 0.45)
-	FX.sound(base, "Thunder", 0.8, 0.8)
-	FX.sound(base, "HitSound", 1, 0.45)
+	FX.sound(base, "AtomBoom", 1, 0.45)
+	FX.sound(base, "AtomBoom", 0.8, 0.8)
+	FX.sound(base, "AtomHit", 1, 0.45)
 	FX.sound(base, "AtomBoom", 1, 0.8)
 	task.delay(0.35, FX.sound, base, "AtomBoom", 1, 0.5)
 	Blocks.lamp(center, s.main, 5, 0.9)
@@ -588,7 +588,7 @@ function Ult.play(character: Model?, ground: Vector3) -- the throw
 		{ OPEN, function() -- bursts open
 			plates(act)
 			shockRing(center, 1.5, 11, 0.4, s.pale, s.deep)
-			FX.sound(c.core, "HitSound", 1, 1.7)
+			FX.sound(c.core, "AtomHit", 1, 1.7)
 			FX.sound(c.core, "Whoosh", 1, 0.45)
 			tail.Enabled = false
 			c.light.Range = 24
@@ -596,7 +596,7 @@ function Ult.play(character: Model?, ground: Vector3) -- the throw
 		end },
 		{ SEAL, function() -- the glass closes
 			shockRing(act.center, act.size * 0.4, act.size * 0.95, 0.4, s.pale, s.main)
-			FX.sound(c.core, "HitSound", 0.9, 2.3)
+			FX.sound(c.core, "AtomHit", 0.9, 2.3)
 			if near(ground, 150) then FX.shake(0.7, 0.25) end
 			for _, e in electrons do
 				e.part.Transparency = 0

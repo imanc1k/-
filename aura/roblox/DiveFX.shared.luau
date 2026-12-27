@@ -45,7 +45,7 @@ local function crackOpen(from: Vector3, ground: Vector3, s: any) -- before he co
 			Kit.crack(ground, size, P.time - 0.3 * i, if i == 3 then GOLD else MAIN)
 			Kit.debris(ground, 5 + i * 3, 0.7 + 0.25 * i, 16 + 8 * i, 1, rgb(120, 70, 46), { props = LAVA, spread = 1.1 })
 			Kit.shake(ground, 0.5 * i, 0.3)
-			Kit.sound(ground, "HitSound", 0.5 + 0.15 * i, 0.5 - 0.06 * i)
+			Kit.sound(ground, "FireBurst", 0.5 + 0.15 * i, 0.5 - 0.06 * i)
 		end)
 	end
 	for i = 1, math.floor(8 * FX.quality) do -- fire presses out of the cracks
@@ -67,8 +67,8 @@ local function burstOut(ground: Vector3, s: any)
 	Kit.debris(ground, 16, 2.6, 70, 2, rgb(120, 70, 46), { name = "Boulder", props = LAVA, spread = 0.6 })
 	Kit.sparks(ground + up(1), math.floor(60 * FX.quality), 80, 1.5, 1.1, colors(PALE, GOLD, MAIN), { Acceleration = V(0, -50, 0), SpreadAngle = Vector2.new(50, 50), EmissionDirection = Enum.NormalId.Top })
 	Kit.light(ground + up(8), MAIN, 60, 5, 0.9)
-	Kit.sound(ground, "Thunder", 1, 0.55)
-	Kit.sound(ground, "Whoosh", 1, 0.35)
+	Kit.sound(ground, "FireBoom", 1, 0.55)
+	Kit.sound(ground, "FireWhoosh", 1, 0.35)
 	Kit.shake(ground, 3.2, 0.7)
 end
 
@@ -222,7 +222,7 @@ function Dive.play(character: Model?, origin: CFrame)
 	if here then
 		task.delay(P.time + P.off, function() -- the hero leaps out of the fire
 			local list = { Dragon.fire(here, 16 * FX.quality, 1.3, 0.3, -1.5), Dragon.embers(here, 40 * FX.quality) }
-			Kit.sound(here, "Whoosh", 1, 0.7)
+			Kit.sound(here, "FireWhoosh", 1, 0.7)
 			task.wait(P.land - P.off)
 			for _, e in list do
 				e.Enabled = false
@@ -237,13 +237,13 @@ function Dive.play(character: Model?, origin: CFrame)
 	if character == Players.LocalPlayer.Character then Dive.watch(character) end
 	task.delay(P.burst, burstOut, ground, s)
 	task.delay(P.time, strike, ground, s)
-	task.delay(P.apex - 0.15, function() Kit.sound(place(P.apex), "Thunder", 1, 0.42) end) -- the roar
+	task.delay(P.apex - 0.15, function() Kit.sound(place(P.apex), "FireBoom", 1, 0.42) end) -- the roar
 	for i, moment in { 0.42, 0.62, 0.8 } do -- he breaks through the air
 		task.delay(P.apex + (P.time - P.apex) * moment, function()
 			local spot = place(P.apex + (P.time - P.apex) * moment)
 			local hoop = Kit.hoop(0.5, GOLD:Lerp(MAIN, i / 3), 2.2)
 			Kit.during(0.5, function(t) hoop(C(spot) * A(0, i, 0), 16 + 44 * (1 - (1 - t) ^ 2), 1 - t) end, function() end)
-			Kit.sound(spot, "Whoosh", 1, 0.5 + 0.1 * i)
+			Kit.sound(spot, "FireWhoosh", 1, 0.5 + 0.1 * i)
 		end)
 	end
 

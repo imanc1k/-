@@ -270,7 +270,7 @@ function Storm.strike(root: BasePart, index: number)
 	if index < 4 then
 		for i = -1, 1 do if i ~= 0 or index == 3 then bolt(fist, fist + look * rng:NextNumber(5, 7) + side * i * 2.2 + up(rng:NextNumber(-1.4, 1.4) + (if index == 3 then 2 else 0)), 0.17, { width = 2.6 }) end end
 		Kit.sparks(fist + look * 3, 7, 30, 0.35, 0.3, HOT)
-		Kit.sound(root, "StormHit", if index == 3 then 0.8 else 0.5, 1.1)
+		Kit.sound(root, "StormTap", if index == 3 then 0.8 else 0.5, 1.1)
 	else -- the last one brings the sky down
 		local at = Kit.ground(root.Position + look * 6)
 		Storm.sky(at, 34, 7, 0.26)
