@@ -563,7 +563,7 @@ function Venom.cast.four(c: any)
 		local grow = smooth(0, 0.42, age) * (1 - smooth(s.rest - 0.05, life - 0.02, age))
 		if grow < 0.02 then for _, part in links do Kit.hide(part) end Kit.hide(tip) return end
 		local base = c.root.Position - look * 0.7 - up(0.5)
-		local rest = base + look * (3.5 + 1.2 * math.sin(age * 3)) + up(14.5 + 0.8 * math.sin(age * 4.3)) + side * 2.2 * math.sin(age * 2.1)
+		local rest = base + look * (3.5 + 1.2 * math.sin(age * 3)) + up(14.5 + 0.8 * math.sin(age * 4.3)) + side * (6.5 + 1.6 * math.sin(age * 2.1)) -- to one side: straight up it would stand before the aim
 		local at, hit = rest, 0
 		if tail.goal then
 			local t = os.clock() - tail.since
@@ -572,7 +572,7 @@ function Venom.cast.four(c: any)
 			at = rest:Lerp(tail.goal + up(if tail.big then 3.6 else 4.8), hit) + up(cock)
 		end
 		local far = ((at - base) * FLAT):Dot(look)
-		local p1, p2 = base - look * (8.5 - 2 * hit) + up(1), base + look * (-2.5 + hit * far * 0.62) + up(18 - 2.5 * hit) + ((at - base):Dot(side) * 0.6) * side
+		local p1, p2 = base - look * (8.5 - 2 * hit) + side * 5 * (1 - hit) + up(1), base + look * (-2.5 + hit * far * 0.62) + up(18 - 2.5 * hit) + ((at - base):Dot(side) * 0.6) * side
 		local list, long = { [0] = base }, { [0] = 0 }
 		for i = 1, STEPS do -- equal pieces of the bow
 			local t = i / STEPS

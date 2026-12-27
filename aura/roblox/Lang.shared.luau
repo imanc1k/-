@@ -44,7 +44,7 @@ local WORDS = [==[
 Бьёт врага и копирует его способность на 20 секунд=Hits an enemy and copies his power for 20 seconds
 Веер светящихся перьев. Каждое само находит врага=A fan of glowing feathers. Each one finds an enemy by itself
 Клинок вырастает и рассекает всё впереди=The blade grows and cuts everything ahead
-Ныряет в разлом, рубит врага со всех сторон и выходит у него за спиной=He dives into a rift, cuts the enemy from all sides and comes out behind him
+Ныряет в разлом и рубит врага со всех сторон=He dives into a rift and cuts the enemy from all sides
 Одну секунду отбрасывает удары обратно в того, кто бьёт=For one second throws hits back at whoever strikes
 Чёрная дыра затягивает всех, а он сжимает её в кулаке=A black hole swallows everybody, then it bursts in his fist
 Сначала укради способность врага=Steal an enemy power first

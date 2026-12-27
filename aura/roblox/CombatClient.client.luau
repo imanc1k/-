@@ -325,7 +325,7 @@ local function swing(character: Model, index: number, kind: string)
 		if slot == "ult" then
 			Circle.cast(root, kind, move.impact)
 			if character == player.Character then FX.widen(10, move.impact + 0.6) end
-		else
+		elseif not (kind == "dragon" and slot == "four") then -- his doubles tear out of the fire, with the same circle as all the rest nobody would tell them apart
 			Circle.power(root, kind, Heroes.list[kind].powers[slot])
 		end
 		if kind == "dragon" and slot == "four" then

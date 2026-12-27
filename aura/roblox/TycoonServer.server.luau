@@ -613,6 +613,7 @@ local function rebirth(p: Profile) -- his whole base for more income and a gift.
 	show(p)
 	base.builds:ClearAllChildren()
 	base.pads:ClearAllChildren()
+	settleCamp(base)
 	pads(p, base)
 	if not p.guard then guard(p, base, true) end
 	home(p, character)

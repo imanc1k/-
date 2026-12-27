@@ -328,6 +328,7 @@ function Tide.cast.rain(c: any)
 	local still, shoot = p.fall, p.fall + p.still
 	local all = shoot + p.shoot
 	Kit.sound(at, "WaterRain", 1.1, 1)
+	Kit.mark(at, R, all - 0.2, rgb(60, 176, 255), FOAM)
 	-- a dark cloud overhead
 	local cloud = Kit.spot(C(at + up(27)), V(R * 1.5, 1.5, R * 1.5), all + 1.5)
 	local wool = Kit.emitter(cloud, { Texture = ID.CloudB, Color = colors(rgb(74, 92, 108), rgb(38, 50, 64)), LightEmission = 0, LightInfluence = 0.2, Rate = 26 * FX.quality, Lifetime = range(1.1, 1.6), Speed = range(0.5, 2), SpreadAngle = Vector2.new(180, 20), Rotation = range(-10, 10), Size = seq(9, 15), Transparency = seq(1, 0.25, 0.3, 1) })

@@ -319,6 +319,22 @@ local function waterfall(m: Instance, at: CFrame, high: number) -- from an islan
 	beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = FLOW, Enum.TextureMode.Wrap, 26, 0.9
 	beam.Color, beam.Transparency = ColorSequence.new(rgb(236, 250, 255)), NumberSequence.new(0.25)
 	beam.LightInfluence, beam.Parent = 0.6, sheet
+	for i = -1, 1, 2 do -- two thinner streams before it at another speed, otherwise it is a flat sheet
+		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+		a.CFrame, b.CFrame = C(i * 1.7, high / 2, -1.5), C(i * 3, -high / 2, -2.2)
+		a.Parent, b.Parent = sheet, sheet
+		local stream = beam:Clone()
+		stream.Attachment0, stream.Attachment1 = a, b
+		stream.Width0, stream.Width1, stream.TextureLength, stream.TextureSpeed = 2.2, 4.4, 15, 1.5 + i * 0.25
+		stream.Transparency, stream.Parent = NumberSequence.new(0.35), sheet
+	end
+	local foam = Instance.new("ParticleEmitter") -- spray where it strikes the pond
+	foam.Texture, foam.Color = "rbxassetid://__DUST__", ColorSequence.new(rgb(240, 250, 255))
+	foam.Size, foam.Transparency = NumberSequence.new(2.4, 6), NumberSequence.new(0.55, 1)
+	foam.Lifetime, foam.Rate, foam.Speed, foam.SpreadAngle = NumberRange.new(1.2, 2), 5, NumberRange.new(3, 6), Vector2.new(60, 60)
+	foam.Rotation, foam.LightInfluence, foam.EmissionDirection = NumberRange.new(0, 360), 0.8, Enum.NormalId.Top
+	local spray = soft(block(m, at, V(7, 0.2, 3), C(0, 1, 1), rgb(240, 250, 255)))
+	spray.Transparency, foam.Parent = 1, spray
 	drum(m, at * C(0, 0.35, 0), 0.7, 34, rgb(214, 206, 190)).CanCollide = false
 	soft(drum(m, at * C(0, 0.5, 0), 0.6, 30, rgb(64, 172, 226), M.SmoothPlastic)).Reflectance = 0.1
 	for k = 0, 5 do round(m, at * V(math.sin(k * 1.05) * 5, 0.8, 2 + math.cos(k * 1.05) * 3.4), 3.4, rgb(240, 250, 255), M.SmoothPlastic) end

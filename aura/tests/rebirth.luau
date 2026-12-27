@@ -92,7 +92,7 @@ go.Activated:Fire()
 Sim.floor = 0.5
 Sim.advance(1.5)
 check("reborn", get("Rebirths") == 1)
-check("coins, bank and buildings are gone", get("Coins") == 0 and get("Bank") <= 1 and #base():FindFirstChild("Builds"):GetChildren() == 0 and base():FindFirstChild("Altar") == nil, `{get("Coins")} {get("Bank")}`)
+check("coins, bank and buildings are gone", get("Coins") == 0 and get("Bank") <= 1 and #base():FindFirstChild("Builds"):GetChildren() == 1 and base():FindFirstChild("Builds"):FindFirstChild("camp") ~= nil and base():FindFirstChild("Altar") == nil, `{get("Coins")} {get("Bank")}`)
 check("he stands in his yard again", (base() and (Data.origin(get("Base")):PointToObjectSpace(root.Position) - V3.new(0, 3, -31)).Magnitude < 4))
 for _, slot in { "wave", "rain", "skill", "four", "five", "ult" } do if not get("Has_" .. slot) then check("keeps " .. slot, false) end end
 check("shards, pet, costume and settings stay", get("Shards") == 70 and get("Pet") == "ice" and get("Costume") == true and get("Set_quality") == "LOW")
