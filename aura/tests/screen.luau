@@ -269,6 +269,40 @@ settle(1)
 moment("boss", true)
 settle(6)
 
+-- The events for everybody (EventClient)
+set(nil)
+local W = Sim.workspace
+local happening = Sim.new("RemoteEvent")
+happening.Name = "Event"
+happening.Parent = storage
+player:SetAttribute("Entering", nil)
+Sim.start("client", "EventClient.client.luau")
+for _, kind in { "rain", "double", "teams" } do
+	W:SetAttribute("EventEnds", W:GetServerTimeNow() + 8)
+	W:SetAttribute("Event", kind)
+	if kind == "teams" then player:SetAttribute("EventSide", "Blue") end
+	settle(1)
+	moment(`event {kind}, soon`, true)
+	W:SetAttribute("EventEnds", W:GetServerTimeNow() + 79)
+	W:SetAttribute("EventLive", true)
+	W:SetAttribute("ScoreRed", 35)
+	W:SetAttribute("ScoreBlue", 128)
+	settle(4)
+	moment(`event {kind}`, true)
+	W:SetAttribute("EventLive", nil)
+	if kind == "teams" then
+		W:SetAttribute("EventOver", true)
+		happening:FireAllClients("result", "Red", 123456)
+		settle(1)
+		moment("event teams, result", true)
+	end
+	W:SetAttribute("Event", nil)
+	W:SetAttribute("EventOver", nil)
+	settle(5)
+end
+player:SetAttribute("EventSide", nil)
+set(0.7, false)
+
 -- The owner of the game has one more button and one more window
 Sim.start("server", "AdminServer.server.luau")
 Sim.start("client", "AdminClient.client.luau")

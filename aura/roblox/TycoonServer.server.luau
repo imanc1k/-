@@ -8,6 +8,7 @@ local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 local Trial = require(ReplicatedStorage:WaitForChild("TrialData")) :: any
+local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
@@ -680,12 +681,12 @@ desk.OnInvoke = function(player: Player, what: string, value: any, from: Player)
 end
 desk.Parent = ServerStorage
 
-local till = Instance.new("BindableFunction") -- HillServer: what the hill and the crates bring. Gives back how much it was
+local till = Instance.new("BindableFunction") -- HillServer and EventServer: what the hill, the crates and a fight of the teams bring. Gives back how much it was
 till.Name = "TycoonPay"
-till.OnInvoke = function(player: Player, what: string, value: boolean): number?
+till.OnInvoke = function(player: Player, what: string, value: any): number?
 	local p = profiles[player]
 	if not p or not p.ready then return nil end
-	local sum = if what == "hill" then Hill.hill(p.income, value) else Hill.crate(p.income, value)
+	local sum = if what == "event" then Event.prize(p.income, value) else (if what == "hill" then Hill.hill(p.income, value) else Hill.crate(p.income, value)) * Event.fold()
 	p.coins = math.min(p.coins + sum, MOST)
 	show(p)
 	step(p, what)
@@ -748,7 +749,7 @@ local function join(player: Player)
 		local before = 0
 		player:GetAttributeChangedSignal(name):Connect(function()
 			local now = player:GetAttribute(name) or 0
-			local sum = math.max(now - before, 0) * Data.reward(p.income, dummy) * (if name == "Crowns" then Hill.CROWN else 1)
+			local sum = math.max(now - before, 0) * Data.reward(p.income, dummy) * (if name == "Crowns" then Hill.CROWN else 1) * Event.fold()
 			before = now
 			if sum == 0 or not p.ready or p.trial then return end
 			p.coins += sum
@@ -835,7 +836,7 @@ task.spawn(function()
 		for _, p in profiles do
 			local base = p.base
 			if not base then continue end
-			p.bank += p.income * dt
+			p.bank += p.income * dt * Event.fold()
 			walk(p, base, dt)
 			watchGate(p, base)
 			if refresh then boosts(p) end
