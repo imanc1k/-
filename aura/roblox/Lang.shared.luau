@@ -6,6 +6,7 @@ local WORDS = [==[
 ГРОЗОВОЙ ДРАКОН=STORM DRAGON
 Грозовой дракон=Storm Dragon
 В пещере просыпается грозовой дракон!=The Storm Dragon wakes up in its cave!
+Осколки затмения: +{}=Eclipse shards: +{1}
 Дракон побеждён!=The dragon is defeated!
 Дракон вернулся в пещеру=The dragon went back to its cave
 ПРОПУСТИТЬ=SKIP
