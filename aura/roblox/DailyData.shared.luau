@@ -5,15 +5,15 @@ local Data = {}
 export type Prize = { flat: number, seconds: number, boosts: { [string]: number }? }
 function Data.coins(prize: Prize, income: number): number return math.floor(prize.flat + income * prize.seconds) end -- something for everybody, and more for a bigger base
 
--- Seven days in a row. boosts: seconds of what the shop sells (ShopData). The seventh is meant to become a rare egg as soon as there are pets.
+-- Seven days in a row: from half a minute of the income up to ten minutes. boosts: seconds of what the shop sells (ShopData). The seventh is meant to become a rare egg as soon as there are pets.
 Data.DAYS = {
-	{ flat = 200, seconds = 120 },
-	{ flat = 300, seconds = 180 },
-	{ flat = 400, seconds = 240, boosts = { Life = 600 } },
-	{ flat = 600, seconds = 300 },
-	{ flat = 800, seconds = 420, boosts = { Power = 600 } },
-	{ flat = 1200, seconds = 600 },
-	{ flat = 3000, seconds = 1800, boosts = { Power = 900, Life = 900 } },
+	{ flat = 100, seconds = 30 },
+	{ flat = 150, seconds = 45 },
+	{ flat = 200, seconds = 60, boosts = { Life = 600 } },
+	{ flat = 300, seconds = 90 },
+	{ flat = 400, seconds = 120, boosts = { Power = 600 } },
+	{ flat = 600, seconds = 180 },
+	{ flat = 1500, seconds = 600, boosts = { Power = 900, Life = 900 } },
 } :: { Prize }
 local LENGTH = 86400
 function Data.today(time: number): number return time // LENGTH end -- a day begins at midnight UTC, the same for everybody
@@ -33,8 +33,8 @@ Data.POOL = {
 	{ what = "king", count = 3, text = "Захвати гору 3 раза" },
 	{ what = "play", count = 900, text = "Поиграй 15 минут" },
 } :: { Quest }
-Data.QUEST = { flat = 150, seconds = 120 } :: Prize
-Data.ALL = { flat = 400, seconds = 300 } :: Prize -- on top when all three are done
+Data.QUEST = { flat = 100, seconds = 60 } :: Prize
+Data.ALL = { flat = 250, seconds = 150 } :: Prize -- on top when all three are done
 function Data.quests(date: number): { Quest }
 	local list = {}
 	local skip = date * 3 % #Data.POOL + 1 -- two of the five have a rest, every day others
