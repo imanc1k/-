@@ -40,7 +40,7 @@ local profiles: { [Player]: Profile } = {}
 
 -- Building ----------------------------------------------------------------------------------
 local function paint(base: Base) -- the plot itself in the colours of the element, the buildings have theirs from the beginning
-	local style = Shapes.styles[base.kind or Heroes.order[(base.index - 1) % #Heroes.order + 1]] or Kit.normal -- a free plot goes with the land it lies in (IslandServer)
+	local style = Shapes.styles[base.kind or Heroes.order[(base.index - 1) % Heroes.ELEMENTS + 1]] or Kit.normal -- a free plot goes with the land it lies in (IslandServer)
 	for _, p in base.model:GetDescendants() do
 		local number = p:IsA("BasePart") and p:GetAttribute("Tone")
 		if not number or p:IsDescendantOf(base.builds) then continue end
@@ -518,7 +518,17 @@ end
 
 local function sell(p: Profile, kind: any) -- a hero
 	local hero = type(kind) == "string" and Heroes.list[kind]
-	if not hero or hero.price <= 0 or p.heroes[kind] then return end
+	if not hero or p.heroes[kind] then return end
+	if hero.shards then -- the thief: only the bosses pay for him (or Robux, see `pass`)
+		if p.shards < hero.shards then remote:FireClient(p.player, "poorShards", hero.shards - p.shards) return end
+		p.shards -= hero.shards
+		own(p, kind)
+		show(p)
+		remote:FireClient(p.player, "hero", kind)
+		task.spawn(save, p, false)
+		return
+	end
+	if hero.price <= 0 then return end
 	if p.coins < hero.price then remote:FireClient(p.player, "poor", hero.price - p.coins) return end
 	p.coins -= hero.price
 	own(p, kind)
@@ -537,6 +547,7 @@ local function pass(p: Profile, good: any)
 	if p.passes[good.key] then return end
 	p.passes[good.key] = true
 	p.player:SetAttribute("Pass_" .. good.key, true)
+	if good.hero then own(p, good.hero) end
 	unlock(p)
 	show(p)
 end
@@ -579,7 +590,7 @@ local function passes(p: Profile) -- what he has bought before
 end
 local function offer(p: Profile, key: any)
 	local good = Shop.byKey(key)
-	if not good or p.passes[good.key] then return end
+	if not good or p.passes[good.key] or good.hero and p.heroes[good.hero] then return end
 	if not good.pass and not p.canSave then remote:FireClient(p.player, "nosave") return end -- what he pays for would be lost
 	if good.pass then MarketplaceService:PromptGamePassPurchase(p.player, good.id) else MarketplaceService:PromptProductPurchase(p.player, good.id) end
 end
@@ -651,6 +662,7 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	lead(p)
 	for kind in p.heroes do p.player:SetAttribute("Own_" .. kind, nil) end
 	table.clear(p.heroes)
+	for _, good in Shop.GOODS do if good.hero and p.passes[good.key] then own(p, good.hero) end end -- what was paid for with Robux stays
 	unlock(p)
 	show(p)
 	p.player:SetAttribute("Hero", nil) -- CombatServer takes the powers away
@@ -667,10 +679,10 @@ local GRANTS: { [string]: (Profile, any) -> () } = {
 		show(p)
 	end,
 	base = complete,
-	heroes = function(p) for _, kind in Heroes.order do if Heroes.list[kind].price > 0 then own(p, kind) end end end,
+	heroes = function(p) for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then own(p, kind) end end end,
 	all = function(p)
 		complete(p)
-		for _, kind in Heroes.order do if Heroes.list[kind].price > 0 then own(p, kind) end end
+		for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then own(p, kind) end end
 	end,
 	restart = restart,
 	home = function(p) if p.player.Character then home(p, p.player.Character) end end,

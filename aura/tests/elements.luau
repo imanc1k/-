@@ -66,7 +66,7 @@ Sim.advance(1)
 check("the button does not give it", has(me) == nil)
 pick(me, "dragon")
 check("nor does the server", has(me) == nil, has(me))
-check("every element is open without paying", (function() for _, kind in Heroes.order do if not Heroes.owns(me, kind) then return false end end return true end)())
+check("every element is open without paying", (function() for _, kind in Heroes.order do if Heroes.owns(me, kind) == (kind == "void") then return false end end return true end)())
 
 button("Choice"):FindFirstChild("ice").Activated:Fire()
 Sim.advance(1)

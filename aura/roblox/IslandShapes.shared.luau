@@ -248,6 +248,18 @@ local LANDS: { [string]: Land } = {
 		end
 	end },
 }
+LANDS.void = { ground = rgb(150, 190, 236), patch = rgb(116, 162, 224), rock = rgb(58, 78, 142), cap = rgb(140, 214, 255), own = function(m, o) -- blades of blue light in the ground, as if they had fallen from the sky
+	for i, s in SPOTS do
+		local at = C(s[1], 0, s[2]) * A(0, i * 0.9, 0)
+		for k = -1, 1 do
+			local h, lean = 17 - math.abs(k) * 5, at * C(k * 4.6, 0, k * k * 2) * A(0.1, k * 0.5, k * -0.2)
+			block(m, o, V(2.6, h * 0.24, 1.2), lean * C(0, h * 0.86, 0), rgb(28, 40, 88), M.Marble)
+			block(m, o, V(5, 0.9, 1.5), lean * C(0, h * 0.72, 0), rgb(128, 156, 208), M.Marble)
+			block(m, o, V(2, h * 0.72, 0.7), lean * C(0, h * 0.34, 0), rgb(84, 108, 170), M.Marble)
+			glint(m, o, V(0.7, h * 0.68, 0.95), lean * C(0, h * 0.34, 0), rgb(96, 186, 255))
+		end
+	end
+end }
 local PATCHES = { { -44, -30, 44 }, { 48, 58, 52 }, { -40, 74, 46 }, { 26, 88, 40 } }
 local TREES = { { -62, -2, 1.1 }, { 63, 8, 1 }, { -66, 58, 1.3 }, { 70, 62, 1.25 }, { 54, -36, 0.9 }, { 14, 82, 1.1 } }
 local STONES = { { -52, 34, 4 }, { 52, -8, 3.4 }, { -46, 80, 5 }, { 50, 76, 4.4 }, { -50, -36, 3 } }

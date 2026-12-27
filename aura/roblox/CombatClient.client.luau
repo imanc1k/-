@@ -736,22 +736,26 @@ local function cast(press: string, aim: Vector3?)
 	local slot, loot = press, nil :: string? -- the button for the stolen power: from here on it is the button of the hero it was taken from
 	if press == "stolen" then
 		local theirs, button = Heroes.stolen(player.Character)
-		if not theirs or not button then return end
+		if not theirs or not button then
+			hud.say("Сначала укради способность врага", Color3.fromRGB(255, 215, 120))
+			return
+		end
 		slot, loot = button, theirs
 	end
-	if slot == "five" and player.Character and player.Character:GetAttribute("Riding") then -- the second press: his dragon blows up
+	local whose = loot or modeOf(player.Character) -- the second presses below belong to one hero each
+	if slot == "five" and whose == "dragon" and player.Character and player.Character:GetAttribute("Riding") then -- the second press: his dragon blows up
 		remote:FireServer(press)
 		return
 	end
-	if slot == "wave" and player.Character and player.Character:GetAttribute("Surfing") then -- the wave breaks now
+	if slot == "wave" and whose == "ice" and player.Character and player.Character:GetAttribute("Surfing") then -- the wave breaks now
 		remote:FireServer(press)
 		return
 	end
-	if slot == "four" and player.Character and player.Character:GetAttribute("Winging") then -- he folds his wings and dives
+	if slot == "four" and whose == "wind" and player.Character and player.Character:GetAttribute("Winging") then -- he folds his wings and dives
 		remote:FireServer(press, aim or Aim.quick(player.Character, Heroes.list.wind.powers.four.sight, touch or hud.over()))
 		return
 	end
-	if slot == "skill" and player.Character and player.Character:GetAttribute("Burrowed") then -- out of the ground
+	if slot == "skill" and whose == "earth" and player.Character and player.Character:GetAttribute("Burrowed") then -- out of the ground
 		remote:FireServer(press)
 		return
 	end
@@ -959,6 +963,7 @@ hud = Hud.build({
 	attack = punch, dash = tryDash, dashes = dashes, cast = cast, aim = aimUlt, mode = function() return modeOf(player.Character) end, aiming = Aim.state, ready = ready, total = total, settings = settings,
 	pick = function(kind) remote:FireServer(kind) end,
 	buy = function(kind) if tycoon then tycoon:FireServer("hero", kind) end end,
+	robux = function(key) if tycoon then tycoon:FireServer("shop", key) end end,
 	touch = function(on) touch = on end,
 	set = function(name, value)
 		(settings :: any)[name] = value

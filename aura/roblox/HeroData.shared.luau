@@ -201,11 +201,11 @@ Heroes.list = {
 		},
 	},
 	void = { -- shards: he costs shards of the eclipse (ShardData) or Robux (ShopData), never coins
-		tag = "VoidMode", name = "ПОГЛОТИТЕЛЬ", price = 0, shards = 1000, title = "ВСЕ ЗА ОДНОГО", about = "Крадёт способности врагов и бьёт ими сам. Крылья из света и длинный клинок.",
+		tag = "VoidMode", name = "ПОГЛОТИТЕЛЬ", price = 0, shards = 1000, title = "ВСЕ ЗА ОДНОГО", about = "Бьёт врагов их же силой.",
 		pale = rgb(200, 235, 255), main = rgb(56, 146, 255), deep = rgb(20, 54, 200), dark = rgb(6, 10, 40), trait = "Кража", calm = true,
 		powers = {
 			-- catch: how close to the aim an enemy has to be, fly: until the threads have him, home: until what they have torn out is in his hand, time: how long he keeps it
-			wave = P("КРАЖА", "Бьёт врага и копирует его способность. Она твоя на 20 секунд, на отдельной кнопке", 12, { "pull", 0.85, 0.3, 0.5 }, { 12, 0, 0 }, nil, { range = 48, catch = 10, fly = 0.22, home = 0.35, time = 20, rest = 1 }),
+			wave = P("КРАЖА", "Бьёт врага и копирует его способность на 20 секунд", 12, { "pull", 0.85, 0.3, 0.5 }, { 12, 0, 0 }, nil, { range = 48, catch = 10, fly = 0.22, home = 0.35, time = 20, rest = 1 }),
 			-- radius: whom the feathers look for, most: how many of them one enemy feels, fan: until they turn to their goals, fly: from there, gap: from one to the next
 			rain = P("ПЕРЬЯ", "Веер светящихся перьев. Каждое само находит врага", 9, { "spread", 0.95, 0.32, 0.5 }, { 5, 6, 0 }, { 8, 26, 14 }, { range = 50, radius = 22, count = 9, most = 6, fan = 0.26, fly = 0.2, gap = 0.045, soft = true }),
 			-- fall: until the blade is down
@@ -215,7 +215,7 @@ Heroes.list = {
 			-- time: how long the mirror stands, more: what comes back is so much stronger, least and top: but at least and at most so many times the first number
 			five = P("ЗЕРКАЛО", "Одну секунду отбрасывает удары обратно в того, кто бьёт", 13, { "ward", 0.7, 0.08, 0.35 }, { 10, 60, 30, true }, nil, { time = 1.2, radius = 4, more = 1.4, least = 1.2, top = 4 }),
 			-- the times are in Moves.TEN
-			ult = P("ВСЕ ЗА ОДНОГО", "Крылья раскрываются, и клинки всех десяти стихий бьют разом", 1, { "sky", 0.95, 0.4, 0.4 + Moves.TEN.rest }, { 6, 0, 0 }, { 88, 40, 30 }, { range = 54, radius = 22, most = 10, time = Moves.TEN.cut }),
+			ult = P("ВСЕ СТИХИИ", "Крылья раскрываются, и клинки всех десяти стихий бьют разом", 1, { "sky", 0.95, 0.4, 0.4 + Moves.TEN.rest }, { 6, 0, 0 }, { 88, 40, 30 }, { range = 54, radius = 22, most = 10, time = Moves.TEN.cut }),
 		},
 	},
 } :: { [string]: any }
@@ -364,6 +364,10 @@ end
 
 -- One element for one player on a server, for as long as he stays. The attribute Hero of the players says who has which, the server (CombatServer) decides with the same functions.
 function Heroes.owns(player: Player, kind: string): boolean return Heroes.list[kind].price <= 0 and not Heroes.list[kind].shards or player:GetAttribute("Own_" .. kind) == true end
+function Heroes.offer(hero: any, shards: number): (string, Color3) -- the button for a hero who costs shards: its words and its colour
+	if shards >= hero.shards then return `КУПИТЬ ЗА {hero.shards}`, Color3.fromRGB(110, 84, 214) end
+	return `НУЖНО ЕЩЁ {hero.shards - shards}`, Color3.fromRGB(110, 60, 62)
+end
 function Heroes.holder(kind: string, me: Player?): Player? -- somebody else who has this element on this server
 	if Heroes.list[kind].shards then return nil end -- everybody who has paid for him may play him
 	for _, other in Players:GetPlayers() do

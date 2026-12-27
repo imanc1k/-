@@ -21,7 +21,7 @@ Icons.PICTURES = {
 	FiendTail = { id("__FIENDTAIL__") }, FiendArm = { id("__FIENDARM__") }, FiendPrint = { id("__FIENDPRINT__") }, FiendThread = { id("__FIENDTHREAD__") }, FiendRift = { id("__FIENDRIFT__") }, FiendWater = { id("__FIENDWATER__") }, -- src/fiend_textures.py
 	DawnRay = { id("__DAWNSHINE__") }, DawnSun = { id("__DAWNSUN__") }, DawnCrack = { id("__DAWNSPLIT__") }, DawnShadeA = { id("__DAWNSHADEA__") }, DawnShadeB = { id("__DAWNSHADEB__") }, -- src/dawn_textures.py
 	dragon = { id("__CIRCLEFIRE__"), 1, 1024 }, ice = { id("__CIRCLEICE__"), 1, 1024 }, atom = { id("__CIRCLEATOM__"), 1, 1024 }, demon = { id("__SEALDEMON__"), 1, 1024 }, bolt = { id("__SEALBOLT__"), 1, 1024 }, water = { id("__SEALWATER__"), 1, 1024 },
-	earth = { id("__SEALEARTH__"), 1, 1024 }, wind = { id("__SEALWIND__"), 1, 1024 }, light = { id("__SEALLIGHT__"), 1, 1024 }, poison = { id("__SEALPOISON__"), 1, 1024 },
+	earth = { id("__SEALEARTH__"), 1, 1024 }, wind = { id("__SEALWIND__"), 1, 1024 }, light = { id("__SEALLIGHT__"), 1, 1024 }, poison = { id("__SEALPOISON__"), 1, 1024 }, void = { id("__SEALLIGHT__"), 1, 1024 },
 } :: { [string]: { any } }
 
 type Layer = { [string]: any }
@@ -202,9 +202,9 @@ local TURNED = C(0, 0, 0) * A(0, rad(-16), 0)
 Icons.faces = {
 	void = {
 		P("Glow", 2.6, "M", { clear = 0.35 }), P("Ring", 1.1, "M", { y = 0.16, clear = 0.35 }),
-		S({ { "VoidWing", at(-0.04, 0.12, -0.3, 0, 12, -10), 0.4 }, { "VoidWingL", at(0.04, 0.12, -0.3, 0, -12, 10), 0.4 } }, 1.5),
+		S({ { "VoidFeatherA", at(-0.1, 0.2, -0.30, 0, 0, 40), V(0.66, 0.62, 0.66) }, { "VoidFeatherB", at(-0.1, 0.18000000000000002, -0.31, 0, 0, 62), V(0.66, 0.6, 0.66) }, { "VoidFeatherA", at(-0.1, 0.16, -0.32, 0, 0, 86), V(0.66, 0.52, 0.66) }, { "VoidFeatherB", at(-0.1, 0.14, -0.33, 0, 0, 110), V(0.66, 0.42, 0.66) }, { "VoidFeatherA", at(-0.1, 0.12000000000000001, -0.34, 0, 0, 134), V(0.66, 0.34, 0.66) }, { "VoidFeatherA", at(0.1, 0.2, -0.30, 0, 0, -40), V(0.66, 0.62, 0.66) }, { "VoidFeatherB", at(0.1, 0.18000000000000002, -0.31, 0, 0, -62), V(0.66, 0.6, 0.66) }, { "VoidFeatherA", at(0.1, 0.16, -0.32, 0, 0, -86), V(0.66, 0.52, 0.66) }, { "VoidFeatherB", at(0.1, 0.14, -0.33, 0, 0, -110), V(0.66, 0.42, 0.66) }, { "VoidFeatherA", at(0.1, 0.12000000000000001, -0.34, 0, 0, -134), V(0.66, 0.34, 0.66) } }, 1.4),
 		S(with(man(TURNED, rgb(30, 44, 92), rgb(16, 26, 66), rgb(10, 16, 44), rgb(150, 230, 255), { 20, 20 }, { 46, 14 }), {
-			{ "VoidPlate", TURNED * at(0, 0, 0, 0, 180), 0.2 }, { "VoidCrown", TURNED * at(0, 0.335, 0, 0, 180), 0.2 }, { "VoidBlade", at(0.36, -0.42, 0.3, 0, 20, -8), V(1.2, 0.86, 1) },
+			{ "VoidPlate", TURNED * at(0, 0, 0, 0, 180), 0.2 }, { "VoidCrown", TURNED * at(0, 0.335, 0, 0, 180), 0.2 }, { "VoidBlade", at(0.33, -0.36, 0.3, 0, 20, 14), V(1.1, 0.8, 1) },
 		}), 1.3),
 		P("Star", 0.24, rgb(255, 120, 50), { x = -0.38, y = 0.5 }), P("Star", 0.2, rgb(255, 225, 80), { x = 0.36, y = 0.62 }), P("Star", 0.2, rgb(120, 235, 100), { x = -0.4, y = -0.3 }), P("Star", 0.22, rgb(190, 100, 255), { x = 0.1, y = 0.84 }),
 	},

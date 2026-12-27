@@ -3,6 +3,33 @@
 -- New text in the game needs a line here: tests/lang.luau tells which one is missing.
 local Lang = {}
 local WORDS = [==[
+ПОГЛОТИТЕЛЬ=ABSORBER
+ВСЕ ЗА ОДНОГО=ALL FOR ONE
+ВСЕ СТИХИИ=ALL TEN
+Кража=Theft
+КРАЖА=THEFT
+ПУСТО=EMPTY
+КЛИНОК=BLADE
+ЗЕРКАЛО=MIRROR
+Бьёт врагов их же силой.=Beats enemies with their own power.
+Особый герой: крадёт способности врагов. Навсегда=A special hero who steals enemy powers. Forever
+Бьёт врага и копирует его способность на 20 секунд=Hits an enemy and copies his power for 20 seconds
+Веер светящихся перьев. Каждое само находит врага=A fan of glowing feathers. Each one finds an enemy by itself
+Клинок вырастает и рассекает всё впереди=The blade grows and cuts everything ahead
+Взлетаешь на крыльях и падаешь на врага с клинком=Fly up on your wings and dive at an enemy with the blade
+Одну секунду отбрасывает удары обратно в того, кто бьёт=For one second throws hits back at whoever strikes
+Крылья раскрываются, и клинки всех десяти стихий бьют разом=The wings open and the blades of all ten elements strike at once
+Сначала укради способность врага=Steal an enemy power first
+Попал? Его способность на кнопке {}=Hit? His power is on button {1}
+Попал? Его способность на новой кнопке=Hit? His power is on the new button
+Пока зеркала вокруг тебя, удары летят обратно=While the mirrors are around you, hits fly back
+{} осколков={1} shards
+Не хватает осколков: {}. Их дают боссы={1} more shards needed. Bosses drop them
+Синие шпили=Blue Spires
+Лазурный сад=Azure Garden
+Краденые огни=Stolen Fires
+Собор стихий=Cathedral of Elements
+Костюмы стихий=Element Costumes
 ГРОЗОВОЙ ДРАКОН=STORM DRAGON
 Грозовой дракон=Storm Dragon
 В пещере просыпается грозовой дракон!=The Storm Dragon wakes up in its cave!

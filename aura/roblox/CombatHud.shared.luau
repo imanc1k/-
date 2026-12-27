@@ -10,6 +10,7 @@ local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
+local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 local player = Players.LocalPlayer
 
 local INK, PANEL, WHITE = Color3.fromRGB(10, 12, 20), Color3.fromRGB(20, 23, 36), Color3.new(1, 1, 1)
@@ -102,8 +103,8 @@ Hud.parts = { make = make, tween = tween, round = round, stroke = stroke, text =
 
 -- Phones and tablets: three rows round Roblox's jump button, right of the hero. x and y of the middle from the lower right corner, width.
 local TOUCH = {
-	small = { punch = { 143, 58, 82 }, dash = { 218, 48, 54 }, wave = { 236, 134, 58 }, rain = { 172, 134, 58 }, skill = { 108, 134, 58 }, four = { 44, 134, 58 }, five = { 104, 199, 58 }, ult = { 176, 207, 72 } },
-	large = { punch = { 228, 140, 100 }, dash = { 322, 126, 68 }, wave = { 306, 255, 74 }, rain = { 224, 255, 74 }, skill = { 142, 255, 74 }, four = { 60, 255, 74 }, five = { 142, 337, 74 }, ult = { 234, 346, 92 } },
+	small = { punch = { 143, 58, 82 }, dash = { 218, 48, 54 }, wave = { 236, 134, 58 }, rain = { 172, 134, 58 }, skill = { 108, 134, 58 }, four = { 44, 134, 58 }, five = { 104, 199, 58 }, stolen = { 246, 200, 58 }, ult = { 176, 207, 72 } },
+	large = { punch = { 228, 140, 100 }, dash = { 322, 126, 68 }, wave = { 306, 255, 74 }, rain = { 224, 255, 74 }, skill = { 142, 255, 74 }, four = { 60, 255, 74 }, five = { 142, 337, 74 }, stolen = { 324, 341, 74 }, ult = { 234, 346, 92 } },
 }
 
 -- api: attack(down), dash(), dashes(), cast(slot), aim(input), release(), pick(kind), buy(kind), mode(), aiming(), ready, total, touch(boolean), set(name, value)
@@ -123,6 +124,9 @@ function Hud.build(api: any): any
 		slots[slot] = disk(gui, Heroes.KEYS[slot])
 		slots[slot].button.Name = if slot == "ult" then "Ult" else slot
 	end
+	local stolen = disk(gui, Heroes.KEYS.stolen) -- only the thief has it: the power he has taken
+	stolen.button.Name, stolen.button.Visible = "Stolen", false
+	stolen.button.Activated:Connect(function() api.cast("stolen") end)
 	local tip = text(gui, "", 16, WHITE, { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, 40), Position = UDim2.new(0.5, 0, 1, -108), Font = BLACK, TextWrapped = true, TextTransparency = 1 })
 	local tipEdge = make("UIStroke", tip, { Color = INK, Thickness = 2, Transparency = 1 })
 	local tipMark = 0
@@ -176,10 +180,11 @@ function Hud.build(api: any): any
 
 	local touch = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
 	api.touch(touch)
+	local shown = "" -- the hero whose buttons these are
 	local own: Disk? = nil -- the button of the list of heroes
 	local function layout()
 		local size = gui.AbsoluteSize
-		for _, d in { punch, dash, own } do d.key.Visible = not touch end
+		for _, d in { punch, dash, stolen, own } do d.key.Visible = not touch end
 		for _, d in slots do d.key.Visible = not touch end
 		local function put(d: Disk, x: number, y: number, width: number) -- middle of the button, measured from the lower right corner
 			d.button.Position, d.button.Size = UDim2.new(1, -x, 1, -y), UDim2.fromOffset(width, width)
@@ -188,17 +193,19 @@ function Hud.build(api: any): any
 		if touch then -- on a tablet Roblox's jump button is larger and stands further in
 			local small = math.min(size.X, size.Y) <= 500
 			for name, spot in if small then TOUCH.small else TOUCH.large do
-				put(if name == "punch" then punch elseif name == "dash" then dash else slots[name], table.unpack(spot))
+				put(if name == "punch" then punch elseif name == "dash" then dash elseif name == "stolen" then stolen else slots[name], table.unpack(spot))
 			end
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(1, 0), Enum.TextXAlignment.Right, Enum.TextYAlignment.Top -- above the buttons, right of the coins
 			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, if player:GetAttribute("Admin") then -468 else -414, 0, 60), if small then 15 else 18 -- the owner has one button more there
 		else
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(0.5, 1), Enum.TextXAlignment.Center, Enum.TextYAlignment.Bottom
 			tip.Size, tip.TextSize = UDim2.fromOffset(460, 40), 16
-			local step = math.min(84, (size.X - 40) / 8)
-			for i, d in { punch, dash, slots.wave, slots.rain, slots.skill, slots.four, slots.five, slots.ult } do
-				put(d, 0, 54, if i == 1 or i == 8 then step * 0.93 else step * 0.86)
-				d.button.Position = UDim2.new(0.5, (i - 4.5) * step, 1, -54)
+			local row = { punch, dash, slots.wave, slots.rain, slots.skill, slots.four, slots.five, slots.ult }
+			if shown == "void" then table.insert(row, 8, stolen) end
+			local step = math.min(84, (size.X - 40) / #row)
+			for i, d in row do
+				put(d, 0, 54, if i == 1 or i == #row then step * 0.93 else step * 0.86)
+				d.button.Position = UDim2.new(0.5, (i - (#row + 1) / 2) * step, 1, -54)
 			end
 			tip.Position = UDim2.new(0.5, 0, 1, -108)
 		end
@@ -214,9 +221,12 @@ function Hud.build(api: any): any
 	end)
 	layout()
 
-	local shown = ""
+	local held_: string? = nil -- the stolen power on the button
 	local function dress(kind: string) -- colours, pictures and names of the hero
 		shown = kind
+		stolen.button.Visible = kind == "void"
+		held_ = nil
+		layout()
 		local hero = Heroes.list[kind]
 		local main, deep, dark = if hero then hero.main else Color3.fromRGB(255, 205, 110), if hero then hero.deep else Color3.fromRGB(150, 90, 30), if hero then hero.dark else Color3.fromRGB(40, 28, 14)
 		for _, d in { punch, dash } do
@@ -232,6 +242,40 @@ function Hud.build(api: any): any
 		end
 	end
 
+	local function robbed(now: number) -- the button of the stolen power: whose it is, how long he still has it, how long it rests
+		local d = stolen
+		local kind, slot = Heroes.stolen(player.Character)
+		local key = if kind then `{kind}_{slot}` else "none"
+		if key ~= held_ then
+			held_ = key
+			local hero = Heroes.list[kind or "void"]
+			Icons.icon(d.icon, kind or "void", slot or "wave")
+			d.fill.Color = ColorSequence.new(hero.deep:Lerp(hero.dark, 0.25), hero.dark)
+			if kind then
+				d.scale.Scale = 1.3
+				tween(d.scale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+			end
+		end
+		Icons.fade(d.icon, if kind then 0 else 0.7)
+		local number, words, left = "", "ПУСТО", 0
+		d.edge.Color, d.edge.Thickness = Color3.fromRGB(90, 110, 150), 2.5
+		if kind and slot then
+			local hero = Heroes.list[kind]
+			local out = Heroes.again(player.Character, kind, slot)
+			local ends = math.max(((player.Character :: Model):GetAttribute("StolenEnds") or 0) - workspace:GetServerTimeNow(), 0)
+			words = out or `{hero.powers[slot].name}  {math.ceil(ends)}` -- two spaces: Lang puts the two halves into English one by one
+			d.edge.Color, d.edge.Thickness = hero.main:Lerp(WHITE, 0.35 + 0.35 * math.sin(now * (if out or ends < 5 then 12 else 5))), 4
+			local seconds = (api.ready.stolen or 0) - now
+			if seconds > 0 and not out then
+				left = math.clamp(seconds / math.max(api.total.stolen or 1, 0.1), 0, 1)
+				number = if seconds >= 1 then tostring(math.ceil(seconds)) else string.format("%.1f", seconds)
+			end
+		end
+		dim(d, left)
+		if d.count.Text ~= number then d.count.Text = number end
+		if d.name.Text ~= words then d.name.Text = words end
+	end
+
 	local tick_, charged, taught = 0, true, 0
 	RunService.Heartbeat:Connect(function(dt)
 		tick_ += dt
@@ -240,6 +284,7 @@ function Hud.build(api: any): any
 		local kind = api.mode()
 		if kind ~= shown then dress(kind) end
 		local now = os.clock()
+		if kind == "void" then robbed(now) end
 		local hero = Heroes.list[kind]
 		local left, back = api.dashes()
 		dim(dash, if left > 0 then 0 else math.clamp((back - now) / Moves.dash.cooldown, 0, 1))
@@ -310,7 +355,7 @@ function Hud.build(api: any): any
 	local purse = text(window, "", 18, GOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -62, 0, 0), Size = UDim2.new(0.4, 0, 0, 44), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
 
 	local grid = make("Frame", window, { Position = UDim2.fromOffset(12, 46), Size = UDim2.new(0.6, -18, 1, -58), BackgroundTransparency = 1 })
-	make("UIGridLayout", grid, { CellSize = UDim2.new(0.2, -7, 0.5, -5), CellPadding = UDim2.fromOffset(7, 8), SortOrder = Enum.SortOrder.LayoutOrder })
+	make("UIGridLayout", grid, { CellSize = UDim2.new(0.25, -6, 1 / 3, -6), CellPadding = UDim2.fromOffset(7, 8), SortOrder = Enum.SortOrder.LayoutOrder })
 	local side = make("Frame", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 46), Size = UDim2.new(0.4, -10, 1, -58), BackgroundColor3 = PANEL, BackgroundTransparency = 0.2, ClipsDescendants = true })
 	round(side, 14)
 	local sideEdge = stroke(side, WHITE, 2)
@@ -372,13 +417,17 @@ function Hud.build(api: any): any
 	round(go, 12)
 	make("UIStroke", go, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
 
+	local robux = make("TextButton", side, { Name = "Robux", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -9), Size = UDim2.new(0.42, -14, 0, 42), BackgroundColor3 = Color3.fromRGB(52, 178, 84), Font = BLACK, TextSize = 17, TextColor3 = WHITE, Text = "", Visible = false })
+	round(robux, 12)
+	make("UIStroke", robux, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
 	local looking = "dragon"
 	local cards: { [string]: any } = {}
 	local function owned(kind: string): boolean return Heroes.owns(player, kind) end
 	local GREY, RED = Color3.fromRGB(70, 78, 104), Color3.fromRGB(110, 60, 62)
 	function refresh()
 		local coins, current = player:GetAttribute("Coins") or 0, player:GetAttribute("Hero")
-		purse.Text = `{Data.text(coins)} монет`
+		local shards = player:GetAttribute("Shards") or 0
+		purse.Text = if Heroes.list[looking].shards then `{Data.text(shards)} осколков` else `{Data.text(coins)} монет`
 		heading.Text = if current then "СТИХИИ" else GREETING
 		close.Visible = current ~= nil
 		for kind, card in cards do
@@ -388,8 +437,8 @@ function Hud.build(api: any): any
 			card.edge.Thickness = if kind == looking then 3.5 elseif kind == current then 2.5 else 1.2
 			card.veil.BackgroundTransparency = if mine then 1 else 0.45 -- those that are not bought yet stand in the shadow
 			local taken = Heroes.holder(kind, player) ~= nil
-			card.price.Text = if kind == current then "ТВОЯ" elseif taken then "ЗАНЯТО" elseif mine then "ОТКРЫТ" else Data.text(hero.price)
-			card.price.TextColor3 = if kind == current then GREEN elseif taken then Color3.fromRGB(255, 130, 130) elseif mine then Color3.fromRGB(200, 210, 235) elseif coins >= hero.price then Color3.fromRGB(150, 255, 170) else GOLD
+			card.price.Text = if kind == current then "ТВОЯ" elseif taken then "ЗАНЯТО" elseif mine then "ОТКРЫТ" elseif hero.shards then `{hero.shards} осколков` else Data.text(hero.price)
+			card.price.TextColor3 = if kind == current then GREEN elseif taken then Color3.fromRGB(255, 130, 130) elseif mine then Color3.fromRGB(200, 210, 235) elseif (if hero.shards then shards >= hero.shards else coins >= hero.price) then Color3.fromRGB(150, 255, 170) else GOLD
 		end
 		local hero = Heroes.list[looking]
 		title.Text, title.TextColor3 = hero.name, hero.main:Lerp(WHITE, 0.25)
@@ -406,6 +455,8 @@ function Hud.build(api: any): any
 		end
 		if looking == current then
 			go.Text, go.BackgroundColor3 = "ТЫ УЖЕ ИГРАЕШЬ ЗА НЕГО", GREY
+		elseif current and owned(looking) and hero.shards then
+			go.Text, go.BackgroundColor3 = "ИГРАТЬ", Color3.fromRGB(52, 178, 84) -- he is paid for: his owner may change to him at any time
 		elseif current and owned(looking) then
 			go.Text, go.BackgroundColor3 = "ВЫБОР ПРИ ВХОДЕ", GREY -- picked once for the whole visit
 		elseif not current and Heroes.holder(looking, player) then
@@ -414,11 +465,19 @@ function Hud.build(api: any): any
 			go.Text, go.BackgroundColor3 = "ИГРАТЬ В ЭТОТ РАЗ", Color3.fromRGB(52, 178, 84)
 		elseif owned(looking) then
 			go.Text, go.BackgroundColor3 = "ИГРАТЬ", Color3.fromRGB(52, 178, 84)
+		elseif hero.shards then
+			go.Text, go.BackgroundColor3 = Heroes.offer(hero, shards)
 		elseif coins >= hero.price then
 			go.Text, go.BackgroundColor3 = `КУПИТЬ ЗА {Data.text(hero.price)}`, Color3.fromRGB(214, 150, 30)
 		else
 			go.Text, go.BackgroundColor3 = `НУЖНО ЕЩЁ {Data.text(hero.price - coins)}`, Color3.fromRGB(110, 60, 62)
 		end
+		local good = if hero.shards and not owned(looking) then Shop.hero(looking) else nil -- the second way to him
+		robux.Visible = good ~= nil
+		go.AnchorPoint, go.Position = if good then Vector2.new(0, 1) else Vector2.new(0.5, 1), if good then UDim2.new(0, 10, 1, -9) else UDim2.new(0.5, 0, 1, -9)
+		go.Size = if good then UDim2.new(0.58, -10, 0, 42) else UDim2.new(1, -20, 0, 42)
+		go.TextSize = if good then 14 else 18
+		if good then robux.Text = `{good.price} R$` end
 	end
 	for i, kind in Heroes.order do
 		local hero = Heroes.list[kind]
@@ -431,9 +490,9 @@ function Hud.build(api: any): any
 		Icons.face(face, kind)
 		local veil = make("Frame", card, { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 		round(veil, 12)
-		local name = text(card, hero.name, 14, WHITE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -17), Size = UDim2.new(1, 0, 0, 17), Font = BLACK, ZIndex = 3 })
+		local name = text(card, hero.name, if hero.shards then 10 else 14, WHITE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -17), Size = UDim2.new(1, 0, 0, 17), Font = BLACK, ZIndex = 3 })
 		make("UIStroke", name, { Color = INK, Thickness = 2.5 })
-		local price = text(card, "", 12, GOLD, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 15), Font = BLACK, ZIndex = 3 })
+		local price = text(card, "", if hero.shards then 9 else 12, GOLD, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -2), Size = UDim2.new(1, 0, 0, 15), Font = BLACK, ZIndex = 3 })
 		cards[kind] = { edge = edge, veil = veil, price = price }
 		card.Activated:Connect(function()
 			looking, asked = kind, nil
@@ -459,11 +518,17 @@ function Hud.build(api: any): any
 		looking, asked = kind, nil
 		if menu.Enabled then refresh() end
 	end
+	robux.Activated:Connect(function()
+		local good = Shop.hero(looking)
+		if good then api.robux(good.key) end
+	end)
 	go.Activated:Connect(function()
 		local coins, hero = player:GetAttribute("Coins") or 0, Heroes.list[looking]
 		local current = player:GetAttribute("Hero")
 		if looking == current then
 			open(false)
+		elseif owned(looking) and hero.shards then
+			api.pick(looking)
 		elseif not current and not Heroes.holder(looking, player) and (owned(looking) or Heroes.lent(player) == looking) then
 			api.pick(looking)
 		elseif owned(looking) or not current and Heroes.holder(looking, player) then
@@ -490,12 +555,12 @@ function Hud.build(api: any): any
 	end
 	player:GetAttributeChangedSignal("Hero"):Connect(heroChanged)
 	Heroes.watch(function() if menu.Enabled then refresh() end end)
-	player:GetAttributeChangedSignal("Coins"):Connect(function() if menu.Enabled then refresh() end end)
+	for _, name in { "Coins", "Shards" } do player:GetAttributeChangedSignal(name):Connect(function() if menu.Enabled then refresh() end end) end
 	for _, kind in Heroes.order do
 		player:GetAttributeChangedSignal("Own_" .. kind):Connect(function()
 			if not menu.Enabled then return end
 			refresh()
-			if player:GetAttribute("Own_" .. kind) and looking == kind and not player:GetAttribute("Hero") then api.pick(kind) end -- just bought: play it
+			if player:GetAttribute("Own_" .. kind) and looking == kind and (Heroes.list[kind].shards or not player:GetAttribute("Hero")) then api.pick(kind) end -- just bought: play it
 		end)
 	end
 	heroChanged()

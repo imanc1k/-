@@ -139,7 +139,7 @@ check("more of them later", bodies() >= 5 and bodies() <= 8, bodies())
 check("at most three auras during the parade", #dressed() <= 3, #dressed())
 Sim.advance(7.5)
 errors()
-check("all ten stand there", bodies() == 10, bodies())
+check("all ten stand there", bodies() == 11, bodies())
 check("the choice is open", find("Choice").Visible)
 check("the first hero wears his aura, nobody else", table.concat(dressed(), ",") == "dragon", table.concat(dressed(), ","))
 check("a free hero can be played", find("Go").Text == "ИГРАТЬ", find("Go").Text)
@@ -186,7 +186,7 @@ for kind, words in { demon = "ИГРАТЬ", water = "ИГРАТЬ", wind = "И�
 end
 for _, kind in Heroes.order do look(kind) Sim.advance(1.2) end
 errors()
-check("the last one of a look at everybody", table.concat(dressed(), ",") == "demon")
+check("the last one of a look at everybody", table.concat(dressed(), ",") == "void")
 key(Enum.KeyCode.Right)
 Sim.advance(0.1)
 check("the arrow goes round to the first one", find("Card"):FindFirstChildOfClass("TextLabel").Text == Heroes.list.dragon.name)

@@ -31,10 +31,11 @@ local STYLES: { [string]: Style } = { -- time: seconds until the circle is open
 local NEWER = { -- picture, seconds until it is open, pitch of its sound
 	demon = { "rbxassetid://__SEALDEMON__", 0.6, 0.5 }, bolt = { "rbxassetid://__SEALBOLT__", 0.32, 1.8 }, water = { "rbxassetid://__SEALWATER__", 0.55, 0.9 }, earth = { "rbxassetid://__SEALEARTH__", 0.6, 0.4 },
 	wind = { "rbxassetid://__SEALWIND__", 0.5, 1.4 }, light = { "rbxassetid://__SEALLIGHT__", 0.5, 1.7 }, poison = { "rbxassetid://__SEALPOISON__", 0.6, 0.65 },
+	void = { "rbxassetid://__SEALLIGHT__", 0.45, 1.1, Color3.fromRGB(90, 170, 255) }, -- takes his circle too
 }
 for kind, n in NEWER do
 	local hero = Heroes.list[kind]
-	STYLES[kind] = { picture = n[1], tint = Color3.new(1, 1, 1), pale = hero.pale, main = hero.main, deep = hero.deep, time = n[2], pitch = n[3] }
+	STYLES[kind] = { picture = n[1], tint = n[4] or Color3.new(1, 1, 1), pale = hero.pale, main = hero.main, deep = hero.deep, time = n[2], pitch = n[3] }
 end
 local LANCE = { Lance_0 = Color3.fromRGB(20, 75, 170), Lance_1 = Color3.fromRGB(45, 130, 205), Lance_2 = Color3.fromRGB(105, 180, 225) } -- neon: brighter ones glow white
 local CLOSE = 0.35 -- seconds of the closing

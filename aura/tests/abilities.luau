@@ -648,7 +648,7 @@ for _, kind in if process.args[1] then { process.args[1] } else { "normal", tabl
 			dots = math.max(dots, particles())
 		end)
 		local hits, total = hurtSince(sent)
-		check(`{kind} {name}: hits`, hits > 0, `{hits} hits, {total} damage, at most {most} parts and {dots} particles`)
+		check(`{kind} {name}: hits`, hits > 0 or kind == "void" and name == "five", `{hits} hits, {total} damage, at most {most} parts and {dots} particles`)
 		check(`{kind} {name}: no errors`, #Sim.errors == swung)
 		root.CFrame = CF.new(0, 3, 40) -- away from the dummies: they strike whoever stands near
 		Sim.advance(6)

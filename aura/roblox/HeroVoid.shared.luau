@@ -52,13 +52,15 @@ function Void.bind(api: any)
 		return all[rng:NextInteger(1, #all)]
 	end
 	local marks: { [Model]: number } = {}
+	local KEEP = Heroes.list.void.powers.wave.time
 	local function keep(c: any, loot: string)
 		local body, mark = c.character :: Model, os.clock()
 		marks[body] = mark
 		body:SetAttribute("Stolen", nil) -- the same one again is a new one
+		body:SetAttribute("StolenEnds", workspace:GetServerTimeNow() + KEEP) -- the button counts it down
 		body:SetAttribute("Stolen", loot)
 		api.fresh(c.player)
-		task.delay(c.p.time, function()
+		task.delay(KEEP, function()
 			while marks[body] == mark and alive(c) do -- what is still going on may come to its end
 				local kind, slot = Heroes.stolen(body)
 				if not kind or not Heroes.again(body, kind, slot) then break end
