@@ -8,8 +8,10 @@ local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 local Trial = require(ReplicatedStorage:WaitForChild("TrialData")) :: any
+local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Daily = require(ReplicatedStorage:WaitForChild("DailyData")) :: any
 local Shards = require(ReplicatedStorage:WaitForChild("ShardData")) :: any
+local Pets = require(ReplicatedStorage:WaitForChild("PetData")) :: any
 local RunService = game:GetService("RunService")
 local MarketplaceService = game:GetService("MarketplaceService")
 
@@ -34,7 +36,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any }
+type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string? }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -234,10 +236,12 @@ local function show(p: Profile)
 end
 
 local function unlock(p: Profile)
-	p.income = Data.income(p.owned) * (if p.passes.Double then 2 else 1) * Daily.company(p.player:GetAttribute("Friends") or 0) -- the rewards of the fight, the hill and the crates follow the income
+	p.income = Data.income(p.owned) * (if p.passes.Double then 2 else 1) * Daily.company(p.player:GetAttribute("Friends") or 0) * (1 + Pets.bonus(p.pet, p.pets[p.pet or ""]) / 100) -- the rewards of the fight, the hill and the crates follow the income
 	for _, item in Data.ITEMS do
 		if item.unlock then p.player:SetAttribute("Has_" .. item.unlock, p.owned[item.id] == true or p.trial) end
 	end
+	p.player:SetAttribute("Pets", Pets.write(p.pets))
+	p.player:SetAttribute("Pet", p.pet)
 	p.player:SetAttribute("Costume", if p.owned.suit and p.settings.costume ~= false then true else nil) -- CostumeServer dresses him
 end
 
@@ -446,6 +450,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 	for id in p.owned do table.insert(list, id) end
 	for kind in p.heroes do table.insert(heroes, kind) end
 	local coins, shards, receipts = p.coins + math.floor(p.bank), p.shards, table.clone(p.receipts)
+	local pets, pet = table.clone(p.pets), p.pet
 	local daily = p.daily -- never changed, only replaced (TycoonDaily)
 	local boosts = {} -- seconds left
 	for key, ends in p.boosts do boosts[key] = math.max(math.floor(ends - os.clock()), 0) end
@@ -457,6 +462,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 				if not mine then return nil end -- another server has taken over
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
 				old.receipts, old.boosts, old.shards, old.daily = receipts, boosts, shards, daily
+				old.pets, old.pet = pets, pet
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -536,6 +542,45 @@ local function sell(p: Profile, kind: any) -- a hero
 	remote:FireClient(p.player, "hero", kind)
 	task.spawn(save, p, false) -- a big one: do not wait for the next round
 end
+
+-- Pets (PetData) --------------------------------------------------------------------------------------------------------
+local luck = Random.new()
+local function hatch(p: Profile, egg: string): string? -- somebody comes out of an egg that is already paid for
+	local list = Pets.inside(egg, p.pets)
+	if #list == 0 then return nil end
+	local kind = list[luck:NextInteger(1, #list)]
+	p.pets[kind] = (p.pets[kind] or 0) + 1
+	if not p.pet then p.pet = kind end -- the first one comes along at once
+	unlock(p)
+	show(p)
+	remote:FireClient(p.player, "hatched", { egg = egg, kind = kind, level = p.pets[kind] })
+	task.spawn(save, p, false)
+	return kind
+end
+local function buyEgg(p: Profile, egg: any)
+	if type(egg) ~= "string" or not Pets.EGGS[egg] or p.trial or #Pets.inside(egg, p.pets) == 0 then return end
+	local purse, price = if egg == "shard" then "shards" else "coins", Pets.price(egg, p.pets)
+	local mine: number = (p :: any)[purse]
+	if mine < price then
+		if purse == "coins" then remote:FireClient(p.player, "poor", price - mine) end
+		return
+	end
+	(p :: any)[purse] = mine - price
+	hatch(p, egg)
+end
+local function walkPet(p: Profile, kind: any) -- takes one along; the one that is already there goes home
+	if type(kind) ~= "string" or not p.pets[kind] then return end
+	p.pet = if p.pet == kind then nil else kind
+	unlock(p)
+	show(p)
+end
+local nest = Instance.new("BindableFunction") -- an egg as a present, from another server script
+nest.Name = "TycoonEgg"
+nest.OnInvoke = function(player: Player, egg: string): string?
+	local p = profiles[player]
+	return if p and p.ready then hatch(p, egg) else nil
+end
+nest.Parent = ServerStorage
 
 -- Robux -------------------------------------------------------------------------------------------------------------
 local RECEIPTS = 60 -- so many payments are remembered in the save: Roblox may report the same one again
@@ -630,7 +675,7 @@ end
 remote.OnServerEvent:Connect(function(player: Player, what: any, value: any)
 	local p = profiles[player]
 	if not p or not p.ready then return end
-	if what == "hero" then sell(p, value) elseif what == "settings" then configure(p, value) elseif what == "shop" then offer(p, value) end
+	if what == "hero" then sell(p, value) elseif what == "settings" then configure(p, value) elseif what == "shop" then offer(p, value) elseif what == "egg" then buyEgg(p, value) elseif what == "pet" then walkPet(p, value) end
 end)
 
 -- What the owner of the game can do for somebody (AdminServer asks). -------------------------------------------------
@@ -658,6 +703,8 @@ end
 local function restart(p: Profile) -- everything from the beginning, as for somebody who has never been here
 	p.coins, p.bank, p.shards = 0, 0, 0
 	table.clear(p.owned)
+	table.clear(p.pets)
+	p.pet = nil
 	p.settings.costume, p.settings.step, p.new = nil, nil, true
 	lead(p)
 	for kind in p.heroes do p.player:SetAttribute("Own_" .. kind, nil) end
@@ -700,12 +747,12 @@ desk.OnInvoke = function(player: Player, what: string, value: any, from: Player)
 end
 desk.Parent = ServerStorage
 
-local till = Instance.new("BindableFunction") -- HillServer: what the hill and the crates bring. Gives back how much it was
+local till = Instance.new("BindableFunction") -- HillServer and EventServer: what the hill, the crates and a fight of the teams bring. Gives back how much it was
 till.Name = "TycoonPay"
-till.OnInvoke = function(player: Player, what: string, value: boolean): number?
+till.OnInvoke = function(player: Player, what: string, value: any): number?
 	local p = profiles[player]
 	if not p or not p.ready then return nil end
-	local sum = if what == "hill" then Hill.hill(p.income, value) else Hill.crate(p.income, value)
+	local sum = if what == "event" then Event.prize(p.income, value) else (if what == "hill" then Hill.hill(p.income, value) else Hill.crate(p.income, value)) * Event.fold()
 	p.coins = math.min(p.coins + sum, MOST)
 	show(p)
 	step(p, what)
@@ -765,7 +812,7 @@ over.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {}, daily = nil }
+	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -803,7 +850,7 @@ local function join(player: Player)
 		local before = 0
 		player:GetAttributeChangedSignal(name):Connect(function()
 			local now = player:GetAttribute(name) or 0
-			local sum = math.max(now - before, 0) * Data.reward(p.income, dummy) * (if name == "Crowns" then Hill.CROWN else 1)
+			local sum = math.max(now - before, 0) * Data.reward(p.income, dummy) * (if name == "Crowns" then Hill.CROWN else 1) * Event.fold()
 			before = now
 			if sum == 0 or not p.ready or p.trial then return end
 			p.coins += sum
@@ -825,6 +872,10 @@ local function join(player: Player)
 		for _, kind in if type(data.heroes) == "table" then data.heroes else {} do
 			if Heroes.list[kind] then own(p, kind) end
 		end
+		for kind, level in if type(data.pets) == "table" then data.pets else {} do
+			if Pets.list[kind] and type(level) == "number" and level >= 1 then p.pets[kind] = math.min(math.floor(level), Pets.TOP) end
+		end
+		if type(data.pet) == "string" and p.pets[data.pet] then p.pet = data.pet end
 		for _, id in if type(data.receipts) == "table" then data.receipts else {} do table.insert(p.receipts, id) end
 		for key, left in if type(data.boosts) == "table" then data.boosts else {} do
 			if type(left) == "number" and left > 0 then boost(p, key, left) end
@@ -892,7 +943,7 @@ task.spawn(function()
 		for _, p in profiles do
 			local base = p.base
 			if not base then continue end
-			p.bank += p.income * dt
+			p.bank += p.income * dt * Event.fold()
 			walk(p, base, dt)
 			watchGate(p, base)
 			if refresh then boosts(p) end

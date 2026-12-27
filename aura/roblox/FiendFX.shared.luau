@@ -6,7 +6,8 @@ local function module(name: string): any return require(ReplicatedStorage:WaitFo
 local Kit, Moves = module("HeroKit"), module("CombatMoves")
 local FX, ID, up, around, smooth, rng, range, seq, colors = Kit.FX, Kit.ID, Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
 local V, C, A, TAU, rgb = Vector3.new, CFrame.new, CFrame.Angles, 2 * math.pi, Color3.fromRGB
-local PALE, MAIN, DEEP, BLACK = rgb(255, 170, 150), rgb(236, 36, 44), rgb(120, 6, 20), rgb(18, 7, 12)
+local PALE, MAIN, DEEP, BLACK = rgb(222, 180, 255), rgb(150, 44, 255), rgb(62, 10, 128), rgb(14, 8, 20)
+local SKIN = if ID.VoidSkin == "" then {} else { TextureID = ID.VoidSkin } -- the shapes of his powers are violet inside, his own body stays black and red
 local HOT = colors(PALE, MAIN, DEEP)
 local FLAT, HIDDEN = Kit.FLAT, C(0, -500, 0)
 local Fiend = { cast = {}, cue = {}, early = 0.26 }
@@ -51,12 +52,12 @@ local function band(life: number, layers: { any }): any
 	return r
 end
 -- A tendril: a wet skin that can be seen through, bright liquid in it that runs to the point. Two shapes on the same row of bones (src/tendril_meshes.py), laid along a curve.
-local LIQUID, LIGHT = rgb(150, 44, 255), rgb(222, 180, 255)
-local JOINTS = 14
-local function rig(name: string, life: number, props: { [string]: any }): any
+local LIQUID, LIGHT = MAIN, PALE
+local KINDS = { coil = { "FiendCoil", 14, 0.5 }, lash = { "FiendLash", 14, 0.33 }, great = { "FiendGreat", 26, 0.85 } } -- shape, bones, how thick
+local function rig(name: string, joints: number, life: number, props: { [string]: any }): any
 	local part = Kit.mesh(name, HIDDEN, 1, life, props)
 	local r = { part = part, bones = {}, rest = {} }
-	for i = 1, JOINTS do
+	for i = 1, joints do
 		local bone = part:FindFirstChild(string.format("Joint%02d", i), true)
 		if not bone then -- the shapes are not in this place yet
 			part:Destroy()
@@ -87,12 +88,13 @@ local function lay(r: any, frames: { CFrame }) -- every bone goes to its place o
 		now[i] = goal
 	end
 end
-function Fiend.tendril(great: boolean, life: number): any
-	local name = if great then "FiendCoil" else "FiendLash"
-	local skin = rig(name, life, { Transparency = if FX.quality < 0.6 then 0 else 0.28, Reflectance = 0.06 })
-	if not skin then return band(life, { { ID.FiendTail, if great then 1.05 else 0.72, { Brightness = 1.25 } } }) end
-	local core = if FX.quality < 0.6 then nil else rig(name .. "Core", life, Kit.with({ TextureID = "" }, Kit.neon(LIQUID)))
-	local thick = if great then 0.5 else 0.33
+function Fiend.tendril(kind: string, life: number): any
+	local row = KINDS[kind] :: any
+	local name, joints, thick = row[1], row[2], row[3]
+	local clear = if FX.quality < 0.6 then 0 else 0.28
+	local skin = rig(name, joints, life, { Transparency = clear, Reflectance = 0.06 })
+	if not skin then return band(life, { { ID.FiendArm, thick * 2, { Brightness = 1.25 } } }) end
+	local core = if FX.quality < 0.6 then nil else rig(name .. "Core", joints, life, Kit.with({ TextureID = "" }, Kit.neon(LIQUID)))
 	local holder = Instance.new("Folder")
 	holder.Name, holder.Parent = "Tendril", workspace
 	skin.part.Parent = holder
@@ -106,22 +108,35 @@ function Fiend.tendril(great: boolean, life: number): any
 	module("Later"):AddItem(holder, life)
 	local r = { holder = holder, frames = {}, phase = rng:NextNumber(0, 6) }
 	-- as the ropes: leaves `a` along `out`, arrives at `b` along `way`. k below 1: a part of it is still in his back
-	function r.set(a: Vector3, out: Vector3, b: Vector3, way: Vector3, k: number?, bend: number?)
+	-- coil: from b on it winds round `at`: { at, r, share (of its length that gets there), turns, rise, tight (0..1) }
+	function r.set(a: Vector3, out: Vector3, b: Vector3, way: Vector3, k: number?, bend: number?, coil: any?)
 		if not holder.Parent then return end
 		local clock, slide = os.clock(), 1 - math.min(k or 1, 1)
+		local share, ahead, aside = 1, way, way
+		if coil then -- it passes him on the right and goes on round him
+			share, ahead = coil.share, flat(way, out)
+			aside = ahead:Cross(up(1))
+			b, way = coil.at + aside * coil.r - up(coil.rise * 0.5), ahead
+		end
 		local far = (b - a).Magnitude * (bend or 1)
 		local p1, p2 = a + out * far * 0.52, b - way * far * 0.42
 		local side = out:Cross(if math.abs(out.Y) < 0.95 then Kit.UP else Vector3.xAxis).Unit
 		local frames = r.frames
 		local function point(t: number): Vector3
+			if t > share then
+				local u = (t - share) / (1 - share)
+				local angle, wide = u * coil.turns * TAU, coil.r * (1 - 0.18 * u)
+				return coil.at + aside * math.cos(angle) * wide + ahead * math.sin(angle) * wide + up(coil.rise * (u - 0.5))
+			end
+			t /= share
 			local s = 1 - t
 			local ripple = math.sin(t * 8 - clock * 3.2 + r.phase) * 0.2 * t * thick * 2
 			return a * s ^ 3 + p1 * 3 * s * s * t + p2 * 3 * s * t * t + b * t ^ 3 + side * ripple
 		end
-		for i = 1, JOINTS do
-			local t = math.max((i - 1) / (JOINTS - 1) - slide, 0)
+		for i = 1, joints do
+			local t = math.max((i - 1) / (joints - 1) - slide, 0)
 			local at = point(t)
-			local along = unit(if t < 0.97 then point(t + 0.03) - at else at - point(t - 0.03), out)
+			local along = unit(if t < 0.98 then point(t + 0.02) - at else at - point(t - 0.02), out)
 			side = unit(side - along * side:Dot(along), side) -- carried along, so that it never twists
 			frames[i] = CFrame.fromMatrix(at, side, along)
 		end
@@ -134,16 +149,20 @@ function Fiend.tendril(great: boolean, life: number): any
 			clot.CFrame = if slide > 0.6 then HIDDEN else C(point(t * 0.86))
 		end
 	end
-	function r.away() for i = 1, JOINTS do r.frames[i] = HIDDEN * C(0, i * 0.5, 0) end lay(skin, r.frames) if core then lay(core, r.frames) end for _, clot in clots do clot.CFrame = HIDDEN end end
+	function r.clear(k: number) -- 1: not to be seen
+		skin.part.Transparency = math.max(clear, k)
+		for _, x in { if core then core.part else skin.part, table.unpack(clots) } do x.Transparency = math.max(if x == skin.part then clear else 0, k) end
+	end
+	function r.away() for i = 1, joints do r.frames[i] = HIDDEN * C(0, i * 0.5, 0) end lay(skin, r.frames) if core then lay(core, r.frames) end for _, clot in clots do clot.CFrame = HIDDEN end end
 	function r.at(t: number): Vector3 -- a place on it
-		local f = r.frames[math.clamp(math.round(t * (JOINTS - 1)) + 1, 1, JOINTS)]
+		local f = r.frames[math.clamp(math.round(t * (joints - 1)) + 1, 1, joints)]
 		return if f then f.Position else HIDDEN.Position
 	end
 	return r
 end
 -- An arm with a hand that is open or closed. o: width (of the arm), scale (of the hand), life, clear
 function Fiend.arm(o: { [string]: any }): any
-	local props = { Transparency = o.clear or 0 }
+	local props = Kit.with({ Transparency = o.clear or 0 }, SKIN)
 	local r = { rope = band(o.life, { { ID.FiendArm, o.width, { Brightness = 1.3 } } }), open = Kit.mesh("FiendHand", HIDDEN, 0.1, o.life, props), fist = Kit.mesh("FiendFist", HIDDEN, 0.1, o.life, props) }
 	-- out of `base` along `out`, to the wrist `tip`, arriving along `way`; the palm looks along `look`
 	function r.set(base: Vector3, out: Vector3, tip: Vector3, way: Vector3, look: Vector3, closed: boolean, grow: number?, bend: number?)
@@ -175,7 +194,7 @@ function Fiend.spark(at: Vector3, count: number, speed: number, more: { [string]
 -- A flake that is a real thing: chunks of black crystal with a red heart
 local function chips(at: Vector3, count: number, size: number, speed: number, life: number, floor: number?)
 	for i = 1, math.max(math.floor(count * FX.quality), 1) do
-		local part = Kit.mesh("FiendHeart", HIDDEN, 0.1, life + 0.1, if i % 2 == 0 then nil else { TextureID = "", Color = BLACK })
+		local part = Kit.mesh("FiendHeart", HIDDEN, 0.1, life + 0.1, if i % 2 == 0 then Kit.with({ TextureID = "" }, Kit.neon(LIQUID)) else { TextureID = "", Color = BLACK })
 		local out, turn, scale = around(rng:NextNumber(0, TAU), speed * rng:NextNumber(0.3, 0.9), speed * rng:NextNumber(0.2, 0.9)), rng:NextNumber(0, 6), size * rng:NextNumber(0.5, 1.2)
 		during(life, function(t)
 			local now = t * life
@@ -228,6 +247,10 @@ function Fiend.open(character: Model, open: number, time: number) -- the tendril
 	s.goal, s.mark = open, mark
 	task.delay(time, function() if s.mark == mark then s.goal = 0 end end)
 end
+function Fiend.stow(character: Model, time: number) -- back into his body for so long, then they grow again
+	local s = states[character]
+	if s then s.stow = os.clock() + time end
+end
 -- One of them lashes: it coils back to `coil`, shoots to `from`, tears through to `to` and comes home. In studs from the middle of his breast, z back, so that it goes with him.
 -- `hit`: when it is in the middle of its way through them, `rest`: how long it takes to come home.
 function Fiend.lash(character: Model, i: number, coil: Vector3, from: Vector3, to: Vector3, hit: number, rest: number)
@@ -240,14 +263,14 @@ local function veil(character: Model, on: boolean) -- in his true form there is 
 	Fiend.aura.veil(character, on)
 	for _, item in character:GetDescendants() do if item:IsA("BasePart") or item:IsA("Decal") then (item :: any).LocalTransparencyModifier = if on then 1 else 0 end end
 end
--- where it grows, whether it is a great one, folded: tip and where the tip points, open: the same. In studs from the middle of the breast, x outwards, z back.
+-- where it grows, which kind, folded: tip and where the tip points, open: the same. In studs from the middle of the breast, x outwards, z back.
 local TENDRILS = {
-	{ V(0.42, 0.62, 0.42), true, V(3.5, 3.1, 1.3), V(0.5, -0.8, -0.35), V(5.6, 5.6, -2.2), V(0.1, -0.6, -0.8) },
-	{ V(0.5, 0.05, 0.45), true, V(4.3, -0.4, 1.3), V(-0.1, -0.9, -0.45), V(6.9, 1.1, -2.2), V(-0.35, -0.35, -0.85) },
-	{ V(0.34, -0.45, 0.42), false, V(2.9, -2.1, 1.7), V(-0.35, -0.5, -0.8), V(4.9, -1.7, -1.6), V(-0.4, 0.2, -0.9) },
+	{ V(0.42, 0.62, 0.42), "coil", V(3.5, 3.1, 1.3), V(0.5, -0.8, -0.35), V(5.6, 5.6, -2.2), V(0.1, -0.6, -0.8) },
+	{ V(0.5, 0.05, 0.45), "coil", V(4.3, -0.4, 1.3), V(-0.1, -0.9, -0.45), V(6.9, 1.1, -2.2), V(-0.35, -0.35, -0.85) },
+	{ V(0.34, -0.45, 0.42), "lash", V(2.9, -2.1, 1.7), V(-0.35, -0.5, -0.8), V(4.9, -1.7, -1.6), V(-0.4, 0.2, -0.9) },
 }
 Fiend.aura = Kit.aura("demon", function(character: Model, root: BasePart, limbs: any, keep: (any) -> any)
-	local state = { open = 0, goal = 0, stabs = {}, away = false } :: any
+	local state = { open = 0, goal = 0, stabs = {}, away = false, stow = 0, inside = 0 } :: any
 	states[character] = state
 	local function limb(...: string): BasePart
 		for _, name in { ... } do
@@ -286,6 +309,7 @@ Fiend.aura = Kit.aura("demon", function(character: Model, root: BasePart, limbs:
 			last = root.Position
 		end
 		local arrive = 1 - smooth(0, 0.6, t)
+		state.inside = math.clamp(state.inside + (if os.clock() < state.stow then 7 else -1.6) * dt, 0, 1)
 		local grow = 0.3 + 0.7 * smooth(0.05, 0.5, t)
 		local beat = math.max(math.sin(t * 5.2), 0) ^ 6 + 0.6 * math.max(math.sin(t * 5.2 - 0.9), 0) ^ 6
 		if state.away then
@@ -344,7 +368,7 @@ Fiend.aura = Kit.aura("demon", function(character: Model, root: BasePart, limbs:
 				along = unit(along:Lerp(unit(b - a, along), out2), along)
 				bend = 1.2 - 0.5 * out2
 			end
-			tendrils[i].set(a, out, a:Lerp(b, grow), along, if tendrils[i].at then smooth(0.05, 0.7, t) else grow, bend)
+			tendrils[i].set(a, out, a:Lerp(b, grow), along, if tendrils[i].at then smooth(0.05, 0.7, t) * (1 - smooth(0, 1, state.inside)) else grow, bend)
 		end
 		for i, d in drops do
 			d.age += dt
@@ -363,7 +387,7 @@ end)
 
 -- A gate: black horns out of the floor and in them a hole where something moves. set(where it stands, how far open)
 local function gate(life: number): any
-	local frame, hole = Kit.mesh("FiendGate", HIDDEN, 0.1, life), FX.anchor(HIDDEN, V(1, 1, 0.1), life)
+	local frame, hole = Kit.mesh("FiendGate", HIDDEN, 0.1, life, SKIN), FX.anchor(HIDDEN, V(1, 1, 0.1), life)
 	local hall = {}
 	for i, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 		local d = Instance.new("Decal")
@@ -464,7 +488,7 @@ function Fiend.cast.wave(c: any)
 	local p, root = c.p, c.root :: BasePart
 	local target = Kit.rootOf(c.data.target)
 	local life = p.fly + p.stay + p.time + 1.6
-	local arm = Fiend.arm({ width = 2.3, scale = 3.5, life = life })
+	local arm = Fiend.tendril("great", life) -- as thick as he himself
 	local g = { mode = "fly", since = os.clock(), target = target, tip = root.Position } :: any
 	c.grip = g
 	Fiend.open(c.character, 0.8, p.fly + 0.5)
@@ -481,25 +505,26 @@ function Fiend.cast.wave(c: any)
 		local base = body * V(1.1, 0.7, 1.3)
 		local out = body:VectorToWorldSpace(V(0.7, 0.55, 0.45).Unit)
 		local goal = if g.target and g.target.Parent then g.target.Position else g.miss or g.tip
-		local closed, grow, bend = false, 1, 0.8
-		local wrist = goal
+		local grow, bend, coil = 1, 0.8, nil :: any
 		if g.mode == "fly" then
 			local k = math.min(s / p.fly, 1) ^ 0.8
 			way = unit(goal - base, way)
-			g.tip = base:Lerp(goal - way * 2.4, k)
+			g.tip = base:Lerp(goal - way * 1.2, k)
+			bend = 1.3 - 0.6 * k
 			grow = 0.35 + 0.65 * k
 			if s > p.fly + 0.08 then set(if g.target and g.held ~= false then "hold" else "home") end
 		elseif g.mode == "hold" then
 			way = unit(way:Lerp(unit(goal - base, way), math.min(dt * 12, 1)), way)
-			wrist = goal - way * 2 + up(-0.3) + V(rng:NextNumber(-1, 1), rng:NextNumber(-1, 1), rng:NextNumber(-1, 1)) * 0.06
-			g.tip = g.tip:Lerp(wrist, math.min(dt * 26, 1))
-			closed = s > 0.03
+			g.tip = goal
+			local shut = smooth(0, 0.2, s)
+			local pull = 1 + 0.07 * math.sin(s * 11) -- it squeezes him again and again
+			if g.held then coil = { at = goal - up(0.3), r = (3.6 - 1.75 * shut) * pull, share = 0.98 - 0.5 * shut, turns = 1.7 * shut, rise = 2.6 * shut } end
 			if s > 0.35 and not g.held then set("home") end
 		elseif g.mode == "throw" then -- it goes along with him and lets go
 			local k = math.min(s / 0.16, 1)
 			way = unit(way:Lerp(unit(g.look + up(0.2), way), k), way)
 			g.tip = g.from:Lerp(g.from + g.look * 7 + up(1.5), 1 - (1 - k) ^ 2)
-			closed = s < 0.1
+			if s < 0.1 then coil = { at = g.tip, r = 1.9, share = 0.48, turns = 1.7, rise = 2.6 } end
 			if s > 0.24 then set("home") end
 		else
 			local k = smooth(0, 0.34, s)
@@ -507,18 +532,19 @@ function Fiend.cast.wave(c: any)
 			grow = 1 - 0.8 * k
 			if s > 0.36 then
 				g.over = true
-				arm.gone()
+				arm.holder:Destroy()
 				return
 			end
 		end
-		arm.set(base, out, g.tip, way, up(-1):Lerp(-body.RightVector, 0.5), closed, grow, bend)
-	end, arm.gone)
+		arm.set(base, out, g.tip, way, grow, bend, coil)
+	end, function() arm.holder:Destroy() end)
 	task.delay(p.fly, function()
 		local at = if target and target.Parent then target.Position else c.at + up(1)
 		if target then
 			Kit.sound(at, "FiendGrab", 1.3, 0.9)
 			Kit.shake(at, 1.6, 0.25)
 			Fiend.spark(at, 10, 26)
+			splash(at, c.look, 12, Kit.ground(at).Y)
 		end
 		ash(at, 12, 0.6, 18, 0.8)
 	end)
@@ -543,10 +569,11 @@ function Fiend.cue.wave(c: any, what: string, goal: Vector3?, look: Vector3?)
 		task.delay(p.time, function()
 			Kit.sound(goal, "FiendThrow", 1.4, 0.9)
 			Kit.shake(goal, 2.8, 0.4)
-			Kit.crack(goal, 15, 1.8, rgb(255, 60, 40))
+			Kit.crack(goal, 15, 1.8, LIQUID)
 			ash(goal + up(0.8), 26, 0.9, 30, 1.2, { up = -30 })
 			chips(goal + up(0.6), 9, 0.8, 26, 1, goal.Y)
-			Kit.mist(goal + up(1), math.ceil(6 * FX.quality), 6, 16, 0.9, colors(rgb(50, 26, 32), rgb(20, 10, 14)), { LightEmission = 0 })
+			splash(goal + up(0.8), up(0.7), 20, goal.Y)
+			Kit.mist(goal + up(1), math.ceil(6 * FX.quality), 6, 16, 0.9, colors(rgb(44, 28, 62), rgb(18, 10, 28)), { LightEmission = 0 })
 		end)
 	end
 end
@@ -564,8 +591,8 @@ function Fiend.cast.rain(c: any)
 	c.heart = h
 	local hand = Kit.limbs(c.character).left
 	local heart = Kit.mesh("FiendHeart", HIDDEN, 0.1, life, { Material = Enum.Material.Neon })
-	local claw = Fiend.arm({ width = 0.9, scale = 1.5, life = p.fly + 0.5 }) -- it goes into his breast and comes back with it
-	local thread = band(life, { { ID.FiendThread, 0.5, { LightEmission = 0.9, LightInfluence = 0, Brightness = 1.5, Transparency = seq(0.35, 0.75, 0.35), Color = colors(PALE, MAIN, DEEP) } } })
+	local claw = Fiend.tendril("coil", p.fly + 0.5) -- it goes into his breast and comes back with it
+	local thread = band(life, { { ID.FiendThread, 0.8, { LightEmission = 0.9, LightInfluence = 0, Brightness = 2, Transparency = seq(0.35, 0.75, 0.35), Color = colors(PALE, MAIN, DEEP) } } })
 	Kit.sound(root, "FiendReach", 0.9, 1.3)
 	local born, bent = os.clock(), nil
 	local function seat(): Vector3 return Kit.palm(hand) + root.CFrame.LookVector * 0.9 + up(1.15) end
@@ -576,13 +603,14 @@ function Fiend.cast.rain(c: any)
 		local base = root.CFrame * V(-0.7, 0.6, 0.9)
 		local k = if now < p.fly * 0.7 then (now / (p.fly * 0.7)) ^ 0.7 else 1 - smooth(p.fly * 0.8, p.fly + 0.35, now)
 		local way = unit(target.Position - base, c.look)
-		claw.set(base, root.CFrame:VectorToWorldSpace(V(-0.8, 0.4, 0.3).Unit), base:Lerp(target.Position - way * 0.9, k), way, up(-1), now > p.fly * 0.75, 0.5 + 0.5 * k, 0.8)
-	end, claw.gone)
+		claw.set(base, root.CFrame:VectorToWorldSpace(V(-0.8, 0.4, 0.3).Unit), base:Lerp(target.Position + way * 0.7 + up(0.4), k), way, 0.3 + 0.7 * k, 0.8 + 0.5 * (1 - k))
+	end, function() claw.holder:Destroy() end)
 	task.delay(p.fly * 0.75, function()
 		if not target.Parent then return end
 		Kit.sound(target, "FiendTear", 1.3, 1)
 		ash(target.Position + up(0.4), 14, 0.5, 20, 0.8, { way = flat(root.Position - target.Position, -c.look), spread = 34 })
 		Fiend.spark(target.Position + up(0.4), 12, 26)
+		splash(target.Position + up(0.4), flat(root.Position - target.Position, -c.look), 10, Kit.ground(target.Position).Y)
 	end)
 	local pulse = 0
 	during(life - 0.1, function(_, dt)
@@ -645,7 +673,7 @@ function Fiend.cue.rain(c: any, what: string, left: number?)
 end
 
 -- G. The gates --------------------------------------------------------------------------------------------------------------------------------------
-local function grasp(cf: CFrame, reach: number, skip: Instance, life: number) -- hands out of a gate, after whoever stands near
+local function grasp(cf: CFrame, reach: number, skip: Instance, life: number) -- tendrils out of a gate, after whoever stands near
 	local from = cf.Position + up(0.4)
 	local prey = Kit.near(cf.Position, reach + 2, skip, 3)
 	for i = 1, if FX.quality < 0.6 then 3 else 5 do
@@ -653,15 +681,15 @@ local function grasp(cf: CFrame, reach: number, skip: Instance, life: number) --
 		local side = (i - 3) * 0.55
 		local way = if root then unit(root.Position - from, cf.LookVector) else (cf.LookVector + cf.RightVector * side + up(rng:NextNumber(-0.15, 0.4))).Unit
 		local goal = if root then root.Position - way * 1.2 else from + way * reach * rng:NextNumber(0.65, 0.95)
-		local arm = Fiend.arm({ width = 0.95, scale = 1.7, life = life + 0.3 })
+		local arm = Fiend.tendril(if i % 2 == 1 then "coil" else "lash", life + 0.3)
 		local base = (cf * C(side * 0.9, rng:NextNumber(-1.6, 1.6), 0.1)).Position
 		local late, turn = i * 0.025, rng:NextNumber(0, 6)
 		during(life + 0.1, function(t)
 			local now = t * (life + 0.1) - late
 			local k = if now < 0.12 then math.max(now / 0.12, 0) ^ 0.7 else 1 - smooth(life * 0.55, life, now)
 			local wag = cf.RightVector * math.sin(now * 13 + turn) * 0.5 * k
-			arm.set(base, unit(cf.LookVector + up(0.5 - i * 0.2), up(1)), base:Lerp(goal, k) + wag, way, up(-1), now > 0.16 and root ~= nil, 0.25 + 0.75 * k, 0.8)
-		end, arm.gone)
+			arm.set(base, unit(cf.LookVector + up(0.5 - i * 0.2), up(1)), base:Lerp(goal, k) + wag, way, 0.2 + 0.8 * k, 1.2 - 0.4 * k, if root and root.Parent and now > 0.1 and now < life * 0.6 then { at = root.Position + up(i * 0.5 - 1.2), r = 2.6 - 0.9 * smooth(0.1, 0.24, now), share = 0.6, turns = 1.1, rise = 0.8 } else nil)
+		end, function() arm.holder:Destroy() end)
 	end
 end
 function Fiend.cast.skill(c: any)
@@ -676,7 +704,7 @@ function Fiend.cast.skill(c: any)
 		s.doors[i] = { gate = g, face = face, over = nil }
 		Kit.sound(floor + up(2), "FiendGate", if i == 1 then 1 else 0.7, if i == 1 then 1.05 else 0.9)
 		ash(floor + up(1), 14, 0.7, 16, 0.9, { box = V(4, 1, 1), up = -10 })
-		Kit.crack(floor, 7, 1.6, rgb(255, 60, 40))
+		Kit.crack(floor, 7, 1.6, LIQUID)
 		local d = s.doors[i]
 		during(life - 0.1, function()
 			if s.gone then return end
@@ -731,10 +759,10 @@ function Fiend.cast.four(c: any)
 	local hand = Kit.limbs(c.character).right
 	local rope = band(life, {
 		{ ID.FiendThread, 1.1, { LightEmission = 0.85, LightInfluence = 0, Brightness = 2.6, Color = colors(PALE, MAIN, PALE) } },
-		{ ID.FiendThread, 0.6, { LightEmission = 1, LightInfluence = 0, Brightness = 2, Color = colors(rgb(255, 120, 60)), ZOffset = 0.2 } },
 	})
+	local cord = Fiend.tendril("lash", life) -- the cord round which it burns: his point sits in the breast of the other
 	local mark = Kit.spot(HIDDEN, 0.2, life)
-	local print = Kit.emitter(mark, { Texture = ID.FiendPrint, Color = colors(rgb(255, 120, 90)), LightEmission = 0.5, LightInfluence = 0, Brightness = 2, Rate = 0, Lifetime = range(life), Speed = range(0), Size = seq(2.1), Rotation = range(-12, 12), LockedToPart = true, ZOffset = 1.4 })
+	local print = Kit.emitter(mark, { Texture = ID.FiendPrint, Color = colors(PALE), LightEmission = 0.5, LightInfluence = 0, Brightness = 2, Rate = 0, Lifetime = range(life), Speed = range(0), Size = seq(2.1), Rotation = range(-12, 12), LockedToPart = true, ZOffset = 1.4 })
 	local flame = Kit.emitter(mark, { Texture = ID.FiendAsh, Color = colors(Color3.new(1, 1, 1)), LightEmission = 0.2, LightInfluence = 0, Brightness = 2, Rate = 0, Lifetime = range(0.5, 0.9), Speed = range(1, 3), SpreadAngle = Vector2.new(180, 180), Acceleration = up(5), Rotation = range(0, 360), Size = seq(0.4, 0.3, 0) })
 	Kit.sound(root, "FiendBind", 1.2, 1)
 	local born = os.clock()
@@ -758,8 +786,10 @@ function Fiend.cast.four(c: any)
 		local sag = math.sin(now * 5) * 0.12 - 0.16
 		local fade = if s.over then smooth(0, 0.35, os.clock() - s.over) else 0
 		rope.set(a, unit(way + up(sag), way), tip, unit(way - up(sag), way), (0.8 + 0.2 * math.sin(now * 19) + 1.5 * s.burn) * (1 - fade), 0.9)
+		cord.set(a, unit(way + up(sag), way), a:Lerp(tip + way * 0.4, 1 - fade), unit(way - up(sag), way), k * (1 - fade), 0.9)
 		if fade >= 1 then
 			s.gone = true
+			cord.holder:Destroy()
 			rope.holder:Destroy()
 		end
 	end)
@@ -804,9 +834,9 @@ function Fiend.cast.five(c: any)
 	local time = p.time + 1.4
 	local g = { parts = {}, over = nil, blow = nil, count = 0 } :: any
 	c.form = g
-	local edge = Kit.rim(time + 0.4, rgb(120, 10, 24), rgb(255, 74, 56), 0.88)
+	local edge = Kit.rim(time + 0.4, rgb(50, 12, 100), rgb(176, 92, 255), 0.88)
 	local function part(name: string, size: any): any
-		local x = { part = edge(Kit.mesh(name, HIDDEN, 0.1, time + 0.4)), size = if typeof(size) == "Vector3" then size else V(size, size, size), cf = HIDDEN }
+		local x = { part = edge(Kit.mesh(name, HIDDEN, 0.1, time + 0.4, SKIN)), size = if typeof(size) == "Vector3" then size else V(size, size, size), cf = HIDDEN }
 		table.insert(g.parts, x)
 		return x
 	end
@@ -816,10 +846,12 @@ function Fiend.cast.five(c: any)
 		local thick = if i < 3 then SIZE * 1.15 else SIZE * 0.9
 		arms[i] = { upper = part("FiendArm", thick), fore = part("FiendFore", thick), hand = part("FiendHand", thick * 1.05), side = if i % 2 == 1 then 1 else -1, row = (i + 1) // 2, thick = thick }
 	end
+	local limbs = {} -- the tendrils have grown with him
+	for i = 1, if FX.quality < 0.6 then 2 else 4 do limbs[i] = Fiend.tendril("great", time + 0.4) end
 	local floor = Kit.ground(root.Position)
 	Kit.sound(root, "FiendRise", 1.6, 1)
 	Kit.shake(floor, 3, 0.6)
-	Kit.crack(floor, 16, 2, rgb(255, 60, 40))
+	Kit.crack(floor, 16, 2, LIQUID)
 	ash(floor + up(2), 34, 1, 34, 1.3, { up = -16 })
 	chips(floor + up(1), 9, 0.9, 28, 1, floor.Y)
 	veil(c.character, true)
@@ -884,6 +916,23 @@ function Fiend.cast.five(c: any)
 			arm.hand.cf = Kit.upright(e, point, face * V(-arm.side * 0.8, -0.5, -0.2))
 		end
 		local clear = if c.own then 0.3 * Kit.covers(seat + up(5), 5) else 0
+		for i, limb in limbs do
+			local side, row = if i % 2 == 1 then 1 else -1, (i + 1) // 2
+			local sway = V(0.7 * math.sin(s * 1.9 + i * 2), 0.6 * math.cos(s * 1.6 + i), 0.5 * math.sin(s * 1.3 + i))
+			local a = body * (V(side * 0.35, 0.3 - row * 0.45, 0.42) * SIZE * k)
+			local tip = body * ((V(side * (if row == 1 then 5.4 else 8.6), if row == 1 then 6.2 else 0.6, -1 - row) + sway + V(side * 2, 3, 0) * roar) * k)
+			local along = body:VectorToWorldSpace(V(side * 0.1, -0.7, -0.75).Unit)
+			local straight = 0
+			if b and (b.index > 2 or side == (if b.index == 1 then 1 else -1)) then
+				local t = now - b.born
+				straight = if t < 0.09 then (t / 0.09) ^ 1.5 else 1 - smooth(0.24, 0.55, t)
+				local across = smooth(0.05, 0.26, t) * 2 - 1
+				tip = tip:Lerp(seat + face * V(if b.index > 2 then side * (2 + row) else -side * across * 7, if b.index > 2 then 1 else 1.5 + row, -p.long * 0.95), straight)
+				along = unit(along:Lerp(unit(tip - a, along), straight), along)
+			end
+			limb.set(a, body:VectorToWorldSpace(V(side * 0.75, 0.9 - row * 0.35, 0.5).Unit), tip, along, smooth(0.05, 0.6, s) * (1 - gone), 1.2 - 0.5 * straight)
+			if limb.clear then limb.clear(math.max(clear * 1.6, gone)) end
+		end
 		for _, x in g.parts do
 			local whole = x == torso or x == head or x == shroud
 			Kit.put(x.part, x.cf, if whole then x.size * k else x.size)
@@ -892,9 +941,11 @@ function Fiend.cast.five(c: any)
 		if g.over and gone >= 1 then
 			g.gone = true
 			for _, x in g.parts do x.part:Destroy() end
+			for _, limb in limbs do limb.holder:Destroy() end
 		end
 	end, function()
 		for _, x in g.parts do x.part:Destroy() end
+		for _, limb in limbs do limb.holder:Destroy() end
 		g.finish()
 	end)
 	function g.finish()
@@ -917,8 +968,9 @@ function Fiend.cue.five(c: any, what: string, index: number?)
 			cut(at, look, 15, if index == 1 then 0.35 elseif index == 2 then -0.35 else 1.45, 0.32)
 			if index == 4 then cut(at + up(0.5), look, 16, 0, 0.36) end
 			local floor = Kit.ground(at)
-			Kit.crack(floor, if index == 4 then 16 else 9, 1.2, rgb(255, 60, 40))
+			Kit.crack(floor, if index == 4 then 16 else 9, 1.2, LIQUID)
 			ash(floor + up(1), if index == 4 then 26 else 12, 0.8, 26, 0.9, { up = -24 })
+			splash(floor + up(1), look, if index == 4 then 18 else 9, floor.Y)
 			if index > 2 then chips(floor + up(0.6), 6, 0.8, 24, 0.9, floor.Y) end
 			Kit.sound(at, "FiendHit", 1, if index == 4 then 0.7 else 0.9)
 			Kit.shake(at, if index == 4 then 2.6 else 1.2, 0.25)

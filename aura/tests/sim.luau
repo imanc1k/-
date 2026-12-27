@@ -392,6 +392,7 @@ function M:Move(way) self._move = if way.Magnitude > 0 then way.Unit else nil en
 function M:GetFocusedTextBox() return nil end
 function M:SetNetworkOwner() end
 function M:SetPrimaryPartCFrame() error("deprecated", 0) end
+function M:BulkMoveTo(list, places) for i, o in list do o.CFrame = places[i] end end
 function M:ViewportPointToRay(x, y)
 	local cf, size, t = at(self), self.ViewportSize, math.tan(math.rad(self.FieldOfView) / 2)
 	return R.Ray.new(cf.Position, cf:VectorToWorldSpace(V3.new((2 * x / size.X - 1) * t * size.X / size.Y, (1 - 2 * y / size.Y) * t, -1).Unit))
@@ -674,7 +675,7 @@ local function dice(): number
 end
 local function between(a: number, b: number): number return a + (b - a) * dice() end
 local Random = { new = function()
-	return { _type = "Random", NextNumber = function(_, a, b) return between(a or 0, b or 1) end, NextInteger = function(_, a, b) return math.min(a + math.floor(dice() * (b - a + 1)), b) end, NextUnitVector = function() return V3.new(dice() - 0.5, dice() - 0.5, dice() - 0.5).Unit end }
+	return { _type = "Random", NextNumber = function(_, a, b) return between(a or 0, b or 1) end, NextInteger = function(_, a, b) return math.min(a + math.floor(dice() * (b - a + 1)), b) end, Shuffle = function(_, list) for i = #list, 2, -1 do local k = math.min(1 + math.floor(dice() * i), i) list[i], list[k] = list[k], list[i] end end, NextUnitVector = function() return V3.new(dice() - 0.5, dice() - 0.5, dice() - 0.5).Unit end }
 end }
 local SIDE = { [Enum.NormalId.Top] = V3.yAxis, [Enum.NormalId.Bottom] = -V3.yAxis, [Enum.NormalId.Front] = -V3.zAxis, [Enum.NormalId.Back] = V3.zAxis, [Enum.NormalId.Right] = V3.xAxis, [Enum.NormalId.Left] = -V3.xAxis }
 local GRID = { [Enum.ParticleFlipbookLayout.None] = 1, [Enum.ParticleFlipbookLayout.Grid2x2] = 2, [Enum.ParticleFlipbookLayout.Grid4x4] = 4, [Enum.ParticleFlipbookLayout.Grid8x8] = 8 }

@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Data = require(ReplicatedStorage:WaitForChild("HillData")) :: any
+local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Tycoon = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
@@ -102,6 +103,11 @@ local function paintHill(hill: Instance?)
 	local king = Players:GetPlayerByUserId(hill:GetAttribute("King") or 0)
 	local claimer = Players:GetPlayerByUserId(hill:GetAttribute("Claimer") or 0)
 	local color = if state == "fight" then RED elseif claimer then colorOf(claimer) elseif king then colorOf(king) else GOLD
+	if workspace:GetAttribute("Event") == "teams" then -- two teams: their colours, and a dispute is not red
+		local holder = claimer or king
+		local side = Event.SIDES[holder and holder:GetAttribute("EventSide") or ""]
+		color = if state == "fight" or not side then (if holder then Event.list.teams.main else GOLD) else side.main
+	end
 	for _, p in hill:GetChildren() do if p.Name == "Ring" then p.Color = color end end
 	disc.Color = color
 	shownProgress = hill:GetAttribute("Progress") or 0
@@ -155,7 +161,7 @@ local function arrive(m: Instance)
 	ray.Color, ray.Transparency = ColorSequence.new(color), NumberSequence.new(if gold then 0.1 else 0.25, 1)
 	ray.Width1 = 1.5
 	table.insert(chests, { model = m, pieces = pieces, place = place, born = m:GetAttribute("Born"), at = at, gold = gold, color = color, lamp = lamp, ray = ray, landed = false, burst = false, phase = at.X })
-	if gold and workspace:GetServerTimeNow() - m:GetAttribute("Born") < 2 then say("Упал золотой ящик! Ищи жёлтый луч", GOLD, 2.6) end
+	if gold and workspace:GetAttribute("Event") ~= "rain" and workspace:GetServerTimeNow() - m:GetAttribute("Born") < 2 then say("Упал золотой ящик! Ищи жёлтый луч", GOLD, 2.6) end
 end
 yard.ChildAdded:Connect(arrive)
 for _, m in yard:GetChildren() do task.spawn(arrive, m) end

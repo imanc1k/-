@@ -284,10 +284,21 @@ end
 local masters: { [Model]: Model } = {} -- whose fire double somebody is
 local function creditOf(attacker: Model): Player? return Players:GetPlayerFromCharacter(masters[attacker] or attacker) end
 
+-- While two teams fight (EventServer) nobody hurts his own people.
+local function sideOf(model: Model): string?
+	local player = creditOf(model)
+	return player and player:GetAttribute("EventSide")
+end
+local function friends(attacker: Model, target: Model): boolean
+	local side = sideOf(attacker)
+	return side ~= nil and attacker ~= target and creditOf(attacker) ~= creditOf(target) and side == sideOf(target)
+end
+local sparing: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any -- the side of whoever strikes, for each list of eachTarget
+
 local scales: { [Humanoid]: { (Model, number) -> () } } = {} -- who weighs the damage somebody takes (HeroDawn)
 local leap: (Model, Model, BasePart) -> () -- the blows of the lightning hero jump to somebody else
 local function applyHit(attacker: Model, target: Model, humanoid: Humanoid, targetRoot: BasePart, direction: Vector3, index: number, kind: string, boost: number?)
-	if (shields[humanoid] or 0) > os.clock() or away(humanoid) then return end
+	if (shields[humanoid] or 0) > os.clock() or away(humanoid) or friends(attacker, target) then return end
 	local hit = Moves.get(kind, index)
 	local heavy = hit.heavy == true
 	local velocity = direction * hit.push + Vector3.new(0, hit.lift, 0)
@@ -382,6 +393,17 @@ end
 
 -- Calls `found` once per living character inside the box; `seen` carries over between calls.
 local function eachTarget(box: CFrame, size: Vector3, seen: { [Model]: boolean }, found: (Model, Humanoid, BasePart) -> ())
+	local side = sparing[seen]
+	if not side and workspace:GetAttribute("Event") == "teams" then -- at first only the one who strikes is in the list
+		local mixed = false
+		for model in seen do
+			local own = sideOf(model)
+			mixed = mixed or side ~= nil and own ~= side
+			side = side or own
+		end
+		side = if mixed then "" else side or ""
+		sparing[seen] = side
+	end
 	for _, part in workspace:GetPartBoundsInBox(box, size) do
 		local target = part:FindFirstAncestorOfClass("Model")
 		local humanoid = target and target:FindFirstChildOfClass("Humanoid")
@@ -390,7 +412,7 @@ local function eachTarget(box: CFrame, size: Vector3, seen: { [Model]: boolean }
 		if not target or seen[target] or not humanoid or not targetRoot or humanoid.Health <= 0 then continue end
 		seen[target] = true
 		local player = Players:GetPlayerFromCharacter(target)
-		if player and player:GetAttribute("Sheltered") then continue end -- behind the shield of his base nothing gets hold of him
+		if player and (player:GetAttribute("Sheltered") or side and player:GetAttribute("EventSide") == side) then continue end -- behind the shield of his base nothing gets hold of him
 		found(target, humanoid, targetRoot)
 	end
 end
