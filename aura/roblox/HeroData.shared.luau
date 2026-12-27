@@ -215,7 +215,7 @@ Heroes.list = {
 			-- time: how long the mirror stands, more: what comes back is so much stronger, least and top: but at least and at most so many times the first number
 			five = P("ЗЕРКАЛО", "Одну секунду отбрасывает удары обратно в того, кто бьёт", 13, { "ward", 0.7, 0.08, 0.35 }, { 10, 60, 30, true }, nil, { time = 1.2, radius = 4, more = 1.4, least = 1.2, top = 4 }),
 			-- the times are in Moves.TEN
-			ult = P("ВСЕ СТИХИИ", "Крылья раскрываются, и клинки всех десяти стихий бьют разом", 1, { "sky", 0.95, 0.4, 0.4 + Moves.TEN.rest }, { 6, 0, 0 }, { 88, 40, 30 }, { range = 54, radius = 22, most = 10, time = Moves.TEN.cut }),
+			ult = P("ВСЕ СТИХИИ", "Чёрная дыра затягивает всех, а он сжимает её в кулаке", 1, { "sky", 0.95, 0.4, 0.4 + Moves.TEN.rest }, { 6, 0, 0 }, { 88, 40, 30 }, { range = 54, radius = 22, most = 10, time = Moves.TEN.cut }),
 		},
 	},
 } :: { [string]: any }

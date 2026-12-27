@@ -201,19 +201,23 @@ function Void.bind(api: any)
 			if #caught < p.most and t.humanoid.Health > 0 and t.root.Parent and api.free(t.target, t.humanoid, t.root) then table.insert(caught, t) elseif t.target:GetAttribute("Radius") then table.insert(giants, t) end
 		end
 		local function after(t: number): number return t - s.gather end
+		local side = look:Cross(UP)
+		local hole = CFrame.lookAlong(stand - look * 17 + UP * (s.top + 12), look)
 		api.hold(c, caught, after(s.cut) + 0.08, "dangle", function(t, i)
 			local wide = if #caught == 1 then 0 elseif #caught < 6 then 4.6 else 6.4
 			local angle = i / #caught * 2 * math.pi
 			local cf = CFrame.lookAlong(at + UP * (s.high + 1.6 * math.sin(i * 2.4)) + Vector3.new(math.cos(angle), 0, math.sin(angle)) * wide, -look)
 			t.back = api.floorAt(t.root.Position) + UP * 3
-			return { { after(s.lift) + 0.25, cf, "out" }, { after(s.cut) + 0.08, cf + UP * 0.8 } }
+			local leaves = after(s.lift) + 0.45 + 0.7 * i / #caught -- one after the other they fly past him into the hole
+			local round = CFrame.lookAlong(stand + UP * (s.top + 4) + side * (if i % 2 == 0 then 20 else -20), look)
+			return { { after(s.lift) + 0.25, cf, "out" }, { leaves, cf + UP * 0.8 }, { leaves + 0.42, round, "in" }, { leaves + 0.72, hole, "out" }, { after(s.cut) + 0.08, hole } }
 		end)
 		for _, t in caught do table.insert(told, t.target) end
 		api.cue(c, "caught", told)
-		local up = CFrame.lookAlong(stand + UP * (s.high + 1), look)
-		local through = CFrame.lookAlong(at + look * clear(at + UP * s.high, look, 9) + UP * s.high, look)
-		local down = CFrame.lookAlong(api.floorAt(through.Position) + UP * 3, look)
-		local led = lead(c, after(s.rest), "ten", { { after(s.lift), up, "out" }, { after(s.cut) - 0.08, up + UP * 0.6 }, { after(s.cut) + 0.08, through }, { after(s.cut) + 0.6, through + UP * 0.5, "out" }, { after(s.rest) - 0.3, down }, { after(s.rest), down } })
+		local up = CFrame.lookAlong(stand + UP * s.top, look)
+		local hover = CFrame.lookAlong(stand + UP * s.hover, look)
+		local down = CFrame.lookAlong(api.floorAt(stand) + UP * 3, look)
+		local led = lead(c, after(s.rest), "ten", { { after(s.lift), up, "out" }, { after(s.squeeze), up + UP * 1.5 }, { after(s.cut), up }, { after(s.cut) + 0.6, hover, "out" }, { after(s.rest) - 0.35, hover + UP }, { after(s.rest), down } })
 		task.wait(after(s.last))
 		for _, t in giants do if t.root.Parent then api.hit(c, t, c.hit, look) end end
 		task.wait(s.cut - s.last + 0.04)

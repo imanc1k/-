@@ -212,6 +212,10 @@ function Void.sword(character: Model, scale: number, time: number) -- his blade 
 	s.edge, s.edgeMark = scale, mark
 	task.delay(time, function() if s.edgeMark == mark then s.edge = 1 end end)
 end
+function Void.shut(character: Model, time: number) -- the eye over his head is gone for so long
+	local s = states[character]
+	if s then s.blind = os.clock() + time end
+end
 function Void.draw(character: Model, time: number) -- the blade points ahead for so long, afterwards it hangs behind him again
 	local s = states[character]
 	if s then s.drawn = math.max(s.drawn, os.clock() + time) end
@@ -231,7 +235,7 @@ function Void.feather(root: CFrame, side: number, i: number, open: number, sway:
 	return root * C(side * at.X, at.Y, 0.04 + 0.05 * i) * A(0, 0, -side * angle), long
 end
 Void.aura = Kit.aura("void", function(character: Model, root: BasePart, limbs: any, keep: (any) -> any)
-	local state = { open = 0.5, goal = 0, full = 1, much = 1, edge = 1, blade = 1, beat = -9, drawn = 0, point = 0, mix = 0, main = WHITE, pale = WHITE, flash = 0 } :: any
+	local state = { open = 0.5, goal = 0, full = 1, much = 1, edge = 1, blade = 1, beat = -9, drawn = 0, point = 0, mix = 0, blind = 0, main = WHITE, pale = WHITE, flash = 0 } :: any
 	states[character] = state
 	local function limb(...: string): BasePart
 		for _, name in { ... } do
@@ -366,7 +370,7 @@ Void.aura = Kit.aura("void", function(character: Model, root: BasePart, limbs: a
 		local camera = workspace.CurrentCamera
 		local over = head.Position + up(4.3 + 0.15 * math.sin(t * 1.7)) -- so high that it never hides whom he aims at
 		if camera then eye.CFrame = CFrame.lookAt(over, camera.CFrame.Position) * A(0, 0, -t * 1.3) end
-		local width = (2.5 + 0.12 * math.sin(t * 3) + 1.6 * state.flash) * smooth(0.3, 0.8, t)
+		local width = (2.5 + 0.12 * math.sin(t * 3) + 1.6 * state.flash) * smooth(0.3, 0.8, t) * (if now < state.blind then 0.001 else 1)
 		eye.Size = V(width, width, 0.05)
 		state.flash *= math.exp(-dt * 5)
 

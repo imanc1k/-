@@ -41,3 +41,70 @@ old = cv2.imread(str(__import__('pathlib').Path(__file__).parent.parent / 'textu
 sweep = np.mod(T + np.pi / 2 + np.pi, TAU) - np.pi; q = np.clip(1 - np.abs(sweep) / 1.75, 0, 1); wide = .5 * q ** .6 + 1e-3; k = (.95 - R) / wide  # 0 at the rim, 1 at the inner end
 streak = np.interp(R, np.linspace(0, 1, 400), gaussian_filter1d(r.normal(size=400), 1.2)); streak /= streak.std(); a = ss(-.02, .03, k) * ss(1, .05, k) ** 1.5 * (1 + .45 * streak * ss(.08, .3, k)) * ss(0, .12, q); w = line(k, .13)[..., None]
 save('prism_cut', (1 - .3 * np.clip(k, 0, 1))[..., None] * np.ones(3) * (1 - w) + w, np.clip(a, 0, 1))  # the game gives it its colour
+
+# The black hole of his ultimate, painted here from formulas: hot light bent round a black shadow, its flat disk from above, and the clouds behind it.
+def noise(ny, nx, cy, cx, seed):  # smooth noise that closes in x
+    from scipy.ndimage import spline_filter1d, map_coordinates
+    g = spline_filter1d(spline_filter1d(np.random.default_rng(seed).random((cy + 3, cx)), axis=1, mode='grid-wrap'), axis=0, mode='mirror')
+    rows = map_coordinates(g, np.mgrid[0:cy + 3, 0:nx] * np.array([1, cx / nx])[:, None, None], prefilter=False, mode='grid-wrap')
+    at = np.arange(ny) * cy / ny + 1; i = at.astype(int); t = (at - i)[:, None]; k = [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t ** 2 + 4) / 6, (-3 * t ** 3 + 3 * t ** 2 + 3 * t + 1) / 6, t ** 3 / 6]
+    return sum(k[n] * rows[np.clip(i - 1 + n, 0, cy + 2)] for n in range(4))
+def fbm(ny, nx, cy, cx, seed, n=5): return sum(noise(ny, nx, cy * 2 ** i, cx * 2 ** i, seed + i) * 0.5 ** i for i in range(n)) / sum(0.5 ** i for i in range(n))
+def hot(v):  # how bright -> colour of glowing gas
+    at = [0, 0.18, 0.4, 0.65, 0.9, 1.3]
+    return np.stack([np.interp(v, at, c) for c in ([0.35, 0.8, 1, 1, 1, 1], [0.02, 0.16, 0.42, 0.72, 0.93, 1], [0.06, 0.05, 0.1, 0.34, 0.76, 1])], -1)
+
+def hole(n=1024, R=150):
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32); x = (x - n / 2 + 0.5) / R; y = -(y - n / 2 + 0.5) / R
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    streak = fbm(256, 1024, 40, 6, 5)  # fine threads along the ring
+    thread = streak[np.clip(((r - 1) * 170).astype(int), 0, 255), ((a / TAU % 1) * 1023).astype(int)]
+    bell = 1.42 * np.exp(-(np.abs(x) / 1.3) ** 2.2) + 0.1 * np.exp(-(np.abs(x) / 2.2) ** 2)  # the far side of the disk, lifted over the shadow
+    over = ss(1.03, 1.1, r) * (y > 0) * (1 - ss(-0.12, 0.05, y - bell)) * (0.75 + 0.7 * thread) * (1 - 0.35 * ss(0, 1, (y - r * 0.2) / np.maximum(bell, 0.05)))
+    ring = np.exp(-((r - 1.1) / 0.075) ** 2) * (1.15 - 0.15 * (y < 0)) * (0.8 + 0.4 * thread)
+    glow = 0.5 * np.exp(-np.maximum(r - 1.08, 0) / 0.5) * (r > 1.0) + 0.3 * np.exp(-np.abs(y) / 0.16) * np.exp(-np.abs(x) / 1.5) * (r > 0.98)
+    long = np.exp(-(np.abs(x) / 2.1) ** 3)
+    dark = ss(-0.36, -0.28, y) * (1 - ss(-0.1, -0.04, y)) * long * 0.85  # the near side of the disk, in its own shadow
+    fine = fbm(n, n, 90, 5, 21)
+    line = np.exp(-((y + 0.035) / 0.05) ** 2) * long * 1.25 + dark * (0.12 + 0.35 * np.clip(fine - 0.45, 0, 1) * 2)
+    light = np.maximum(np.maximum(over, ring), glow) * (1 - dark * 0.92)
+    light = np.maximum(light, line)
+    fade = 1 - ss(2.6, 3.35, r)
+    shadow = 1 - ss(1.0, 1.06, r)
+    alpha = np.maximum(np.maximum(np.clip(light * 1.5, 0, 1), shadow), dark * 0.9) * fade
+    save('prism_hole', hot(light * 1.12) * np.clip(light * 3.2, 0, 1)[..., None], alpha)
+
+def disk(n=1024):
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32); x = (x + 0.5) / n * 2 - 1; y = (y + 0.5) / n * 2 - 1
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    turn = (a / TAU + 0.35 * np.log(np.maximum(r, 0.05))) % 1  # threads wound up like a spiral
+    threads = fbm(512, 1024, 64, 5, 40)[np.clip((r * 511).astype(int), 0, 511), (turn * 1023).astype(int)]
+    clouds = fbm(512, 1024, 7, 6, 60)[np.clip((r * 511).astype(int), 0, 511), (turn * 1023).astype(int)]
+    v = np.clip((threads - 0.34) * 2.6, 0, 1.3) * (0.35 + 1.1 * np.clip(clouds - 0.25, 0, 1))
+    heat = np.exp(-np.maximum(r - 0.2, 0) / 0.16)
+    blue = ss(0.5, 0.62, clouds) * ss(0.4, 0.62, r)
+    cool = np.stack([1 - 0.8 * blue, 0.24 + 0.24 * blue, 0.14 + 0.86 * blue], -1)  # far out red and blue
+    w = heat[..., None]
+    alpha = np.clip(v * (0.55 + 1.6 * heat), 0, 1) * ss(0.17, 0.215, r) * (1 - ss(0.6, 1, r))
+    save('prism_disk', hot(np.clip(v, 0, 1) * 0.5 + heat * 0.85) * w + cool * (1 - w), alpha)
+
+def cloud(w=1024, h=1024):
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32); x = (x + 0.5) / w * 2 - 1; y = 1 - (y + 0.5) / h * 2
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    big, small = fbm(h, w, 4, 4, 80, 6), fbm(h, w, 5, 5, 95, 6)
+    rays = fbm(256, 1024, 2, 70, 110, 3)[np.clip((r * 180).astype(int), 0, 255), ((a / TAU % 1) * 1023).astype(int)]  # light that falls down from it
+    down = ss(0, 0.25, -y)
+    v = np.clip(big - 0.36, 0, 1) * 2.0 * (0.55 + 0.9 * down * np.clip(rays * 1.7 - 0.35, 0, 1.4)) * (1 - 0.45 * ss(0, 0.5, y))
+    flat = np.exp(-(np.abs(y) / 0.05) ** 1.3) * np.clip(fbm(h, w, 60, 3, 130) * 2 - 0.55, 0, 1) * 1.1  # long threads on both sides
+    m = ss(0.42, 0.58, small)[..., None]
+    rgb = np.array([0.95, 0.2, 0.16]) * (1 - m) + np.array([0.2, 0.42, 1]) * m
+    near = np.exp(-(r / 0.3) ** 2)[..., None]
+    rgb = rgb * (1 - 0.8 * near) + np.array([1, 0.5, 0.2]) * 0.8 * near
+    alpha = np.clip(v * 0.75 + 0.4 * near[..., 0] * big + flat * 0.8, 0, 0.95) * (1 - ss(0.5, 0.98, r))
+    s = np.random.default_rng(3)
+    for _ in range(420):  # stars
+        i, j = s.integers(8, h - 8), s.integers(8, w - 8); k = s.random() ** 3
+        if r[i, j] > 0.95: continue
+        q = 1 + int(k > 0.6); alpha[i:i + q, j:j + q] = np.maximum(alpha[i:i + q, j:j + q], 0.35 + 0.65 * k); rgb[i:i + q, j:j + q] = (1, 0.93, 0.85)
+    save('prism_cloud', rgb, alpha)
+hole(); disk(); cloud()

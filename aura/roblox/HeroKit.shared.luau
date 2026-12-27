@@ -41,6 +41,7 @@ ID.DawnRay, ID.DawnSeam, ID.DawnCrack, ID.DawnPanes, ID.DawnChip = fresh("__DAWN
 ID.FiendTail, ID.FiendArm, ID.FiendPrint, ID.FiendThread, ID.FiendRift = fresh("__FIENDTAIL__", ID.Arm), fresh("__VOIDARM__", fresh("__FIENDARM__", ID.Arm)), fresh("__VOIDPRINT__", fresh("__FIENDPRINT__", ID.Claw)), fresh("__VOIDTHREAD__", fresh("__FIENDTHREAD__", ID.Chain)), fresh("__VOIDRIFT__", fresh("__FIENDRIFT__", ID.Hole)) -- src/fiend_textures.py
 ID.FiendWater, ID.FiendDeep, ID.FiendWood, ID.FiendAsh, ID.FiendFar = fresh("__VOIDWATER__", fresh("__FIENDWATER__", ID.Pool)), fresh("__VOIDDEEP__", fresh("__FIENDDEEP__", ID.Flow)), fresh("__VOIDWOOD__", fresh("__FIENDWOOD__", ID.Flow)), fresh("__VOIDASH__", fresh("__FIENDASH__", ID.Star)), fresh("__VOIDFAR__", fresh("__FIENDFAR__", ID.Flow))
 ID.PrismWheel, ID.PrismEye, ID.PrismFrame, ID.PrismPlume, ID.PrismCut = fresh("__PRISMWHEEL__", ID.Halo), fresh("__PRISMEYE__", ID.Swirl), fresh("__PRISMFRAME__", ID.Star), fresh("__PRISMPLUME__", ID.Stream), fresh("__PRISMCUT__", ID.Slash) -- src/prism_textures.py
+ID.PrismHole, ID.PrismDisk, ID.PrismCloud = fresh("__PRISMHOLE__", ID.Halo), fresh("__PRISMDISK__", ID.Swirl), fresh("__PRISMCLOUD__", ID.Swirl) -- the black hole of the thief
 ID.VoidSkin = fresh("__VOIDSKIN__", "") -- src/void_textures.py: the same in violet, and the palette for the shapes of his powers
 ID.DawnSun, ID.DawnFar, ID.DawnShadeA, ID.DawnShadeB = fresh("__DAWNSUN__", ID.Glow), fresh("__DAWNFAR__", ID.Flow), fresh("__DAWNSHADEA__", ID.Glow), fresh("__DAWNSHADEB__", ID.Glow)
 task.spawn(function()

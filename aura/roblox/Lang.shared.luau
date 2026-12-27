@@ -19,7 +19,7 @@ local WORDS = [==[
 Клинок вырастает и рассекает всё впереди=The blade grows and cuts everything ahead
 Взлетаешь на крыльях и падаешь на врага с клинком=Fly up on your wings and dive at an enemy with the blade
 Одну секунду отбрасывает удары обратно в того, кто бьёт=For one second throws hits back at whoever strikes
-Крылья раскрываются, и клинки всех десяти стихий бьют разом=The wings open and the blades of all ten elements strike at once
+Чёрная дыра затягивает всех, а он сжимает её в кулаке=A black hole swallows everybody, then it bursts in his fist
 Сначала укради способность врага=Steal an enemy power first
 Попал? Его способность на кнопке {}=Hit? His power is on button {1}
 Попал? Его способность на новой кнопке=Hit? His power is on the new button
