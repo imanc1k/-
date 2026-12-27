@@ -378,7 +378,7 @@ local function swing(character: Model, index: number, kind: string)
 	if index >= 3 then
 		for i = 1, if index == 4 then 4 else 2 do
 			task.delay(move.impact * 0.45 + i * 0.05, function()
-				if character.Parent then FX.afterimage(character, GHOST[kind]) end
+				if character.Parent then FX.afterimage(character, if kind == "void" then HeroFX.modules.void.hue(os.clock() * 1.7) else GHOST[kind]) end
 			end)
 		end
 	end

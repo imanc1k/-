@@ -9,7 +9,7 @@ local function module(name: string): any return require(ReplicatedStorage:WaitFo
 local Kit, Moves, Heroes, Dawn, Scene, Later, Sky = module("HeroKit"), module("CombatMoves"), module("HeroData"), module("DawnFX"), module("UltScene"), module("Later"), module("SkyFX")
 local FX, ID, up, around, smooth, rng, range, seq, colors = Kit.FX, Kit.ID, Kit.up, Kit.around, Kit.smooth, Kit.rng, Kit.range, Kit.seq, Kit.colors
 local V, C, A, TAU, rgb = Vector3.new, CFrame.new, CFrame.Angles, 2 * math.pi, Color3.fromRGB
-local WHITE, PALE, BLUE = Color3.new(1, 1, 1), rgb(200, 235, 255), rgb(56, 146, 255)
+local WHITE = Color3.new(1, 1, 1)
 local HIDDEN = C(0, -500, 0)
 local S = Moves.TEN
 local LIGHT = { Ambient = rgb(66, 76, 120), OutdoorAmbient = rgb(70, 82, 130), Brightness = 0.8, ClockTime = 0 }
@@ -124,11 +124,20 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 		local function sound(name: string, volume: number, speed: number) Kit.sound(if f.watched then SoundService else at, name, volume, speed) end
 		Void.wings(c.character, 1, S.rest - 0.4)
 		Void.crack(Kit.ground(c.from.Position), 12, 1.6)
+		Void.seal(Kit.ground(c.from.Position), 18, 1.4)
 		Void.comets(c.from.Position, 10, 0.9, 34, 0.9)
 		sound("DawnWing", 1.4, 0.7)
 		sound("ShadeRise", 1, 1.3)
 		local middle = at + up(S.high)
-		local LONG = 11
+		local LONG = 13
+		local eye, irises = Kit.picture(ID.PrismEye, 2, S.cut + 1.3) -- the eye opens over them, the blades come out of it; under them turns its wheel
+		during(S.cut + 1.2, function(t)
+			local s = t * (S.cut + 1.2)
+			local wide = 46 * smooth(S.gather, S.call + 0.3, s) * (1 + 0.35 * smooth(S.cut, S.cut + 0.25, s)) * (1 - smooth(S.cut + 0.35, S.cut + 1.1, s))
+			eye.CFrame, eye.Size = C(middle + up(15)) * A(math.pi / 2, 0, 0) * A(0, 0, s * 1.6), V(wide, wide, 0.05)
+			for _, image in irises do image.ImageTransparency = 0.05 end
+		end, function() eye:Destroy() end)
+		later(S.gather, function() Kit.floor(Kit.ground(at), ID.PrismWheel, 6, 44, 0.7, S.cut + 0.9 - S.gather, WHITE, { bright = 1.8, high = 0.2, spin = 0.1 }) end)
 		for i = 1, COUNT do
 			local kind = Heroes.order[i]
 			local paint, pale = Heroes.list[kind].main, Heroes.list[kind].pale
@@ -138,10 +147,11 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 			local place = middle + out * S.ring + up(3.2 * math.sin(i * 2.1) + 1.5)
 			local through = (middle - place).Unit
 			later(start, function()
-				local blade = Kit.mesh("VoidBlade", HIDDEN, 0.1, S.cut + 1 - start, { TextureID = "", Color = paint, Material = Enum.Material.Neon })
-				local core = Kit.mesh("VoidFeatherB", HIDDEN, 0.1, S.cut + 1 - start, { TextureID = "", Color = pale:Lerp(WHITE, 0.5), Material = Enum.Material.Neon })
-				local rim = Dawn.beam(1.5, paint, S.cut + 1 - start, { bright = 1.8, clear = 0.35 })
-				Dawn.ray(place + up(12), place, 0.6, paint, 0.3, { grow = 0.08 })
+				local blade = Kit.mesh("PrismSword", HIDDEN, 0.1, S.cut + 1 - start, Void.lit(paint:Lerp(Color3.new(0, 0, 0), 0.72)))
+				local core = Kit.mesh("PrismSwordLit", HIDDEN, 0.1, S.cut + 1 - start, Void.lit(paint:Lerp(pale, 0.25)))
+				local rim = Void.beam(2.6, paint, S.cut + 1 - start, { bright = 1.2, clear = 0.45 })
+				Void.ray(middle + up(15), place, 2.2, paint, 0.36, { grow = 0.1 })
+				Void.frames(place, 6, 1.6, 10, 0.7, { paint, pale })
 				sign(kind, place, 5, 9, 1.5)
 				sound("DawnGlint", 0.5, 0.7 + i * 0.07)
 				during(S.cut + 0.9 - start, function(t)
@@ -154,17 +164,18 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 					local grip = place - way * LONG * 0.4 - through * 3.4 * smooth(hit - 0.34, hit - 0.1, s) * (1 - fly) + through * (S.ring + LONG * 0.55) * fly
 					if s > hit + 0.1 then grip += through * 1.2 * (1 - math.exp(-(s - hit) * 5)) end
 					local cf = Kit.upright(grip, way, out:Cross(up(1))) * A(0, if aim < 1 then s * 1.6 + i else hit * 1.6 + i, 0)
-					local thick = LONG * 1.5 * gone
+					local thick = LONG * 1.25 * gone
 					Kit.put(blade, cf, V(thick + 0.01, LONG * grow + 0.01, thick + 0.01))
-					Kit.put(core, cf * C(0, LONG * 0.1, 0), V(LONG * 0.22 * gone + 0.01, LONG * 0.86 * grow + 0.01, LONG * 0.6 * gone + 0.01))
-					rim.set(grip, grip + way * LONG * 1.1 * grow, gone * (1 + 0.15 * math.sin(s * 13 + i)))
+					Kit.put(core, cf, V(thick + 0.01, LONG * grow + 0.01, thick + 0.01))
+					rim.set(grip + way * LONG * 1.15 * grow, grip, gone * (1 + 0.15 * math.sin(s * 13 + i)))
 				end, function()
 					blade:Destroy()
 					core:Destroy()
 				end)
 			end)
 			later(hit, function() -- it goes through the middle and leaves its colour there
-				Dawn.ray(place, middle - (place - middle) * 0.75, 1.5, paint, 0.42, { grow = 0.07 })
+				Dawn.ray(place, middle - (place - middle) * 0.75, 3, paint, 0.42, { grow = 0.07 })
+				Void.arc(CFrame.fromMatrix(middle, through:Cross(up(1)).Unit, through), 4, 11, 0.3, paint, if i % 2 == 0 then 70 else -70)
 				Void.comets(middle, 4, 1, 40, 0.6, { way = through, spread = 34, paints = { paint, pale } })
 				sign(kind, middle, 9, 24, 2.2)
 				Kit.shake(middle, 0.9 + i * 0.12, 0.16)
@@ -173,13 +184,15 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 			end)
 		end
 		later(S.last + 0.05, function()
-			Void.sword(c.character, 1.9, S.cut + 0.8 - S.last)
+			Void.sword(c.character, 2.2, S.cut + 0.8 - S.last)
+			Void.draw(c.character, S.cut + 1.2 - S.last)
 			sound("DawnRecall", 1, 0.8)
 		end)
 		later(S.cut - 0.02, function()
 			local a, b = middle - look * 22, middle + look * 24
 			sound("ShadeCut", 1.8, 0.9)
-			local cut = Dawn.beam(2.2, BLUE, 1, { bright = 3 })
+			local cut = Dawn.beam(3, Void.HUES[6], 1, { bright = 3 })
+			for i = 1, 3 do Void.arc(CFrame.fromMatrix(middle - look * (6 - i * 3), up(1), look) * A(0, (i - 2) * 0.35, 0), 8, 20 + i * 4, 0.55, Void.HUES[i * 3], if i == 2 then -90 else 90) end
 			during(0.9, function(t) cut.set(a, a:Lerp(b, math.min(t * 0.9 / 0.07, 1)), (1 + 1.4 * math.exp(-t * 16)) * (1 - smooth(0.4, 1, t))) end)
 		end)
 		later(S.cut + 0.3, function() -- all ten colours at once: long blades of light, comets, signs
@@ -189,14 +202,16 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 			for i = 1, COUNT do
 				local kind = Heroes.order[i]
 				local way = (around(i / COUNT * TAU + 0.3, 1, 0.9 * math.sin(i * 2.7))).Unit
-				Dawn.ray(middle + way * 2, middle + way * rng:NextNumber(20, 28), 1.6, Heroes.list[kind].main, 0.7, { grow = 0.12 })
+				Void.ray(middle + way * 2, middle + way * rng:NextNumber(24, 34), 4, Heroes.list[kind].main, 0.7, { grow = 0.12 })
 				sign(kind, middle + way * 5, 6, 30, 2.4)
 			end
-			Void.comets(middle, 22, 1.5, 78, 1.3)
+			Void.comets(middle, 22, 1.6, 82, 1.3)
+			Void.frames(middle, 30, 3, 60, 1.4)
+			Void.ring(Kit.ground(at), 15, 16, 4, 1.6)
 			local ground = Kit.ground(at)
 			for i = 1, math.ceil(14 * FX.quality) do -- feathers sink slowly to the floor
 				local from = middle + around(rng:NextNumber(0, TAU), rng:NextNumber(2, 10), rng:NextNumber(-3, 5))
-				local part = Kit.mesh(if i % 2 == 0 then "VoidFeatherA" else "VoidFeatherB", HIDDEN, 0.1, 1.8, { Material = Enum.Material.Neon, Color = rgb(176, 176, 176) })
+				local part = Kit.mesh(if i % 2 == 0 then "PrismShardA" else "PrismShardB", HIDDEN, 0.1, 1.8, Void.lit(Void.hue(i / 14)))
 				local drift, turn = rng:NextNumber(0.8, 1.6), rng:NextNumber(0, TAU)
 				during(1.6, function(t)
 					local now = t * 1.6
@@ -214,7 +229,7 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 			local root = Kit.rootOf(target)
 			if not root then continue end
 			if target == Players.LocalPlayer.Character then watch(f) end
-			local rope = { Dawn.beam(0.4, BLUE, S.cut - S.gather, { clear = 0.15 }), Dawn.beam(0.4, PALE, S.cut - S.gather, { clear = 0.15 }) } -- two rings of light hold him
+			local rope = { Dawn.beam(0.5, Void.HUES[6], S.cut - S.gather, { clear = 0.15 }), Dawn.beam(0.5, Void.HUES[8], S.cut - S.gather, { clear = 0.15 }) } -- two rings of light hold him
 			during(S.cut - S.gather - 0.05, function(t)
 				if not root.Parent then return end
 				for n, r in rope do

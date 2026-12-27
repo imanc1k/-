@@ -26,7 +26,7 @@ local function picture(part): string -- the id of its picture; newer Studios kee
 end
 local function ours(model): boolean
 	for _, part in model:GetDescendants() do
-		if part.ClassName == "MeshPart" and (string.sub(part.Name, 1, 4) == "Card" or table.find(SHAPES, part.Name) or part.Name == "GolemTorso" or part.Name == "SuitFirePlate" or part.Name == "CrateBody" or part.Name == "PetDragonBody" or part.Name == "FiendCoil" or part.Name == "VoidPlate" or model.Name == "Scene") then return true end
+		if part.ClassName == "MeshPart" and (string.sub(part.Name, 1, 4) == "Card" or table.find(SHAPES, part.Name) or part.Name == "GolemTorso" or part.Name == "SuitFirePlate" or part.Name == "CrateBody" or part.Name == "PetDragonBody" or part.Name == "FiendCoil" or part.Name == "VoidPlate" or part.Name == "PrismPlate" or model.Name == "Scene") then return true end
 	end
 	return false
 end

@@ -9,6 +9,7 @@ local WORDS = [==[
 Кража=Theft
 КРАЖА=THEFT
 ПУСТО=EMPTY
+ЕЩЁ РАЗ=AGAIN
 КЛИНОК=BLADE
 ЗЕРКАЛО=MIRROR
 Бьёт врагов их же силой.=Beats enemies with their own power.

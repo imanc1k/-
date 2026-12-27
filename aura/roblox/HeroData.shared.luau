@@ -207,9 +207,9 @@ Heroes.list = {
 			-- catch: how close to the aim an enemy has to be, fly: until the threads have him, home: until what they have torn out is in his hand, time: how long he keeps it
 			wave = P("КРАЖА", "Бьёт врага и копирует его способность на 20 секунд", 12, { "pull", 0.85, 0.3, 0.5 }, { 12, 0, 0 }, nil, { range = 48, catch = 10, fly = 0.22, home = 0.35, time = 20, rest = 1 }),
 			-- radius: whom the feathers look for, most: how many of them one enemy feels, fan: until they turn to their goals, fly: from there, gap: from one to the next
-			rain = P("ПЕРЬЯ", "Веер светящихся перьев. Каждое само находит врага", 9, { "spread", 0.95, 0.32, 0.5 }, { 5, 6, 0 }, { 8, 26, 14 }, { range = 50, radius = 22, count = 9, most = 6, fan = 0.26, fly = 0.2, gap = 0.045, soft = true }),
+			rain = P("ПЕРЬЯ", "Веер светящихся перьев. Каждое само находит врага", 9, { "spread", 0.95, 0.32, 0.5 }, { 5, 6, 0 }, { 8, 26, 14 }, { range = 50, radius = 22, count = 9, most = 6, fan = 0.36, fly = 0.18, gap = 0.05, soft = true }),
 			-- fall: until the blade is down
-			skill = P("КЛИНОК", "Клинок вырастает и рассекает всё впереди", 9, { "axe", 0.85, 0.3, 0.6 }, { 30, 56, 34, true }, nil, { length = 44, width = 9, fall = 0.14 }),
+			skill = P("КЛИНОК", "Клинок вырастает и рассекает всё впереди", 9, { "axe", 0.85, 0.3, 0.6 }, { 30, 56, 34, true }, nil, { length = 44, width = 9, fall = 0.26 }),
 			-- rise: until he is up there, time: until he is down again, high: how high
 			four = P("КРЫЛЬЯ", "Взлетаешь на крыльях и падаешь на врага с клинком", 12, { "leap", 0.6, 0.12, 0.3 }, { 28, 44, 50, true }, nil, { range = 46, radius = 10, rise = 0.32, time = 0.56, high = 15 }),
 			-- time: how long the mirror stands, more: what comes back is so much stronger, least and top: but at least and at most so many times the first number

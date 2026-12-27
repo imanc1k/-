@@ -263,7 +263,7 @@ function Hud.build(api: any): any
 			local hero = Heroes.list[kind]
 			local out = Heroes.again(player.Character, kind, slot)
 			local ends = math.max(((player.Character :: Model):GetAttribute("StolenEnds") or 0) - workspace:GetServerTimeNow(), 0)
-			words = out or `{hero.powers[slot].name}  {math.ceil(ends)}` -- two spaces: Lang puts the two halves into English one by one
+			words = if out then "ЕЩЁ РАЗ" else `{hero.powers[slot].name}  {math.ceil(ends)}` -- two spaces: Lang puts the two halves into English one by one
 			d.edge.Color, d.edge.Thickness = hero.main:Lerp(WHITE, 0.35 + 0.35 * math.sin(now * (if out or ends < 5 then 12 else 5))), 4
 			local seconds = (api.ready.stolen or 0) - now
 			if seconds > 0 and not out then
