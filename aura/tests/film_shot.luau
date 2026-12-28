@@ -200,7 +200,7 @@ return function(Sim: any, eye: any): any -- eye: see film.luau
 			local label = o:FindFirstChildOfClass("TextLabel")
 			local at = if parent:IsA("BasePart") then parent.CFrame.Position else nil
 			local still = o:FindFirstChildOfClass("ImageLabel")
-			if still and at then -- a picture that always looks at the camera
+			if still and at and not string.find(still.Image, "ICONS", 1, true) then -- a picture that always looks at the camera
 				local w, h = o.Size.X.Scale * still.Size.X.Scale, o.Size.Y.Scale * still.Size.Y.Scale
 				local eye = Sim.workspace.CurrentCamera.CFrame
 				picture(CF.new(at) * eye.Rotation * CF.Angles(0, 0, -math.rad(still.Rotation)), w, h, still.Image, still.ImageColor3, 1 - still.ImageTransparency, 0, o.Brightness)

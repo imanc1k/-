@@ -41,6 +41,7 @@ function Scene.hush(humanoid: Humanoid): () -> ()
 	local q = quiet[humanoid] or { was = humanoid.DisplayDistanceType, count = 0 }
 	quiet[humanoid] = q
 	q.count += 1
+	humanoid:SetAttribute("Hush", true) -- for NameTags
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	local over = false
 	return function()
@@ -49,6 +50,7 @@ function Scene.hush(humanoid: Humanoid): () -> ()
 		q.count -= 1
 		if q.count > 0 then return end
 		quiet[humanoid] = nil
+		humanoid:SetAttribute("Hush", nil)
 		humanoid.DisplayDistanceType = q.was
 	end
 end

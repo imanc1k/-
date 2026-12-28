@@ -28,6 +28,7 @@ local function copyOf(character: Model, health: number, speed: number, side: num
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			d.Material, d.Color = Enum.Material.CrackedLava, LAVA
+			d.CollisionGroup = "Bots" -- CombatServer: air to each other, or two in one place rise into the sky
 			if d:IsA("MeshPart") then d.TextureID = "" end
 		elseif d:IsA("SpecialMesh") then
 			d.TextureId = ""

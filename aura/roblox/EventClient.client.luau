@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
 local Data = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Tycoon = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+local Kit = require(ReplicatedStorage:WaitForChild("UiKit")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Event") :: RemoteEvent
@@ -29,27 +30,29 @@ end
 
 -- The capsule: in the place of the health bar of a boss, the two never come together --------------------------------------------------------------
 local gui = make("ScreenGui", home, { Name = "EventHud", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets })
-local pill = make("Frame", gui, { Name = "Capsule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 9), Size = UDim2.new(0.34, 0, 0, 26), BackgroundColor3 = DARK, BackgroundTransparency = 0.15, Visible = false })
-local limit = make("UISizeConstraint", pill, { MaxSize = Vector2.new(420, 26), MinSize = Vector2.new(210, 26) })
-make("UICorner", pill, { CornerRadius = UDim.new(1, 0) })
-local edge = make("UIStroke", pill, { Thickness = 2 })
+local pill = make("Frame", gui, { Name = "Capsule", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 9), Size = UDim2.new(0.34, 0, 0, 26), BackgroundTransparency = 1, Visible = false })
+local frame = Kit.plate(pill, "slab", Color3.fromRGB(88, 52, 140), { Name = "Plate" })
 local pop = make("UIScale", pill, {})
-local function area(): (Frame, UIGradient)
-	local f = make("Frame", pill, { BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) })
-	make("UICorner", f, { CornerRadius = UDim.new(1, 0) })
-	return f, make("UIGradient", f, { Rotation = 90 })
+local function area(): (Frame, UIGradient) -- a part of the plate in another colour: the frame cuts it off where it ends
+	local f = make("Frame", pill, { BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.fromScale(1, 1) })
+	local colour = Kit.plate(f, "fill", WHITE, { Name = "Colour" })
+	local function fit() colour.Size = UDim2.fromOffset(pill.AbsoluteSize.X / math.max(pop.Scale, 0.1), pill.AbsoluteSize.Y / math.max(pop.Scale, 0.1)) end
+	pill:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	return f, make("UIGradient", colour, { Rotation = 90 })
 end
 local back, backTint = area() -- the blue team
 local fill, fillTint = area() -- the time that is left, or the red team
+local chest = Kit.picture(pill, "chest", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 6, 0.5, -1), Size = UDim2.fromScale(1.25, 1.25), SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 2 })
 local function words(size: number, x: Enum.TextXAlignment, props: { [string]: any }): TextLabel
 	local l = make("TextLabel", pill, { BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextSize = size, TextColor3 = WHITE, TextXAlignment = x, ZIndex = 3, Text = "" })
 	for key, value in props do l[key] = value end
-	make("UIStroke", l, { Color = DARK, Thickness = 1.6 })
+	Kit.ink(l, 1.8)
 	return l
 end
-local left = words(13, Enum.TextXAlignment.Left, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.7, -12, 1, 0) })
-local right = words(13, Enum.TextXAlignment.Right, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 0), Size = UDim2.new(0.34, -12, 1, 0) })
-local middle = words(14, Enum.TextXAlignment.Center, { Size = UDim2.fromScale(1, 1) })
+local left = words(13, Enum.TextXAlignment.Left, { Position = UDim2.new(0, 30, 0, -2), Size = UDim2.new(1, -80, 1, 0) })
+local right = words(13, Enum.TextXAlignment.Right, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, -2), Size = UDim2.new(0, 70, 1, 0) })
+local middle = words(14, Enum.TextXAlignment.Center, { Position = UDim2.fromOffset(0, -2), Size = UDim2.fromScale(1, 1) })
 local hint = words(12, Enum.TextXAlignment.Center, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 4), Size = UDim2.fromOffset(440, 16), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 
 -- The name in great letters: as the messages of the bosses, on a phone at the lower edge between the thumbs --------------------------------------------
@@ -76,14 +79,25 @@ local function place()
 	card.Position = if small then UDim2.new(0.5, -40, 1, -4) else UDim2.new(0.5, 0, 0, math.max(gui.AbsoluteSize.Y * 0.24, 206))
 	title.TextSize, under.TextSize = if small then 15 elseif gui.AbsoluteSize.X < 1100 then 26 else 44, if small then 14 elseif gui.AbsoluteSize.X < 1100 then 18 else 24
 	local wide = gui.AbsoluteSize.X >= 1300 -- a large screen
-	local high = if wide then 34 else 26
-	limit.MaxSize, limit.MinSize = Vector2.new(if wide then 560 else 420, high), Vector2.new(210, high)
-	pill.Size = UDim2.new(0.34, 0, 0, high)
-	left.TextSize, right.TextSize, middle.TextSize, hint.TextSize = if wide then 18 else 13, if wide then 18 else 13, if wide then 19 else 14, if wide then 15 else 12
+	left.TextSize, right.TextSize, middle.TextSize, hint.TextSize = if wide then 17 else 12, if wide then 17 else 13, if wide then 19 else 14, if wide then 15 else 12
 	hint.Size = if small then UDim2.fromOffset(270, 28) else UDim2.fromOffset(560, 20)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
 place()
+local row = Kit.row(home)
+local write: () -> () = function() end -- puts the words where they belong
+Kit.lane(gui, home, function(middleX, wide) -- in the row of the coins, as long as there is room in the middle or at the right
+	pill.Size = UDim2.fromOffset(math.min(wide, 420), 36)
+	local tight = wide < 260 -- small phones: the name above, the time below it
+	write = function()
+		left.TextSize = if tight then 10 elseif gui.AbsoluteSize.X >= 1300 then 17 else 12
+		left.Position, left.Size = UDim2.new(0, 30, 0, if tight then 2 else -2), UDim2.new(1, if tight then -38 else -80, if tight then 0.4 else 1, 0)
+		right.Position = if tight then UDim2.new(1, -12, 0.4, 0) else UDim2.new(1, -14, 0, -2)
+		right.Size = UDim2.new(0, 70, if tight then 0.45 else 1, 0)
+	end
+	write()
+	pill.Position = UDim2.fromOffset(middleX, row.AbsolutePosition.Y - gui.AbsolutePosition.Y + math.max(row.AbsoluteSize.Y, 44) / 2 - 16)
+end)
 local cardMark = 0
 local function announce(text: string, more: string, main: Color3, pale: Color3, time: number)
 	cardMark += 1
@@ -247,14 +261,17 @@ local function paint()
 	if coat ~= coated then
 		coated = coat
 		local red, blue = Data.SIDES.Red, Data.SIDES.Blue
-		back.Visible = versus
+		write()
+		back.Visible, chest.Visible = versus, not versus
 		backTint.Color = ColorSequence.new(blue.main:Lerp(WHITE, 0.25), blue.main:Lerp(DARK, 0.25))
 		fillTint.Color = if versus then ColorSequence.new(red.main:Lerp(WHITE, 0.25), red.main:Lerp(DARK, 0.25)) else ColorSequence.new(info.main, info.deep)
 	end
-	edge.Color = if side then side.main else info.main
+	frame.ImageColor3 = (if side then side.main else info.main):Lerp(Color3.fromRGB(60, 30, 100), 0.6)
 	local whole = math.ceil(rest)
 	local clock = `{whole // 60}:{string.format("%02d", whole % 60)}`
 	if versus then
+		left.TextSize, left.Position, left.Size = right.TextSize, UDim2.new(0, 16, 0, -2), UDim2.new(0, 70, 1, 0) -- the points of both teams
+		right.Position, right.Size = UDim2.new(1, -16, 0, -2), UDim2.new(0, 70, 1, 0)
 		local red, blue = workspace:GetAttribute("ScoreRed") or 0, workspace:GetAttribute("ScoreBlue") or 0
 		left.Text, right.Text, middle.Text = tostring(red), tostring(blue), clock
 		fill.Size = UDim2.fromScale(math.clamp((red + 6) / (red + blue + 12), 0.12, 0.88), 1) -- a few points at the beginning do not tear it to one side

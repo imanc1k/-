@@ -3,6 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
 local Styles = require(ReplicatedStorage:WaitForChild("BaseStyles")) :: any
+local Map = require(ReplicatedStorage:WaitForChild("MapShapes")) :: any
+local Pillar = require(ReplicatedStorage:WaitForChild("PillarFX")) :: any
 local block, V, C, A = Kit.block, Vector3.new, CFrame.new, CFrame.Angles
 local M = Enum.Material
 local function rgb(r: number, g: number, b: number): Color3 return Color3.fromRGB(r, g, b) end
@@ -22,68 +24,27 @@ local function shine(p: Part): Part
 	p.Material, p.CastShadow = M.Neon, false
 	return p
 end
--- The ridge round the island: one surface of triangles, every base owns a tenth of it in the colours of its land.
-local STEPS, CAVE = 6, V(0, 0, -395) -- corners along a base, middle of the dragon's cave (BossData)
-local FEET = { { 330, -2 }, { 356, 15 }, { 386, 58 }, { 420, 0 }, { 454, 60 }, { 502, -9 } } -- distance from the arena and height, the crest is worked out
-local function chance(a: number, b: number): number -- the same for everybody: neighbours share their corners
+local function chance(a: number, b: number): number -- the same for everybody
 	local n = math.sin(a * 127.1 + b * 311.7) * 43758.5453
 	return n - math.floor(n)
 end
-local function corner(k: number, j: number): Vector3
-	k %= STEPS * 10
-	local angle = (k + (chance(k, j) - 0.5) * 0.5) / (STEPS * 10) * 2 * math.pi
-	local far = FEET[j][1] + (chance(j + 9, k) - 0.5) * 18
-	local high = FEET[j][2] * (0.65 + 0.7 * chance(k + 5, j))
-	if j == 4 then high = (if k % 2 == 0 then 112 else 66) + 52 * chance(k, 77) end
-	local at = V(math.sin(angle) * far, high, -math.cos(angle) * far)
-	if (V(at.X, 0, at.Z) - CAVE).Magnitude < 105 then at = V(at.X, -4, at.Z) end -- the way to the dragon stays open
-	return at
-end
-local function triangle(m: Instance, a: Vector3, b: Vector3, c: Vector3, color: Color3, hot: boolean) -- out of two wedges
-	local ab, ac, bc = (b - a).Magnitude, (c - a).Magnitude, (c - b).Magnitude
-	if ab > ac and ab > bc then a, c = c, a elseif ac > bc and ac > ab then a, b = b, a end
-	local side = (c - a):Cross(b - a).Unit
-	local back = (c - b).Unit
-	local up = back:Cross(side).Unit
-	local high = math.abs((b - a):Dot(up))
-	for n, p in { b, c } do
-		local w = Instance.new("WedgePart") :: any
-		local s = if n == 1 then 1 else -1
-		w.Anchored, w.CanTouch, w.CastShadow = true, false, false
-		w.Size = V(1.6, high, math.abs((p - a):Dot(back)))
-		w.CFrame = CFrame.fromMatrix((a + p) / 2, side * s, up, back * s)
-		w.Color, w.Material = color, if hot then M.SmoothPlastic else M.Slate
-		w.Parent = m
-	end
-end
-local function ridge(m: Instance, index: number, rock: Color3, cap: Color3, part: number, hot: boolean?)
-	local limit = 122 * (1 - part)
-	for k = (index - 1) * STEPS, index * STEPS - 1 do
-		local own = 1 - math.abs((k % STEPS + 0.5) / STEPS - 0.5) * 1.3 -- towards the neighbour it turns into plain rock
-		for j = 1, #FEET - 1 do
-			local a, b, c, d = corner(k, j), corner(k + 1, j), corner(k, j + 1), corner(k + 1, j + 1)
-			for n, t in if (k + j) % 2 == 0 then { { a, b, c }, { b, d, c } } else { { a, b, d }, { a, d, c } } do
-				if math.max(t[1].Y, t[2].Y, t[3].Y) < 0 then continue end
-				local top = (t[1].Y + t[2].Y + t[3].Y) / 3 > limit
-				local tint = if top then cap else ROCK:Lerp(rock, own)
-				if not (top and hot) then tint = tint:Lerp(if n == 1 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.1 * chance(k * 3 + n, j)) end
-				triangle(m, t[1], t[2], t[3], tint, top and hot == true)
-			end
-		end
-	end
+-- The mountains round the island: every base owns a tenth of them in the colours of its land. The seams fit, map_meshes.py cuts them out of one piece.
+local function ridge(m: Instance, index: number, rock: Color3, cap: Color3, slope: Color3, hot: boolean?)
+	Map.put(m, "MapCliff" .. index, CFrame.identity, 1, rock, M.Rock)
+	Map.put(m, "MapSlope" .. index, CFrame.identity, 1, slope, if hot then M.Basalt else M.Grass)
+	Map.put(m, "MapCap" .. index, CFrame.identity, 1, cap, if hot then M.CrackedLava else M.Snow)
 end
 local function boulder(m: Instance, o: CFrame, x: number, z: number, size: number, color: Color3)
 	block(m, o, V(size * 1.3, size, size), C(x, size * 0.3, z) * A(0.3, x + z, 0.25), color, M.Slate)
 	block(m, o, V(size * 0.7, size * 0.6, size * 0.7), C(x + size * 0.8, size * 0.2, z + size * 0.4) * A(0.2, z, -0.3), color, M.Slate)
 end
 local function tree(m: Instance, o: CFrame, x: number, z: number, k: number, leaf: Color3) -- of the woods that belong to nobody
-	block(m, o, V(1.6, 8, 1.6) * k, C(x, 4 * k, z), rgb(92, 64, 48), M.Wood)
-	for i, b in { { 0, 11, 0, 9 }, { 3, 8.6, 1.4, 6.4 } } do
-		local p = block(m, o, Vector3.one * b[4] * k, C(x + b[1] * k, b[2] * k, z + b[3] * k), if i == 1 then leaf else leaf:Lerp(Color3.new(0, 0, 0), 0.14), M.Grass)
-		p.Shape, p.CanCollide = Enum.PartType.Ball, false
-	end
+	local at = o * C(x, 0, z) * A(0, x + z, 0)
+	local name = if leaf.R > leaf.G then (if z % 4 < 2 then "MapBlossomA" else "MapBlossomB") elseif (x + z) % 3 < 1.6 then "MapFir" else "MapOak"
+	Map.put(m, name, at, k * 1.05)
+	local stem = block(m, at, V(2.2, 9, 2.2) * k, C(0, 4.5 * k, 0), rgb(108, 72, 60), M.Wood)
+	stem.Transparency, stem.CastShadow = 1, false -- one bumps into the trunk, not into the leaves
 end
-
 local function glint(m: Instance, o: CFrame, size: Vector3, at: CFrame, color: Color3): Part return block(m, o, size, at, color, M.SmoothPlastic) end
 local function pool(m: Instance, o: CFrame, x: number, z: number, wide: number, rim: Color3, water: Color3, material: Enum.Material?, glows: boolean?) -- flat on the ground, nobody falls in
 	disc(m, o, x, z, wide + 3.5, 0.13, rim, M.Slate)
@@ -93,9 +54,9 @@ end
 local SPOTS = { { 55, -20 }, { -56, -16 }, { -59, 24 }, { 61, 26 }, { -32, 80 }, { 34, 80 } } -- free places round a base
 
 -- The lands: ground, darker patches, rock, what lies on the peaks (hot: it glows), and what only this element has.
-type Land = { ground: Color3, patch: Color3, rock: Color3, cap: Color3, part: number?, hot: boolean?, floor: Enum.Material?, own: ((Instance, CFrame) -> ())? }
+type Land = { ground: Color3, patch: Color3, rock: Color3, cap: Color3, hot: boolean?, floor: Enum.Material?, own: ((Instance, CFrame) -> ())? }
 local LANDS: { [string]: Land } = {
-	dragon = { ground = rgb(66, 48, 48), patch = rgb(44, 34, 38), rock = rgb(62, 46, 50), cap = rgb(255, 112, 28), part = 0.2, hot = true, floor = M.Basalt, own = function(m, o)
+	dragon = { ground = rgb(66, 48, 48), patch = rgb(44, 34, 38), rock = rgb(62, 46, 50), cap = rgb(255, 112, 28), hot = true, floor = M.Basalt, own = function(m, o)
 		local HOT, BRIGHT = rgb(240, 84, 16), rgb(255, 158, 46)
 		for _, s in { { -3, 55 }, { 13, 32 } } do shine(block(m, o, V(4, 1, s[2] * 1.9), C(0, 0, 142) * A(0, 0.35, 0) * C(s[1], s[2], (s[2] / 118 - 1) * 62) * A(-1.09, 0, 0), HOT)) end -- lava on the slope
 		local bed = { { -6, 82, 22 }, { -28, 78, 17 }, { -46, 70, 15 }, { -57, 52, 13 }, { -60, 34, 15 }, { -58, 14, 12 }, { 60, 40, 17 }, { 57, 4, 11 } } -- a stream round the base and two pools
@@ -109,7 +70,7 @@ local LANDS: { [string]: Land } = {
 			shine(block(m, o, V(5, 0.6, 0.6), C(s[1], 3, s[2] - 1.7) * A(0, 0, 0.5), HOT))
 		end
 	end },
-	ice = { ground = rgb(222, 234, 248), patch = rgb(188, 212, 240), rock = rgb(112, 146, 194), cap = SNOW, part = 0.46, floor = M.Snow, own = function(m, o)
+	ice = { ground = rgb(222, 234, 248), patch = rgb(188, 212, 240), rock = rgb(112, 146, 194), cap = SNOW, floor = M.Snow, own = function(m, o)
 		for _, b in { { 60, 26, 28 }, { 58, 46, 22 } } do disc(m, o, b[1], b[2], b[3], 0.15, rgb(120, 194, 240), M.Ice) end -- a frozen lake
 		for _, s in { { -56, -18, 13 }, { -60, 20, 19 }, { 55, -20, 11 }, { -30, 78, 17 }, { 32, 80, 21 } } do
 			for i = -1, 1 do
@@ -119,7 +80,7 @@ local LANDS: { [string]: Land } = {
 			end
 		end
 	end },
-	atom = { ground = rgb(62, 56, 84), patch = rgb(48, 42, 68), rock = rgb(82, 70, 112), cap = rgb(178, 104, 255), part = 0.16, hot = true, floor = M.Slate, own = function(m, o)
+	atom = { ground = rgb(62, 56, 84), patch = rgb(48, 42, 68), rock = rgb(82, 70, 112), cap = rgb(178, 104, 255), hot = true, floor = M.Slate, own = function(m, o)
 		local GLOW, PALE = rgb(168, 84, 255), rgb(214, 170, 255)
 		for i, s in SPOTS do -- atoms on pillars, pools of plasma between them
 			if i % 3 == 0 then pool(m, o, s[1], s[2], 15, rgb(34, 28, 52), GLOW, nil, true) continue end
@@ -157,7 +118,7 @@ local LANDS: { [string]: Land } = {
 			end
 		end
 	end },
-	poison = { ground = rgb(68, 82, 52), patch = rgb(98, 66, 118), rock = rgb(76, 64, 88), cap = rgb(146, 214, 62), part = 0.16, hot = true, own = function(m, o)
+	poison = { ground = rgb(68, 82, 52), patch = rgb(98, 66, 118), rock = rgb(76, 64, 88), cap = rgb(146, 214, 62), hot = true, own = function(m, o)
 		for i, s in SPOTS do
 			if i % 2 == 0 then
 				pool(m, o, s[1], s[2], 18, rgb(50, 44, 36), rgb(140, 206, 48), nil, true)
@@ -176,7 +137,7 @@ local LANDS: { [string]: Land } = {
 			end
 		end
 	end },
-	earth = { ground = rgb(204, 158, 102), patch = rgb(180, 128, 80), rock = rgb(168, 98, 62), cap = rgb(214, 160, 104), part = 0.5, floor = M.Sand, own = function(m, o)
+	earth = { ground = rgb(204, 158, 102), patch = rgb(180, 128, 80), rock = rgb(168, 98, 62), cap = rgb(214, 160, 104), floor = M.Sand, own = function(m, o)
 		local RED, PALE = rgb(176, 100, 62), rgb(216, 156, 100)
 		for i, s in SPOTS do -- table mountains and gates of rock
 			if i % 2 == 0 then
@@ -189,7 +150,7 @@ local LANDS: { [string]: Land } = {
 			block(m, o, V(15.4, 4, 5.6), at * C(0, 14, 0) * A(0, 0, 0.06), PALE, M.Sandstone)
 		end
 	end },
-	bolt = { ground = rgb(72, 70, 104), patch = rgb(56, 54, 86), rock = rgb(74, 70, 116), cap = rgb(255, 226, 84), part = 0.14, hot = true, floor = M.Slate, own = function(m, o)
+	bolt = { ground = rgb(72, 70, 104), patch = rgb(56, 54, 86), rock = rgb(74, 70, 116), cap = rgb(255, 226, 84), hot = true, floor = M.Slate, own = function(m, o)
 		local BOLT = rgb(255, 224, 70)
 		for i, s in SPOTS do
 			local at = C(s[1], 0, s[2])
@@ -227,7 +188,7 @@ local LANDS: { [string]: Land } = {
 			for k = -1, 1, 2 do block(m, o, V(0.4, 3, 6.5), at * C(k * 1.4, 12, 3) * A(-0.5, k * 0.4, 0), WHITE, M.Marble) end
 		end
 	end },
-	demon = { ground = rgb(58, 30, 38), patch = rgb(40, 20, 28), rock = rgb(52, 34, 44), cap = rgb(214, 22, 46), part = 0.16, hot = true, floor = M.Basalt, own = function(m, o)
+	demon = { ground = rgb(58, 30, 38), patch = rgb(40, 20, 28), rock = rgb(52, 34, 44), cap = rgb(214, 22, 46), hot = true, floor = M.Basalt, own = function(m, o)
 		local BLOOD, BONE = rgb(206, 22, 44), rgb(196, 184, 168)
 		for i, s in SPOTS do
 			if i % 3 == 0 then pool(m, o, s[1], s[2], 17, rgb(24, 12, 16), BLOOD, nil, true) continue end
@@ -269,7 +230,7 @@ function Island.land(kind: string?, m: Instance, origin: CFrame, index: number) 
 	local land = LANDS[kind or ""]
 	if not land then
 		disc(m, o, 0, 12, 148, 0.045, Island.GRASS:Lerp(Color3.new(1, 1, 1), 0.08))
-		ridge(m, index, ROCK, SNOW, 0.34)
+		ridge(m, index, ROCK, SNOW, Island.GRASS:Lerp(ROCK, 0.3))
 		return
 	end
 	disc(m, o, 0, 12, 148, 0.045, land.ground, land.floor)
@@ -277,7 +238,7 @@ function Island.land(kind: string?, m: Instance, origin: CFrame, index: number) 
 	for i = -1, 1, 2 do disc(m, o, i * 52, 92, 84, 0.035 + i * 0.003, land.ground, land.floor) end
 	disc(m, o, 0, -62, 66, 0.025, land.ground, land.floor)
 	for i, p in PATCHES do disc(m, o, p[1], p[2], p[3], 0.06 + i * 0.012, land.patch, land.floor) end
-	ridge(m, index, land.rock, land.cap, land.part or 0.34, land.hot)
+	ridge(m, index, land.rock, land.cap, land.ground:Lerp(land.rock, 0.3), land.hot)
 	for _, s in STONES do boulder(m, o, s[1], s[2], s[3], land.rock) end
 	Kit.use(Styles[kind])
 	for i, t in TREES do Kit.P.tree(m, o * C(t[1], 0, t[2]) * A(0, t[2], 0), t[3], if i % 2 == 0 then 1 else -1) end
@@ -302,10 +263,11 @@ local function drum(m: Instance, at: CFrame, high: number, wide: number, color: 
 	return p
 end
 local function blossom(m: Instance, at: CFrame, k: number) -- a cherry tree
-	for n = 0, 2 do block(m, at, V(2.6 - n * 0.5, 5.6, 2.6 - n * 0.5) * k, C(V(n * 0.7, 2.4 + n * 5, 0) * k) * A(0, 0, -0.14), rgb(108, 72, 60), M.Wood) end
-	for n, b in { { 1.6, 20, 0, 14 }, { 8, 16.6, 3, 10 }, { -5.6, 16.6, -2, 11 }, { 2.4, 15.6, -7, 10 } } do round(m, at * (V(b[1], b[2], b[3]) * k), b[4] * k, if n % 2 == 0 then ROSE else PINK) end
+	Map.put(m, if k > 1 then "MapBlossomA" else "MapBlossomB", at, k * 1.15)
+	local stem = block(m, at, V(2.4, 10, 2.4) * k, C(0, 5 * k, 0), rgb(108, 72, 60), M.Wood)
+	stem.Transparency, stem.CastShadow = 1, false
 end
-local FLOW = "rbxassetid://__FLOW__"
+local FLOW = "rbxassetid://__STREAM__"
 local function waterfall(m: Instance, at: CFrame, high: number) -- from an island down into a pond, `at`: the middle of the pond
 	local sheet = soft(block(m, at, V(8, high, 0.8), C(0, high / 2, 2), rgb(120, 206, 250), M.Glass))
 	sheet.Transparency = 0.35
@@ -335,45 +297,124 @@ local function waterfall(m: Instance, at: CFrame, high: number) -- from an islan
 	foam.Rotation, foam.LightInfluence, foam.EmissionDirection = NumberRange.new(0, 360), 0.8, Enum.NormalId.Top
 	local spray = soft(block(m, at, V(7, 0.2, 3), C(0, 1, 1), rgb(240, 250, 255)))
 	spray.Transparency, foam.Parent = 1, spray
-	drum(m, at * C(0, 0.35, 0), 0.7, 34, rgb(214, 206, 190)).CanCollide = false
-	soft(drum(m, at * C(0, 0.5, 0), 0.6, 30, rgb(64, 172, 226), M.SmoothPlastic)).Reflectance = 0.1
-	for k = 0, 5 do round(m, at * V(math.sin(k * 1.05) * 5, 0.8, 2 + math.cos(k * 1.05) * 3.4), 3.4, rgb(240, 250, 255), M.SmoothPlastic) end
+	Map.put(m, "SquarePond", at, 1)
 end
-local function islet(m: Instance, at: CFrame, wide: number)
-	soft(drum(m, at, 3, wide, rgb(116, 188, 84), M.Grass)).Name = "IsletTop"
-	for k = 1, 4 do soft(drum(m, at * C(chance(k, wide) * 2 - 1, wide * 0.02 - k * wide * 0.12, 0) * A(0.05, k, 0.04), wide * 0.13, wide * (1.03 - k * 0.2), rgb(150, 126, 112):Lerp(Color3.new(0, 0, 0), k % 2 * 0.12))) end
-	for k = 1, 4 do
-		local a = k * 1.571 + chance(k, wide + 3)
-		local p = at * V(math.sin(a) * wide * 0.3, 1.5, math.cos(a) * wide * 0.3)
-		soft(block(m, C(p), V(1.3, 7, 1.3), C(0, 3.4, 0), rgb(108, 72, 60), M.Wood))
-		round(m, p + V(0, 9, 0), 10, if k % 3 == 0 then LEAF else PINK)
-		round(m, p + V(3.4, 7, 1), 7, if k % 3 == 0 then LEAF:Lerp(Color3.new(0, 0, 0), 0.1) else ROSE)
+local function islet(m: Instance, at: CFrame, wide: number, high: number?) -- high: how far it is to the ground, the cliffs must not reach it
+	local top = soft(drum(m, at, 3, wide, rgb(116, 188, 84), M.Grass))
+	top.Name, top.Transparency = "IsletTop", 1 -- what one stands on
+	Map.put(m, "MapIslet", at * C(0, 1.5 - 0.022 * wide, 0) * A(0, wide, 0), V(wide, math.min(wide, ((high or 99) - 12) / 0.82), wide))
+	for k = 1, 3 do
+		local a = k * 2.094 + chance(k, wide + 3)
+		Map.put(m, if k == 3 then "MapFir" elseif k == 2 then "MapBlossomB" else "MapBlossomA", at * C(math.sin(a) * wide * 0.33, 1.4, math.cos(a) * wide * 0.33) * A(0, k * 2, 0), 0.62 + chance(k, wide) * 0.2)
+		Map.put(m, "MapBush", at * C(math.sin(a + 0.8) * wide * 0.38, 1.4, math.cos(a + 0.8) * wide * 0.38) * A(0, k, 0), 0.9)
 	end
 end
-local STONE, PALE, BLUE, GOLD = rgb(214, 202, 180), rgb(240, 234, 220), rgb(146, 184, 210), rgb(212, 174, 92)
-local function pavement(m: Instance) -- flat, or the fights would stumble. Everything thinner than CanyonFX.thin asks for: the canyon takes it along
-	local function flat(at: CFrame, size: Vector3, color: Color3, material: Enum.Material?) soft(block(m, at, size, CFrame.identity, color, material or M.Marble)) end
-	for i = 1, 36 do -- lighter and darker grass
-		local a, far = chance(i, 1) * 2 * math.pi, 46 + chance(i, 2) * 76
-		disc(m, CFrame.identity, math.sin(a) * far, math.cos(a) * far, 14 + chance(i, 3) * 26, 0.004 + i * 0.0008, Island.GRASS:Lerp(if i % 2 == 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.09))
-	end
-	disc(m, CFrame.identity, 0, 0, 78, 0.075, GOLD, M.Marble)
-	for ring = 0, 2 do
-		local far, count = 18.2 + ring * 7, 16 + ring * 6
-		for k = 0, count - 1 do flat(A(0, k / count * 2 * math.pi, 0) * C(0, 0.06, -far), V(far * 2 * math.pi / count - 0.6, 0.1, 6.4), if (k + ring) % 2 == 0 then PALE else BLUE) end
-	end
+-- What belongs to everybody (src/world_meshes.py): the square, its roads and ruins, the lair of the dragon. The shapes only show, what one can bump into are unseen blocks.
+local STONE, SLATE = rgb(226, 214, 194), rgb(34, 33, 58)
+local function hard(m: Instance, at: CFrame, size: Vector3): Part -- `at`: the middle of its foot
+	local p = block(m, at, size, C(0, size.Y / 2, 0), STONE, M.Slate)
+	p.Transparency, p.CastShadow = 1, false
+	return p
+end
+local function pavement(m: Instance) -- flat, or the fights would stumble. Under the stones lies a plain disc: the canyon takes the stones away and cuts the disc in strips
+	disc(m, CFrame.identity, 0, 0, 78, 0.05, STONE, M.Marble)
+	Map.put(m, "SquareFloor", C(0, 0.02, 0), 1)
 	for i = 0, 9 do
 		local way = A(0, (i + 0.5) * math.pi / 5, 0)
-		for k = 0, 8 do flat(way * C(0, 0.07 + k % 2 * 0.004, -46.5 - k * 15.8), V(12.4, 0.1, 15.4), STONE:Lerp(if k % 2 == 0 then Color3.new(1, 1, 1) else Color3.new(0, 0, 0), 0.08)) end
-		for x = -1, 1, 2 do
-			for k = 0, 2 do flat(way * C(x * 6.6, 0.14, -65.3 - k * 47.4), V(0.9, 0.26, 47.2), PALE) end
+		Map.put(m, "SquareRoad", way * C(0, 0.02, -109.5), 1)
+		for k, far in { 84, 118, 152 } do -- lamps, now on this side, now on that; the arm reaches over the road
+			local side = if k % 2 == 0 then 1 else -1
+			local at = way * C(side * 8.8, 0, -far)
+			Map.put(m, "SquareLamp", at * A(0, if side > 0 then math.pi else 0, 0), 1)
+			hard(m, at, V(1.4, 9, 1.4))
 		end
-		for k = 1, 8 do -- flowers beside the road
-			local x, far = (10 + chance(i, k) * 22) * (if k % 2 == 0 then 1 else -1), 50 + chance(k, i + 20) * 70
-			local color = ({ rgb(255, 150, 190), rgb(255, 255, 255), rgb(255, 214, 80), rgb(160, 136, 255) })[(i + k) % 4 + 1]
-			for n = 1, 3 do round(m, way * V(x + math.sin(n * 2.1) * 1.3, 0.3, -far + math.cos(n * 2.1) * 1.3), 0.85, color, M.SmoothPlastic) end
+		for k = 1, 6 do -- flowers beside the road
+			local x, far = (11 + chance(i, k) * 9) * (if k % 2 == 0 then 1 else -1), 62 + k * 15 + chance(k, i + 20) * 8
+			Map.put(m, "Flowers" .. ({ "A", "B", "C" })[(i + k) % 3 + 1], way * C(x, 0, -far) * A(0, k * 2 + i, 0), 0.9 + chance(k, i) * 0.4)
+		end
+		for k = 1, 5 do Map.put(m, "MapTuft", way * C((chance(i, k + 50) - 0.5) * 60, 0, -70 - chance(k, i + 60) * 100) * A(0, k, 0), 1 + chance(k, i + 70) * 0.7) end
+	end
+end
+-- Two stones at the end of the road to a base; what hangs over them has the colour of its element, so everybody sees from the square who lives there.
+function Island.piers(m: Instance, origin: CFrame, color: Color3)
+	local from = origin.Position * V(1, 0, 1)
+	local way = CFrame.lookAlong(Vector3.zero, from.Unit)
+	for x = -1, 1, 2 do
+		local at = way * C(x * 9.4, 0, -60)
+		Map.put(m, "SquarePier", at, 1)
+		hard(m, at, V(3.8, 8, 3.8))
+		local gem = Map.put(m, "MapShard", at * C(0, 11.4, 0), 0.42, color) :: any
+		if gem then
+			gem.TextureID, gem.Reflectance = "", 0.1
+			Kit.float(gem, 0.5 * x, 0.3)
 		end
 	end
+end
+
+-- The lair of the thunder dragon --------------------------------------------------------------------------------------------------
+-- `at`: the middle of its floor, looking out of the entrance (BossData.CAVE); radius: how far one can walk in there (BossServer has the walls).
+function Island.lair(m: Instance, at: CFrame, radius: number)
+	local function put(name: string, x: number, z: number, turn: number, scale: number?): Part? return Map.put(m, name, at * C(x, 0, z) * A(0, turn, 0), scale or 1) end
+	local function round(far: number, angle: number): (number, number) return math.sin(angle) * far, -math.cos(angle) * far end -- angle 0 is the entrance
+	disc(m, C(at.Position), 0, 0, 2 * radius + 6, 0.05, SLATE, M.Slate)
+	put("LairRock", 0, 0, 0)
+	put("LairGate", 0, 0, 0)
+	Map.put(m, "LairFloor", at * C(0, 0.03, 0), 1)
+	put("LairWell", 0, 0, 0)
+	local swirl = Map.put(m, "LairSwirl", at * C(0, 0.1, 0), 1) -- it climbs out of this
+	if swirl then Kit.float(swirl, -0.6, 0) end
+	for i = 1, 6 do -- storm stones, each lights its part of the hall
+		local x, z = round(41, i / 6 * 2 * math.pi - math.pi / 6)
+		put("LairPillar", x, z, 0)
+		hard(m, at * C(x, 0, z), V(5, 22, 5))
+		local lamp = hard(m, at * C(x * 0.86, 15, z * 0.86), Vector3.one)
+		lamp.CanCollide = false
+		local light = Instance.new("PointLight")
+		light.Range, light.Brightness, light.Parent = 40, 0.9, lamp
+		light.Color = if i % 2 == 0 then rgb(90, 160, 255) else rgb(150, 100, 255)
+	end
+	for _, t in { { "LairHoard", 0.52, 1 }, { "LairHoard", 0.62, 0.72 }, { "LairNest", 0.4, 1.05 }, { "LairHoard", 0.31, 0.6 } } :: { { any } } do -- opposite the entrance: what it guards
+		local x, z = round(41, t[2] * 2 * math.pi)
+		put(t[1], x, z, math.atan2(x, z), t[3])
+		hard(m, at * C(x, 0, z), V(9, 3, 9) * t[3])
+	end
+	for i, angle in { 0.36, 0.95, 1.2, 1.95, 2.3, 4.0, 4.35, 5.05, 5.33, 5.9 } do
+		local x, z = round(46.5, angle)
+		put(if i % 2 == 0 then "LairCrystalsA" else "LairCrystalsB", x, z, i * 1.7, 0.7 + chance(i, 5) * 0.5)
+	end
+	for i = 1, 24 do -- the slopes outside
+		local a = i / 24 * 2 * math.pi
+		local near = math.min(a, 2 * math.pi - a)
+		if near < 0.36 then continue end
+		local x, z = round(if near < 0.8 then 60 elseif near < 1.4 then 68 else 77, a)
+		hard(m, at * C(x, -1, z) * A(0, -a, 0), V(22, 36, 6))
+	end
+	for x = -1, 1, 2 do -- the jaws
+		hard(m, at * C(x * 16.6, 0, -64) * A(0, x * -0.09, 0), V(4, 8, 36))
+		hard(m, at * C(x * 20, 0, -54), V(10, 26, 12))
+	end
+	for k = 1, 5 do -- a storm always stands over it
+		local a = k / 5 * 2 * math.pi + 0.6
+		local cloud = Map.put(m, "MapCloud" .. ({ "A", "B", "C" })[k % 3 + 1], at * C(math.sin(a) * 58, 84 + k % 2 * 9, -math.cos(a) * 58) * A(0, -a, 0), 1.25, rgb(82, 78, 124)) :: any
+		if cloud then cloud.TextureID = "" end
+	end
+end
+-- The road there: broken slabs, lanterns with a piece of the storm in them, and what is left of an older beast.
+local function gloom(m: Instance)
+	for i, t in { { -395, 200 }, { -318, 96 }, { -276, 62 }, { -238, 44 } } do disc(m, CFrame.identity, 0, t[1], t[2], 0.03 - i * 0.002, rgb(62, 66, 84), M.Ground) end -- nothing grows round the lair
+	for k = 0, 5 do Map.put(m, if k % 2 == 0 then "LairRoadA" else "LairRoadB", C(0, 0.02, -67.5 - k * 51) * A(0, if k > 2 then math.pi else 0, 0), V(1, 1, 1.02)) end
+	for _, z in { -72, -108, -178, -246, -284 } do
+		for x = -1, 1, 2 do
+			Map.put(m, "LairPost", C(x * 12, 0, z) * A(0, if x > 0 then math.pi else 0, 0), 1)
+			hard(m, C(x * 12, 0, z), V(2.6, 11, 2.6))
+		end
+	end
+	for i, z in { -143, -212 } do
+		local at = C(0, 0, z) * A(0, (i - 1) * math.pi, 0)
+		Map.put(m, "LairRibs", at, 1)
+		for x = -1, 1, 2 do hard(m, at * C(x * 13, 0, 0), V(1.6, 10, 27)) end
+	end
+	for i, z in { -92, -128, -164, -196, -231, -264, -300 } do Map.put(m, if i % 2 == 0 then "LairCrystalsA" else "LairCrystalsB", C((if i % 2 == 0 then 14.5 else -14.5), 0, z) * A(0, i * 2, 0), 0.34 + i * 0.05) end -- more and more of them
 end
 local ISLETS = 9 -- between the bases; the road to the dragon (0) stays open
 local function lie(i: number): (CFrame, number, number, number) -- where an island hangs: the way there, its height, how far away its pond is, how wide it is
@@ -389,88 +430,69 @@ function Island.pads(): { { at: Vector3, goal: Vector3, middle: Vector3 } }
 	return list
 end
 local function windpad(m: Instance, at: Vector3)
-	local o = C(at)
-	disc(m, o, 0, 0, 11, 0.2, STONE, M.Marble)
-	disc(m, o, 0, 0, 9.4, 0.24, rgb(126, 206, 214), M.SmoothPlastic)
-	disc(m, o, 0, 0, 5, 0.28, PALE, M.Marble)
-	for k, wide in { 7, 4 } do -- the wind itself
-		local foot = soft(block(m, o, V(0.2, 0.2, 0.2), C(0, 0.3, 0), PALE))
-		foot.Transparency = 1
-		local low, top = Instance.new("Attachment"), Instance.new("Attachment")
-		top.Position = V(0, 30 - k * 8, 0)
-		low.Parent, top.Parent = foot, foot
-		local beam = Instance.new("Beam")
-		beam.Attachment0, beam.Attachment1 = low, top
-		beam.Width0, beam.Width1, beam.Segments, beam.FaceCamera = wide, wide * 0.6, 1, true
-		beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = FLOW, Enum.TextureMode.Wrap, 14, 1.1 + k * 0.4
-		beam.Color, beam.Transparency = ColorSequence.new(rgb(214, 250, 246)), NumberSequence.new(0.35, 1)
-		beam.LightInfluence, beam.LightEmission, beam.Parent = 0.3, 0.4, foot
-	end
+	disc(m, C(at), 0, 0, 11, 0.1, STONE, M.Marble)
+	Map.put(m, "SquareWind", C(at + V(0, 0.08, 0)), 0.88)
+	Pillar.wind(m, at + V(0, 0.4, 0), rgb(70, 214, 236))
 end
 -- Old ruins on the meadow: something to hide behind and to run round. Out of the arena, beside the roads.
 local function ruins(m: Instance)
 	for i = 1, 9 do
 		local o = A(0, i * math.pi / 5 + (chance(i, 71) - 0.5) * 0.1, 0) * C(0, 0, -84) * A(0, chance(i, 72) * 6.28, 0)
-		local moss = STONE:Lerp(Island.GRASS, 0.12 + chance(i, 73) * 0.16)
-		local function column(x: number, z: number, high: number)
-			block(m, o, V(4, 1, 4), C(x, 0.5, z), moss, M.Slate)
-			drum(m, o * C(x, 1 + high / 2, z), high, 2.7, PALE:Lerp(moss, 0.4), M.Marble)
-			if high > 9 then block(m, o, V(3.8, 1, 3.8), C(x, 1.5 + high, z), moss, M.Slate) end
-		end
-		if i % 3 == 0 then -- an arch
-			column(-5, 0, 11)
-			column(5, 0, 11)
-			block(m, o, V(15, 1.8, 3.4), C(0, 13.9, 0), PALE:Lerp(moss, 0.4), M.Marble)
-			block(m, o, V(3, 2.4, 4), C(0, 14, 0), GOLD, M.Marble)
+		if i % 3 == 0 then
+			Map.put(m, "RuinArch", o, 1)
+			for x = -1, 1, 2 do hard(m, o * C(x * 5.4, 0, 0), V(3, 11.5, 3)) end
+			hard(m, o * C(0, 14.6, 0), V(13, 2.6, 2.7))
 		elseif i % 3 == 1 then -- a corner of a wall
-			block(m, o, V(13, 5, 2.2), C(0, 2.5, 5), moss, M.Slate)
-			block(m, o, V(6, 3, 2.2), C(-3, 6.4, 5), moss, M.Slate)
-			block(m, o, V(2.2, 3.4, 8), C(-6, 1.7, 0.4), moss, M.Slate)
-			column(6, -3, 6)
+			Map.put(m, "RuinWall", o, 1)
+			hard(m, o * C(0, 0, -5), V(15, 4.3, 2.2))
+			hard(m, o * C(-2.4, 4.3, -5), V(10, 3, 2.2))
+			hard(m, o * C(-6.2, 0, 1.2), V(2.4, 3, 10))
+			hard(m, o * C(6, 0, 3), V(3, 7, 3))
 		else -- columns, one of them has fallen
-			column(-6, 3, 9.5)
-			column(5, 4, 4.5)
-			column(-1, 8, 6.5)
-			block(m, o, V(4, 1, 4), C(4, 0.5, -5), moss, M.Slate)
-			drum(m, o * C(-3, 1.3, -5) * A(0, 0.25, math.pi / 2), 9, 2.7, PALE:Lerp(moss, 0.4), M.Marble)
+			Map.put(m, "RuinColumns", o, 1)
+			for _, p in { { -6, -3, 10.7 }, { 5, -4, 5.4 }, { -1, -8, 7.6 } } do hard(m, o * C(p[1], 0, p[2]), V(3, p[3], 3)) end
+			hard(m, o * C(-2.6, 0, 5), V(10.5, 2.3, 2.5))
 		end
 		for k = 1, 5 do -- bushes and flowers grow round it
 			local a, far = k * 1.256 + chance(i, k), 8 + chance(k, i) * 3
-			round(m, o * V(math.sin(a) * far, 0.6, math.cos(a) * far), 2.6 + chance(i, k + 40) * 2, if k == 5 then PINK else Island.GRASS:Lerp(Color3.new(0, 0, 0), 0.16 + 0.05 * k))
+			Map.put(m, if k == 5 then "MapTuft" else "MapBush", o * C(math.sin(a) * far, 0, math.cos(a) * far) * A(0, k, 0), 0.7 + chance(i, k + 40) * 0.5)
 		end
 	end
 end
 local function heavens(m: Instance)
 	for i = 1, ISLETS do
 		local way, high, far, wide = lie(i)
-		islet(m, way * C(0, high, -far - 20), wide)
+		islet(m, way * C(0, high, -far - 20), wide, high)
 		waterfall(m, way * C(0, 0, -far), high)
 		for x = -1, 1, 2 do blossom(m, way * C(x * 25, 0, -156) * A(0, i + x, 0), 0.9 + i % 2 * 0.15) end
 	end
-	for i = 0, 9 do -- clouds, far away
-		local a, far = i * 0.628 + 0.2, 600 + i % 3 * 70
-		local at, k = V(math.sin(a) * far, 190 + (i * 53) % 130, -math.cos(a) * far), 1.8 + i % 3 * 0.4
-		for _, b in { { 0, 0, 0, 34 }, { 24, -4, 4, 25 }, { -26, -4, 2, 27 }, { 43, -8, 0, 15 }, { -45, -8, 3, 16 } } do
-			local p = round(m, at + A(0, -a, 0) * (V(b[1], b[2], b[3]) * k), b[4] * k, Color3.new(1, 1, 1), M.SmoothPlastic)
-			p.Name = "Cloud"
-		end
+	for i = 0, 19 do -- a ring of great clouds behind the mountains, smaller ones higher up
+		local near = i % 2 == 1
+		local a, far = i * 0.314 + 0.2, (if near then 430 else 640) + i % 3 * 50
+		Map.put(m, "MapCloud" .. ({ "A", "B", "C" })[i % 3 + 1], C(math.sin(a) * far, (if near then 250 else 130) + (i * 53) % 90, -math.cos(a) * far) * A(0, -a + (if i % 4 < 2 then math.pi else 0), 0), if near then 1.5 + i % 3 * 0.3 else 4 + i % 3 * 0.9)
 	end
 end
 function Island.crystal(m: Instance, colors: { Color3 }) -- hangs over the arena, higher than any fight; its parts are turned by TycoonClient
-	local middle = V(0, 88, 0)
-	for k = 0, 5 do
-		local wide = 20 - math.abs(k - 2.5) * 6.4
-		local p = Kit.float(soft(block(m, C(middle), V(wide, 9.2, wide), C(0, (k - 2.5) * 9, 0) * A(0, k * 0.5, 0), if k % 2 == 0 then rgb(74, 178, 236) else rgb(136, 214, 250), M.Glass)), 0.25, 0)
-		p.Reflectance = 0.15
+	local middle = V(0, 96, 0)
+	local stone = Map.put(m, "MapCrystal", C(middle), 0.95)
+	if stone then
+		stone.Reflectance = 0.06
+		Kit.float(stone, 0.22, 1.2)
 	end
-	for ring = 0, 1 do
-		local far, count = 27 + ring * 8, 30
-		for k = 1, count do soft(block(m, C(middle) * A(0.28 * (ring * 2 - 1), 0, 0.2) * A(0, k / count * 2 * math.pi, 0), V(far * 2 * math.pi / count * 1.04, 1.5, 2.4), C(0, 0, -far), GOLD, M.Metal)) end
+	for ring, name in { "MapHoopA", "MapHoopB" } do
+		local hoop = Map.put(m, name, C(middle) * A(0.3 * (ring * 2 - 3), 0, 0.22), 1)
+		if hoop then
+			hoop.Reflectance = 0.12
+			Kit.float(hoop, 0.35 * (3 - ring * 2), 0)
+		end
 	end
-	for k, color in colors do -- one stone for each element
-		local p = soft(block(m, C(middle), Vector3.one * 5, A(0, k / #colors * 2 * math.pi, 0) * C(0, 0, -46) * Kit.DIAMOND, color, M.SmoothPlastic))
-		p.Reflectance = 0.1
+	local heart = Pillar.heart(m, middle, rgb(96, 206, 255))
+	for k, color in colors do -- one stone for each element, its power runs into the crystal
+		local p = Map.put(m, "MapShard", C(middle) * A(0, k / #colors * 2 * math.pi, 0) * C(0, (k % 2 * 2 - 1) * 3, -50), 1.15, color) :: any
+		if not p then continue end
+		p.TextureID, p.Reflectance = "", 0.1
 		Kit.around(p, middle, 0.15)
+		Pillar.thread(p, heart, color)
 	end
 end
 
@@ -482,6 +504,7 @@ function Island.world(m: Instance, ground: BasePart?) -- what is the same for ev
 		for _, d in ground:GetChildren() do if d:IsA("Texture") then d:Destroy() end end
 	end
 	pavement(m)
+	gloom(m)
 	ruins(m)
 	heavens(m)
 	for _, p in m:GetChildren() do if p.Name == "IsletTop" then (p :: Part).CanCollide, (p :: Part).CanQuery = true, true end end -- somebody may stand up there
@@ -499,14 +522,15 @@ function Island.world(m: Instance, ground: BasePart?) -- what is the same for ev
 	end
 	for i = 0, 47 do
 		local angle = (i + 0.5) / 48 * 2 * math.pi
-		if math.min(angle, 2 * math.pi - angle) > math.rad(14) then wall(A(0, angle, 0) * C(0, 0, -424), 58) end
+		if math.min(angle, 2 * math.pi - angle) > math.rad(18) then wall(A(0, angle, 0) * C(0, 0, -338), 48) end
 	end
-	for i = -1, 1, 2 do wall(C(i * 104, 0, -436) * A(0, math.pi / 2, 0), 100) end -- the bay with the cave
+	for i = -1, 1, 2 do wall(C(i * 104, 0, -402) * A(0, math.pi / 2, 0), 168) end -- the bay with the cave
 	wall(C(0, 0, -482), 214)
 	for i = 0, 9 do -- small woods between the bases
 		local way = A(0, i * math.pi / 5, 0)
 		for n, t in { { -9, -246, 1.2 }, { 11, -262, 1.5 }, { -14, -286, 1.6 }, { 19, -302, 1.4 }, { 2, -322, 1.8 } } do
-			local x = if i == 0 then (t[1] :: number) + (if t[1] > 0 then 9 else -9) else t[1] -- the road to the dragon stays free
+			if i == 0 then continue end -- the road to the dragon stays free
+			local x = t[1]
 			tree(m, o * way, x, t[2], t[3], if (i + n) % 3 == 0 then rgb(236, 142, 178) elseif n % 2 == 0 then rgb(88, 156, 82) else rgb(66, 134, 78))
 		end
 	end

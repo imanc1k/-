@@ -24,9 +24,10 @@ local function picture(part): string -- the id of its picture; newer Studios kee
 	end
 	error(part.Name .. " has no picture")
 end
+local OURS = { "GolemTorso", "SuitFirePlate", "CrateBody", "PetDragonBody", "FiendCoil", "VoidPlate", "PrismPlate", "MapCrystal", "LairGate", "DemonGate", "FireGate", "AtomGate", "PoisonGate", "LightGate" } -- one mesh out of every file
 local function ours(model): boolean
 	for _, part in model:GetDescendants() do
-		if part.ClassName == "MeshPart" and (string.sub(part.Name, 1, 4) == "Card" or table.find(SHAPES, part.Name) or part.Name == "GolemTorso" or part.Name == "SuitFirePlate" or part.Name == "CrateBody" or part.Name == "PetDragonBody" or part.Name == "FiendCoil" or part.Name == "VoidPlate" or part.Name == "PrismPlate" or model.Name == "Scene") then return true end
+		if part.ClassName == "MeshPart" and (string.sub(part.Name, 1, 4) == "Card" or table.find(SHAPES, part.Name) or table.find(OURS, part.Name) or model.Name == "Scene") then return true end
 	end
 	return false
 end
@@ -185,7 +186,7 @@ end)
 ]]
 end
 if mode == "show" then
-	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 2) -- nobody disturbs the show
+	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 3) -- nobody disturbs the show
 	clientScript("CombatClient").Source ..= string.gsub([==[
 
 task.spawn(function() -- the show of the test copy
@@ -266,7 +267,7 @@ end)
 ]==], "@(%u+)@", { HEROES = process.args[4] or "", SIDE = tostring(process.args[5] == "side") })
 end
 if mode == "base" then
-	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 2)
+	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 3)
 	clientScript("CombatClient").Source ..= [==[
 
 task.spawn(function() -- the show of the test copy

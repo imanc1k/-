@@ -6,6 +6,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
+local Shards = require(ReplicatedStorage:WaitForChild("ShardData")) :: any
+local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 local Hill = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Moves = require(ReplicatedStorage:WaitForChild("CombatMoves")) :: any
 local desk = ServerStorage:WaitForChild("TycoonAdmin") :: BindableFunction
@@ -86,6 +88,27 @@ local ACTS: { [string]: Act } = {
 		local sum = math.floor(math.min(value, MOST))
 		return `+{Data.text(sum)} монет`, desk:Invoke(target, "coins", sum, owner)
 	end,
+	shards = function(owner, target, value)
+		if type(value) ~= "number" or value ~= value or value < 1 then return nil, "напиши сумму цифрами" end
+		local sum = math.floor(math.min(value, Shards.MOST))
+		return `+{Data.text(sum)} осколков`, desk:Invoke(target, "shards", sum, owner)
+	end,
+	boost = function(owner, target, value)
+		local good = if type(value) == "string" then Shop.byKey(value) else nil
+		if not good or good.pass then return nil, "такого усиления нет" end
+		return `{good.name} на {good.minutes} минут`, desk:Invoke(target, "boost", value, owner)
+	end,
+	pass = function(owner, target, value) -- the same button takes it away
+		local good = if type(value) == "string" then Shop.byKey(value) else nil
+		if not good or not good.pass then return nil, "такой покупки нет" end
+		local wrong = desk:Invoke(target, "pass", value, owner)
+		return `{good.name}: {if target:GetAttribute("Pass_" .. value) then "включено" else "выключено"}`, wrong
+	end,
+	egg = function(owner, target, value)
+		if value ~= "coin" and value ~= "shard" then return nil, "такого яйца нет" end
+		return "яйцо открыто", desk:Invoke(target, "egg", value, owner)
+	end,
+	pets = function(owner, target) return "все питомцы высшего уровня", desk:Invoke(target, "pets", nil, owner) end,
 	base = function(owner, target) return "вся база построена", desk:Invoke(target, "base", nil, owner) end,
 	heroes = function(owner, target) return "все герои открыты", desk:Invoke(target, "heroes", nil, owner) end,
 	all = function(owner, target) return "открыто всё", desk:Invoke(target, "all", nil, owner) end,

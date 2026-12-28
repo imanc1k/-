@@ -5,6 +5,7 @@ local Sim = require("./sim")
 local V3, CF = R.Vector3, R.CFrame
 local storage, workspace = Sim.game:GetService("ReplicatedStorage"), Sim.workspace
 local out, hero, count = process.args[1], process.args[2], tonumber(process.args[3])
+Sim.shapes()
 Sim.modules()
 local Data, Heroes = Sim.module("server", "TycoonData"), Sim.module("server", "HeroData")
 Sim.floor = 0.5

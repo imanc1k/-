@@ -379,18 +379,22 @@ local ROWS = { -- sheet, top of the row, height
 } :: { [string]: { number } }
 local LEFT = { { 3, 174, 345, 515, 686, 857 }, { 9, 178, 347, 516, 686, 855 }, { 3, 174, 345, 515, 686, 857 } }
 local SIGNS = { dragon = "wave", ice = "four", atom = "wave", wind = "four", water = "five", poison = "five", earth = "four", bolt = "ult", light = "five", demon = "five", void = "wave" } :: { [string]: string } -- the power whose picture stands for the element
-local function painted(frame: GuiObject, kind: string, slot: string): boolean
+function Icons.picture(kind: string, slot: string): (string?, Vector2?, Vector2?) -- the painted picture: its sheet, where it begins there and how large it is
 	local row, column = ROWS[kind], table.find(Heroes.SLOTS, slot)
 	local number = row and tonumber(PAINTED[row[1]])
-	if not column or not number or number == 0 then return false end
+	if not column or not number or number == 0 then return nil end
+	return id(tostring(number)), Vector2.new(LEFT[row[1]][column], row[2]), Vector2.new(if row[1] == 2 then 160 else 164, row[3])
+end
+local function painted(frame: GuiObject, kind: string, slot: string): boolean
+	local image, start, size = Icons.picture(kind, slot)
+	if not image then return false end
 	for _, old in frame:GetChildren() do if old.Name == "Layer" then old:Destroy() end end
 	local item = Instance.new("ImageLabel")
 	item.Name = "Layer"
 	item.BackgroundTransparency = 1
 	item.AnchorPoint, item.Position, item.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.92, 0.92)
 	item.ScaleType = Enum.ScaleType.Fit
-	item.Image = id(tostring(number))
-	item.ImageRectOffset, item.ImageRectSize = Vector2.new(LEFT[row[1]][column], row[2]), Vector2.new(if row[1] == 2 then 160 else 164, row[3])
+	item.Image, item.ImageRectOffset, item.ImageRectSize = image, start, size
 	item:SetAttribute("Clear", 0)
 	item.Parent = frame
 	local corner = Instance.new("UICorner") -- a few pictures fill their square: the buttons are round

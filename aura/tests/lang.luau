@@ -1,6 +1,7 @@
 -- Is there an English line for every Russian text of the game (the menu of the owner stays Russian)? Run from aura/:  lune run tests/lang.luau
 local fs = require("@lune/fs")
 local Sim = require("./sim")
+Sim.shapes()
 Sim.modules()
 local Lang = Sim.module("client", "Lang")
 local missing, seen = 0, { ["сохранение ещё загружается"] = true, ["Открыта УЛЬТА7! Бей врагов, чтобы её зарядить"] = true } -- for the owner; put together without the gap

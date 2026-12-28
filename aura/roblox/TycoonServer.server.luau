@@ -37,7 +37,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string?, rebirths: number }
+type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, given: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string?, rebirths: number }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -47,7 +47,7 @@ local function paint(base: Base) -- the plot itself in the colours of the elemen
 	for _, p in base.model:GetDescendants() do
 		local number = p:IsA("BasePart") and p:GetAttribute("Tone")
 		if not number or p:IsDescendantOf(base.builds) then continue end
-		p.Color = style[number]
+		p.Color = if number == 1 and style.trim then style.trim else style[number]
 		if number > 3 then p.Material = (if number == 5 then style.fine else style.rough) or (if number == 5 then Kit.normal.fine else Kit.normal.rough) end
 		local l = p:FindFirstChildOfClass("PointLight")
 		if l then l.Color = style[number] end
@@ -62,6 +62,18 @@ local function build(base: Base, item: any, fresh: boolean)
 	m.Name = item.id
 	m:SetAttribute("Fresh", fresh)
 	Shapes.build(base.kind, item.id, m, base.origin * C(item.x, Data.high(item.level), item.z))
+	m.Parent = base.builds
+end
+
+local function settleVault(base: Base) -- an element with models has its own vault, the plain one of `furnish` hides
+	local plain, old, own = base.model:FindFirstChild("Core") and base.model.Core:FindFirstChild("Vault"), base.builds:FindFirstChild("vault"), base.kind and Shapes.styles[base.kind].vault
+	if old then old:Destroy() end
+	if not plain then return end
+	for _, p in plain:GetChildren() do p.Transparency = if own then 1 else 0 end
+	if not own then return end
+	local m = Instance.new("Model")
+	m.Name = "vault"
+	Shapes.build(base.kind, "vault", m, base.origin * C(Data.VAULT[1], 0, Data.VAULT[2]))
 	m.Parent = base.builds
 end
 
@@ -224,16 +236,17 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	local o = base.origin
 	block(m, o, V(67.2, 0.3, 4.8), C(0, 0.15, Data.BELT), DARK, Enum.Material.Metal)
 	for i = -1, 1, 2 do glow(block(m, o, V(67.2, 0.24, 0.4), C(0, 0.22, Data.BELT + i * 2.4), DARK), 1) end
-	local v = o * C(Data.VAULT[1], 0, Data.VAULT[2])
-	block(m, v, V(7, 1.4, 7), C(0, 0.7, 0), DARK)
-	block(m, v, V(6.2, 4.2, 6.2), C(0, 3.4, 0), Color3.fromRGB(196, 138, 38), Enum.Material.Metal)
-	block(m, v, V(6.8, 1, 6.8), C(0, 5.8, 0), DARK)
-	light(float(glow(block(m, v, Vector3.one * 2.1, C(0, 8.7, 0) * DIAMOND, DARK), 2), 1.6, 0.3), 14)
+	local v, plain = o * C(Data.VAULT[1], 0, Data.VAULT[2]), Instance.new("Model")
+	plain.Name, plain.Parent = "Vault", m
+	block(plain, v, V(7, 1.4, 7), C(0, 0.7, 0), DARK)
+	block(plain, v, V(6.2, 4.2, 6.2), C(0, 3.4, 0), Color3.fromRGB(196, 138, 38), Enum.Material.Metal)
+	block(plain, v, V(6.8, 1, 6.8), C(0, 5.8, 0), DARK)
+	light(float(glow(block(plain, v, Vector3.one * 2.1, C(0, 8.7, 0) * DIAMOND, DARK), 2), 1.6, 0.3), 14)
 	local pad = drum(m, o, 0.3, 9, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(240, 172, 44), Enum.Material.SmoothPlastic)
 	pad.Name = "Collect"
 	pad.CastShadow = false
 	board(pad, "ЗАБРАТЬ", "0", 9, 4.6, true)
-	local sign = block(m, o, V(1, 1, 1), C(0, 29, -H), DARK) -- over the gate
+	local sign = block(m, o, V(1, 1, 1), C(0, 37, -H), DARK) -- over the gate, above the horns and heads on it
 	sign.Name = "Sign"
 	sign.Transparency, sign.CanCollide = 1, false
 	board(sign, "БАЗА", player.DisplayName, 9.5, 3, false)
@@ -502,6 +515,8 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 	for kind in p.heroes do table.insert(heroes, kind) end
 	local coins, shards, receipts = p.coins + math.floor(p.bank), p.shards, table.clone(p.receipts)
 	local pets, pet, rebirths = table.clone(p.pets), p.pet, p.rebirths
+	local given = {} -- passes that the owner of the game has given: Roblox does not know about them
+	for key in p.given do table.insert(given, key) end
 	local daily = p.daily -- never changed, only replaced (TycoonDaily)
 	local boosts = {} -- seconds left
 	for key, ends in p.boosts do boosts[key] = math.max(math.floor(ends - os.clock()), 0) end
@@ -513,7 +528,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 				if not mine then return nil end -- another server has taken over
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
 				old.receipts, old.boosts, old.shards, old.daily = receipts, boosts, shards, daily
-				old.pets, old.pet, old.rebirths = pets, pet, rebirths
+				old.pets, old.pet, old.rebirths, old.given = pets, pet, rebirths, given
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -544,6 +559,7 @@ local function raise(p: Profile, base: Base) -- everything he has, in the style 
 	settleCamp(base)
 	pads(p, base)
 	paint(base)
+	settleVault(base)
 	honour(p, base)
 end
 
@@ -783,6 +799,12 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	table.clear(p.owned)
 	table.clear(p.pets)
 	p.pet, p.rebirths = nil, 0
+	for key in p.given do -- presents go, what was paid for stays
+		p.passes[key] = nil
+		p.player:SetAttribute("Pass_" .. key, nil)
+	end
+	table.clear(p.given)
+	passes(p)
 	p.settings.costume, p.settings.step, p.settings.gift, p.new = nil, nil, nil, true
 	p.player:SetAttribute("Set_gift", nil)
 	lead(p)
@@ -799,29 +821,77 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	pads(p, base)
 	if p.player.Character then home(p, p.player.Character) end
 end
-local GRANTS: { [string]: (Profile, any) -> () } = {
+local function lend(p: Profile, key: string): string? -- a pass for nothing, and the same button takes it away again. Gives back what went wrong
+	local good = Shop.byKey(key)
+	if not good or not good.pass or good.hero then return "такой покупки нет" end
+	if not p.passes[key] then
+		p.given[key] = true
+		pass(p, good)
+		return nil
+	end
+	if not p.given[key] or owns(p.player, good) then return "это куплено за робуксы, забрать нельзя" end
+	p.given[key], p.passes[key] = nil, nil
+	p.player:SetAttribute("Pass_" .. key, nil)
+	unlock(p)
+	show(p)
+	return nil
+end
+local GRANTS: { [string]: (Profile, any) -> string? } = {
+	shards = function(p, sum)
+		p.shards = math.min(p.shards + sum, Shards.MOST)
+		show(p)
+		return nil
+	end,
+	boost = function(p, key)
+		local good = Shop.byKey(key)
+		if not good or good.pass then return "такого усиления нет" end
+		boost(p, key, (good.minutes or 15) * 60)
+		boosts(p)
+		return nil
+	end,
+	pass = lend,
+	egg = function(p, egg) return if hatch(p, egg) then nil else "из этого яйца всё уже собрано" end,
+	pets = function(p)
+		for kind in Pets.list do p.pets[kind] = Pets.TOP end
+		unlock(p)
+		show(p)
+		return nil
+	end,
 	coins = function(p, sum)
 		p.coins = math.min(p.coins + sum, MOST)
 		show(p)
+		return nil
 	end,
-	base = complete,
-	heroes = function(p) for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then own(p, kind) end end end,
+	base = function(p)
+		complete(p)
+		return nil
+	end,
+	heroes = function(p) for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then own(p, kind) end end return nil end,
 	all = function(p)
 		complete(p)
 		for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then own(p, kind) end end
+		return nil
 	end,
-	restart = restart,
-	home = function(p) if p.player.Character then home(p, p.player.Character) end end,
+	restart = function(p)
+		restart(p)
+		return nil
+	end,
+	home = function(p)
+		if p.player.Character then home(p, p.player.Character) end
+		return nil
+	end,
 }
 local desk = Instance.new("BindableFunction")
 desk.Name = "TycoonAdmin"
 desk.OnInvoke = function(player: Player, what: string, value: any, from: Player): string? -- gives back what went wrong
 	local p = profiles[player]
 	if not p or not p.ready then return "сохранение ещё загружается" end
-	GRANTS[what](p, value)
-	if what == "home" then return nil end
-	if from ~= player then remote:FireClient(player, "gift", { what = what, sum = value, from = from.DisplayName }) end
-	if what ~= "coins" then task.spawn(save, p, false) end -- coins may come ten times in a row, they wait for the next round
+	local wrong = GRANTS[what](p, value)
+	if what == "home" or wrong then return wrong end
+	if from ~= player and what ~= "egg" and (what ~= "pass" or p.passes[value]) then -- the egg shows itself, and what is taken away is no present
+		remote:FireClient(player, "gift", { what = what, sum = value, from = from.DisplayName })
+	end
+	if what ~= "coins" and what ~= "shards" and what ~= "egg" then task.spawn(save, p, false) end -- coins may come ten times in a row, they wait for the next round
 	return nil
 end
 desk.Parent = ServerStorage
@@ -891,7 +961,7 @@ over.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil, rebirths = 0 }
+	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, given = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil, rebirths = 0 }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -959,6 +1029,13 @@ local function join(player: Player)
 		for key, left in if type(data.boosts) == "table" then data.boosts else {} do
 			if type(left) == "number" and left > 0 then boost(p, key, left) end
 		end
+		for _, key in if type(data.given) == "table" then data.given else {} do
+			local good = Shop.byKey(key)
+			if good and good.pass and not good.hero then
+				p.given[key], p.passes[key] = true, true
+				player:SetAttribute("Pass_" .. key, true)
+			end
+		end
 		p.daily = data.daily
 		if type(data.rebirths) == "number" and data.rebirths >= 1 then p.rebirths = math.min(math.floor(data.rebirths), Rebirth.MOST) end
 		configure(p, data.settings)
@@ -997,6 +1074,7 @@ local function leave(player: Player)
 		local core = base.model:FindFirstChild("Core")
 		if core then core:Destroy() end
 		paint(base)
+	settleVault(base)
 		for _, other in profiles do -- someone may be waiting for a plot
 			if not other.base and other.ready then settle(other) break end
 		end

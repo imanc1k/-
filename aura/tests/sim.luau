@@ -380,6 +380,8 @@ function M:SetTextureOffset(offset) self._offset = offset end
 function M:Emit(count) Sim.emit(self, count or 16) end
 function M:Clear() if self._list then table.clear(self._list) end end
 function M:TakeDamage(d) self.Health -= d end
+function M:RegisterCollisionGroup() end
+function M:CollisionGroupSetCollidable() end
 function M:MoveTo(goal) self._goal = goal end
 function M:ChangeState(new)
 	local old = self._state or Enum.HumanoidStateType.Running
@@ -447,6 +449,12 @@ function M:GetServerTimeNow() return Sim.now end
 Sim.rugs = {}
 local ground = new("Part", workspace_)
 ground.Name, ground.Anchored, ground.Size, ground.CFrame, ground.Color = "Baseplate", true, V3.new(600, 16, 600), CF.new(0, -8, 0), Color.fromRGB(58, 62, 82)
+function M:WorldToViewportPoint(point) -- the camera is upright
+	local seen, size = self.CFrame:PointToObjectSpace(point), self.ViewportSize
+	local far = math.max(-seen.Z, 0.001)
+	local k = size.Y / 2 / math.tan(math.rad(self.FieldOfView) / 2) / far
+	return R.Vector3.new(size.X / 2 + seen.X * k, size.Y / 2 - seen.Y * k, -seen.Z), seen.Z < 0
+end
 function M:Raycast(from, way, params) -- the floor is the only thing there is
 	if typeof(from) ~= "Vector3" or typeof(way) ~= "Vector3" then error("Raycast needs two Vector3", 0) end
 	if params and params._type ~= "RaycastParams" then error("Raycast needs RaycastParams", 0) end
@@ -986,4 +994,15 @@ function Sim.advance(time: number, seen: (() -> ())?)
 	end
 end
 
+function Sim.shapes() -- the models of the map and the bases by name; film_meshes.py brings the look
+	local storage = Sim.game:GetService("ReplicatedStorage")
+	local shapes = Sim.new("Folder")
+	shapes.Name, shapes.Parent = "Shapes", storage
+	for _, file in { "MapShapes", "BaseModels" } do
+		for name in string.gmatch(require("@lune/fs").readFile(`roblox/{file}.shared.luau`), "\n\t(%w+) = { V%(") do
+			local shape = Sim.new("MeshPart")
+			shape.Name, shape.TextureID, shape.Parent = name, "own", shapes
+		end
+	end
+end
 return Sim

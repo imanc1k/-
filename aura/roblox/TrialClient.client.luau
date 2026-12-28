@@ -7,20 +7,19 @@ local function module(name: string): any return require(ReplicatedStorage:WaitFo
 local Data, Heroes, FX, Scene = module("TrialData"), module("HeroData"), module("CombatFX"), module("UltScene")
 local Parts = module("CombatHud").parts
 local make, tween, round, stroke, text, press = Parts.make, Parts.tween, Parts.round, Parts.stroke, Parts.text, Parts.press
-local INK, WHITE = Color3.fromRGB(10, 12, 20), Color3.new(1, 1, 1)
+local INK, WHITE = Parts.kit.INK, Color3.new(1, 1, 1)
 local BLACK = Enum.Font.GothamBlack
 
 local gui = make("ScreenGui", nil, { Name = "TrialGui", ResetOnSpawn = false, Enabled = false })
 gui.Parent = player:WaitForChild("PlayerGui")
-local order = make("Frame", gui, { Name = "Order", BackgroundColor3 = INK, BackgroundTransparency = 0.25, Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(196, 70) }) -- where the coins are otherwise
+local order = make("Frame", gui, { Name = "Order", BackgroundColor3 = Parts.kit.CARD, Position = UDim2.fromOffset(14, 54), Size = UDim2.fromOffset(204, 70) }) -- where the ribbon is otherwise
 round(order, 14)
-local edge = stroke(order, WHITE, 2)
+local edge = stroke(order, INK, 3)
 local title = text(order, "", 16, WHITE, { Name = "Title", Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22) })
 local under = text(order, "", 13, Color3.fromRGB(214, 220, 238), { Name = "Under", Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 34), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 local grow = make("UIScale", order, {})
-local skip = make("TextButton", gui, { Name = "Skip", Position = UDim2.fromOffset(14, 150), Size = UDim2.fromOffset(126, 40), BackgroundColor3 = INK, BackgroundTransparency = 0.35, Font = BLACK, TextSize = 13, TextColor3 = WHITE, Text = "ПРОПУСТИТЬ", AutoButtonColor = true })
-round(skip, 12)
-press(skip, make("UIScale", skip, {}))
+local skip = make("TextButton", gui, { Name = "Skip", Position = UDim2.fromOffset(14, 134), Size = UDim2.fromOffset(136, 40), BackgroundColor3 = Parts.kit.VIOLET, Font = BLACK, TextSize = 13, TextColor3 = WHITE, Text = "ПРОПУСТИТЬ", AutoButtonColor = true })
+Parts.button(skip)
 skip.Activated:Connect(function()
 	skip.Visible = false
 	remote:FireServer("skip")

@@ -2,6 +2,7 @@
 --   lune run tests/daily.luau
 local R = require("@lune/roblox")
 local Sim = require("./sim")
+Sim.shapes()
 Sim.modules()
 local Data, Tycoon = Sim.module("server", "DailyData"), Sim.module("server", "TycoonData")
 local fails = 0

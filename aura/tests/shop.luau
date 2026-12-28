@@ -2,6 +2,7 @@
 --   lune run tests/shop.luau
 local R = require("@lune/roblox")
 local Sim = require("./sim")
+Sim.shapes()
 Sim.modules()
 local Data, Shop = Sim.module("server", "TycoonData"), Sim.module("server", "ShopData")
 for i, good in Shop.GOODS do good.id = 100 + i end

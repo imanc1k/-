@@ -17,23 +17,19 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "LockGui"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
-local button = Instance.new("TextButton")
+local Kit = require(ReplicatedStorage:WaitForChild("UiKit")) :: any
+local button = Instance.new("ImageButton")
 button.Name = "Lock"
-button.AnchorPoint = Vector2.new(1, 1)
+button.AnchorPoint = Vector2.new(0.5, 0.5)
 button.Size = UDim2.fromOffset(60, 60)
-button.BackgroundColor3 = Color3.fromRGB(18, 24, 36)
-button.BackgroundTransparency = 0.3
-button.Font = Enum.Font.GothamBold
-button.TextSize = 13
-button.TextColor3 = Color3.new(1, 1, 1)
-button.Text = "ШИФТ\nЛОК"
+button.BackgroundTransparency = 1
+button.Image = ""
+button.AutoButtonColor = false
 button.Parent = gui
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(1, 0)
 corner.Parent = button
-local stroke = Instance.new("UIStroke")
-stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-stroke.Parent = button
+local sight = Kit.picture(button, "lock", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
 
 local dot = Instance.new("Frame") -- crosshair, only while locked
 dot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -53,12 +49,10 @@ rim.Parent = dot
 local function layout() -- at the right edge, above the abilities (see TOUCH in CombatHud)
 	local size = gui.AbsoluteSize
 	local small = math.min(size.X, size.Y) <= 500
-	button.Size, button.TextSize = if small then UDim2.fromOffset(48, 48) else UDim2.fromOffset(60, 60), if small then 11 else 13
+	button.Size = if small then UDim2.fromOffset(36, 36) else UDim2.fromOffset(52, 52)
 	button.Visible = UserInputService.TouchEnabled and not UserInputService.MouseEnabled or UserInputService:GetLastInputType() == Enum.UserInputType.Touch
-	local gift = (player:GetAttribute("Rebirths") or 0) > 0 -- the seventh button takes this place, it is needed more often
-	button.Position = if small then UDim2.new(1, -18, 1, if gift then -228 else -174) else UDim2.new(1, -30, 1, if gift then -380 else -307)
+	button.Position = if small then UDim2.new(1, -141, 1, -232) else UDim2.new(1, -238, 1, -408) -- left of the ultimate
 end
-player:GetAttributeChangedSignal("Rebirths"):Connect(layout)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 UserInputService.LastInputTypeChanged:Connect(layout)
 layout()
@@ -87,9 +81,7 @@ local function apply()
 	player:SetAttribute("ShiftLock", on)
 	remote:FireServer("locked", on)
 	dot.Visible = on
-	stroke.Color = if on then Color3.fromRGB(120, 255, 160) else Color3.fromRGB(150, 165, 190)
-	stroke.Thickness = if on then 4 else 2
-	button.TextColor3 = if on then Color3.fromRGB(150, 255, 180) else Color3.new(1, 1, 1)
+	sight.ImageColor3, sight.Size = if on then Color3.fromRGB(110, 255, 150) else Color3.new(1, 1, 1), if on then UDim2.fromScale(1.15, 1.15) else UDim2.fromScale(1, 1)
 	if not humanoid then return end
 	humanoid.AutoRotate = not on
 	TweenService:Create(humanoid, TweenInfo.new(0.2), { CameraOffset = if on then SHOULDER else Vector3.zero }):Play()

@@ -3,6 +3,7 @@
 local R = require("@lune/roblox")
 local Sim = require("./sim")
 local V3, CF = R.Vector3, R.CFrame
+Sim.shapes()
 Sim.modules()
 local Data, Heroes, Shapes = Sim.module("server", "TycoonData"), Sim.module("server", "HeroData"), Sim.module("server", "BaseShapes")
 local fails = 0

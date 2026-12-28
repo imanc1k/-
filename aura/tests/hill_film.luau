@@ -58,6 +58,7 @@ elseif what == "crate" then
 	local o = crate:GetAttribute("Place")
 	stand(me, o * CF.new(9, 3.2, -6))
 	local from, to = o * V3.new(5.5, 6.5, -13), o * V3.new(0, 2.6, 0)
+	if process.env.FAR then look(o * V3.new(20, 12, -60), o * V3.new(0, 22, 0), 2.5) end
 	look(from, to, 1.2)
 	look(from, to, 2.4)
 	stand(me, o * CF.new(-4, 3.2, -4) * CF.Angles(0, math.pi * 1.25, 0))

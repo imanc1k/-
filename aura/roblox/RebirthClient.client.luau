@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Rebirth = require(ReplicatedStorage:WaitForChild("RebirthData")) :: any
-local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local GiftFX = require(ReplicatedStorage:WaitForChild("GiftFX")) :: any
@@ -14,28 +13,28 @@ local player = Players.LocalPlayer
 local home = player:WaitForChild("PlayerGui")
 local make, text, round, stroke, shade, tween = Parts.make, Parts.text, Parts.round, Parts.stroke, Parts.shade, Parts.tween
 local rgb = Color3.fromRGB
-local WHITE, SOFT, GOLD, INK = Color3.new(1, 1, 1), rgb(205, 212, 232), rgb(255, 205, 70), rgb(10, 12, 20)
+local WHITE, SOFT, GOLD, INK = Color3.new(1, 1, 1), rgb(232, 222, 255), rgb(255, 205, 70), Parts.kit.INK
 local BLACK = Enum.Font.GothamBlack
 local LEFT = Enum.TextXAlignment.Left
 local function count(): number return player:GetAttribute("Rebirths") or 0 end
 
 -- The window: left what he gets, right what goes and what stays ------------------------------------------------------------
-local sheet = Parts.sheet(home, "RebirthMenu", 23, "ПЕРЕРОЖДЕНИЕ", Vector2.new(720, 400))
+local sheet = Parts.sheet(home, "RebirthMenu", 23, "ПЕРЕРОЖДЕНИЕ", Vector2.new(720, 400), "star")
 local menu, window, growth = sheet.gui, sheet.window, sheet.growth
 local function card(name: string, x: number, wide: number, color: Color3): Frame
-	local c = make("Frame", window, { Name = name, Position = UDim2.new(x, if x == 0 then 12 else 4, 0, 46), Size = UDim2.new(wide, -16, 1, -112), BackgroundColor3 = rgb(34, 39, 62) })
+	local c = make("Frame", window, { Name = name, Position = UDim2.new(x, if x == 0 then 12 else 4, 0, 46), Size = UDim2.new(wide, -16, 1, -112), BackgroundColor3 = color })
 	round(c, 14)
-	stroke(c, color, 2)
+	stroke(c, INK, 3)
 	return c
 end
-local gets = card("Gets", 0, 0.5, GOLD)
-local loses = card("Loses", 0.5, 0.5, rgb(95, 108, 150))
+local gets = card("Gets", 0, 0.5, rgb(112, 62, 40))
+local loses = card("Loses", 0.5, 0.5, Parts.kit.CARD)
 text(gets, "ТЫ ПОЛУЧИШЬ НАВСЕГДА", 14, GOLD, { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 18), Font = BLACK, TextXAlignment = LEFT })
 local more = text(gets, "", 26, WHITE, { Position = UDim2.new(0, 14, 0.12, 6), Size = UDim2.new(1, -28, 0.24, 0), Font = BLACK, TextXAlignment = LEFT })
 local plate = make("Frame", gets, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.56, 0), Size = UDim2.fromOffset(58, 58), BackgroundColor3 = WHITE })
 round(plate)
 shade(plate, rgb(122, 78, 16), rgb(40, 24, 8))
-stroke(plate, GOLD, 2.5)
+stroke(plate, INK, 3)
 local icon = make("Frame", plate, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.96, 0.96) })
 local giftName = text(gets, "", 16, WHITE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 84, 0.56, -8), Size = UDim2.new(1, -96, 0, 20), Font = BLACK, TextXAlignment = LEFT })
 local giftAbout = text(gets, "", 13, SOFT, { Position = UDim2.new(0, 84, 0.56, -6), Size = UDim2.new(1, -96, 0, 34), TextWrapped = true, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top })
@@ -44,25 +43,25 @@ text(loses, "НАЧНЁТСЯ ЗАНОВО", 14, rgb(255, 140, 130), { Position 
 local gone = text(loses, "", 13, WHITE, { Position = UDim2.new(0, 14, 0, 28), Size = UDim2.new(1, -28, 0.5, -34), TextWrapped = true, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top })
 text(loses, "ОСТАНЕТСЯ С ТОБОЙ", 14, rgb(150, 255, 170), { Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.new(1, -28, 0, 18), Font = BLACK, TextXAlignment = LEFT })
 text(loses, "Герои, все способности и ульта, костюм, питомцы, осколки, покупки", 13, WHITE, { Position = UDim2.new(0, 14, 0.5, 20), Size = UDim2.new(1, -28, 0.5, -24), TextWrapped = true, TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top })
-local no = make("TextButton", window, { Name = "Later", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -12), Size = UDim2.new(0.34, -16, 0, 44), BackgroundColor3 = rgb(58, 65, 94), Font = BLACK, TextSize = 16, TextColor3 = WHITE, Text = "ПОЗЖЕ" })
-local go = make("TextButton", window, { Name = "Go", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -12), Size = UDim2.new(0.66, -12, 0, 44), BackgroundColor3 = rgb(214, 138, 20), Font = BLACK, TextSize = 16, TextColor3 = WHITE, Text = "" })
+local no = make("TextButton", window, { Name = "Later", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -12), Size = UDim2.new(0.34, -16, 0, 44), BackgroundColor3 = Parts.kit.DULL, Font = BLACK, TextSize = 16, TextColor3 = WHITE, Text = "ПОЗЖЕ" })
+local go = make("TextButton", window, { Name = "Go", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -12), Size = UDim2.new(0.66, -12, 0, 44), BackgroundColor3 = rgb(255, 160, 36), Font = BLACK, TextSize = 16, TextColor3 = WHITE, Text = "" })
 for _, b in { no, go } do
-	round(b, 12)
-	make("UIStroke", b, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
+	Parts.button(b)
 end
 
 local sure = 0 -- the first press only asks again, for a few seconds
 local function ask(on: boolean)
 	sure = if on then os.clock() + 5 else 0
 	go.Text = if on then "ТОЧНО? НАЖМИ ЕЩЁ РАЗ" else "ПЕРЕРОДИТЬСЯ"
-	go.BackgroundColor3 = if on then rgb(206, 62, 50) else rgb(214, 138, 20)
+	go.BackgroundColor3 = if on then rgb(236, 58, 70) else rgb(255, 160, 36)
 end
 local function refresh()
 	local n = count()
 	more.Text = `Доход x{Rebirth.times(n)} → x{Rebirth.times(n + 1)}`
 	local new = Rebirth.GIFTS[n + 1]
 	local shown = new or Rebirth.GIFTS[Rebirth.gift(n, player:GetAttribute("Set_gift")) or 1]
-	Icons.other(icon, shown.id)
+	icon:ClearAllChildren()
+	Parts.kit.picture(icon, shown.id, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78) })
 	giftName.Text = if new then `НОВЫЙ ДАР: {shown.name}` else `ТВОЙ ДАР: {shown.name}`
 	giftAbout.Text = shown.about
 	local coins = (player:GetAttribute("Coins") or 0) + (player:GetAttribute("Bank") or 0)
@@ -172,7 +171,7 @@ while true do
 		local on = not film and head ~= nil and head.Transparency < 0.9 and humanoid ~= nil and humanoid.Health > 0 and not other:GetAttribute("Entering") and not character:GetAttribute("Burrowed") and not character:GetAttribute("Riding")
 		;(m :: Mark).halo(on and (root.Position - eye).Magnitude < 140)
 		local stars = (m :: Mark).stars
-		if stars then stars.Enabled = on end
+		if stars then stars.Enabled = on and not root:GetAttribute("Crowd") end
 	end
 	task.wait(0.2)
 end

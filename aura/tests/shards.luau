@@ -1,6 +1,7 @@
 -- The shards of the bosses with the real server script: how they are divided, saved, loaded and spent. Run from aura/:   lune run tests/shards.luau
 local R = require("@lune/roblox")
 local Sim = require("./sim")
+Sim.shapes()
 Sim.modules()
 local Shards = Sim.module("server", "ShardData")
 local fails = 0
