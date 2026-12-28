@@ -581,7 +581,11 @@ own.DataStoreService = { GetOrderedDataStore = function(_, name)
 		end,
 	}
 end, GetDataStore = function(_, _name)
-	return { UpdateAsync = function(_, key, change)
+	return { GetAsync = function(_, key)
+		task_.wait(0.1)
+		if Sim.offline then error("the cloud does not answer", 0) end
+		return plain(Sim.saves[key])
+	end, UpdateAsync = function(_, key, change)
 		task_.wait(0.1)
 		if Sim.offline then error("the cloud does not answer", 0) end
 		local new = change(plain(Sim.saves[key]))
