@@ -7,6 +7,7 @@ local Sim = require("./sim")
 local V3, CF = R.Vector3, R.CFrame
 local FLAT = V3.new(1, 0, 1)
 local storage, workspace = Sim.game:GetService("ReplicatedStorage"), Sim.workspace
+Sim.shapes()
 Sim.modules()
 Sim.start("server", "CombatServer.server.luau", function(s) return (string.gsub(s, "for _, info in DUMMIES do", "for _, info in {} do", 1)) end) -- no training dummies between the two
 Sim.step = 1 / 30

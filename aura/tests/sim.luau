@@ -994,4 +994,15 @@ function Sim.advance(time: number, seen: (() -> ())?)
 	end
 end
 
+function Sim.shapes() -- the models of the map and the bases by name; film_meshes.py brings the look
+	local storage = Sim.game:GetService("ReplicatedStorage")
+	local shapes = Sim.new("Folder")
+	shapes.Name, shapes.Parent = "Shapes", storage
+	for _, file in { "MapShapes", "BaseModels" } do
+		for name in string.gmatch(require("@lune/fs").readFile(`roblox/{file}.shared.luau`), "\n\t(%w+) = { V%(") do
+			local shape = Sim.new("MeshPart")
+			shape.Name, shape.TextureID, shape.Parent = name, "own", shapes
+		end
+	end
+end
 return Sim

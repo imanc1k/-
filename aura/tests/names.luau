@@ -4,6 +4,7 @@ local process, R = require("@lune/process"), require("@lune/roblox")
 local Sim = require("./sim")
 local V3, CF, Enum = R.Vector3, R.CFrame, R.Enum
 local workspace = Sim.workspace
+Sim.shapes()
 Sim.modules()
 local fails = 0
 local function check(what: string, ok: any, extra: any?)

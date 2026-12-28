@@ -47,7 +47,7 @@ local function paint(base: Base) -- the plot itself in the colours of the elemen
 	for _, p in base.model:GetDescendants() do
 		local number = p:IsA("BasePart") and p:GetAttribute("Tone")
 		if not number or p:IsDescendantOf(base.builds) then continue end
-		p.Color = style[number]
+		p.Color = if number == 1 and style.trim then style.trim else style[number]
 		if number > 3 then p.Material = (if number == 5 then style.fine else style.rough) or (if number == 5 then Kit.normal.fine else Kit.normal.rough) end
 		local l = p:FindFirstChildOfClass("PointLight")
 		if l then l.Color = style[number] end
@@ -62,6 +62,18 @@ local function build(base: Base, item: any, fresh: boolean)
 	m.Name = item.id
 	m:SetAttribute("Fresh", fresh)
 	Shapes.build(base.kind, item.id, m, base.origin * C(item.x, Data.high(item.level), item.z))
+	m.Parent = base.builds
+end
+
+local function settleVault(base: Base) -- an element with models has its own vault, the plain one of `furnish` hides
+	local plain, old, own = base.model:FindFirstChild("Core") and base.model.Core:FindFirstChild("Vault"), base.builds:FindFirstChild("vault"), base.kind and Shapes.styles[base.kind].vault
+	if old then old:Destroy() end
+	if not plain then return end
+	for _, p in plain:GetChildren() do p.Transparency = if own then 1 else 0 end
+	if not own then return end
+	local m = Instance.new("Model")
+	m.Name = "vault"
+	Shapes.build(base.kind, "vault", m, base.origin * C(Data.VAULT[1], 0, Data.VAULT[2]))
 	m.Parent = base.builds
 end
 
@@ -224,11 +236,12 @@ local function furnish(base: Base, player: Player) -- belt, vault and name of a 
 	local o = base.origin
 	block(m, o, V(67.2, 0.3, 4.8), C(0, 0.15, Data.BELT), DARK, Enum.Material.Metal)
 	for i = -1, 1, 2 do glow(block(m, o, V(67.2, 0.24, 0.4), C(0, 0.22, Data.BELT + i * 2.4), DARK), 1) end
-	local v = o * C(Data.VAULT[1], 0, Data.VAULT[2])
-	block(m, v, V(7, 1.4, 7), C(0, 0.7, 0), DARK)
-	block(m, v, V(6.2, 4.2, 6.2), C(0, 3.4, 0), Color3.fromRGB(196, 138, 38), Enum.Material.Metal)
-	block(m, v, V(6.8, 1, 6.8), C(0, 5.8, 0), DARK)
-	light(float(glow(block(m, v, Vector3.one * 2.1, C(0, 8.7, 0) * DIAMOND, DARK), 2), 1.6, 0.3), 14)
+	local v, plain = o * C(Data.VAULT[1], 0, Data.VAULT[2]), Instance.new("Model")
+	plain.Name, plain.Parent = "Vault", m
+	block(plain, v, V(7, 1.4, 7), C(0, 0.7, 0), DARK)
+	block(plain, v, V(6.2, 4.2, 6.2), C(0, 3.4, 0), Color3.fromRGB(196, 138, 38), Enum.Material.Metal)
+	block(plain, v, V(6.8, 1, 6.8), C(0, 5.8, 0), DARK)
+	light(float(glow(block(plain, v, Vector3.one * 2.1, C(0, 8.7, 0) * DIAMOND, DARK), 2), 1.6, 0.3), 14)
 	local pad = drum(m, o, 0.3, 9, V(Data.COLLECT[1], 0.15, Data.COLLECT[2]), Color3.fromRGB(240, 172, 44), Enum.Material.SmoothPlastic)
 	pad.Name = "Collect"
 	pad.CastShadow = false
@@ -546,6 +559,7 @@ local function raise(p: Profile, base: Base) -- everything he has, in the style 
 	settleCamp(base)
 	pads(p, base)
 	paint(base)
+	settleVault(base)
 	honour(p, base)
 end
 
@@ -1060,6 +1074,7 @@ local function leave(player: Player)
 		local core = base.model:FindFirstChild("Core")
 		if core then core:Destroy() end
 		paint(base)
+	settleVault(base)
 		for _, other in profiles do -- someone may be waiting for a plot
 			if not other.base and other.ready then settle(other) break end
 		end

@@ -2,6 +2,7 @@
 local process, R = require("@lune/process"), require("@lune/roblox")
 local Sim = require("./sim")
 local V3, CF = R.Vector3, R.CFrame
+Sim.shapes()
 Sim.modules()
 local Island, Boss = Sim.module("server", "IslandShapes"), Sim.module("server", "BossData")
 local Data = Sim.module("server", "TycoonData")
@@ -24,7 +25,7 @@ end
 local open = {}
 for degree = 0, 359.5, 0.5 do
 	local a, shut = math.rad(degree), false
-	for far = 380, 540, 2 do
+	for far = 320, 540, 2 do
 		for _, w in walls do if inside(w, V3.new(math.sin(a) * far, 20, -math.cos(a) * far)) then shut = true break end end
 		if shut then break end
 	end

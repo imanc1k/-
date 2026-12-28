@@ -10,6 +10,7 @@ local put, rod, ball, horn, cone, gem, float, around, each = Kit.put, Kit.rod, K
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local M = Enum.Material
 local function rgb(r: number, g: number, b: number): Color3 return Color3.fromRGB(r, g, b) end
+local Models = require(ReplicatedStorage:WaitForChild("BaseModels")) :: any
 local PI = math.pi
 local Styles: { [string]: { [any]: any } } = {}
 
@@ -751,93 +752,11 @@ Styles.light = {
 	end,
 }
 
--- DEMON: a black castle with claws, teeth and an eye --------------------------------------------------------------------------------------
-local function eye(m: Instance, o: CFrame, at: CFrame, k: number): Part
-	for i = -1, 1, 2 do
-		put(m, o, V(4 * k, 0.7 * k, 1.2 * k), at * C(-0.9 * k, i * 1.1 * k, 0) * A(0, 0, i * 0.45), 4)
-		put(m, o, V(4 * k, 0.7 * k, 1.2 * k), at * C(0.9 * k, i * 1.1 * k, 0) * A(0, 0, i * -0.45), 4)
-	end
-	put(m, o, V(3.4, 1.5, 0.6) * k, at, 1)
-	put(m, o, V(0.6, 1.9, 0.9) * k, at, 4)
-	return put(m, o, V(2, 1.8, 0.7) * k, at * C(0, 0, 0), 2)
-end
-Styles.demon = {
-	rgb(176, 36, 58), rgb(244, 70, 92), rgb(120, 24, 42), rgb(52, 42, 54), rgb(98, 80, 94), rgb(156, 134, 148), rgb(104, 60, 62),
-	rough = M.Basalt, fine = M.Slate, square = true, gem = "splinter",
-	bay = function(m, o, w, i) -- teeth, a claw over them
-		put(m, o, V(w, 0.9, 1.2), C(0, -0.4, 0), 4)
-		for k = -2, 2 do cone(m, o, V(k * w / 5, -3 - k % 2 * 0.7, 0), 2.4 + k % 2 * 0.7, 0.2, 1.1, 2, 6) end
-		horn(m, o, V(i * 3, 0, 0), V(i * 3, 0.6, -4.4), V(i * 3, 5.4, -3.6), 3, 1.5, 0.35, 4)
-	end,
-	tower = function(m, t, top)
-		shaft(m, t, top, 5.6)
-		for q = 0, 3 do
-			local s = t * A(0, q * PI / 2, 0)
-			horn(m, s, V(3, 0, 3), V(3.6, top * 0.5, 3.6), V(2.9, top, 2.9), 4, 1.3, 1, 4) -- veins up the corners
-			put(m, s, V(0.4, top * 0.5, 0.3), C(0, top * 0.45, 2.85), 1)
-			horn(m, s * A(0, PI / 4, 0), V(4, top - 1, 0), V(8, top + 2, 0), V(4.8, top + 8.5, 0), 5, 1.8, 0.4, 4) -- claws
-			eye(m, t, A(0, q * PI / 2, 0) * C(0, top - 3, 3), 0.7)
-		end
-		put(m, t, V(7.4, 1.2, 7.4), C(0, top + 0.4, 0), 3)
-		cone(m, t, V(0, top + 1, 0), 8, 4, 0.5, 5, 5, false, 0.3)
-	end,
-	gate = function(m, o) -- jaws
-		for i = -1, 1, 2 do
-			put(m, o, V(4.6, 10, 4.6), C(i * 10, 5, 0), 5)
-			horn(m, o, V(i * 10, 9, 0), V(i * 9, 16, 0), V(0, 16.4, 0), 6, 3.4, 3, 4)
-			horn(m, o, V(i * 8, 16, 0), V(i * 15, 18, 0), V(i * 12, 25, 0), 6, 2.2, 0.4, 5)
-			for k = 0, 3 do cone(m, o, V(i * (1.1 + k * 1.9), 11.2 - k * 0.35, 0), 3 + k % 2 * 0.8, 0.25, 1.2, 3, 6) end -- teeth
-			for k = 0, 1 do cone(m, o, V(i * (7.8 + k * 1.4), 9.8, -2), 2.4, 1, 0.2, 2, 6) end
-			eye(m, o, C(i * 4.6, 17.4, -1.6) * A(0, 0, i * 0.3), 0.75)
-		end
-		Kit.light(put(m, o, V(13, 0.4, 1.4), C(0, 14.4, 0), 1), 16)
-	end,
-	tree = function(m, t, k, side) -- dead and twisted
-		rod(m, t, 0.8, 7 * k, V(0, 0.4, 0), 4)
-		rod(m, t, 0.3, 5.6 * k, V(0, 0.8, 0), 1)
-		horn(m, t, V(0, 0, 0), V(side * 3, 5, 1) * k, V(0, 9, 0) * k, 5, 1.8 * k, 0.9 * k, 4)
-		each(6, function(way, i)
-			horn(m, t * way, V(0, 5.6 + i * 0.6, 0) * k, V(3.4, 6.6 + i * 0.5, 0) * k, V(4 - i % 2, 11 + i % 3, 0) * k, 4, 0.7 * k, 0.25 * k, 4)
-			if i % 2 == 0 then float(gem(m, t * way, 0.9 * k, C(V(3, 8.6 - i * 0.3, 0) * k), 2), 0.6, 0.3) end
-		end)
-	end,
-	lantern = function(m, t) -- a claw that holds a light
-		put(m, t, V(2.2, 0.8, 2.2), C(0, 0.4, 0), 4)
-		put(m, t, V(0.9, 4.4, 0.9), C(0, 2.8, 0), 5)
-		each(3, function(way) horn(m, t * way, V(0.3, 4.8, 0), V(2.2, 5.8, 0), V(0.8, 8.2, 0), 3, 0.6, 0.25, 4) end)
-		return float(gem(m, t, 1.2, C(0, 6.6, 0), 2), 1, 0.1)
-	end,
-	fire = function(m, t) -- a hand out of the ground
-		rod(m, t, 0.4, 7, V(0, 0.2, 0), 1)
-		horn(m, t, V(0, 0, 0), V(0.4, 2, 0), V(0, 4, 0), 2, 2.4, 2.8, 4)
-		each(5, function(way, i) horn(m, t * way, V(1, 4, 0), V(4.6, 5.6 + i % 2, 0), V(2.2, 9.4 + i % 2, 0), 4, 1.1, 0.4, 4) end)
-		each(4, function(way, i) around(put(m, t * way, V(1.1, 2.8, 1.1), C(0.8, 6.8 + i % 2, 0) * A(0.3, 0, 0.4), 1 + i % 2), t.Position, 1.4) end)
-		return ball(m, t, 2.2, V(0, 6.4, 0), 2)
-	end,
-	top = function(m, o)
-		floor(m, o)
-		for i = -1, 1, 2 do
-			for _, z in { -8, 8 } do
-				put(m, o, V(3.6, 12, 3.6), C(i * 10.4, 6.5, z), 5)
-				cone(m, o, V(i * 10.4, 12.4, z), 8, 3.4, 0.4, 4, 4, false, 0.4)
-				horn(m, o, V(i * 10.4, 9, z), V(i * 16, 12, z), V(i * 14.4, 19, z), 4, 1.5, 0.4, 4)
-			end
-			put(m, o, V(1.4, 8.4, 13), C(i * 10.4, 4.8, 0), 4)
-			put(m, o, V(1.6, 5, 0.6), C(i * 10.4, 5, -2.4), 1)
-			put(m, o, V(1.6, 5, 0.6), C(i * 10.4, 5, 2.4), 1)
-		end
-		put(m, o, V(18, 8.4, 1.4), C(0, 4.8, -8.4), 4)
-		put(m, o, V(23, 1.4, 18), C(0, 9.6, 0), 3)
-		for i = 0, 3 do put(m, o, V(14 - i * 2.4, 3, 11 - i * 1.8), C(0, 11.8 + i * 2.8, 0) * A(0, i * 0.12, 0), if i % 2 == 0 then 5 else 4) end
-		for i = -1, 1, 2 do
-			horn(m, o, V(i * 3, 20, 0), V(i * 13, 22, 0), V(i * 7, 31, 0), 8, 2.6, 0.5, 4) -- great horns
-			horn(m, o, V(i * 2.6, 19.6, 1), V(i * 7, 21, 2), V(i * 4, 26.4, 1.4), 5, 1.6, 0.4, 3)
-			eye(m, o, C(0, 15.4, i * 5.6), 1.7)
-		end
-		each(5, function(way) put(m, o * way, V(0.4, 9, 0.4), C(4.4, 15.4, 0) * A(0, 0, 0.14), 1) end)
-		return ball(m, o, 3, V(0, 22.6, 0), 2)
-	end,
-}
+-- DEMON: a black fortress with bones and bronze, red only where something burns. Everything is modelled (BaseModels) -----------------------
+Styles.demon = Models.dress({
+	rgb(222, 20, 34), rgb(255, 98, 50), rgb(98, 10, 28), rgb(38, 30, 49), rgb(58, 47, 68), rgb(88, 75, 98), rgb(66, 40, 40),
+	rough = M.Basalt, fine = M.Slate, square = true, gem = "splinter", trim = rgb(150, 86, 44),
+}, "Demon", "demon")
 
 -- THE THIEF: the cathedral of light in dark blue stone, its windows and halos burn with his blue energy --------------------
 Styles.void = table.clone(Styles.light)

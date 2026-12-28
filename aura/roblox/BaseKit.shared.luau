@@ -46,6 +46,11 @@ function Kit.shine(p: Part, tone: number): Part -- real light. Few things may: w
 end
 function Kit.glow(p: Part, tone: number): Part -- trimmings in the two bright colours of the element: painted, not shining
 	Kit.shine(p, tone)
+	if P.trim and tone == 1 and not Kit.live and not Kit.loud then -- edges of bronze: the bright colour stays for what matters
+		p.Material, p.Color = Enum.Material.Metal, P.trim
+		p:SetAttribute("Tone", nil)
+		return p
+	end
 	if not Kit.live then p.Material = Enum.Material.SmoothPlastic end
 	return p
 end

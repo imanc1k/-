@@ -5,6 +5,7 @@ local Sim = require("./sim")
 local V3, CF = R.Vector3, R.CFrame
 local FLAT = V3.new(1, 0, 1)
 local workspace = Sim.workspace
+Sim.shapes()
 Sim.modules()
 Sim.floor = 0.5
 local fails = 0

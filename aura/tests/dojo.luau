@@ -7,6 +7,7 @@ local function check(what: string, ok: any)
 	print(if ok then "ok  " else "FAIL", what)
 	if not ok then fails += 1 end
 end
+Sim.shapes()
 Sim.modules()
 local Data = Sim.module("server", "TycoonData")
 Sim.saves.p1 = { coins = 0, items = { "gen1", "dojo" }, heroes = {}, time = 0 }
