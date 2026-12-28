@@ -18,7 +18,7 @@ local function check(text: string, file: string)
 	end
 end
 for _, file in fs.readDir("roblox") do
-	if not string.find(file, "%.luau$") or string.find(file, "^Admin") or file == "Lang.shared.luau" then continue end
+	if not string.find(file, "%.luau$") or string.find(file, "^Admin") or file == "PromoServer.server.luau" or file == "Lang.shared.luau" then continue end -- PromoServer has words only for the owner
 	for line in string.gmatch(fs.readFile("roblox/" .. file), "[^\n]+") do
 		line = string.gsub(line, "^%s*%-%-.*", "")
 		line = string.gsub(line, "%s%-%-.*", "")

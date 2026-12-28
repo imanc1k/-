@@ -26,7 +26,7 @@ local function errors()
 	Sim.errors = {}
 end
 
-for _, file in { "CombatServer", "TycoonServer", "AdminServer" } do Sim.start("server", file .. ".server.luau") end
+for _, file in { "CombatServer", "TycoonServer", "AdminServer", "PromoServer" } do Sim.start("server", file .. ".server.luau") end
 Sim.saves.p2 = { coins = 40, items = { "gen1" }, time = 0 }
 local owner, ownerBody = Sim.join("Owner", CF.new(0, 3.5, 0), nil, 1)
 local own = ownerBody()

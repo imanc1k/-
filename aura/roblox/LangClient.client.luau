@@ -7,7 +7,7 @@ if RUSSIAN[string.lower(string.sub(LocalizationService.RobloxLocaleId, 1, 2))] t
 local Lang = require(ReplicatedStorage:WaitForChild("Lang")) :: any
 
 local function adopt(item: Instance)
-	local key = if item:IsA("TextLabel") or item:IsA("TextButton") then "Text" elseif item:IsA("Humanoid") then "DisplayName" else nil
+	local key = if item:IsA("TextLabel") or item:IsA("TextButton") then "Text" elseif item:IsA("TextBox") then "PlaceholderText" elseif item:IsA("Humanoid") then "DisplayName" else nil
 	if not key then return end
 	if key == "DisplayName" and item.Parent and Players:GetPlayerFromCharacter(item.Parent) then return end -- the names of players are their own
 	local function turn()

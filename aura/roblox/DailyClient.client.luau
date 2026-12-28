@@ -1,4 +1,4 @@
--- The window of the rewards (gift button beside the gear, key N): seven days, the tasks of the day, the best. It only shows and asks: DailyServer counts and pays.
+-- The window of the rewards (gift button beside the gear, key N): seven days, the tasks of the day, the best, promo codes. It only shows and asks: DailyServer counts and pays, PromoServer knows the codes.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
@@ -8,7 +8,9 @@ local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local Text = (require(ReplicatedStorage:WaitForChild("TycoonData")) :: any).text
 local Parts = (require(ReplicatedStorage:WaitForChild("CombatHud")) :: any).parts
+local Promo = require(ReplicatedStorage:WaitForChild("PromoData")) :: any
 local remote = ReplicatedStorage:WaitForChild("Daily") :: RemoteEvent
+local desk = ReplicatedStorage:WaitForChild("Promo") :: RemoteEvent
 local player = Players.LocalPlayer
 local home = player:WaitForChild("PlayerGui")
 local make, text, round, stroke, shade, tween = Parts.make, Parts.text, Parts.round, Parts.stroke, Parts.shade, Parts.tween
@@ -50,7 +52,7 @@ local sheet = Parts.sheet(home, "GiftMenu", 22, "НАГРАДЫ", Vector2.new(86
 local menu, window, growth = sheet.gui, sheet.window, sheet.growth
 local pages: { [string]: Frame } = {}
 local current = "days"
-local TABS = { { "days", "7 ДНЕЙ" }, { "quests", "ЗАДАНИЯ" }, { "best", "ЛУЧШИЕ" } }
+local TABS = { { "days", "7 ДНЕЙ" }, { "quests", "ЗАДАНИЯ" }, { "best", "ЛУЧШИЕ" }, { "code", "КОД" } }
 for _, tab in TABS do pages[tab[1]] = make("Frame", window, { Name = "Page_" .. tab[1], Position = UDim2.fromOffset(16, 90), Size = UDim2.new(1, -32, 1, -102), BackgroundTransparency = 1 }) end
 local refresh: () -> ()
 local mark = Parts.tabs(window, TABS, function(name)
@@ -153,6 +155,58 @@ local function fill(tables: any)
 	end
 end
 
+-- A promo code. Everything stands in the upper half: on a phone the keyboard covers the lower one
+do
+	local page = pages.code
+	local middle = Vector2.new(0.5, 0)
+	Parts.kit.ink(text(page, "Введи промокод и получи осколки", 17, WHITE, { AnchorPoint = middle, Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(1, 0, 0, 24), Font = BLACK }))
+	local box = make("TextBox", page, { Name = "Code", Position = UDim2.new(0.12, 0, 0, 40), Size = UDim2.new(0.48, -8, 0, 50), BackgroundColor3 = Parts.kit.INK, Text = "", PlaceholderText = "ПРОМОКОД", PlaceholderColor3 = rgb(140, 120, 180), ClearTextOnFocus = false, Font = BLACK, TextSize = 21, TextColor3 = GOLD })
+	round(box, 12)
+	local edge = stroke(box, rgb(150, 112, 226), 2.5)
+	local send = make("TextButton", page, { Name = "Send", Position = UDim2.new(0.6, 0, 0, 40), Size = UDim2.new(0.28, 0, 0, 50), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 18, TextColor3 = WHITE, Text = "ВВЕСТИ" })
+	Parts.button(send)
+	local BAD = rgb(255, 150, 140)
+	local note = text(page, "", 15, SOFT, { Name = "Note", AnchorPoint = middle, Position = UDim2.new(0.5, 0, 0, 98), Size = UDim2.new(0.9, 0, 0, 38), Font = BLACK, TextWrapped = true })
+	Parts.kit.ink(note, 1.5)
+	local gem = Parts.kit.picture(page, "gem", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 68), Size = UDim2.new(0.3, 0, 0.5, -76) })
+	make("UIAspectRatioConstraint", gem, { AspectRatio = 1 })
+	text(page, "Новые коды ищи в наших видео. Каждый работает один раз", 12, SOFT, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 18) })
+	local function tell(words: string, color: Color3) note.Text, note.TextColor3, edge.Color = words, color, color end
+	local ANSWERS = {
+		letters = "Код пишется английскими буквами и цифрами",
+		unknown = "Такого кода нет. Проверь буквы",
+		used = "Этот код ты уже вводил",
+		over = "Этот код уже закончился",
+		often = "Слишком много попыток. Подожди минуту",
+		wait = "Подожди пару секунд и попробуй ещё раз",
+		cloud = "Не получилось проверить код. Попробуй чуть позже",
+		nosave = "Прогресс сейчас не сохраняется. Зайди в игру заново",
+	}
+	local asked = -math.huge
+	local function ask()
+		if box.Text == "" or os.clock() - asked < 8 then return end -- an answer that never comes does not lock it for good
+		if not Promo.clean(box.Text) then return tell(ANSWERS.letters, BAD) end
+		asked = os.clock()
+		tell("Проверяю…", SOFT)
+		desk:FireServer("enter", box.Text)
+	end
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		local words = string.gsub(string.upper(box.Text), "%s", "")
+		if #words > 40 then words = "" end -- something long was pasted
+		if words ~= box.Text then box.Text = words end
+	end)
+	box.FocusLost:Connect(function(enter) if enter then ask() end end)
+	send.Activated:Connect(ask)
+	desk.OnClientEvent:Connect(function(what: string, answer: string, sum: number?)
+		if what ~= "answer" then return end
+		asked = -math.huge
+		if answer ~= "ok" then return tell(ANSWERS[answer] or ANSWERS.cloud, BAD) end
+		box.Text = ""
+		tell(`Осколки затмения: +{sum}`, PALE)
+		say(`Осколки затмения: +{sum}`, LILAC, 2.5)
+	end)
+end
+
 -- What is true right now -------------------------------------------------------------------------------------------------
 function refresh()
 	local income, ready, shown = player:GetAttribute("Income") or 0, player:GetAttribute("DayReady") == true, player:GetAttribute("DayRow") or 1
@@ -195,7 +249,7 @@ function refresh()
 		end
 		all.Text = if done == 3 then "Все задания дня готовы!" else `За все три ещё +{short(Data.coins(Data.ALL, income))}`
 		fresh.Text = `Новые через {long(rest)}`
-	else
+	elseif current == "best" then
 		for key, column in columns do column.mine.Text = `У тебя: {value(key, player:GetAttribute("Best_" .. key) or 0)}` end
 	end
 end

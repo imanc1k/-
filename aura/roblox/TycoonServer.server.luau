@@ -37,7 +37,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, given: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string?, rebirths: number }
+type Profile = { player: Player, codes: { [string]: boolean }, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, given: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string?, rebirths: number }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -518,6 +518,8 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 	local given = {} -- passes that the owner of the game has given: Roblox does not know about them
 	for key in p.given do table.insert(given, key) end
 	local daily = p.daily -- never changed, only replaced (TycoonDaily)
+	local codes = {}
+	for code in p.codes do table.insert(codes, code) end
 	local boosts = {} -- seconds left
 	for key, ends in p.boosts do boosts[key] = math.max(math.floor(ends - os.clock()), 0) end
 	for _ = 1, if leaving then 3 else 1 do
@@ -529,6 +531,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
 				old.receipts, old.boosts, old.shards, old.daily = receipts, boosts, shards, daily
 				old.pets, old.pet, old.rebirths, old.given = pets, pet, rebirths, given
+				old.codes = codes
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -798,6 +801,7 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	p.coins, p.bank, p.shards = 0, 0, 0
 	table.clear(p.owned)
 	table.clear(p.pets)
+	table.clear(p.codes)
 	p.pet, p.rebirths = nil, 0
 	for key in p.given do -- presents go, what was paid for stays
 		p.passes[key] = nil
@@ -939,6 +943,21 @@ vault.OnInvoke = function(player: Player, change: number): boolean
 end
 vault.Parent = ServerStorage
 
+local coupon = Instance.new("BindableFunction") -- PromoServer: the shards of a code, once. That he has had it and what it brought are written together
+coupon.Name = "TycoonPromo"
+coupon.OnInvoke = function(player: Player, code: string, sum: number): string
+	local p = profiles[player]
+	if not p or not p.ready or p.trial then return "wait" end
+	if not p.canSave then return "nosave" end -- it would be gone after this visit, and the code could be used again
+	if p.codes[code] then return "used" end
+	p.codes[code] = true
+	p.shards = math.min(p.shards + sum, Shards.MOST)
+	show(p)
+	task.spawn(save, p, false)
+	return "ok"
+end
+coupon.Parent = ServerStorage
+
 local function begin(p: Profile) -- the trial is over, or there was none: his base and the first task
 	p.trial = false
 	p.settings.step = 1
@@ -961,7 +980,7 @@ over.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, given = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil, rebirths = 0 }
+	local p: Profile = { player = player, codes = {}, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, given = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil, rebirths = 0 }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -1037,6 +1056,7 @@ local function join(player: Player)
 			end
 		end
 		p.daily = data.daily
+		for _, code in if type(data.codes) == "table" then data.codes else {} do if type(code) == "string" then p.codes[code] = true end end
 		if type(data.rebirths) == "number" and data.rebirths >= 1 then p.rebirths = math.min(math.floor(data.rebirths), Rebirth.MOST) end
 		configure(p, data.settings)
 		if type(data.settings) == "table" and data.settings.costume == false then p.settings.costume = false end

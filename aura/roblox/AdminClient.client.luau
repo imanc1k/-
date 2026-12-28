@@ -10,6 +10,7 @@ local Data = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local Parts = (require(ReplicatedStorage:WaitForChild("CombatHud")) :: any).parts
 local remote = ReplicatedStorage:WaitForChild("Admin") :: RemoteEvent
+local promo = ReplicatedStorage:WaitForChild("Promo") :: RemoteEvent
 local home = player:WaitForChild("PlayerGui")
 local make, text, round, stroke = Parts.make, Parts.text, Parts.round, Parts.stroke
 
@@ -93,9 +94,14 @@ end
 local pages: { [string]: Frame }, count = {}, { money = 0, give = 0, rule = 0 }
 for _, line in LINES do count[line.page] += 1 end
 for name in count do pages[name] = make("Frame", window, { Name = "Page_" .. name, Position = UDim2.new(0.24, 12, 0, 100), Size = UDim2.new(0.76, -26, 1, -108), BackgroundTransparency = 1 }) end
+pages.codes = make("Frame", window, { Name = "Page_codes", Position = UDim2.fromOffset(16, 96), Size = UDim2.new(1, -32, 1, -108), BackgroundTransparency = 1 }) -- concerns everybody: takes the place of the people too
 local current = "money"
-local mark = Parts.tabs(window, { { "money", "ВАЛЮТА" }, { "give", "ПОКУПКИ" }, { "rule", "УПРАВЛЯТЬ" } }, function(name)
+local mark = Parts.tabs(window, { { "money", "ВАЛЮТА" }, { "give", "ПОКУПКИ" }, { "rule", "УПРАВЛЯТЬ" }, { "codes", "КОДЫ" } }, function(name)
 	current = name
+	if name == "codes" then
+		note.Text = "" -- nobody has to be chosen here
+		promo:FireServer("list")
+	end
 	refresh()
 end)
 local CAPTION, GAP = 74, 6
@@ -152,6 +158,63 @@ box:GetPropertyChangedSignal("Text"):Connect(function() -- digits only
 end)
 box.FocusLost:Connect(function(enter) if enter and box.Text ~= "" then press(written.line.items[1]) end end)
 
+-- The promo codes (PromoServer): a line to make one, below it all there are
+do
+	local page = pages.codes
+	local function field(name: string, words: string, from: number, wide: number, keep: string, most: number): TextBox -- keep: the signs that may not stand in it
+		local b = make("TextBox", page, { Name = name, Position = UDim2.fromScale(from, 0), Size = UDim2.new(wide, -GAP, 0, 42), BackgroundColor3 = Parts.kit.INK, Text = "", PlaceholderText = words, PlaceholderColor3 = rgb(120, 128, 152), ClearTextOnFocus = false, Font = BLACK, TextSize = 14, TextColor3 = GOLD })
+		round(b, 10)
+		stroke(b, rgb(150, 112, 226), 2)
+		b:GetPropertyChangedSignal("Text"):Connect(function()
+			local good = string.sub(string.gsub(string.upper(b.Text), keep, ""), 1, most)
+			if good ~= b.Text then b.Text = good end
+		end)
+		return b
+	end
+	local code = field("CodeName", "КОД (A-Z, 0-9)", 0, 0.36, "[^A-Z0-9]", 16)
+	local sum = field("CodeSum", "ОСКОЛКОВ", 0.36, 0.19, "%D", 4)
+	local days = field("CodeDays", "ДНЕЙ", 0.55, 0.17, "%D", 3)
+	local make_ = make("TextButton", page, { Name = "make", Position = UDim2.fromScale(0.72, 0), Size = UDim2.new(0.28, 0, 0, 42), BackgroundColor3 = OPEN, Font = BLACK, TextSize = 15, TextColor3 = WHITE, Text = "СОЗДАТЬ" })
+	Parts.button(make_, "tile")
+	text(page, "Осколки за код. Дней пусто: без срока. Каждый игрок введёт код один раз", 11, SOFT, { Position = UDim2.fromOffset(0, 47), Size = UDim2.new(1, 0, 0, 16), TextXAlignment = Enum.TextXAlignment.Left })
+	local list = make("ScrollingFrame", page, { Name = "Codes", Position = UDim2.fromOffset(0, 68), Size = UDim2.new(1, 0, 1, -68), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.new(), ScrollingDirection = Enum.ScrollingDirection.Y })
+	make_.Activated:Connect(function()
+		if code.Text == "" then return end
+		note.Text, note.TextColor3 = "…", SOFT
+		promo:FireServer("make", code.Text, tonumber(sum.Text) or 0, tonumber(days.Text) or 0)
+	end)
+	promo.OnClientEvent:Connect(function(what: string, x: any, good: boolean?)
+		if what == "note" then
+			note.Text, note.TextColor3 = x, if good then rgb(150, 255, 170) else RED
+			if good then code.Text = "" end
+		elseif what == "list" then
+			list:ClearAllChildren()
+			list.CanvasSize = UDim2.fromOffset(0, #x * 44)
+			for i, line in x do
+				local row = make("Frame", list, { Name = "Code" .. i, Position = UDim2.fromOffset(2, (i - 1) * 44 + 2), Size = UDim2.new(1, -10, 0, 38), BackgroundColor3 = Parts.kit.CARD })
+				round(row, 10)
+				local left = line.ends - os.time()
+				text(row, line.code, 14, WHITE, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0.4, -12, 1, 0), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
+				text(row, `+{line.shards}`, 14, rgb(225, 185, 255), { Position = UDim2.fromScale(0.4, 0), Size = UDim2.new(0.14, 0, 1, 0), Font = BLACK })
+				text(row, if line.ends == 0 then "без срока" elseif left <= 0 then "закончился" else `дней: {math.ceil(left / 86400)}`, 12, if line.ends ~= 0 and left <= 0 then RED else SOFT, { Position = UDim2.fromScale(0.54, 0), Size = UDim2.new(0.22, 0, 1, 0) })
+				local drop = make("TextButton", row, { Name = "drop", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.new(0.22, 0, 0, 33), BackgroundColor3 = GREY, Font = BLACK, TextSize = 11, TextColor3 = WHITE, Text = "УДАЛИТЬ" })
+				Parts.button(drop, "tile")
+				local twice = false
+				drop.Activated:Connect(function()
+					if twice then return promo:FireServer("drop", line.code) end
+					twice = true
+					drop.Text, drop.BackgroundColor3 = "ТОЧНО?", BOSS
+					task.delay(3, function()
+						twice = false
+						if drop.Parent then drop.Text, drop.BackgroundColor3 = "УДАЛИТЬ", GREY end
+					end)
+				end)
+			end
+			if #x == 0 then text(list, "Кодов пока нет", 13, SOFT, { Size = UDim2.new(1, -5, 0, 40) }) end
+		end
+	end)
+end
+
 function refresh()
 	for who, c in cards do
 		c.edge.Color = if who == chosen then GOLD else Parts.kit.INK
@@ -159,6 +222,7 @@ function refresh()
 	end
 	mark(current)
 	for name, page in pages do page.Visible = name == current end
+	people.Visible = current ~= "codes"
 	for _, row in rows do
 		local all = if row.line.field then 2 else 0 -- the field for the sum takes one half
 		local from = all
