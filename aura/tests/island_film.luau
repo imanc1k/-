@@ -7,6 +7,12 @@ local workspace = Sim.workspace
 Sim.modules()
 local Data = Sim.module("server", "TycoonData")
 Sim.floor = 0.5
+local shapes = Sim.new("Folder") -- film_meshes.py brings the look, here only the names are needed
+shapes.Name, shapes.Parent = "Shapes", Sim.game:GetService("ReplicatedStorage")
+for _, name in string.split(fs.readFile("roblox/MapShapes.shared.luau"), "\n\tMap") do
+	local shape = Sim.new("MeshPart")
+	shape.Name, shape.TextureID, shape.Parent = "Map" .. string.match(name, "^%w*"), "map", shapes
+end
 local KINDS = string.split(process.args[2], ",")
 local items = {}
 for _, item in Data.ITEMS do table.insert(items, item.id) end
@@ -31,6 +37,7 @@ local floor = workspace:FindFirstChild("Baseplate") -- film.html paints a dark f
 local meadow = Sim.new("Part")
 meadow.Name, meadow.Size, meadow.CFrame, meadow.Color, meadow.Material = "Meadow", floor.Size, floor.CFrame, floor.Color, floor.Material
 meadow.Anchored, meadow.Parent, floor.Transparency = true, workspace, 1
+Sim.advance(9) -- the sparks need a while
 local shot = require("./film_shot")
 local frames = {}
 for i = 3, #process.args do

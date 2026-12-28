@@ -89,7 +89,7 @@ end
 local function veil(root: Instance?, gone: boolean?)
 	local hide = if gone == nil then inside else gone
 	for _, d in if root then root:GetDescendants() else {} do
-		if d:IsA("BasePart") then d.LocalTransparencyModifier = if hide then 1 else 0 elseif d:IsA("Beam") then d.Enabled = not hide end
+		if d:IsA("BasePart") then d.LocalTransparencyModifier = if hide then 1 else 0 elseif d:IsA("Beam") or d:IsA("ParticleEmitter") then d.Enabled = not hide end
 	end
 end
 
