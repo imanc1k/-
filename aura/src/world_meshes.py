@@ -48,12 +48,6 @@ def cluster(seed, n=6, size=1., row='glow'):
         a = i / n * 6.28 + r.uniform(-.3, .3); k = 1.5 if i == 0 else r.uniform(.6, 1.05); lean = 0 if i == 0 else r.uniform(22, 44); R = 0 if i == 0 else 1.1
         out.append(gem([(-.6, .5, 0, 6), (2.2, .74, 0, 6), (3.6, .5, 0, 6), (4.7, 0, 0, 6)], seed + i, 'violet' if row == 'mix' and i % 3 == 1 else 'glow' if row == 'mix' else row, .04).move(turn(0, 0, math.degrees(a)) @ turn(0, lean, 0), (math.cos(a) * R * size, math.sin(a) * R * size, 0), k * size))
     return total(out)
-def leaves(points, size, seed, row='cloth', b=.5):  # small cards that stand out from a place
-    r = np.random.default_rng(seed); V, F, T = [], [], []
-    for p in points:
-        n = r.normal(size=3); n[2] = abs(n[2]) * .6; n /= np.linalg.norm(n); s = np.cross(n, (0, 0, 1.)); s /= max(np.linalg.norm(s), .01); d = np.cross(n, s); d = d if d[2] < 0 else -d; k = size * r.uniform(.7, 1.3); i = len(V); t = b + r.uniform(-.18, .2)
-        V += [np.array(p) - d * k * .5, p + s * k * .42 + n * k * .15, p + d * k * .6 + n * k * .3, p - s * k * .42 + n * k * .15]; T += [t - .08, t, t + .16, t]; F += [(i, i + 1, i + 2), (i, i + 2, i + 3), (i + 2, i + 1, i), (i + 3, i + 2, i)]
-    return Mesh(V, F, np.array(T), row)
 
 
 # The lair ----------------------------------------------------------------------------------------------------------------------
@@ -86,22 +80,6 @@ def lair_rock():
     return total(out_)
 
 
-def dragon_head(count=6500):
-    """The head of an old dragon out of grey-blue stone, snout forward, the palate at 0: one walks in under its teeth."""
-    c = Clay((-17, -13, -4), (17, 25, 20), .46)
-    c.ball((0, -3, 8.5), (12.4, 9.4, 8.6), k=1).box((0, 7, 3), (6.6, 9, 2.4), 2.2, k=2.6).ball((0, 14.4, 2.6), (6, 3.8, 2.9), k=2).rod((0, 15, 4.4), (0, 4, 13), 1., 2.2, k=1.8)
-    for s in (-1, 1):
-        c.rod((s * 1.6, 8, 11.8), (s * 11.6, 3.4, 18), 1.7, 2.4, k=.9).rod((s * 6, 10, 4), (s * 12, 0, 6.4), 1.5, 3., k=1.6).ball((s * 12.2, -3, 4.6), (3.8, 6, 4.2), k=2).rod((s * 7, 18, 1.8), (s * 12.4, -4, 1.6), 1.3, 2.4, k=1.6).ball((s * 2.8, 16.4, 4.4), (1.3, 1.4, .9), k=.8)
-        c.ball((s * 3, 17.6, 4.2), (.5, .8, .4), k=.4, cut=True).ball((s * 6.4, 8.2, 11), (4.3, 3.8, 2.7), turn(0, s * -26, 0), k=.6, cut=True)
-    c.box((0, 9, -3.4), (6.2, 17, 3.6), 1.6, k=1.2, cut=True)
-    def tone(v, hollow): return np.clip(.2 + .4 * hollow + .012 * (v[:, 2] + 2) + .05 * waves(v * .5, 4), .03, .95)
-    m = c.mesh(count, 'dark', tone).split(.035)
-    for s in (-1, 1):
-        m = m + gem([(-1.6, 0, 0, 6), (-.4, 2.2, 0, 6), (.7, 1.6, .5, 6), (1.3, 0, 0, 6)], 4, 'glow', .24).move(turn(0, s * -26, 0) @ turn(-80, 0, 0) @ np.diag((1.7, .95, 1.)), (s * 6.4, 6.6, 11))
-        m = m + horn((s * 8, -3, 14.6), (s * 17, -7, 22), (s * 13.5, -15, 40), 3.1, 'wall', 8, 15) + horn((s * 11, -3, 10.5), (s * 24, -5, 13), (s * 25, -13, 28), 2.3, 'wall', 7, 13) + horn((s * 12.6, 0, 5), (s * 21, -2, 4.6), (s * 24, -8, 12), 1.5, 'wall', 6, 10)
-        for k in range(8): y = 16.6 - k * 2.6; x = 5 + 4.2 * smooth(17, 4, y); m = m + fang((s * x, y, 1.4), (6.6, 3.2, 5, 3, 3.8, 2.8, 3.2, 2.4)[k], (1.1, .75, .95, .75, .85, .7, .75, .6)[k], 'wall')
-    for k in range(6): y = 13.6 - k * 2.9; z = 5.6 + 2. * k; m = m + horn((0, y, z - .6), (0, y - .6, z + 2), (0, y - 2.6, z + 3 + .35 * k), .75 + .07 * k, 'wall', 5, 6)
-    return m + total([fang((x, 17.6 - abs(x) * .2, 1.4), 3, .7, 'wall') for x in (-2.4, 0, 2.4)])
 def lair_gate():  # the way between is 24 wide and 13 high
     m = dragon_head().move(turn(-11, 0, 0), (0, 57, 19.2), 1.22)
     for s in (-1, 1):  # the lower jaw lies in the ground, a bone on each side with its teeth up

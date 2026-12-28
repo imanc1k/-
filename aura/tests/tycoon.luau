@@ -53,9 +53,9 @@ local function stand(spot: { number }) -- on a pad of the own base
 	root.CFrame, root.AssemblyLinearVelocity = Data.origin(index()) * CF.new(spot[1], Data.high(spot[3]) + 3, spot[2]), V3.zero
 	Sim.advance(0.5)
 end
-local function built(): number -- the building site (camp) is no purchase
+local function built(): number -- the building site (camp) and the vault of the element are no purchases
 	local all = workspace:FindFirstChild("Tycoon"):FindFirstChild("Base" .. index()):FindFirstChild("Builds")
-	return #all:GetChildren() - (if all:FindFirstChild("camp") then 1 else 0)
+	return #all:GetChildren() - (if all:FindFirstChild("camp") then 1 else 0) - (if all:FindFirstChild("vault") then 1 else 0)
 end
 local function coins(): number return player:GetAttribute("Coins") end
 local function gift(times: number) player:SetAttribute("Kills", (player:GetAttribute("Kills") or 0) + times) end

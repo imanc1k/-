@@ -4,7 +4,7 @@ Axes as in sculpt.py. Forward (+y) is the side that looks at the arena. Rows of 
 import math
 import numpy as np
 import sculpt
-from sculpt import Mesh, Clay, sweep, sphere, smooth, turn, total, around
+from sculpt import Mesh, Clay, sweep, sphere, smooth, turn, total, around, waves
 
 ROLES = ['wall', 'dark', 'metal', 'trim', 'glow', 'bone', 'cloth', 'wood']
 for role in ROLES: sculpt.ROWS.setdefault(role, sculpt.ROWS['grey'])
@@ -128,3 +128,29 @@ def gem(rings, seed=1, row='glow', lift=0.):
             nrm = nrm / np.linalg.norm(nrm); t = .42 + lift + .2 * max(nrm @ (.45, .4, .8), 0) + r.uniform(-.09, .09); k = len(q); s = q + (mid - q) * .13
             m = Mesh(np.vstack([q, s, mid]), [t_ for i in range(k) for t_ in ((i, (i + 1) % k, k + (i + 1) % k), (i, k + (i + 1) % k, k + i), (k + i, k + (i + 1) % k, 2 * k))], [t + .3] * k + [t + (.1 if v[2] > mid[2] else -.1) for v in s] + [t], row); out.append(m)
     return total(out).split()
+
+
+def leaves(points, size, seed, row='cloth', b=.5):  # small cards that stand out from a place
+    r = np.random.default_rng(seed); V, F, T = [], [], []
+    for p in points:
+        n = r.normal(size=3); n[2] = abs(n[2]) * .6; n /= np.linalg.norm(n); s = np.cross(n, (0, 0, 1.)); s /= max(np.linalg.norm(s), .01); d = np.cross(n, s); d = d if d[2] < 0 else -d; k = size * r.uniform(.7, 1.3); i = len(V); t = b + r.uniform(-.18, .2)
+        V += [np.array(p) - d * k * .5, p + s * k * .42 + n * k * .15, p + d * k * .6 + n * k * .3, p - s * k * .42 + n * k * .15]; T += [t - .08, t, t + .16, t]; F += [(i, i + 1, i + 2), (i, i + 2, i + 3), (i + 2, i + 1, i), (i + 3, i + 2, i)]
+    return Mesh(V, F, np.array(T), row)
+
+
+def dragon_head(count=6500, skin='dark', horns='wall', eyes='glow'):
+    """The head of an old dragon out of grey-blue stone, snout forward, the palate at 0: one walks in under its teeth."""
+    c = Clay((-17, -13, -4), (17, 25, 20), .46)
+    c.ball((0, -3, 8.5), (12.4, 9.4, 8.6), k=1).box((0, 7, 3), (6.6, 9, 2.4), 2.2, k=2.6).ball((0, 14.4, 2.6), (6, 3.8, 2.9), k=2).rod((0, 15, 4.4), (0, 4, 13), 1., 2.2, k=1.8)
+    for s in (-1, 1):
+        c.rod((s * 1.6, 8, 11.8), (s * 11.6, 3.4, 18), 1.7, 2.4, k=.9).rod((s * 6, 10, 4), (s * 12, 0, 6.4), 1.5, 3., k=1.6).ball((s * 12.2, -3, 4.6), (3.8, 6, 4.2), k=2).rod((s * 7, 18, 1.8), (s * 12.4, -4, 1.6), 1.3, 2.4, k=1.6).ball((s * 2.8, 16.4, 4.4), (1.3, 1.4, .9), k=.8)
+        c.ball((s * 3, 17.6, 4.2), (.5, .8, .4), k=.4, cut=True).ball((s * 6.4, 8.2, 11), (4.3, 3.8, 2.7), turn(0, s * -26, 0), k=.6, cut=True)
+    c.box((0, 9, -3.4), (6.2, 17, 3.6), 1.6, k=1.2, cut=True)
+    def tone(v, hollow): return np.clip(.2 + .4 * hollow + .012 * (v[:, 2] + 2) + .05 * waves(v * .5, 4), .03, .95)
+    m = c.mesh(count, skin, tone).split(.035)
+    for s in (-1, 1):
+        m = m + gem([(-1.6, 0, 0, 6), (-.4, 2.2, 0, 6), (.7, 1.6, .5, 6), (1.3, 0, 0, 6)], 4, eyes, .24).move(turn(0, s * -26, 0) @ turn(-80, 0, 0) @ np.diag((1.7, .95, 1.)), (s * 6.4, 6.6, 11))
+        m = m + horn((s * 8, -3, 14.6), (s * 17, -7, 22), (s * 13.5, -15, 40), 3.1, horns, 8, 15) + horn((s * 11, -3, 10.5), (s * 24, -5, 13), (s * 25, -13, 28), 2.3, horns, 7, 13) + horn((s * 12.6, 0, 5), (s * 21, -2, 4.6), (s * 24, -8, 12), 1.5, horns, 6, 10)
+        for k in range(8): y = 16.6 - k * 2.6; x = 5 + 4.2 * smooth(17, 4, y); m = m + fang((s * x, y, 1.4), (6.6, 3.2, 5, 3, 3.8, 2.8, 3.2, 2.4)[k], (1.1, .75, .95, .75, .85, .7, .75, .6)[k], horns)
+    for k in range(6): y = 13.6 - k * 2.9; z = 5.6 + 2. * k; m = m + horn((0, y, z - .6), (0, y - .6, z + 2), (0, y - 2.6, z + 3 + .35 * k), .75 + .07 * k, horns, 5, 6)
+    return m + total([fang((x, 17.6 - abs(x) * .2, 1.4), 3, .7, horns) for x in (-2.4, 0, 2.4)])

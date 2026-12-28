@@ -64,7 +64,7 @@ check("no altar while something is left to build", base():FindFirstChild("Altar"
 check("no button, no stars", not button.Visible and get("Rebirths") == 0)
 remote:FireServer("rebirth")
 Sim.advance(0.3)
-check("asking without the whole base changes nothing", get("Rebirths") == 0 and #base():FindFirstChild("Builds"):GetChildren() == #missing)
+check("asking without the whole base changes nothing", get("Rebirths") == 0 and #base():FindFirstChild("Builds"):GetChildren() == #missing + (if base():FindFirstChild("Builds"):FindFirstChild("vault") then 1 else 0)) -- the vault of the element is a gift
 stand(Data.byId.core.pad)
 Sim.advance(4)
 check("the last thing is built, the altar stands", base():FindFirstChild("Altar") ~= nil and get("Coins") < 260000)
