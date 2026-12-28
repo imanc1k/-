@@ -1,11 +1,11 @@
 # The sounds of the game: real recordings of Pro Sound Effects (account ProSoundEffects) from Roblox's own store, played by their asset ids.
 # name   recordings that sound together (joined by +)   longest length in seconds
 Whoosh 9126229280 1.0
-Thunder 9117982449 2.2
+Thunder 9120021818 2.2
 HitSound 9117969687 0.5
 FireHit 9117970193+9117987817 0.7
 FireBurst 9117987817 0.7
-FireBoom 9117982450 3.2
+FireBoom 9114554567 3.2
 FireWhoosh 9114428740 1.8
 IceHit 9117969584+9114856304 0.7
 IceCrack 9114856304 0.7
@@ -13,8 +13,8 @@ IceBoom 9114856016+9116329927 2.4
 IceWhoosh 9120732821+9114619224 1.6
 AtomHit 9117969717+9114876831 0.7
 AtomBlink 9125648149 0.69
-AtomBoom 9114876591 3.25
-AtomCharge 9117883824 1.88
+AtomBoom 9114876722 2.3
+AtomCharge 9125806397 1.88
 AtomDrone 9114876269 4.25
 AtomZap 9125624733 0.56
 WindHit 9117969878+9120716440 0.8
@@ -72,17 +72,17 @@ CanyonOpen 9114219688 3.75
 CanyonRest 9114221264 3.25
 CanyonShut 9114224721 4.75
 CanyonStamp 9116476632 2.0
-StormHit 9117969717+9114277528 0.75
-StormCage 9114237736 2.75
+StormHit 9117969717+9116274227 0.75
+StormCage 9116274462 4.2
 StormCall 9120016256 2.87
-StormClash 9116282875 2.13
+StormClash 9116282791 2.13
 StormDash 9116277729 1.25
 StormDrum 9120018050 2.0
 StormPull 9116274415 1.37
-StormRod 9114277623 1.25
-StormSpark 9114277402 1.0
-StormZap 9114277709 0.88
-ThunderBoom 9120016021 6.5
+StormRod 9116276051 1.1
+StormSpark 9116275285 1.0
+StormZap 9116272073 1.8
+ThunderBoom 9116282647 5.0
 ThunderFreeze 9126068434 1.19
 ThunderRise 9116274415 2.13
 ThunderRun 9116277062 1.62
@@ -133,5 +133,5 @@ VoidRise 9125626856 2.6
 VoidFall 9126102254 4.0
 DawnTap 9116384799 0.6
 FiendTap 9114315242 0.6
-StormTap 9114277528 0.5
+StormTap 9116274227 0.5
 StoneTap 9118617342 0.5
