@@ -394,8 +394,10 @@ local WORDS = [==[
 С тобой {}: +{}% монет=With you {1}: +{2}% coins
 Нажми на питомца, чтобы взять с собой=Tap a pet to take it with you
 Открой яйцо: питомец приносит больше монет=Open an egg: a pet brings more coins
-Уровень {}: +{}% монет=Level {1}: +{2}% coins
-Новый питомец: +{}% монет=New pet: +{1}% coins
+УРОВЕНЬ {}=LEVEL {1}
+НОВЫЙ ПИТОМЕЦ=NEW PET
+РЕДКИЙ ПИТОМЕЦ=RARE PET
++{}% монет=+{1}% coins
 МОНЕТЫ x2=COINS x2
 База и победы приносят вдвое больше. Навсегда=Your base and wins bring twice as much. Forever
 АВТОСБОР=AUTO COLLECT

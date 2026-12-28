@@ -15,7 +15,7 @@ local FEET = 3 -- from the middle of a hero down to his soles
 local yard = Instance.new("Folder")
 yard.Name = "Pets"
 yard.Parent = workspace
-type Follower = { body: any, kind: string, at: Vector3, yaw: number, high: number, floor: number, t: number, go: number, spark: ParticleEmitter, shown: boolean }
+type Follower = { body: any, kind: string, at: Vector3, yaw: number, high: number, floor: number, lean: number, puff: number, t: number, go: number, spark: ParticleEmitter, shown: boolean }
 local followers: { [Player]: Follower } = {}
 
 local function sparkle(part: BasePart, color: Color3): ParticleEmitter
@@ -39,7 +39,7 @@ end
 local function come(player: Player, kind: string): Follower?
 	local body = Pets.build(shapes, kind)
 	if not body then return nil end
-	local f: Follower = { body = body, kind = kind, at = V(0, -1000, 0), yaw = 0, high = 0, floor = 0, t = math.random() * 10, go = 0, spark = sparkle(body.parts.Body, Pets.list[kind].color), shown = false }
+	local f: Follower = { body = body, kind = kind, at = V(0, -1000, 0), yaw = 0, high = 0, floor = 0, lean = 0, puff = 0, t = math.random() * 10, go = 0, spark = sparkle(body.parts.Body, Pets.list[kind].color), shown = false }
 	followers[player] = f
 	return f
 end
@@ -59,7 +59,7 @@ local function follow(player: Player, f: Follower, root: BasePart, dt: number, t
 	local away = V(want.X - f.at.X, 0, want.Z - f.at.Z).Magnitude
 	if not f.shown or away > LOST then -- appears beside him
 		f.at, f.yaw, f.high, f.floor = V(want.X, feet, want.Z), facing, feet, feet
-		away = 0
+		away, f.puff, f.lean = 0, 0, 0 -- and pops up like out of a balloon
 	end
 	local k = 1 - math.exp(-dt * (if away > 9 then 6.5 else 4))
 	local step = V(want.X - f.at.X, 0, want.Z - f.at.Z) * k
@@ -77,8 +77,11 @@ local function follow(player: Player, f: Follower, root: BasePart, dt: number, t
 	local toward = if speed > 2.5 then math.atan2(-step.X, -step.Z) else facing
 	local around = (toward - f.yaw + math.pi) % (2 * math.pi) - math.pi
 	f.yaw += around * (1 - math.exp(-dt * 8))
-	f.t += dt
-	for piece, cf in Pets.pose(f.body, C(f.at) * CFrame.Angles(0, f.yaw, 0), f.t, f.go, if f.go < 0.2 then -0.35 else 0) do -- when it stands it looks at its hero
+	f.lean += (math.clamp(around, -1, 1) * 0.35 * f.go - f.lean) * (1 - math.exp(-dt * 7)) -- into the bend
+	f.t += dt * (0.75 + 0.45 * math.clamp(speed / 16, 0, 1)) -- the faster, the quicker its feet
+	f.puff += dt
+	local press = if f.puff < 0.7 then 1 - 0.5 * math.exp(-f.puff * 6) * math.cos(f.puff * 18) else 1
+	for piece, cf in Pets.pose(f.body, C(f.at) * CFrame.Angles(0, f.yaw, 0) * CFrame.Angles(0, 0, f.lean), f.t, f.go, if f.go < 0.2 then -0.35 else 0, press) do -- when it stands it looks at its hero
 		table.insert(parts, f.body.parts[piece])
 		table.insert(places, cf)
 	end

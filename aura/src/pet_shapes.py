@@ -1,368 +1,267 @@
-"""The ten pets, one for each element, and their two eggs. Every function builds one at x, turned by `turn` degrees, and gives back its root."""
+"""The ten pets, one for each element, and their two eggs: round little anime animals. Every function gives back its pieces.
+Pieces: Body, Head, LegFL/FR/BL/BR (L = +x), WingL, WingR, Tail, Float. pet_meshes.py makes the shapes for the game out of them."""
 import math
-from pet_kit import Part
+import numpy as np
+from pet_kit import *
 
-HEAD=(1.46,1.2,1.08); MID=(0,0,.54)
-SPOTS=[(-.24,.2,.2),(.24,-.14,.22),(-.1,-.3,.15)]
+def legs(col, col2, toe, x=.27, front=-.2, back=.34, top=.46, r=.17, foot=.2, four=True, claws=None, faces=260):
+    out = []
+    for name, sx, y in (('LegFL', 1, front), ('LegFR', -1, front), ('LegBL', 1, back), ('LegBR', -1, back)) if four else (('LegFL', 1, front), ('LegFR', -1, front)):
+        p = Piece(name, (sx * x, y, top), faces); p.add(tube([(sx * x, y, top), (sx * x * 1.04, y, .16)], [r * 1.05, r]), col2, col).add(ell((sx * x * 1.05, y - .05, .12), (foot, foot * 1.2, .135)), toe, k=.05)
+        if claws:
+            for i in (-1, 0, 1): p.add(ell((sx * x * 1.05 + i * foot * .55, y - .05 - foot * (1.16 - .14 * abs(i)), .07), (.05, .06, .05)), claws, k=.015)
+        out.append(p)
+    return out
+def belly(at, r, col): return spot(*at, r, col)
+def bolt2d(cx, cz, k):
+    P = np.array([(-.02, .5), (.26, .5), (.1, .12), (.3, .12), (-.14, -.5), (-.02, -.06), (-.24, -.06)]) * k + (cx, cz)
+    f = plate(P, 9, soft=0)[0]; return lambda x, z: f(np.stack([x, x * 0, z], -1))[0]
 
-def root_at(x,turn): return Part('root',(x,0,0),(0,0,turn))
-def head_on(root,col,col2,at=(0,-.1,1.24),rot=(3,6,-4),size=HEAD,spots=True):
-    h=Part('head',at,rot,root); c=(0,0,size[2]/2)
-    h.box(c,size,col,top=(.95,.95),bev=.055)
-    if spots:
-        s=[v*.97 for v in size]
-        for f in ('+x','-x','+y'): h.studs(c,s,f,col2,SPOTS)
-    return h
-def cheeks(h,col,x=.55,y=-.605,z=.27):
-    for s in (-1,1): h.box((s*x,y,z),(.2,.05,.11),col,bev=.02,shade=1)
-def mouth(h,col,y,z,w=.09):
-    """Small cat-like smile of three pieces."""
-    h.box((0,y,z+.05),(.04,.04,.1),col,bev=.008,shade=1)
-    for s in (-1,1):
-        h.box((s*w*.6,y,z),(w*1.1,.04,.04),col,bev=.008,shade=1); h.box((s*w*1.2,y,z+.035),(.04,.04,.08),col,bev=.008,shade=1)
-def sit(root,col,col2,belly,toes,size=(1.02,.9,1.0),toe_kind='matte'):
-    """Sitting body: trunk, belly, haunches with hind paws, front paws."""
-    b=Part('body',(0,0,.2),(-5,0,0),root)
-    b.box((0,.05,.5),size,col,top=(.84,.84),bev=.05); b.box((0,-.4,.52),(.62,.13,.74),belly,shade=.86,top=(.86,1))
-    for f in ('+x','-x','+y'): b.studs((0,.05,.5),[v*.92 for v in size],f,col2,[(.16,.12,.2),(-.2,-.12,.15)])
-    for s in (-1,1):
-        l=Part('leg',(s*.46,-.1,0),(0,0,s*14),root)
-        l.box((0,.1,.25),(.36,.6,.48),col,top=(.84,.8)); l.box((0,-.2,.11),(.36,.46,.22),col2)
-        a=Part('arm',(s*.26,-.44,.72),(6,s*5,0),root)
-        a.box((0,0,-.26),(.25,.26,.56),col); a.box((0,-.05,-.58),(.29,.34,.2),toes,kind=toe_kind)
-    return b
+def penguin():
+    B, B2, W, O, S = '#1f5fd0', '#3f9bf5', '#ffffff', '#ffa01f', '#35e0e8'
+    b = Piece('Body', faces=1300).add(ell((0, .02, .66), (.56, .5, .6)), B, B2)
+    b.paint(belly((0, -.62, .56), (.43, .5, .52), W))
+    b.add(tube([(.36 * math.cos(a), .02 + .34 * math.sin(a), 1.09 + .02 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)], [.115]), S, '#8ffcff', k=.02)
+    b.add(tube([(.2, -.4, 1.08), (.3, -.58, .9), (.34, -.63, .68)], [.09, .11, .13], flat=.55, up=(0, 1, 0)), '#19b8d8', S, k=.03)
+    b.add(ell((0, .5, .3), (.18, .2, .1), (30, 0, 0)), B, k=.1)
+    h = Piece('Head', (0, 0, 1.1), 2000).add(ell((0, -.04, 1.72), (.8, .7, .68)), B, B2)
+    h.paint(spot(.3, -.68, 1.68, (.44, .5, .47), W)).paint(spot(-.3, -.68, 1.68, (.44, .5, .47), W)).paint(spot(0, -.68, 1.42, (.5, .5, .3), W))
+    h.add(ell((0, -.74, 1.56), (.17, .17, .085)), '#ff7a1a', O, k=.02)
+    for x, l, a in ((0, .5, 0), (-.2, .34, -24), (.2, .34, 24)): h.add(cone((x, 0, 2.3), (x + l * math.sin(math.radians(a)), .06, 2.34 + l), .13, .015), '#5fd0ff', '#f2ffff', k=.03, glow=.45)
+    h.paint(eyes(.35, 1.72, .165, .235, '#1a63d8', '#7df0ff', y=-.2)).paint(cheeks(.55, 1.47, y=-.2))
+    w = [Piece('Wing' + n, (s * .47, 0, 1.0), 320).add(tube([(s * .47, 0, .98), (s * .68, -.02, .72), (s * .8, -.06, .46)], [.12, .17, .08], flat=.5, up=(1, 0, .5 * s)), B2, B) for n, s in (('L', 1), ('R', -1))]
+    return [b, h, *w, *legs(O, O, O, x=.24, front=-.1, top=.22, r=.09, foot=.19, four=False)]
 
-def robocat(x=0,turn=0):
-    W,W2,G,CY='#e9eef8','#ffffff','#39415c','#35f0c8'
-    r=root_at(x,turn)
-    b=sit(r,W,W2,G,G)
-    for k,z in ((.4,.56),): # reactor in the chest
-        b.box((0,-.49,z),(k,.08,k),'#1b2136',rot=(0,45,0),bev=.03); b.box((0,-.53,z),(k*.62,.06,k*.62),CY,rot=(0,45,0),kind='glow',shade=1); b.box((0,-.56,z),(k*.26,.05,k*.26),'#ffffff',rot=(0,45,0),kind='glow',shade=1)
-    for s in (-1,1):
-        b.box((s*.49,.05,.62),(.06,.5,.07),CY,kind='glow',shade=1,bev=.015); b.box((s*.3,.5,.62),(.2,.1,.44),G); b.box((s*.3,.56,.62),(.08,.05,.32),CY,kind='glow',shade=1,bev=.015)
-    h=head_on(r,W,W2)
-    h.box((0,-.6,.54),(1.24,.1,.74),'#161b2e',kind='gloss',bev=.045,shade=1)
-    for s in (-1,1):
-        h.box((s*.33,-.66,.6),(.23,.04,.4),CY,kind='glow',shade=1,bev=.02); h.box((s*.33-.05,-.685,.7),(.09,.03,.1),'#ffffff',kind='glow',shade=1,bev=.01)
-        h.box((s*.54,-.66,.32),(.13,.03,.05),'#ff7ac0',kind='glow',shade=1,bev=.01)
-        e=Part('ear',(s*.48,.02,1.02),(0,s*10,0),h)
-        e.box((0,0,.2),(.44,.26,.46),W,top=(.3,.6)); e.box((0,-.115,.17),(.24,.09,.28),CY,rot=(-9,0,0),top=(.3,.8),kind='glow',shade=1,bev=.015)
-        h.box((s*.77,.05,.52),(.14,.42,.42),G,rot=(45,0,0)); h.box((s*.85,.05,.52),(.05,.22,.22),CY,rot=(45,0,0),kind='glow',shade=1)
-    for i,(px,pz) in enumerate(((-.12,.34),(-.06,.3),(0,.34),(.06,.3),(.12,.34))): h.box((px,-.66,pz),(.06,.03,.05),CY,kind='glow',shade=1,bev=.008)
-    h.box((0,-.02,1.1),(.13,.7,.07),CY,kind='glow',shade=1)
-    t=Part('tail',(.1,.45,.25),(0,0,-34),r)
-    for i,(px,py,pz) in enumerate(((0,.15,0),(.12,.38,.08),(.28,.55,.26),(.38,.62,.5),(.4,.62,.75))): t.box((px,py,pz),(.2,.2,.22),G if i%2 else W,rot=(0,i*6,-20))
-    t.box((.4,.62,1.0),(.26,.26,.26),CY,rot=(45,35,0),kind='glow',shade=1)
-    # two electron rings with their particles
-    for n,(tx,ty,ph) in enumerate(((12,10,300),(-13,-10,60))):
-        o=Part('orbit',(0,0,.62),(tx,ty,0),r); N=28
-        for i in range(N):
-            a=2*math.pi*i/N; o.box((1.16*math.cos(a),1.16*math.sin(a),0),(.2,.045,.045),CY if n==0 else '#8b7bff',rot=(0,0,math.degrees(a)+90),kind='glow',shade=1,bev=.008)
-        a=math.radians(ph+n*100); o.box((1.16*math.cos(a),1.16*math.sin(a),0),(.2,.2,.2),'#d8fff5' if n==0 else '#d9d2ff',rot=(45,35,0),kind='glow',shade=1)
-    return r
+def owl():
+    M, D, C, G = '#2fc4a4', '#12806f', '#f6fff2', '#ffb52e'
+    b = Piece('Body', faces=1300).add(ell((0, .03, .68), (.58, .52, .6)), '#1f9f8b', M); b.paint(belly((0, -.6, .6), (.44, .5, .5), C))
+    def scallops(x, z):
+        r = np.round((z - .3) / .17); X = x + .1 * (r % 2); c = np.round(X / .2) * .2; v = z - (.3 + r * .17)
+        return np.maximum(np.abs(np.hypot(X - c, v) - .075) - .013, np.maximum(v, np.hypot(x / .34, (z - .6) / .36) * .3 - .3))
+    b.paint(mark(scallops, '#7fdcc4'))
+    for i in (-1, 0, 1): b.add(ell((i * .15, .58, .36), (.1, .3, .05), (-28, 0, -i * 14)), D, M, k=.03)
+    h = Piece('Head', (0, 0, 1.12), 2200).add(ell((0, -.03, 1.72), (.84, .68, .64)), '#25ae97', '#4fe3bf')
+    for s in (1, -1):
+        h.add(ell((s * .34, -.46, 1.72), (.41, .26, .43), (0, 0, s * 18)), C, k=.03)
+        h.add(tube([(s * .5, -.06, 2.16), (s * .7, .0, 2.46), (s * .92, .06, 2.62)], [.2, .14, .02]), D, '#9dffe2', k=.1)
+    h.add(cone((0, -.7, 1.62), (0, -.84, 1.47), .1, .035), '#ff8c1a', G, k=.02)
+    h.add(tube([(0, -.18, 2.28), (.03, -.24, 2.52), (.2, -.26, 2.6), (.24, -.27, 2.48)], [.13, .1, .07, .03]), M, '#d5fff2', k=.08)
+    h.paint(eyes(.34, 1.73, .2, .26, '#0c8f6e', '#6dffb8', lash=False, y=-.2)).paint(cheeks(.6, 1.45, y=-.2))
+    w = []
+    for n, s in (('L', 1), ('R', -1)):
+        p = Piece('Wing' + n, (s * .5, .02, 1.02), 700)
+        for i, (dx, dz, l, c) in enumerate(((.62, -.02, .19, M), (.56, -.2, .18, '#28b295'), (.42, -.36, .16, D))): p.add(tube([(s * .5, .02 + .04 * i, 1.0 - .07 * i), (s * (.5 + dx * .55), .05 + .04 * i, 1.03 + dz * .6), (s * (.5 + dx), .1 + .04 * i, 1.0 + dz)], [.1, l, .07], flat=.38, up=(0, 1, 0)), c, '#a8ffe6', k=.02)
+        w.append(p)
+    f = Piece('Float', (0, 0, .9), 600)
+    for a0 in (0, 180): f.add(tube([(1.0 * math.cos(t), 1.0 * math.sin(t), .45 + .16 * (t - math.radians(a0))) for t in np.radians(np.linspace(a0, a0 + 120, 9))], [.005, .05, .06, .05, .005], flat=.5), '#8affdc', '#e8fff8', glow=.6)
+    return [b, h, *w, f, *legs(G, G, G, x=.24, front=-.12, top=.2, r=.08, foot=.17, four=False)]
 
-def owl(x=0,turn=0):
-    M,M2,D,CR,GO='#5fcfb0','#8ce8cb','#2b8f86','#f3fff6','#ffb43a'
-    r=root_at(x,turn); b=Part('body',(0,0,.16),(0,0,0),r)
-    b.box((0,.05,.52),(1.14,.98,1.04),M,top=(.86,.86),bev=.055)
-    for j,n in enumerate((4,3,4,3)):
-        for i in range(n): b.box(((i-(n-1)/2)*.2,-.44+.018*j,.18+.2*j),(.18,.1,.2),CR if (i+j)%2 else '#cdf5e2',top=(1,1),bev=.025)
-    b.studs((0,.05,.5),(1.05,.9,1.04),'+y',M2,[(-.2,.2,.2),(.22,-.1,.2)])
-    for s in (-1,1):
-        l=Part('leg',(s*.28,-.2,0),(0,0,s*10),r)
-        l.box((0,-.02,.1),(.3,.34,.18),GO)
-        for i in (-1,0,1): l.box((i*.11,-.25,.06),(.09,.2,.11),'#ffd070')
-        w=Part('wing',(s*.54,.05,1.02),(0,s*-24,s*-16),r)
-        w.box((s*.05,0,-.16),(.16,.62,.4),D); 
-        for i,(py,l2) in enumerate(((-.2,.34),(0,.46),(.2,.56))): w.box((s*.06,py,-.34-l2/2),(.13,.19,l2),M2 if i%2 else M,tip=D,top=(1,1)); w.box((s*.07,py,-.36-l2),(.12,.15,.12),CR)
-    for i in (-1,0,1): b.box((i*.2,.62,.12),(.19,.5,.09),M2 if i else D,rot=(-24,0,i*-12))
-    h=head_on(r,M,M2)
-    for s in (-1,1):
-        h.box((s*.36,-.6,.56),(.66,.1,.7),D,bev=.04); h.box((s*.36,-.635,.56),(.54,.09,.58),CR,shade=.92)
-        h.box((s*.36,-.68,.55),(.33,.06,.42),'#120d18',kind='gloss',shade=1); h.box((s*.36,-.71,.45),(.25,.03,.15),'#37ffc0',kind='glow',shade=1,bev=.012)
-        h.box((s*.36-.06,-.72,.66),(.12,.03,.12),'#ffffff',kind='glow',shade=1,bev=.01); h.box((s*.36+.08,-.72,.52),(.06,.03,.06),'#ffffff',kind='glow',shade=1,bev=.008)
-        e=Part('ear',(s*.54,-.1,1.0),(-10,s*30,0),h)
-        e.box((0,0,.16),(.34,.3,.38),D,top=(.6,.7)); e.box((0,0,.42),(.2,.2,.26),M2,top=(.3,.4),tip=CR)
-        h.box((s*.36,-.65,.93),(.6,.1,.11),M2,rot=(0,s*-14,0))
-    h.box((0,-.7,.42),(.2,.22,.26),GO,top=(.8,.7)); h.box((0,-.75,.26),(.13,.16,.12),'#e8892a')
-    h.box((0,-.6,.84),(.22,.08,.22),CR,rot=(0,45,0))
-    # curled tuft on the head and ribbons of wind around the feet
-    for px,k,a in ((0,1.0,8),(-.17,.7,-20),(.17,.75,30)): h.box((px,.05,1.06+.16*k),(.17,.17,.36*k),M2,rot=(-12,a,0),top=(.55,.55),shift=(.07*k,0),tip='#e6fff6')
-    o=Part('wind',(0,0,.1),(4,-3,0),r)
-    for st in (0,180):
-        for i in range(9):
-            a=math.radians(st+i*13); o.box((1.12*math.cos(a),1.1*math.sin(a),(.03*i)),(.25,.05,.05+.012*min(i,8-i)*2),'#7df0d2',rot=(0,0,math.degrees(a)+90),bev=.012)
-    return r
+def axolotl():
+    P, P2, W, K = '#3fa4ff', '#86d8ff', '#e9fbff', '#ff5fa8'
+    b = Piece('Body', faces=1100).add(ell((0, .2, .56), (.46, .62, .4)), P, P2); b.paint(belly((0, 0, .1), (.36, .8, .4), W))
+    h = Piece('Head', (0, -.16, .84), 2700).add(ell((0, -.3, 1.26), (.86, .64, .56)), P, P2)
+    h.paint(spot(0, -.8, .92, (.62, .5, .3), W))
+    for s in (1, -1):
+        for z, a, l in ((1.6, 40, .62), (1.36, 8, .7), (1.1, -24, .56)):
+            c, q = math.cos(math.radians(a)), math.sin(math.radians(a)); at = lambda t, up=0: (s * (.7 + l * t * c - up * q), -.12 + .12 * t, z + l * t * q + up * c)
+            h.add(tube([at(0), at(.5, .04), at(1, .12)], [.09, .075, .05]), '#ff4f9c', '#ff9ccb', k=.05)
+            for t in (.4, .66, .92):
+                for e in (-1, 1): h.add(ell(at(t, e * .1 + .05), (.062, .05, .075), (0, -s * a, 0)), '#ff86bd', '#ffd3e8', k=.045)
+    h.add(cone((0, -.3, 1.72), (0, -.2, 2.02), .15, .03), P2, W, k=.14)
+    h.paint(eyes(.45, 1.3, .15, .21, '#2a52d8', '#ffa3e4', y=-.3)).paint(cheeks(.63, 1.04, y=-.3)).paint(smile(1.1, .07, y=-.3, tongue='#ff6f91'))
+    for x, z, r in ((-.2, 1.66, .06), (.12, 1.7, .045), (.27, 1.6, .035)): h.paint(spot(x, -.7, z, (r, .5, r), '#d6f6ff'))
+    t = Piece('Tail', (0, .7, .56), 700).add(tube([(0, .66, .54), (0, 1.0, .52), (0, 1.36, .72)], [.24, .17, .05]), P, P2)
+    t.add(tube([(0, .8, .78), (0, 1.16, .84), (0, 1.54, 1.04)], [.05, .17, .03], flat=.3, up=(1, 0, 0)), K, '#ffc1de', k=.05).add(tube([(0, .95, .4), (0, 1.25, .46), (0, 1.5, .72)], [.04, .12, .03], flat=.3, up=(1, 0, 0)), K, '#ffc1de', k=.05)
+    f = Piece('Float', (0, 0, .9), 500)
+    for x, y, z, r in ((-1.05, -.5, 1.75, .11), (1.1, -.2, 1.95, .14), (-1.15, .3, .75, .08), (1.0, -.6, .6, .075)): f.add(ell((x, y, z), (r, r, r)), '#59c8ff', '#eaffff', glow=.55); f.paint(spot(x - r * .4, y - r * .9, z + r * .45, r * .42, '#ffffff', glow=1))
+    return [b, h, t, f, *legs(P, P2, '#ff9ccb', x=.32, front=-.16, back=.5, top=.4, r=.13, foot=.16)]
 
-def axolotl(x=0,turn=0):
-    P,P2,GL,GL2,BE='#5fc3ff','#93dcff','#ff6fae','#ffb0d2','#e8f9ff'
-    r=root_at(x,turn); b=Part('body',(0,.12,.16),(0,0,0),r)
-    b.box((0,.05,.42),(1.0,1.06,.76),P,top=(.88,.9),bev=.055); b.box((0,-.46,.36),(.66,.12,.56),BE)
-    b.studs((0,.05,.42),(.92,.98,.76),'+x',P2,[(.1,.1,.2),(-.25,-.1,.15)]); b.studs((0,.05,.42),(.92,.98,.76),'-x',P2,[(.1,.1,.2),(-.25,-.1,.15)])
-    for s in (-1,1):
-        for n,py in (('arm',-.36),('leg',.42)):
-            a=Part(n,(s*.48,py+.1,.32),(0,s*-16,s*14),r); a.box((0,0,-.1),(.26,.28,.36),P); a.box((s*.03,-.05,-.26),(.32,.36,.13),P2)
-            for i in (-1,0,1): a.box((s*.03+i*.1,-.25,-.27),(.075,.12,.09),GL2,bev=.015)
-    t=Part('tail',(0,.65,.5),(0,0,-26),r)
-    for i,(py,pz,k) in enumerate(((.12,0,.42),(.42,.04,.34),(.7,.12,.26),(.94,.24,.18))):
-        t.box((.05*i*i*.5,py,pz),(k*.7,.32,k),P if i%2==0 else P2,rot=(12*i,0,-7*i)); t.box((.05*i*i*.5,py,pz+k*.5+.1),(.07,.28,.26),GL2,rot=(12*i,0,-7*i),top=(.7,.7),tip=GL,kind='ice',bev=.015)
-    h=head_on(r,P,P2,at=(0,-.22,.86),rot=(4,-6,4),size=(1.62,1.16,1.0))
-    for s in (-1,1):
-        h.eye(s*.5,-.61,.56,'#ff7ab8',w=.23,h=.38); h.box((s*.62,-.595,.27),(.22,.05,.11),GL,bev=.02,shade=1)
-        for i,(z,l,an) in enumerate(((.86,.62,-26),(.58,.72,2),(.28,.56,26))):
-            g=Part('gill',(s*.78,.1,z),(0,0,s*18),h); g=Part('gill',(0,0,0),(0,s*an,0),g)
-            for j in range(3): g.box((s*(.1+.2*j),0,0),(.24,.2-.03*j,.2-.03*j),GL)
-            for j in range(4):
-                for q in (-1,1): g.box((s*(.12+.16*j)*l/.66,0,q*.13),(.12,.09,.19-.02*j),GL2,rot=(0,s*q*24,0),bev=.015)
-            g.box((s*(.7*l/.62),0,0),(.15,.13,.13),'#ffd9ea',rot=(0,45,0),bev=.02)
-    h.box((0,-.59,.24),(.86,.08,.32),BE,shade=.94); mouth(h,'#29507a',-.635,.24,w=.12)
-    # crown made of a splash, drop on the forehead, bubbles
-    for px,py,k in ((0,-.12,.36),(-.24,-.04,.26),(.24,-.04,.26)): h.box((px,py,.98+k*.5),(.2,.2,k+.1),'#2e9dff',top=(.3,.3),rot=(0,px*70,45),kind='ice',tip='#dff8ff')
-    h.box((0,-.575,.84),(.17,.06,.17),'#2ea6ff',rot=(0,45,0),kind='ice')
-    o=Part('bubbles',(0,0,0),(0,0,0),r)
-    for px,py,pz,k in ((-1.0,-.4,.4,.2),(-1.12,-.1,.85,.13),(1.08,-.35,1.85,.2),(.94,-.3,2.15,.13),(1.1,-.5,.35,.14)): o.box((px,py,pz),(k,k,k),'#bfeeff',rot=(20,30,15),kind='ice',bev=.05,shade=1)
-    return r
+def frog():
+    G, G2, Y, V = '#37b52f', '#8be04a', '#f4ffd0', '#a04be8'
+    b = Piece('Body', faces=1100).add(ell((0, .1, .55), (.55, .52, .46)), G, '#5cca3c'); b.paint(belly((0, -.5, .45), (.42, .5, .42), Y))
+    for x, y, z, r in ((.3, .55, .75, .12), (-.25, .56, .6, .15), (0, .6, .88, .09)): b.paint(spot(x, y, z, r, V))
+    h = Piece('Head', (0, -.02, .82), 2700).add(ell((0, -.12, 1.28), (.88, .7, .52)), G, G2).both(ell((.42, -.26, 1.72), (.33, .3, .32)), '#5cca3c', G2, k=.12)
+    h.paint(spot(0, -.72, .92, (.75, .6, .27), Y))
+    h.paint(eyes(.43, 1.72, .185, .225, '#6a1fc0', '#f29bff', y=-.3, lash=False)).paint(cheeks(.66, 1.2, y=-.2))
+    wide = lambda x, z: np.maximum(np.abs(np.hypot(x, (z - 1.62) * 1.0) - .43) - .016, np.abs(x) - .3)
+    h.paint(mark(lambda x, z: np.where(z < 1.4, wide(x, z), 1), '#1d4a1c')).paint(mark(lambda x, z: np.hypot(np.abs(x) - .07, z - 1.4) - .018, '#1d4a1c'))
+    h.add(tube([(0, .02, 1.72), (.02, .02, 2.0)], [.1, .085]), '#fff3dc', '#ffe3c0', k=.05).add(ell((.02, .02, 2.05), (.34, .34, .22)), '#7b2bd0', '#c06bff', k=.02)
+    for x, y, z, r in ((.12, -.3, 2.12, .08), (-.17, -.22, 2.17, .06), (.03, -.05, 2.3, .08), (.28, .02, 2.12, .07), (-.2, .15, 2.18, .07), (.1, .28, 2.14, .07)): h.paint(spot(x, y, z, r, '#f6ff9a', glow=.5))
+    for x, y, z, r in ((-.62, .3, 1.5, .14), (.6, .35, 1.4, .12), (.1, .6, 1.4, .16)): h.paint(spot(x, y, z, r, V))
+    f = Piece('Float', (0, 0, .9), 400)
+    for x, y, z, r in ((-1.1, -.3, 1.7, .1), (1.08, -.4, 1.4, .13), (-1.0, .4, .8, .08), (1.0, .3, 2.0, .07)): f.add(ell((x, y, z), (r, r, r)), '#6ee01a', '#eeff9a', glow=.6); f.paint(spot(x - r * .4, y - r * .9, z + r * .45, r * .4, '#ffffff', glow=1))
+    out = legs(G, '#5cca3c', G2, x=.36, front=-.26, back=.3, top=.42, r=.13, foot=.17, claws='#c4f07a')
+    for p, s in ((out[2], 1), (out[3], -1)): p.add(ell((s * .5, .22, .34), (.2, .34, .26)), G, '#5cca3c', k=.1); p.faces = 340
+    return [b, h, f, *out]
 
-def frog(x=0,turn=0):
-    G,G2,BE,V,V2,T='#58b82c','#86de45','#efffb0','#8a35d8','#c56bff','#a7ff3a'
-    r=root_at(x,turn); b=Part('body',(0,.05,.14),(-8,0,0),r)
-    b.box((0,.05,.42),(1.16,1.0,.84),G,top=(.84,.84),bev=.055); b.box((0,-.44,.4),(.8,.12,.66),BE)
-    for px,py,pz,k in ((-.25,.5,.55,.24),(.22,.52,.35,.2),(.05,.5,.75,.15)): b.box((px,py,pz),(k,.12,k),V,rot=(8,0,0)); b.box((px,py+.055,pz),(k*.5,.06,k*.5),V2,rot=(8,0,0),kind='glow',bev=.015)
-    for s in (-1,1):
-        l=Part('leg',(s*.6,.12,0),(0,0,s*20),r); l.box((0,.05,.3),(.36,.74,.52),G,rot=(14,0,0),top=(.8,.8)); l.box((0,-.28,.09),(.44,.52,.17),G2)
-        for i in (-1,0,1): l.box((i*.16,-.58,.07),(.12,.2,.13),T,kind='glow' if 0 else 'matte')
-        l.box((s*.17,.05,.42),(.08,.22,.22),V)
-        a=Part('arm',(s*.36,-.45,.6),(4,s*-6,0),r); a.box((0,0,-.22),(.22,.24,.48),G); a.box((0,-.06,-.5),(.3,.34,.13),G2)
-        for i in (-1,0,1): a.box((i*.1,-.26,-.51),(.08,.12,.1),T)
-    h=head_on(r,G,G2,at=(0,-.12,.94),rot=(3,5,-4),size=(1.56,1.2,.86))
-    h.box((0,-.585,.2),(1.34,.1,.32),BE,shade=.94)
-    h.box((0,-.625,.36),(1.06,.05,.05),'#24500f',bev=.01,shade=1)
-    for s in (-1,1):
-        h.box((s*.55,-.625,.4),(.05,.05,.12),'#24500f',bev=.01,shade=1); h.box((s*.1,-.605,.55),(.06,.04,.05),'#2f6a12',bev=.01)
-        e=Part('eye',(s*.46,-.2,.82),(0,s*6,0),h); e.box((0,0,.2),(.52,.56,.5),G,top=(.92,.92),bev=.05); e.box((0,-.02,.45),(.42,.42,.07),G2)
-        e.eye(0,-.295,.21,V2,w=.27,h=.36)
-        h.box((s*.6,-.62,.24),(.2,.05,.1),'#ff9fc4',bev=.02,shade=1)
-        h.box((s*.75,.12,.5),(.1,.24,.24),V); h.box((s*.79,.12,.5),(.06,.12,.12),V2,kind='glow',bev=.015)
-    # mushroom on the head, dripping poison
-    m=Part('mushroom',(0,.1,.84),(-6,7,0),h)
-    m.box((0,0,.13),(.2,.2,.3),BE); m.box((0,0,.34),(.6,.6,.2),V,top=(.86,.86),bev=.05); m.box((0,0,.49),(.42,.42,.16),V,top=(.7,.7),bev=.05)
-    for px,py,pz,k in ((-.15,-.29,.35,.13),(.14,-.285,.32,.1),(.05,-.2,.5,.11),(.29,.05,.36,.12),(-.29,.08,.34,.1),(.0,.0,.57,.13)): m.box((px,py,pz),(k,k,k*.9),T,kind='glow',bev=.02,shade=1)
-    o=Part('bubbles',(0,0,0),(0,0,0),r)
-    for px,py,pz,k in ((-1.02,-.3,1.5,.18),(-.92,-.35,1.82,.11),(1.05,-.35,1.0,.16),(1.0,-.4,1.35,.1)): o.box((px,py,pz),(k,k,k),T,rot=(20,30,15),kind='ice',bev=.04,shade=1)
-    return r
+def turtle():
+    S, S2, W, R = '#eeb873', '#ffdca2', '#fff0cf', '#8a5328'
+    b = Piece('Body', faces=2600).add(ell((0, .3, .52), (.56, .68, .3)), S, S2)
+    dome = ell((0, .36, .72), (.76, .82, .62)); b.add(dome, '#6d3d1c', '#c07a3c', k=.02)
+    b.add(tube([(.74 * math.cos(a), .36 + .8 * math.sin(a), .66) for a in np.linspace(0, 2 * math.pi, 17)], [.095]), '#ffa62b', '#ffd45e', k=.02)
+    C = [(0, 0, 1)] + [(math.cos(a) * .8, math.sin(a) * .8, .6) for a in np.radians(np.arange(6) * 60 + 30)] + [(math.cos(a), math.sin(a), .02) for a in np.radians(np.arange(9) * 40)]
+    C = np.array([np.array(c) / np.linalg.norm(c) for c in C])
+    def plates(p, n, c, g): # the shell: soft shields with dark lines between
+        q = (p - (0, .36, .72)) / (.76, .82, .62); l = length(q)[:, None]; k = np.sort((q / np.maximum(l, .01)) @ C.T, 1); gap = k[:, -1] - k[:, -2]; on = (np.abs(dome[0](p)[0]) < .01) * (p[:, 2] > .74)
+        c, g = over(c, g, rgb('#e09a50'), step(.05, .32, gap) * on * .8, 0); return over(c, g, rgb('#54290f'), step(.045, .02, gap) * on, 0)
+    b.paint(plates)
+    b.add(ell((0, .38, 1.27), (.44, .46, .15)), '#4fb53a', '#9bea58', k=.03) # a meadow with a tree
+    b.add(tube([(.02, .44, 1.3), (.06, .46, 1.62), (.0, .46, 1.8)], [.1, .075, .08]), '#7a4522', '#a8683a', k=.05)
+    for x, y, z, r in ((0, .46, 1.98, .32), (-.24, .42, 1.88, .22), (.25, .5, 1.9, .23), (.04, .32, 2.2, .2), (.08, .65, 2.0, .2)): b.add(ell((x, y, z), (r, r, r * .9)), '#2f9e3c', '#a4f05e', k=.07)
+    for x, y, z in ((-.2, .2, 1.9), (.22, .28, 2.05), (.02, .2, 2.28), (.3, .4, 1.8)): b.add(ell((x, y, z), (.055, .055, .055)), '#ff5a5a', '#ff9d7a', k=.01)
+    b.add(ell((-.28, .2, 1.36), (.12, .11, .1)), '#8f9bb5', '#d5deee', k=.02).add(ell((-.16, .12, 1.36), (.075, .07, .07)), '#8f9bb5', '#d5deee', k=.02)
+    h = Piece('Head', (0, -.36, .74), 1900).add(ell((0, -.78, 1.12), (.66, .56, .56)), S, S2).add(tube([(0, -.2, .66), (0, -.6, .85)], [.24, .28]), S, k=.14)
+    h.paint(spot(0, -1.3, .82, (.5, .45, .24), W))
+    for x, y, z, r in ((.0, -.75, 1.68, .14), (.24, -.66, 1.62, .09), (-.26, -.68, 1.6, .1)): h.paint(spot(x, y, z, (r, r * 1.2, r), '#c98645'))
+    h.paint(eyes(.31, 1.17, .15, .215, '#b0560e', '#ffd24a', y=-.8, lash=False, brow='#8a5328')).paint(cheeks(.47, .93, y=-.8)).paint(smile(.97, .055, y=-.8))
+    t = Piece('Tail', (0, 1.0, .5), 160).add(cone((0, .95, .5), (0, 1.36, .44), .14, .03), S, S2)
+    return [b, h, t, *legs(S, S2, S, x=.44, front=-.18, back=.82, top=.5, r=.19, foot=.21, claws='#fff6e2')]
 
-def turtle(x=0,turn=0):
-    S,S2,BR,BR2,GR,GR2,OR='#d9b27a','#f0cf98','#7a4a2a','#9c6438','#4fa83a','#7bd052','#ffa52e'
-    r=root_at(x,turn); b=Part('body',(0,.28,.24),(0,0,0),r)
-    b.box((0,0,.2),(1.2,1.3,.34),S); b.box((0,0,.4),(1.52,1.56,.24),BR,bev=.05)
-    b.box((0,0,.66),(1.36,1.4,.36),BR2,top=(.84,.84),bev=.05); b.box((0,0,.94),(1.04,1.08,.28),BR,top=(.8,.8),bev=.05)
-    for i in range(3):
-        for s in (-1,1): b.box((s*.735,-.45+.45*i,.42),(.1,.3,.16),OR,kind='glow',bev=.02); b.box((s*.63,-.4+.4*i,.67),(.12,.26,.22),'#c08a4e',rot=(0,s*-17,0))
-    for px in (-.4,0,.4): b.box((px,.68,.66),(.26,.12,.22),'#c08a4e',rot=(16,0,0))
-    # a small island on the shell: grass, tree, stones
-    b.box((0,0,1.11),(.92,.96,.12),GR,bev=.03,shade=.85)
-    for px,py in ((-.42,-.3),(.4,-.36),(-.2,-.47),(.3,.46),(-.44,.2)): b.box((px,py,1.05),(.17,.13,.16),GR2)
-    t=Part('tree',(.12,.12,1.15),(0,5,0),b); t.box((0,0,.17),(.15,.15,.36),BR)
-    for z,k in ((.42,.56),(.63,.44),(.82,.28)): t.box((0,0,z),(k,k,.22),GR if z!=.63 else GR2,rot=(0,0,z*60),top=(.82,.82),bev=.04)
-    for px,py,k in ((-.28,-.1,.24),(-.3,.2,.16)): b.box((px,py,1.16+k*.4),(k,k,k),'#9aa3ad',rot=(8,12,25))
-    b.box((.33,-.22,1.28),(.13,.13,.3),OR,rot=(6,16,45),top=(.3,.3),kind='glow',tip='#ffe08a')
-    for s in (-1,1):
-        for n,py in (('arm',-.3),('leg',.78)):
-            a=Part(n,(s*.6,py,.34),(0,s*-8,s*10),r); a.box((0,0,-.1),(.4,.42,.46),S,top=(.86,.86)); a.box((s*.17,0,-.02),(.08,.22,.2),S2)
-            for i in (-1,0,1): a.box((i*.12,-.22,-.27),(.09,.09,.11),'#fff2d8',bev=.015)
-    b.box((0,.86,.16),(.26,.3,.2),S,rot=(-20,0,0),top=(.6,.7))
-    h=head_on(r,S,S2,at=(0,-.78,.44),rot=(5,-6,4),size=(1.24,.98,.98))
-    for s in (-1,1): h.eye(s*.36,-.505,.54,'#ff9a2a',w=.22,h=.38); h.box((s*.48,-.5,.25),(.18,.05,.1),'#ff9f7a',bev=.02,shade=1); h.box((s*.36,-.51,.8),(.27,.07,.08),BR,rot=(0,s*8,0),bev=.015)
-    mouth(h,'#5a331a',-.505,.27,w=.1); h.box((0,-.02,.99),(.5,.56,.1),BR2); h.box((0,-.1,1.05),(.24,.24,.09),OR,rot=(0,0,45),kind='glow')
-    return r
+def fox():
+    Y, Y2, W, N, C = '#ff9a12', '#ffd23a', '#fff8e6', '#33206b', '#58f0ff'
+    b = Piece('Body', faces=1000).add(ell((0, .14, .62), (.44, .58, .42)), Y, Y2)
+    for x, y, z, r in ((0, -.4, .84, .2), (-.16, -.36, .74, .16), (.16, -.36, .74, .16), (0, -.42, .62, .15)): b.add(ell((x, y, z), (r, r * .8, r)), W, k=.06)
+    h = Piece('Head', (0, -.16, .98), 2500).add(ell((0, -.26, 1.46), (.76, .62, .58)), Y, Y2).both(cone((.52, -.36, 1.3), (.92, -.3, 1.2), .24, .03), '#ffe9b8', W, k=.12)
+    h.add(ell((0, -.78, 1.28), (.25, .22, .17)), W, k=.1).add(ell((0, -.99, 1.35), (.075, .055, .05)), N, k=.01)
+    h.paint(spot(.36, -.85, 1.14, (.4, .5, .25), W)).paint(spot(-.36, -.85, 1.14, (.4, .5, .25), W))
+    for s in (1, -1):
+        h.add(tube([(s * .42, -.2, 1.84), (s * .58, -.17, 2.2), (s * .7, -.12, 2.62)], [.26, .19, .03], flat=.55, up=(0, 1, 0)), Y, Y2, k=.08)
+        h.paint(lambda p, n, c, g, s=s: over(c, g, rgb(N), step(2.3, 2.32, p[:, 2] + .03 * np.sin(p[:, 0] * 60)), 0))
+        h.paint(lambda p, n, c, g, s=s: over(c, g, rgb('#ff7f9a'), inside(oval(p[:, 0] - s * (.5 + (p[:, 2] - 1.95) * .32), p[:, 2] - 2.04, .1, .2)) * (n[:, 1] < -.2), 0))
+    h.add(tube([(0, -.3, 2.0), (.05, -.36, 2.18), (.16, -.38, 2.26)], [.12, .09, .02]), Y2, '#fff3a0', k=.08)
+    h.paint(eyes(.35, 1.49, .155, .225, '#1a6fd0', '#6ffcff', y=-.4, mood=.22, brow=N)).paint(cheeks(.56, 1.24, y=-.4)).paint(smile(1.24, .05, y=-.6)).paint(mark(bolt2d(0, 1.86, .3), '#fff7a8', glow=.7, y=-.3))
+    t = Piece('Tail', (0, .62, .62), 900).add(tube([(0, .6, .6), (.05, .98, .62), (.12, 1.2, 1.02), (.1, 1.06, 1.5), (0, .84, 1.76)], [.13, .29, .37, .28, .03]), Y, Y2)
+    t.paint(lambda p, n, c, g: over(c, g, rgb(C), step(1.36, 1.38, p[:, 2] + .06 * np.sin(np.arctan2(p[:, 1] - 1.05, p[:, 0] - .1) * 7)), .5)).paint(lambda p, n, c, g: over(c, g, rgb('#ffffff'), step(1.45, 1.75, p[:, 2]) * .7, .6))
+    f = Piece('Float', (0, 0, .9), 300)
+    P = np.array([(-.02, .5), (.26, .5), (.1, .12), (.3, .12), (-.14, -.5), (-.02, -.06), (-.24, -.06)])
+    for x, y, z, k, a in ((-1.05, -.1, 1.9, .44, 18), (1.1, .1, 1.5, .5, -16), (-1.0, .3, .8, .36, -10)): f.add(plate(P * k, .07, (x, y, z), (0, a, 0), soft=.015), C, '#ffffff', glow=.8)
+    return [b, h, t, f, *legs(Y, Y, N, x=.25, front=-.18, back=.46, top=.5, r=.14, foot=.165)]
 
-def bolt(p,at,k,rot=(0,0,0),col='#fff04a'):
-    b=Part('bolt',at,rot,p)
-    b.box((-.05*k,0,.19*k),(.22*k,.11*k,.44*k),col,shift=(.2*k,0),kind='glow',shade=1,bev=.015)
-    b.box((.05*k,0,-.19*k),(.22*k,.11*k,.5*k),col,rot=(0,180,0),top=(.12,.7),shift=(.2*k,0),kind='glow',shade=1,bev=.015)
+def dragon():
+    R, R2, Y, H = '#e8322c', '#ff7a3a', '#ffe08a', '#fff3d6'
+    b = Piece('Body', faces=1400).add(ell((0, .04, .68), (.56, .54, .58)), R, R2); b.paint(belly((0, -.6, .58), (.42, .5, .5), Y))
+    b.paint(mark(lambda x, z: np.maximum(np.abs((z + .22 * x * x) % .19 - .095) - .012, np.maximum(np.hypot(x / .36, (z - .58) / .42) - 1, -9)) , '#f0a24a'))
+    for y, z, k in ((.5, 1.05, .16), (.6, .8, .15)): b.add(cone((0, y - .06, z - .02), (0, y + k, z + k * .9), .11, .02), '#ff9a1f', '#ffe15a', k=.03)
+    for s in (1, -1): b.add(tube([(s * .4, -.26, .92), (s * .5, -.48, .8), (s * .42, -.58, .74)], [.12, .1, .1]), R, R2, k=.06)
+    h = Piece('Head', (0, 0, 1.12), 2700).add(ell((0, -.08, 1.72), (.8, .68, .62)), R, R2).add(ell((0, -.62, 1.48), (.42, .26, .24)), R2, '#ff9a5a', k=.16)
+    h.paint(spot(0, -.8, 1.28, (.5, .5, .16), Y)).paint(mark(lambda x, z: oval(np.abs(x) - .11, z - 1.6, .032, .024), '#7a1420', y=-.6))
+    for s in (1, -1):
+        h.add(tube([(s * .36, .02, 2.2), (s * .52, .1, 2.46), (s * .5, .06, 2.74)], [.15, .1, .02]), '#e8b26a', H, k=.04)
+        h.add(tube([(s * .72, .04, 1.78), (s * .96, .12, 1.94), (s * 1.14, .2, 2.12)], [.14, .15, .02], flat=.45, up=(0, 1, 0)), R, '#ffb14a', k=.07)
+    for y, z, k in ((-.22, 2.3, .22), (.1, 2.32, .24), (.4, 2.16, .2)): h.add(cone((0, y, z - .05), (0, y + k * .6, z + k), .13, .02), '#ff9a1f', '#fff07a', k=.04, glow=.2)
+    h.paint(eyes(.4, 1.78, .165, .235, '#b8361a', '#ffe14a', y=-.25, mood=.16, brow='#8a1420')).paint(cheeks(.62, 1.52, '#ffb08a', y=-.25)).paint(smile(1.44, .07, y=-.5, tongue='#ff5f6f'))
+    h.add(cone((.19, -.82, 1.4), (.19, -.84, 1.3), .035, .008), '#ffffff', k=.005)
+    w = []
+    for n, s in (('L', 1), ('R', -1)):
+        p = Piece('Wing' + n, (s * .36, .42, 1.02), 700); V = [(0, 0), (.3, .5), (.62, .68), (1.0, .56), (.92, .3), (.76, .24), (.68, .0), (.5, .02), (.38, -.2), (.2, -.1)]
+        p.add(plate([(s * x, z) for x, z in V], .07, (s * .36, .42, 1.02), (0, 0, s * 16), soft=.03), '#ff9a2a', '#ffe070')
+        A = lambda x, z: tuple(np.array((s * .36, .42, 1.02)) + turn(0, 0, s * 16) @ np.array((s * x, 0, z)))
+        for e in ((1.0, .56), (.7, .05), (.38, -.18)): p.add(tube([A(0, 0), A(.3, .5) if e[0] == 1 else A(e[0] * .55, e[1] * .5 + .16), A(.62, .68) if e[0] == 1 else A(*e), A(*e)], [.085, .06, .03]), R, R2, k=.02)
+        w.append(p)
+    t = Piece('Tail', (0, .46, .42), 800).add(tube([(0, .4, .44), (0, .84, .32), (0, 1.2, .5), (0, 1.32, .84)], [.28, .2, .13, .08]), R, R2)
+    t.add(tube([(0, 1.28, .84), (0, 1.38, 1.1), (0, 1.26, 1.42)], [.06, .19, .01]), '#ff8a1a', '#fff27a', k=.03, glow=.8).add(tube([(0, 1.4, .92), (.02, 1.58, 1.1), (0, 1.58, 1.26)], [.06, .09, .01]), '#ff8a1a', '#ffe45a', k=.04, glow=.8)
+    return [b, h, *w, t, *legs(R, R, R2, x=.29, front=-.06, top=.34, r=.17, foot=.21, four=False, claws=H)]
 
-def fox(x=0,turn=0):
-    Y,Y2,W,D,E='#ffc61a','#ffde57','#fffbe8','#43307a','#7ad8ff'
-    r=root_at(x,turn); b=sit(r,Y,Y2,W,D)
-    for i,(px,k) in enumerate(((-.2,.24),(0,.3),(.2,.24))): b.box((px,-.45,.88),(k,.16,.3),W,rot=(-10,px*60,0),top=(1,1.1))
-    h=head_on(r,Y,Y2)
-    for s in (-1,1):
-        h.box((s*.5,-.565,.24),(.5,.13,.42),W,shade=.95); h.box((s*.74,-.42,.24),(.12,.36,.36),W,shade=.95)
-        h.eye(s*.4,-.62,.6,E); h.box((s*.4,-.63,.88),(.27,.07,.08),D,rot=(0,s*-10,0),bev=.015)
-        e=Part('ear',(s*.47,.02,1.0),(0,s*13,0),h)
-        e.box((0,0,.22),(.46,.28,.5),Y,top=(.72,.8)); e.box((0,0,.6),(.32,.22,.34),'#35b8ff',top=(.3,.5),tip='#c8f4ff',kind='glow'); e.box((0,-.13,.22),(.26,.08,.34),'#ff9f5a',rot=(-4,0,0),top=(.6,.8),bev=.02)
-        for i in (0,1): h.box((s*.75,.1+.22*i,.62-.1*i),(.06,.1,.28),D,rot=(24,0,0),bev=.02)
-    cheeks(h,'#ff9a6a',z=.33,y=-.64)
-    h.box((0,-.7,.27),(.46,.32,.3),W,top=(.9,.9)); h.box((0,-.87,.41),(.17,.1,.12),D,bev=.025); mouth(h,D,-.865,.2,w=.08)
-    bolt(h,(0,-.61,.88),.5)
-    t=Part('tail',(.12,.45,.28),(0,0,-34),r)
-    for i,(px,py,pz,k,c) in enumerate(((0,.14,0,.34,Y),(.1,.42,.1,.48,Y2),(.24,.62,.38,.6,Y),(.34,.66,.76,.58,Y2),(.4,.6,1.1,.44,W))): t.box((px,py,pz),(k,k,k*.86),c,rot=(-14*i+20,6*i,-20),bev=.05)
-    t.box((.44,.52,1.38),(.28,.28,.32),W,rot=(-20,20,0),top=(.35,.35))
-    bolt(t,(.36,1.0,.62),.85,(-20,0,-10)); 
-    for px,py,pz,a in ((-.98,-.3,.75,20),(1.02,-.4,.9,-25),(-.95,-.1,1.95,-15)): bolt(r,(px,py,pz),.5,(0,a,0),E)
-    return r
+def robocat():
+    W, W2, G, C = '#c9d4ea', '#ffffff', '#3a4468', '#35f5d0'
+    b = Piece('Body', faces=1200).add(ell((0, .14, .62), (.46, .56, .42)), W, W2)
+    b.add(tube([(.4 * math.cos(a), -.12 + .06 * math.sin(a), .72 + .42 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)], [.03]), G, k=.01)
+    b.add(ell((0, -.42, .66), (.2, .12, .2)), G, k=.02).add(ell((0, -.5, .66), (.12, .08, .12)), C, '#e8fffa', k=.01, glow=.9)
+    h = Piece('Head', (0, -.14, 1.0), 2400).add(box((0, -.24, 1.5), (.78, .6, .56), .46), W, W2).add(box((0, -.6, 1.48), (.64, .28, .42), .26), '#101631', '#26305c', k=.02)
+    for s in (1, -1):
+        h.add(tube([(s * .46, -.2, 1.92), (s * .58, -.18, 2.16), (s * .66, -.16, 2.42)], [.24, .17, .06], flat=.55, up=(0, 1, 0)), W, W2, k=.05)
+        h.paint(lambda p, n, c, g, s=s: over(c, g, rgb(C), inside(oval(p[:, 0] - s * (.52 + (p[:, 2] - 2.05) * .3), p[:, 2] - 2.12, .09, .15)) * (n[:, 1] < -.2), .8))
+        h.add(ell((s * .8, -.2, 1.5), (.1, .24, .24)), G, k=.02).add(ell((s * .88, -.2, 1.5), (.05, .14, .14)), C, k=.01, glow=.8)
+    def face(x, z): X = np.abs(x) - .3; return oval(X, z - 1.52, .125, .19, 2.6)
+    h.paint(mark(face, C, glow=1, y=-.7)).paint(mark(lambda x, z: oval(x + .3 * np.where(x < 0, 1, -1) + .04, z - 1.6, .045, .06), '#ffffff', glow=1, y=-.7))
+    h.paint(mark(lambda x, z: np.where(z < 1.34, np.abs(np.hypot(np.abs(x) - .05, z - 1.34) - .05) - .014, 1), C, glow=1, y=-.7)).paint(cheeks(.48, 1.3, '#ff6fc0', .08, .045, y=-.7, a=.95))
+    h.add(tube([(0, -.2, 2.0), (0, -.18, 2.28)], [.045, .03]), G, k=.03).add(ell((0, -.18, 2.34), (.095, .095, .095)), C, '#f0fffb', k=.01, glow=.9)
+    t = Piece('Tail', (0, .66, .66), 700).add(tube([(0, .62, .64), (0, .96, .62), (.06, 1.16, .94), (.02, 1.06, 1.34)], [.1, .1, .09, .08]), W, W2)
+    t.paint(lambda p, n, c, g: over(c, g, rgb(G), step(.0, .1, np.sin((p[:, 1] * .7 + p[:, 2]) * 22) - .45), 0)).add(ell((.02, 1.05, 1.44), (.15, .15, .15)), C, '#f0fffb', k=.02, glow=.9)
+    f = Piece('Float', (0, 0, .9), 1000)
+    for a, b2, c, k in ((16, 10, C, 300), (-15, -12, '#a18bff', 70)):
+        M = turn(a, b2, 0); at = lambda t, r=1.18: tuple(M @ np.array((r * math.cos(t), r * math.sin(t), 0)) + (0, .1, .72))
+        f.add(tube([at(t) for t in np.linspace(0, 2 * math.pi, 25)], [.034]), c, glow=.9); e = at(math.radians(k)); f.add(ell(e, (.1, .1, .1)), '#ffffff', glow=1)
+    return [b, h, t, f, *legs(W, W2, G, x=.26, front=-.18, back=.46, top=.5, r=.13, foot=.17)]
 
-def unicorn(x=0,turn=0):
-    W,W2,GO,PK,MA='#fff6ea','#ffffff','#ffc93a','#ffb3cf',('#ffd84a','#ffab5c','#ff8fb4','#c79bff','#8fd0ff')
-    r=root_at(x,turn); b=sit(r,W,'#fff0d2','#ffeccb',GO)
-    for s in (-1,1):
-        w=Part('wing',(s*.4,.36,.86),(8,s*-20,s*-22),r); w.box((s*.24,0,.12),(.56,.14,.2),GO,rot=(0,s*-30,0))
-        for i,(px,z,l) in enumerate(((.16,-.02,.42),(.36,.1,.56),(.56,.22,.62),(.76,.34,.56),(.94,.46,.4))): w.box((s*px,.03,z-.1),(.2,.09,l),W2,rot=(0,s*-14,0),bev=.03); w.box((s*(px+.03),.03,z-.1-l/2),(.17,.085,.14),'#ffe07a',rot=(0,s*-14,0),kind='glow',bev=.025,shade=1)
-    b.box((0,-.5,.88),(.24,.1,.24),GO,rot=(0,45,0),kind='glow')
-    h=head_on(r,W,'#fff0d2')
-    h.box((0,-.7,.27),(.8,.34,.42),'#ffe3d0',top=(.92,.9))
-    for s in (-1,1):
-        h.box((s*.18,-.875,.33),(.08,.03,.07),'#d98a8a',bev=.01); h.eye(s*.46,-.62,.62,'#ffb52a')
-        for i in (0,1): h.box((s*(.6+.05*i),-.63,.82-.1*i),(.12,.05,.045),'#5a3d2a',rot=(0,s*-24,0),bev=.01)
-        e=Part('ear',(s*.55,.1,1.02),(0,s*18,0),h); e.box((0,0,.17),(.28,.2,.42),W,top=(.35,.6)); e.box((0,-.09,.14),(.15,.07,.26),PK,top=(.35,.8),rot=(-5,0,0),bev=.015)
-    cheeks(h,'#ff9dbb',x=.6,z=.33); mouth(h,'#b5666e',-.875,.15,w=.08)
-    for i,(z,k) in enumerate(((1.14,.34),(1.36,.28),(1.58,.22),(1.82,.17))): h.box((0,-.36-.045*i,z),(k,k,.25),'#ffab1a' if i%2==0 else '#ffd84a',rot=(14,0,45+16*i),top=(.86,.86) if i<3 else (.25,.25),kind='glow',bev=.02)
-    # mane: warm to cool, over the head and down the neck; fringe at the side
-    for i,c in enumerate(MA): h.box((0,-.12+.17*i if i<4 else .64,1.16-.02*i if i<4 else .95),(.5-.02*i,.22,.34),c,rot=(-8*i,0,0),bev=.045)
-    for i,c in enumerate(MA[1:]): h.box((.04*(-1)**i,.68,.78-.22*i),(.36,.2,.26),c,rot=(0,0,8*(-1)**i),bev=.045)
-    for i,c in enumerate(MA[:4]): h.box((-.24-.15*i,-.6+.03*i,1.1-.03*i*i),(.17,.14,.26+.04*i),c,rot=(0,24+6*i,0),bev=.035)
-    t=Part('tail',(.1,.45,.36),(0,0,-34),r)
-    for i,(px,py,pz,k) in enumerate(((0,.12,.06,.26),(.1,.36,.16,.36),(.24,.58,.1,.42),(.36,.74,-.08,.36),(.44,.86,-.2,.24))): t.box((px,py,pz),(k,k,k),MA[i],rot=(-10+16*i,0,-20),bev=.045)
-    return r
+def unicorn():
+    W, W2, P, V, S, G = '#f3dcf5', '#ffffff', '#ff8fc8', '#b48bff', '#7fd8ff', '#ffc22e'
+    b = Piece('Body', faces=1000).add(ell((0, .16, .68), (.45, .58, .43)), W, W2)
+    h = Piece('Head', (0, -.14, 1.04), 3000).add(ell((0, -.24, 1.56), (.74, .6, .6)), W, W2).add(ell((0, -.7, 1.34), (.36, .24, .24)), '#ffd3e2', '#ffe9f0', k=.14)
+    for s in (1, -1):
+        h.add(tube([(s * .46, -.12, 2.02), (s * .6, -.1, 2.2), (s * .66, -.1, 2.42)], [.15, .13, .02], flat=.55, up=(0, 1, 0)), W, W2, k=.06)
+        h.paint(lambda p, n, c, g, s=s: over(c, g, rgb('#ff9fc4'), inside(oval(p[:, 0] - s * (.57 + (p[:, 2] - 2.18) * .25), p[:, 2] - 2.2, .055, .11)) * (n[:, 1] < -.2), 0))
+    H = lambda t: (0, -.36 - .1 * t, 2.08 + .66 * t)
+    h.add(cone(H(0), H(1), .135, .015), '#ffb01f', '#fff2a0', k=.03, glow=.45).paint(lambda p, n, c, g: over(c, g, rgb('#ff9a1a'), step(.72, .9, np.sin(p[:, 2] * 38 + np.arctan2(p[:, 0], -p[:, 1] - .4) )) * (p[:, 2] > 2.14) * (np.abs(p[:, 0]) < .16) * (p[:, 1] < -.2) * .7, .2))
+    for x, y, z, r, c in ((.22, -.52, 2.08, .17, P), (.4, -.5, 1.96, .16, V), (.56, -.4, 1.82, .15, S), (-.2, -.5, 2.1, .16, V), (-.36, -.44, 2.02, .13, P), (0, -.08, 2.16, .24, P), (.04, .2, 2.02, .27, V), (.05, .4, 1.76, .27, S), (.06, .46, 1.46, .25, P), (.08, .44, 1.2, .2, V)): h.add(ell((x, y, z), (r, r, r * 1.1)), c, '#fff0fb', k=.05)
+    h.paint(eyes(.36, 1.6, .16, .23, '#8a3fd0', '#ffd76a', y=-.35)).paint(cheeks(.57, 1.36, y=-.3)).paint(smile(1.27, .055, y=-.6)).paint(mark(lambda x, z: oval(np.abs(x) - .11, z - 1.42, .03, .024), '#d070a0', y=-.6))
+    w = []
+    for n, s in (('L', 1), ('R', -1)):
+        p = Piece('Wing' + n, (s * .36, .24, .92), 800)
+        for i, (dx, dz, r) in enumerate(((.78, .62, .15), (.86, .36, .15), (.76, .12, .14), (.54, -.06, .12))): p.add(tube([(s * .36, .24 + .03 * i, .92), (s * (.36 + dx * .5), .3 + .03 * i, .98 + dz * .75), (s * (.36 + dx), .4 + .03 * i, .92 + dz)], [.09, r, .05], flat=.4, up=(0, 1, 0)), '#ffffff', '#ffe9a8', k=.02, glow=.12)
+        w.append(p)
+    t = Piece('Tail', (0, .66, .78), 900)
+    for i, c in enumerate((P, V, S)): t.add(tube([(0, .64, .8), ((i - 1) * .14, .98, .9 + .05 * i), ((i - 1) * .2, 1.2, .62), ((i - 1) * .12, 1.3 + .05 * i, .24)], [.08, .17, .18, .02]), c, '#fff0fb', k=.03)
+    return [b, h, *w, t, *legs(W, W2, G, x=.25, front=-.18, back=.48, top=.54, r=.135, foot=.16)]
 
-def bat(x=0,turn=0):
-    K,K2,V,V2,RD,BO='#4a2a72','#6b43a0','#a02cff','#dc8cff','#ff2f6a','#f3e6ff'
-    r=root_at(x,turn); b=Part('body',(0,0,.2),(0,0,0),r)
-    b.box((0,.05,.46),(.98,.86,.92),K,top=(.9,.9),bev=.055); b.box((0,-.38,.44),(.64,.12,.68),'#8f68c4')
-    for i,(px,pz) in enumerate(((-.16,.88),(0,.82),(.16,.88))): b.box((px,-.4,pz),(.2,.16,.24),BO,rot=(-8,px*80,0))
-    b.box((0,-.455,.42),(.2,.06,.2),V,rot=(0,45,0),kind='glow',shade=1)
-    for s in (-1,1):
-        l=Part('leg',(s*.27,-.12,.0),(0,0,s*10),r); l.box((0,0,.13),(.3,.36,.26),K2)
-        for i in (-1,0,1): l.box((i*.095,-.21,.06),(.075,.14,.11),BO,bev=.015)
-        w=Part('wing',(s*.42,.3,.84),(4,s*-8,s*-16),r)
-        w.box((s*.36,0,.28),(.86,.13,.13),K,rot=(0,s*-36,0)); w.box((s*1.0,0,.42),(.7,.11,.11),K,rot=(0,s*18,0)); w.box((s*.7,0,.66),(.13,.13,.26),BO,top=(.3,.3))
-        for i,(px,zt,l2) in enumerate(((.12,.06,.36),(.33,.22,.58),(.54,.37,.72),(.75,.49,.74),(.96,.43,.58),(1.17,.35,.4),(1.34,.29,.22))):
-            w.box((s*px,.0,zt-l2/2),(.215,.06,l2),V if i%2 else '#7a1fd0',tip='#5a1a9c',bev=.02); w.box((s*px,.0,zt-l2-.05),(.11,.055,.12),V2,kind='glow',bev=.015,shade=1)
-    t=Part('tail',(.05,.46,.3),(0,0,-38),r)
-    for i,(px,py,pz) in enumerate(((0,.1,0),(.08,.32,-.04),(.2,.52,.02),(.32,.66,.16),(.4,.74,.36))): t.box((px,py,pz),(.15,.26,.15),K2,rot=(12*i,0,-20))
-    t.box((.43,.77,.64),(.34,.1,.36),RD,rot=(0,45,20),kind='glow',top=(1,1))
-    h=head_on(r,K,K2,at=(0,-.1,1.08),rot=(3,-7,5))
-    for s in (-1,1):
-        h.box((s*.36,-.58,.5),(.6,.09,.6),'#8f68c4',bev=.04); h.eye(s*.38,-.635,.55,RD,w=.26,h=.42); h.box((s*.38,-.645,.84),(.34,.07,.085),'#24123c',rot=(0,s*-16,0),bev=.015)
-        h.box((s*.15,-.64,.17),(.1,.07,.17),'#ffffff',rot=(180,0,0),top=(.4,.5),bev=.012)
-        e=Part('ear',(s*.6,.06,.9),(0,s*24,0),h); e.box((0,0,.3),(.5,.2,.66),K,top=(.3,.6)); e.box((0,-.09,.26),(.3,.07,.46),'#ff7fb5',top=(.3,.8),rot=(-4,0,0),bev=.02)
-        n=Part('horn',(s*.24,-.12,1.04),(8,s*12,0),h); n.box((0,0,.1),(.2,.2,.24),RD,top=(.8,.8),kind='glow'); n.box((s*.03,0,.3),(.15,.15,.24),RD,rot=(0,s*-10,0),top=(.25,.25),kind='glow',tip='#ffb0c4')
-    cheeks(h,'#ff6f9f',x=.58,y=-.62,z=.22)
-    h.box((0,-.64,.36),(.17,.09,.11),'#ff7fb5',bev=.025); h.box((0,-.625,.25),(.44,.05,.045),'#24123c',bev=.01,shade=1)
-    for px,py,pz,k in ((-1.0,-.4,.32,.15),(1.02,-.45,.45,.18),(.98,-.2,2.0,.13)): Part('spark',(px,py,pz),(20,30,15),r).box((0,0,0),(k,k,k),V2,kind='glow',bev=.03,shade=1)
-    return r
-
-def flame(p,at,k=1,rot=(0,0,0)):
-    f=Part('flame',at,rot,p)
-    f.box((0,0,.16*k),(.42*k,.42*k,.36*k),'#e8240c',kind='glow',tip='#ff5a10',bev=.04)
-    f.box((0,0,.46*k),(.32*k,.32*k,.34*k),'#ff5a10',rot=(0,0,20),kind='glow',tip='#ff9a18',top=(.8,.8),shift=(.03*k,0))
-    f.box((.05*k,0,.74*k),(.2*k,.2*k,.32*k),'#ffa51e',rot=(0,0,40),kind='glow',tip='#ffe352',top=(.45,.45),shift=(.05*k,0))
-    f.box((-.2*k,-.06*k,.36*k),(.16*k,.16*k,.34*k),'#ff4a0e',rot=(0,-12,10),kind='glow',tip='#ffb02a',top=(.5,.5))
-    f.box((.22*k,.05*k,.3*k),(.15*k,.15*k,.3*k),'#ff4a0e',rot=(0,14,30),kind='glow',tip='#ffb02a',top=(.5,.5))
-
-def dragon(x=0,turn=0):
-    R,R2,DK,CR,GD='#e23a26','#f4553a','#7d1420','#ffd98c','#ffb22e'
-    root=Part('root',(x,0,0),(0,0,turn))
-    b=Part('body',(0,0,.2),(-6,0,0),root)
-    b.box((0,.05,.5),(1.08,.92,1.0),R,top=(.86,.86))
-    for i,w in enumerate((.66,.7,.7,.62)): b.box((0,-.41+.026*i,.16+.22*i),(w,.1,.19),CR,bev=.025,shade=.88)
-    b.studs((.02,.05,.5),(1.0,.8,1.0),'+x',R2,[(-.2,.1,.2),(.22,-.2,.16)]); b.studs((-.02,.05,.5),(1.0,.8,1.0),'-x',R2,[(-.2,.1,.2),(.22,-.2,.16)])
-    for i,(z,k) in enumerate(((.95,.24),(.62,.28),(.28,.24))): b.box((0,.54+.03*(2-i),z),(.13,k,k*1.15),GD,rot=(-55,0,0),top=(.6,.35),kind='glow',tip='#ffe352')
-    for s in (-1,1):
-        l=Part('leg',(s*.47,-.2,.0),(0,0,s*12),root)
-        l.box((0,.12,.26),(.38,.62,.5),R,top=(.85,.8)); l.box((0,-.2,.12),(.42,.5,.24),R2)
-        for i in (-1,0,1): l.box((i*.13,-.46,.08),(.09,.13,.12),CR,top=(.8,.6))
-        a=Part('arm',(s*.45,-.38,.82),(30,s*14,0),root)
-        a.box((0,0,-.2),(.24,.26,.46),R); a.box((0,-.02,-.44),(.27,.29,.16),R2)
-        for i in (-1,1): a.box((i*.07,-.16,-.47),(.07,.09,.09),CR)
-        w=Part('wing',(s*.36,.48,1.02),(12,s*-18,s*-24),root)
-        w.box((s*.3,0,.2),(.74,.13,.14),DK,rot=(0,s*-32,0)); w.box((s*.88,0,.36),(.66,.11,.12),DK,rot=(0,s*8,0))
-        w.box((s*.6,0,.47),(.15,.15,.24),GD,top=(.4,.4))
-        for i,(px,h,z) in enumerate(((.22,.36,-.08),(.46,.56,.0),(.72,.62,.03),(.97,.46,.09),(1.17,.26,.15))):
-            w.box((s*px,.0,z),(.265,.06,h),'#ff7a22',tip='#ffb53a',bev=.02)
-            w.box((s*px,.0,z-h/2-.05),(.15,.055,.13),'#ff7a22',bev=.02)
-    t=Part('tail',(.12,.42,.3),(0,0,-32),root)
-    for i,(px,py,pz,k,r) in enumerate(((0,.12,-.02,.46,0),(.16,.4,-.06,.38,-28),(.42,.6,.0,.32,-52),(.68,.68,.16,.27,-75))):
-        t.box((px,py,pz),(k,k*1.05,k),R if i%2==0 else R2,rot=(8*i,0,r))
-        t.box((px,py,pz+k*.6),(.1,.17,.17),GD,rot=(0,0,r),top=(.5,.4),kind='glow',tip='#ffe352')
-    flame(t,(.8,.7,.34),1.15)
-    h=Part('head',(0,-.16,1.24),(4,-7,5),root)
-    H=(1.5,1.2,1.1); C=(0,-.02,.55)
-    h.box(C,H,R,top=(.95,.95),bev=.055)
-    h.box((0,-.72,.27),(.86,.42,.42),R2,top=(.92,.9)); h.box((0,-.71,.07),(.76,.38,.13),CR)
-    for s in (-1,1):
-        h.box((s*.2,-.935,.38),(.1,.03,.08),DK,bev=.01); h.box((s*.29,-.9,.1),(.09,.07,.14),'#ffffff',rot=(180,0,0),top=(.5,.6),bev=.012)
-        h.eye(s*.47,-.625,.62,'#ffb01e'); h.box((s*.47,-.635,.9),(.34,.07,.085),DK,rot=(0,s*-12,0),bev=.015)
-        h.box((s*.62,-.61,.3),(.2,.05,.11),'#ff8f6a',bev=.02,shade=1)
-        h.box((s*.46,.2,1.2),(.27,.27,.32),DK,rot=(-14,s*14,0),top=(.85,.85)); h.box((s*.54,.31,1.47),(.21,.21,.3),'#a8301f',rot=(-26,s*8,0),top=(.8,.8)); h.box((s*.555,.45,1.71),(.15,.15,.28),GD,rot=(-34,s*-4,0),top=(.35,.35),tip='#ffe9a0')
-        e=Part('ear',(s*.74,.12,.62),(0,s*62,s*-20),h)
-        e.box((0,0,.2),(.34,.1,.44),R2,top=(.5,.8)); e.box((0,-.05,.18),(.19,.05,.3),'#ff9a3a',top=(.45,.8),bev=.015)
-        h.studs(C,(1.46,1.16,1.1),('+x' if s>0 else '-x'),R2,[(-.2,-.24,.2),(.24,.26,.2),(.3,-.22,.15)])
-    h.studs(C,(1.4,1.14,1.1),'-y',R2,[(0,.3,.2),(-.4,.42,.12),(.4,.42,.12)])
-    h.studs(C,(1.4,1.1,1.1),'+z',R2,[(-.18,-.3,.2),(.22,-.22,.15)]); h.studs(C,(1.4,1.14,1.1),'+y',R2,[(-.3,.2,.22),(.28,-.15,.2),(.05,.32,.14)])
-    flame(h,(0,-.1,1.08),.62,(0,8,0))
-    return root
-
-def penguin(x=0,turn=0):
-    B,B2,DK,WH,OR,ICE='#2f6fe0','#4c90f5','#1b3a94','#f2faff','#ff9d2b','#8feaff'
-    root=Part('root',(x,0,0),(0,0,turn))
-    b=Part('body',(0,0,.14),(0,0,0),root)
-    b.box((0,.05,.58),(1.2,1.02,1.12),B,top=(.84,.84),bev=.055)
-    b.box((0,-.435,.42),(.86,.14,.66),WH,shade=.86); b.box((0,-.41,.84),(.7,.12,.26),WH,shade=.95)
-    b.studs((0,-.43,.45),(.86,.14,.8),'-y','#d9f1ff',[(-.27,-.2,.17),(.24,.05,.2),(0,-.34,.12)])
-    b.studs((0,.05,.55),(1.1,.93,1.1),'+x',B2,[(.2,-.25,.2)]); b.studs((0,.05,.55),(1.1,.93,1.1),'-x',B2,[(.2,-.25,.2)])
-    for px,z,k,r in ((0,.72,1,0),(-.27,.5,.7,-22),(.27,.5,.74,22),(0,.3,.62,0)):
-        b.box((px,.62,z),(.24*k,.24*k,.62*k),'#4cc4ff',rot=(-48,r,45*0),top=(.3,.3),kind='ice',tip='#d8fbff',bev=.03)
-    for s in (-1,1):
-        l=Part('leg',(s*.31,-.16,0),(0,0,s*14),root)
-        l.box((0,-.1,.09),(.42,.6,.18),OR)
-        for i in (-1,0,1): l.box((i*.135,-.44,.07),(.115,.18,.13),'#ffb751')
-        a=Part('wing',(s*.55,-.02,1.02),(0,s*(-38 if s<0 else -62),s*-50),root)
-        a.box((s*.06,0,-.22),(.17,.5,.5),B,top=(1,.85)); a.box((s*.07,0,-.52),(.14,.4,.26),B2,rot=(0,s*-8,0)); a.box((s*.09,0,-.7),(.11,.26,.16),ICE,kind='ice')
-    b.box((0,.42,.1),(.4,.44,.18),DK,rot=(-14,0,0))
-    # scarf
-    S1,S2='#12c9b4','#7af5dd'
-    sc=Part('scarf',(0,-.02,1.2),(0,0,0),root)
-    for i in range(10):
-        a=i/10*2*math.pi; sc.box((.53*math.cos(a),.47*math.sin(a),.0),(.4,.2,.22),S1 if i%2 else S2,rot=(0,0,math.degrees(a)+90))
-    e=Part('scarf_end',(.34,-.52,-.08),(-8,-8,0),sc)
-    for i in range(4): e.box((0,-.03,-.09-.16*i),(.27,.1,.16),S2 if i%2 else S1)
-    for i in (-1,0,1): e.box((i*.09,-.03,-.7),(.06,.07,.13),S2)
-    sc.box((.34,-.57,.0),(.2,.1,.2),'#d8fbff',rot=(0,45,0),kind='ice',bev=.03)
-    h=Part('head',(0,-.1,1.26),(3,7,-5),root)
-    H=(1.46,1.2,1.08); C=(0,0,.54)
-    h.box(C,H,B,top=(.94,.94),bev=.055)
-    for s in (-1,1):
-        h.box((s*.35,-.575,.5),(.6,.1,.66),WH,shade=.95); h.box((s*.35,-.57,.86),(.38,.09,.14),WH,shade=1)
-        h.eye(s*.4,-.635,.55,'#27b8ff'); h.box((s*.55,-.63,.25),(.2,.05,.11),'#ff9db8',bev=.02,shade=1)
-        h.studs(C,(1.42,1.16,1.08),('+x' if s>0 else '-x'),B2,[(-.22,.2,.2),(.22,-.1,.22),(-.12,-.3,.15)])
-        h.box((s*.74,.05,.55),(.12,.36,.36),ICE,kind='ice',rot=(45,0,0),top=(1,1),bev=.03)
-    h.box((0,-.56,.27),(.5,.1,.3),WH,shade=.95)
-    h.box((0,-.72,.4),(.36,.3,.15),OR,bev=.03); h.box((0,-.69,.28),(.26,.24,.1),'#e87312'); h.box((0,-.745,.455),(.2,.16,.05),'#ffc56a',bev=.015)
-    h.box((0,-.6,.97),(.2,.06,.2),B2,rot=(0,45,0))
-    h.studs(C,(1.4,1.14,1.08),'+y',B2,[(-.28,.15,.24),(.25,-.18,.2),(.3,.3,.14)])
-    # crown of ice
-    for px,py,k,rx,ry in ((0,-.18,1.0,8,0),(-.27,-.1,.72,4,-16),(.27,-.1,.76,4,16),(-.47,.06,.48,0,-28),(.47,.06,.5,0,28),(.02,.16,.7,-18,3)):
-        h.box((px,py,1.04+.3*k),(.25*k+.04,.25*k+.04,.66*k),'#45bfff',rot=(rx,ry,45),top=(.22,.22),kind='ice',tip='#e6fdff',bev=.03)
-    return root
+def bat():
+    D, D2, L, K = '#46209c', '#8a4df0', '#d9b8ff', '#ff4f9a'
+    b = Piece('Body', faces=1000).add(ell((0, .02, .6), (.46, .42, .48)), D, '#6d38d0')
+    for x, z, r in ((0, .92, .19), (-.17, .86, .15), (.17, .86, .15), (0, .78, .15)): b.add(ell((x, -.32, z), (r, .13, r)), L, '#ffffff', k=.05)
+    b.paint(mark(lambda x, z: np.minimum(np.hypot(np.abs(x) - .052, z - .53) - .065, line(np.abs(x), z, (0, .42), (.075, .5), .035)), K, glow=.7))
+    h = Piece('Head', (0, 0, 1.0), 2600).add(ell((0, -.06, 1.54), (.8, .66, .62)), D, D2)
+    h.paint(spot(.26, -.72, 1.46, (.4, .5, .37), L)).paint(spot(-.26, -.72, 1.46, (.4, .5, .37), L))
+    for s in (1, -1):
+        h.add(tube([(s * .5, .0, 1.94), (s * .72, .02, 2.26), (s * .84, .02, 2.66)], [.3, .25, .03], flat=.5, up=(0, 1, 0)), D, D2, k=.08)
+        h.paint(lambda p, n, c, g, s=s: over(c, g, rgb('#ff7fb8'), inside(oval(p[:, 0] - s * (.67 + (p[:, 2] - 2.16) * .28), p[:, 2] - 2.16, .13, .25)) * (n[:, 1] < -.2), 0))
+        h.add(tube([(s * .2, -.2, 2.08), (s * .26, -.24, 2.24), (s * .22, -.28, 2.38)], [.085, .06, .012]), '#ff2f6a', '#ffc2d8', k=.03, glow=.45)
+        h.add(cone((s * .1, -.71, 1.29), (s * .1, -.73, 1.17), .036, .008), '#ffffff', k=.005)
+    h.add(ell((0, -.73, 1.45), (.06, .045, .042)), '#ff5f9a', k=.01)
+    h.paint(eyes(.33, 1.56, .165, .235, '#a01050', '#ff8ad0', y=-.25, mood=.2)).paint(cheeks(.55, 1.32, '#ff7fb0', y=-.25)).paint(smile(1.36, .055, y=-.4))
+    w = []
+    for n, s in (('L', 1), ('R', -1)):
+        p = Piece('Wing' + n, (s * .38, .2, .84), 800); base, M = np.array((s * .38, .2, .84)), turn(0, 0, s * 10); A = lambda x, z: tuple(base + M @ np.array((s * x, 0, z)))
+        arc = lambda a, c, dip: [tuple((1 - t) ** 2 * np.array(a) + 2 * t * (1 - t) * np.array(dip) + t * t * np.array(c)) for t in (.25, .5, .75)]
+        q = [(1.22, .3), (.92, -.16), (.5, -.26), (.06, -.18)]; V = [(0, .1), (.3, .5), (.62, .72), (.98, .6), q[0], *arc(q[0], q[1], (.9, .22)), q[1], *arc(q[1], q[2], (.66, .1)), q[2], *arc(q[2], q[3], (.3, .02)), q[3]]
+        p.add(plate([(s * x, z) for x, z in V], .06, base, (0, 0, s * 10), soft=.025), '#ff4fa0', '#7a3ae0')
+        p.add(tube([A(0, 0), A(.3, .46), A(.62, .7), A(.98, .58), A(1.22, .3)], [.085, .065, .055, .045, .02]), D, D2, k=.02)
+        for e in q[1:3]: p.add(tube([A(.62, .7), A((.62 + e[0]) / 2 + .04, .3), A(*e)], [.045, .035, .018]), D, D2, k=.02)
+        p.add(cone(A(.62, .7), A(.66, .9), .05, .01), L, '#ffffff', k=.02); w.append(p)
+    t = Piece('Tail', (0, .38, .42), 400).add(tube([(0, .36, .44), (0, .72, .3), (.04, .98, .5), (.04, 1.02, .8)], [.08, .06, .05, .04]), D, D2)
+    t.add(plate([(0, -.17), (.2, .05), (.2, .15), (.1, .2), (0, .12), (-.1, .2), (-.2, .15), (-.2, .05)], .1, (.04, 1.02, .96), soft=.04), '#ff2f7a', '#ff9ac8', glow=.5)
+    f = Piece('Float', (0, 0, .9), 300)
+    for x, y, z, r in ((-1.2, -.3, 1.95, .08), (1.3, -.2, 1.7, .1), (1.1, .2, .5, .07)): f.add(plate(np.array([(0, -1), (.7, 0), (0, 1), (-.7, 0)]) * r * 1.5, r * 1.2, (x, y, z), (0, 12, 30), soft=.02), '#ff3f90', '#ffd0ea', glow=.8)
+    return [b, h, *w, t, f, *legs(D, D, L, x=.2, front=-.08, top=.24, r=.1, foot=.15, four=False)]
 
 def egg(rare=False):
-    """An egg of layers, in two halves that break apart along a zigzag: slots `low` and `top`."""
-    r=Part('root'); low,top=Part('low',(0,0,0),(0,0,0),r),Part('top',(0,0,1.0),(0,0,0),r)
-    A,B,S=('#3a2266','#5b37a0','#c46bff') if rare else ('#ffe9b8','#fff6dc','#ffb52a')
-    wide=(.86,1.24,1.5,1.62,1.6,1.44,1.18,.8)
-    for i,w in enumerate(wide):
-        p=low if i<4 else top; z=.15+.28*i-(0 if i<4 else 1.0)
-        for a,k in ((0,1),(45,.93)): p.box((0,0,z),(w*.78*k,w*.78*k,.3),A if i%2 else B,rot=(0,0,a),bev=.05,shade=.86)
-    for i in range(8): # teeth of the crack
-        a=i/8*2*math.pi; low.box((.56*math.cos(a),.56*math.sin(a),1.12),(.26,.12,.24),A,rot=(0,0,math.degrees(a)+90),top=(.2,1))
-    for i in range(10): # spots, or crystals on the rare one
-        a=i*2.4; z=.42+.17*i; w=wide[min(int(z/.28),7)]*.41; p,z=(low,z) if z<1.12 else (top,z-1.0)
-        at=(w*math.cos(a),w*math.sin(a),z)
-        if rare: p.box(at,(.2,.2,.42),S,rot=(0,62,math.degrees(a)),top=(.25,.25),kind='glow',tip='#f0d2ff')
-        else: p.box(at,(.12,.3,.26),S,rot=(0,0,math.degrees(a)),bev=.03,shade=.9)
-    if rare: top.box((0,0,1.42),(.26,.26,.5),S,rot=(0,0,45),top=(.2,.2),kind='glow',tip='#f0d2ff')
-    else: top.box((0,0,1.27),(.34,.34,.12),S,rot=(0,0,45),bev=.03)
-    return r
+    """Two halves of a shell that break along a zigzag."""
+    C, r = np.array((0, 0, 1.08)), .86
+    def shell(p):
+        q = p - C; k = r * (1 - .13 * np.clip(q[:, 2] / 1.1, -1, 1)); s = np.stack([q[:, 0] / k, q[:, 1] / k, q[:, 2] / 1.08], -1); return (length(s) - 1) * .8
+    zig = lambda p: 1.12 + .13 * (np.abs((np.arctan2(p[:, 1], p[:, 0]) / math.pi * 5.5 + 11) % 1 * 2 - 1) * 2 - 1)
+    def half(sign):
+        def f(p): d = shell(p); return np.maximum(np.maximum(d, -(d + .075)), sign * (p[:, 2] - zig(p)) - .012) , np.clip(p[:, 2] / 2.2, 0, 1)
+        return f, C, 1.25
+    A, B = ('#4a1f9a', '#a05cff') if rare else ('#ffe2a8', '#fffdf4')
+    out = [Piece('Low', (0, 0, 0), 2000), Piece('Top', (0, 0, 1.0), 2000)]
+    N = [('#ff5a2a', 0), ('#38b6ff', 0), ('#8be04a', 0), ('#ffc21f', 0), ('#b56bff', 0), ('#35e6c4', 0)]
+    rng = np.random.default_rng(8); spots = []
+    for i in range(400): # round patches that keep away from each other
+        a, z, q = rng.uniform(0, 2 * math.pi), rng.uniform(.25, 2.0), rng.uniform(.13, .24); d = np.array((math.cos(a), math.sin(a), 0)); k = math.sqrt(max(1 - ((z - 1.08) / 1.08) ** 2, 0)) * r * (1 - .13 * (z - 1.08) / 1.1); c = d * k + (0, 0, z)
+        if all(np.linalg.norm(c - o) > q + s + .09 for o, s, _ in spots): spots.append((c, q, N[len(spots) % 6][0]))
+    def pattern(p, n, c, g):
+        inner = shell(p) < -.04
+        if rare:
+            a = np.arctan2(p[:, 1], p[:, 0]); v = p[:, 2]; wave = np.abs(np.sin(a * 2.5 + 2.2 * np.sin(v * 3.1) + v * 2)) - .1
+            c, g = over(c, g, rgb('#2a0f66'), step(.32, .22, wave) * .8, 0); c, g = over(c, g, rgb('#ff6fd8'), step(.05, -.02, wave), .8)
+            for o, s, _ in spots[::2]: q = p - o; c, g = over(c, g, rgb('#ffe9ff'), inside(np.abs(q).sum(-1) - s * .42), .9)
+        else:
+            for o, s, col in spots:
+                d = length(p - o) - s; c, g = over(c, g, rgb(col), inside(d), .1); c, g = over(c, g, np.ones(3), step(0, -s, d) * .3, .1)
+        return over(c, g, rgb('#ff9ff0' if rare else '#ffd76a'), inner * 1., .7)
+    for p, s in zip(out, (1, -1)): p.add(half(s), A, B, k=.001); p.paint(pattern); p.whole = Piece('Whole').add((lambda q: (shell(q), 0 * q[:, 0]), C, 1.25), A)
+    if rare: # horns of a crystal crown
+        for x, l, t in ((0, .42, 0), (-.26, .28, -26), (.26, .28, 26)): out[1].add(cone((x, 0, 2.06 - abs(x) * .4), (x + l * math.sin(math.radians(t)), 0, 2.1 - abs(x) * .4 + l), .12, .012), '#8a3cff', '#ffd6ff', k=.03, glow=.5)
+    return out
 
-PETS=dict(dragon=dragon,ice=penguin,atom=robocat,wind=owl,water=axolotl,poison=frog,earth=turtle,bolt=fox,light=unicorn,demon=bat)
+PETS = dict(dragon=dragon, ice=penguin, atom=robocat, wind=owl, water=axolotl, poison=frog, earth=turtle, bolt=fox, light=unicorn, demon=bat)
