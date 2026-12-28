@@ -1294,9 +1294,9 @@ function Moves.trunk(k: number): Vector3 -- a place on the frozen bolt, 0 at the
 	return TRUNK[i + 1]:Lerp(TRUNK[i + 2], x - i)
 end
 function Moves.touches(i: number, count: number): number return Moves.THUNDER.touch + (Moves.THUNDER.last - Moves.THUNDER.touch - 0.2) * i / math.max(count, 1) end -- when he touches the i-th of them
--- TEN, the ultimate of the thief, seconds since his wings are open: it holds them, they and he are in the air, the hole opens, it has swallowed everything, the first hit on giants, he pulls it into his hand,
+-- TEN, the ultimate of the thief, seconds since his wings are open: it holds them, he throws his sword, they and he are in the air, the sword breaks into its splinters, they have become the hole, it has swallowed everything, the first hit on giants, he pulls it into his hand,
 -- he closes his fist (they are gone), he may move again. back: how far from the middle he hangs, high: how high they are at first, top: how high he is, hover: how high afterwards.
-Moves.TEN = { gather = 0.4, lift = 1, call = 1, full = 2.95, last = 2.9, squeeze = 3.05, cut = 3.75, rest = 6, back = 26, high = 9, top = 20, hover = 10 }
+Moves.TEN = { gather = 0.4, toss = 0.9, lift = 1, tear = 1.35, call = 1.65, full = 3.4, last = 3.35, squeeze = 3.5, cut = 4.2, rest = 6.5, back = 26, high = 9, top = 20, hover = 10 }
 -- DUSK, the ultimate of light, seconds since his hand is up: it holds them, all light is gone, the sun comes up behind them, their shadows are at his feet, the sword is out, he cuts, they fall apart,
 -- he may move again. back: how far from the middle he stands, line: how far before him he cuts.
 Moves.DUSK = { gather = 0.4, dark = 0.95, rise = 1.4, long = 3, draw = 3.3, cut = 4, fall = 5.2, rest = 7.4, back = 24, line = 3 }
@@ -1454,17 +1454,19 @@ local function drown(t: number): Pose
 	if age > s.shut then return mixed(HOISTED, DRAGGED, (age - s.shut) / 0.3) end
 	return mixed(KNELT, HOISTED, (age - s.swarm - 0.3) / 0.9)
 end
--- The thief: arms wide on open wings, one hand up to the hole, then he holds it before him, then his arms are wide again.
+-- The thief: arms wide on open wings, the arm with the sword goes back and throws it up, the hand stays up to the hole, then he holds it before him, then his arms are wide again.
 local SPREAD = J({ Root = { 8, 0, 0 }, P = { 0, 0, 0 }, W = { 14, 0, 0 }, N = { 10, 0, 0 }, RS = { 20, 0, 98 }, RE = 14, LS = { 20, 0, -98 }, LE = 14, RH = { 26, 0, 6 }, RK = -54, LH = { -6, 0, -6 }, LK = -22 })
 local LIFTED = J({ Root = { 14, -20, 0 }, P = { 0, 0, 0 }, W = { 18, -14, 0 }, N = { 2, 26, 0 }, RS = { 172, 0, 20 }, RE = 40, LS = { 40, 0, -60 }, LE = 30, RH = { 40, 0, 8 }, RK = -70, LH = { -16, 0, -8 }, LK = -36 })
+local WOUND = J({ Root = { -16, 26, 0 }, P = { 0, -0.3, 0 }, W = { -20, 30, 0 }, N = { 16, -34, 0 }, RS = { -38, 0, 40 }, RE = 12, LS = { 78, 0, -30 }, LE = 26, RH = { 34, 0, 8 }, RK = -84, LH = { 12, 0, -8 }, LK = -66 }) -- the arm goes back for the throw
 local CLASPED = J({ Root = { 6, 16, 0 }, P = { 0, 0, 0 }, W = { -8, 10, 0 }, N = { 4, -18, 0 }, RS = { 118, 0, 34 }, RE = 30, LS = { -30, 0, -44 }, LE = 40, RH = { 34, 0, 8 }, RK = -66, LH = { -10, 0, -8 }, LK = -34 })
 local function ten(t: number): Pose
 	local s = Moves.TEN
 	local age = t + s.gather
 	if age > s.cut then return mixed(CLASPED, SPREAD, (age - s.cut) / 0.16) end
 	if age > s.squeeze then return mixed(LIFTED, CLASPED, (age - s.squeeze) / 0.25) end
-	if age > s.call - 0.35 then return mixed(SPREAD, LIFTED, (age - s.call + 0.35) / 0.3) end
-	return mixed(COOL, SPREAD, age / 0.7)
+	if age > s.toss - 0.09 then return mixed(WOUND, LIFTED, (age - s.toss + 0.09) / 0.14) end
+	if age > s.toss - 0.36 then return mixed(SPREAD, WOUND, (age - s.toss + 0.36) / 0.2) end
+	return mixed(COOL, SPREAD, age / 0.5)
 end
 function Moves.held(kind: string, t: number, number: number): Pose
 	if kind == "ten" then return ten(t) end
