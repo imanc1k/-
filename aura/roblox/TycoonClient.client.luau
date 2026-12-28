@@ -311,6 +311,11 @@ end
 local lit: { [Instance]: string } = {}
 local INSIDE = { library = true, forge = true, trove = true, globe = true, pets = true, lamps = true, throne = true, suit = true, hall = true, heal = true, heart = true } -- stands in the rooms: nobody sees it from another base
 local SMALL = 3 -- studs: from the arena such a part is a few points on a phone
+local FINE = { "Lantern", "Chandelier", "Rail", "Eave", "Crystal", "Rotor", "Hand", "Plinth", "Banner" } -- the ends of the names of the shapes (BaseModels) that are only seen from close by: a third of all the triangles of a base
+local function fine(name: string): boolean
+	for _, ending in FINE do if string.sub(name, -#ending) == ending then return true end end
+	return false
+end
 local function lamps() -- far bases without their lamps and their smallest parts: eight full ones have more than two hundred lamps and fifteen thousand parts
 	local eye = workspace.CurrentCamera.CFrame.Position
 	for i = 1, Data.BASES do
@@ -328,7 +333,7 @@ local function lamps() -- far bases without their lamps and their smallest parts
 			elseif d:IsA("BillboardGui") then
 				d.Enabled = not gone
 			elseif d:IsA("BasePart") then
-				local clear = if gone or not near and (math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL or INSIDE[d.Parent.Name]) then 1 else 0
+				local clear = if gone or not near and (math.max(d.Size.X, d.Size.Y, d.Size.Z) < SMALL or INSIDE[d.Parent.Name] or fine(d.Name)) then 1 else 0
 				if d.LocalTransparencyModifier ~= clear then d.LocalTransparencyModifier = clear end
 			end
 		end

@@ -186,7 +186,7 @@ end)
 ]]
 end
 if mode == "show" then
-	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 2) -- nobody disturbs the show
+	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 3) -- nobody disturbs the show
 	clientScript("CombatClient").Source ..= string.gsub([==[
 
 task.spawn(function() -- the show of the test copy
@@ -267,7 +267,7 @@ end)
 ]==], "@(%u+)@", { HEROES = process.args[4] or "", SIDE = tostring(process.args[5] == "side") })
 end
 if mode == "base" then
-	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 2)
+	patch(scripts:FindFirstChild("CombatServer"), "fights = true", "fights = false", 3)
 	clientScript("CombatClient").Source ..= [==[
 
 task.spawn(function() -- the show of the test copy

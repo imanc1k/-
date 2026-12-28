@@ -67,9 +67,9 @@ function Kit.flames(p: BasePart, size: number, rate: number?) -- a real fire on 
 	e.Texture, e.FlipbookLayout, e.FlipbookMode = FLAME, Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
 	e.Color = ColorSequence.new(P[2], P[1])
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.7), NumberSequenceKeypoint.new(0.4, size), NumberSequenceKeypoint.new(1, size * 0.4) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.1), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 1) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.25), NumberSequenceKeypoint.new(0.7, 0.4), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime, e.Speed, e.Rate = NumberRange.new(0.6, 0.9), NumberRange.new(size * 0.7, size * 1.1), rate or 8
-	e.EmissionDirection, e.SpreadAngle, e.LightEmission = Enum.NormalId.Top, Vector2.new(8, 8), 0.7
+	e.EmissionDirection, e.SpreadAngle, e.LightEmission = Enum.NormalId.Top, Vector2.new(8, 8), 0.25 -- more burns out to a white spot in the real game
 	e.Parent = p
 end
 function Kit.float(p: Part, spin: number, bob: number): Part -- turned by the clients

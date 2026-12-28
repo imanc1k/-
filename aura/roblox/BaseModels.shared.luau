@@ -308,13 +308,18 @@ Models.SHAPES = {
 	VoidBanner = { V(0.00, -5.14, -0.11), V(6.33, 11.32, 1.07) },
 	VoidKeep = { V(0.00, 16.33, -0.00), V(26.00, 32.66, 21.00) },
 }
+local MATT = { "Gate", "Guard", "Throne", "Banner" } -- heads and skulls: on polished plastic the sun leaves white triangles on their round cheeks
+local function matt(name: string): boolean
+	for _, ending in MATT do if string.sub(name, -#ending) == ending then return true end end
+	return false
+end
 function Models.put(m: Instance, o: CFrame, name: string, at: CFrame, scale: any?): Part
 	local shape, info = shapes:FindFirstChild(name), Models.SHAPES[name]
 	local s = if typeof(scale) == "Vector3" then scale else Vector3.one * (scale or 1)
 	local p = if shape then shape:Clone() else Instance.new("Part") -- without the import a block shows that something is missing
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, info[2].Y * s.Y > 6
 	p.Size, p.CFrame = info[2] * s, o * at * C(info[1] * s) * TURN
-	p.Material, p.Color = Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
+	p.Material, p.Color = if matt(name) then Enum.Material.Plaster else Enum.Material.SmoothPlastic, Color3.new(1, 1, 1)
 	p.Parent = m
 	return p
 end

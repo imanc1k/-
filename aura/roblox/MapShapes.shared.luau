@@ -87,7 +87,7 @@ function Map.put(parent: Instance, name: string, at: CFrame, scale: any, color: 
 	local p = shape:Clone()
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Size, p.CFrame = Map.SHAPES[name][2] * s, at * C(Map.SHAPES[name][1] * s) * TURN
-	p.Color, p.Material = color or Color3.new(1, 1, 1), material or Enum.Material.SmoothPlastic
+	p.Color, p.Material = color or Color3.new(1, 1, 1), material or if name == "LairGate" then Enum.Material.Plaster else Enum.Material.SmoothPlastic -- the head of the dragon is matt: polished, the sun leaves white triangles on it
 	if material then p.TextureID = "" end
 	p.Parent = parent
 	return p
