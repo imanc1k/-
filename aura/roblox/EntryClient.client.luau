@@ -40,7 +40,7 @@ local Heroes, Data, FX, Scene, Icons, Stage = module("HeroData"), module("Tycoon
 local Parts = module("CombatHud").parts
 local make, tween, round, stroke, text, shade, press = Parts.make, Parts.tween, Parts.round, Parts.stroke, Parts.text, Parts.shade, Parts.press
 local combat, tycoon = ReplicatedStorage:WaitForChild("Combat") :: RemoteEvent, ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
-local INK, WHITE, GOLD = Color3.fromRGB(10, 12, 20), Color3.new(1, 1, 1), Color3.fromRGB(255, 205, 70)
+local INK, WHITE, GOLD = Parts.kit.INK, Color3.new(1, 1, 1), Color3.fromRGB(255, 205, 70)
 local BLACK, LEFT, TOP = Enum.Font.GothamBlack, Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
 local COUNT = #Heroes.order
 local EACH = 0.68 -- seconds from one hero to the next
@@ -57,23 +57,23 @@ local skipHint = text(gui, "Нажми, чтобы пропустить", 14, WH
 
 local ui = make("Frame", gui, { Name = "Choice", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false })
 local heading = text(ui, "ВЫБЕРИ СТИХИЮ", 20, WHITE, { Font = BLACK, TextStrokeTransparency = 0.4 })
-local keys = text(ui, "Стрелки или A и D: смотреть.  Enter: играть", 14, Color3.fromRGB(205, 212, 232), { TextStrokeTransparency = 0.6 })
-local card = make("Frame", ui, { Name = "Card", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.08 })
+local keys = text(ui, "Стрелки или A и D: смотреть.  Enter: играть", 14, Color3.fromRGB(232, 222, 255), { TextStrokeTransparency = 0.6 })
+local Ui = module("UiKit")
+local card = make("Frame", ui, { Name = "Card", AnchorPoint = Vector2.new(1, 0), BackgroundColor3 = WHITE })
 round(card, 16)
-shade(card, Color3.fromRGB(26, 30, 48), Color3.fromRGB(11, 13, 23))
-local cardEdge = stroke(card, WHITE, 2)
+shade(card, Ui.PLUM, Ui.DEEP)
+round(Ui.stripes(card), 16)
+stroke(card, INK, 4)
 local title = text(card, "", 26, WHITE, { Font = BLACK, TextXAlignment = LEFT })
 local purse = text(card, "", 14, GOLD, { Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
-local about = text(card, "", 13, Color3.fromRGB(205, 212, 232), { TextWrapped = true, TextXAlignment = LEFT, TextYAlignment = TOP })
+local about = text(card, "", 13, Color3.fromRGB(232, 222, 255), { TextWrapped = true, TextXAlignment = LEFT, TextYAlignment = TOP })
 local go = make("TextButton", card, { Name = "Go", AnchorPoint = Vector2.new(0.5, 1), Font = BLACK, TextSize = 18, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", AutoButtonColor = true })
-round(go, 12)
-make("UIStroke", go, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
+Ui.button(go)
 local goScale = make("UIScale", go, {})
 press(go, goScale)
 local Shop = module("ShopData")
-local robux = make("TextButton", card, { Name = "Robux", AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = Color3.fromRGB(52, 178, 84), Font = BLACK, TextSize = 18, TextColor3 = WHITE, Text = "", Visible = false }) -- the second way to a hero who costs shards
-round(robux, 12)
-make("UIStroke", robux, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
+local robux = make("TextButton", card, { Name = "Robux", AnchorPoint = Vector2.new(1, 1), BackgroundColor3 = Ui.GREEN, Font = BLACK, TextSize = 18, TextColor3 = WHITE, Text = "", Visible = false }) -- the second way to a hero who costs shards
+Ui.button(robux)
 local refresh: () -> ()
 local looking, busy, open = 1, false, false
 local look: (number) -> ()
@@ -90,14 +90,13 @@ for i, kind in Heroes.order do
 	local taken = text(b, "ЗАНЯТО", 11, Color3.fromRGB(255, 130, 130), { Name = "Taken", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.96, 0.3), Font = BLACK, TextScaled = true, ZIndex = 3, Visible = false })
 	stroke(taken, INK, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	local scale = make("UIScale", b, {})
-	chips[i] = { button = b, veil = veil, taken = taken, edge = stroke(b, hero.main, 1.5), scale = scale }
+	chips[i] = { button = b, veil = veil, taken = taken, edge = stroke(b, INK, 3), scale = scale }
 	b.Activated:Connect(function() look(i) end)
 end
 local arrows = {}
 for _, way in { -1, 1 } do
-	local b = make("TextButton", ui, { Name = if way < 0 then "Back" else "Next", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = INK, BackgroundTransparency = 0.35, Text = if way < 0 then "<" else ">", Font = BLACK, TextSize = 24, TextColor3 = WHITE, AutoButtonColor = false })
-	round(b)
-	stroke(b, Color3.fromRGB(150, 165, 200), 1.5)
+	local b = make("TextButton", ui, { Name = if way < 0 then "Back" else "Next", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = Ui.VIOLET, Text = if way < 0 then "<" else ">", Font = BLACK, TextSize = 24, TextColor3 = WHITE, AutoButtonColor = false })
+	Ui.button(b, "tile")
 	press(b, make("UIScale", b, {}))
 	arrows[way] = b
 	b.Activated:Connect(function() look((looking - 1 + way) % COUNT + 1) end)
@@ -152,10 +151,9 @@ function refresh()
 	title.Text, title.TextColor3 = hero.name, hero.main:Lerp(WHITE, 0.25)
 	title.TextSize = (if hero.shards then 17 else 24) * titleScale -- the longest name of all
 	purse.Text = if coins and hero.shards then `{Data.text(player:GetAttribute("Shards") or 0)} осколков` elseif coins then `{Data.text(coins)} монет` else ""
-	cardEdge.Color = hero.main
 	about.Text = (if hero.trait then `{hero.trait}. ` else "") .. hero.about
 	for i, c in chips do
-		c.edge.Color, c.edge.Thickness = if i == looking then WHITE else Heroes.list[Heroes.order[i]].main, if i == looking then 3 else 1.5
+		c.edge.Color, c.edge.Thickness = if i == looking then Color3.fromRGB(255, 205, 70) else INK, 3
 		local taken = Heroes.holder(Heroes.order[i], player) ~= nil
 		c.taken.Visible = taken
 		c.veil.BackgroundTransparency = if taken then 0.3 elseif owned(Heroes.order[i]) then 1 else 0.5
@@ -167,21 +165,21 @@ function refresh()
 	if good then robux.Text = `{good.price} R$` end
 	local holder = Heroes.holder(kind, player)
 	if busy then
-		go.Text, go.BackgroundColor3 = "СЕКУНДУ…", Color3.fromRGB(70, 78, 104)
+		go.Text, go.BackgroundColor3 = "СЕКУНДУ…", Ui.DULL
 	elseif holder then
-		go.Text, go.BackgroundColor3 = `ЗАНЯТО: {holder.DisplayName}`, Color3.fromRGB(110, 60, 62) -- one element for one player on a server
+		go.Text, go.BackgroundColor3 = `ЗАНЯТО: {holder.DisplayName}`, Color3.fromRGB(186, 52, 78) -- one element for one player on a server
 	elseif not owned(kind) and Heroes.lent(player) == kind then
-		go.Text, go.BackgroundColor3 = "ИГРАТЬ В ЭТОТ РАЗ", Color3.fromRGB(52, 178, 84) -- all of his own are taken
+		go.Text, go.BackgroundColor3 = "ИГРАТЬ В ЭТОТ РАЗ", Ui.GREEN -- all of his own are taken
 	elseif owned(kind) then
-		go.Text, go.BackgroundColor3 = "ИГРАТЬ", Color3.fromRGB(52, 178, 84)
+		go.Text, go.BackgroundColor3 = "ИГРАТЬ", Ui.GREEN
 	elseif not coins then
-		go.Text, go.BackgroundColor3 = "ЗАГРУЖАЮ…", Color3.fromRGB(70, 78, 104) -- the save has not come yet
+		go.Text, go.BackgroundColor3 = "ЗАГРУЖАЮ…", Ui.DULL -- the save has not come yet
 	elseif hero.shards then
 		go.Text, go.BackgroundColor3 = Heroes.offer(hero, player:GetAttribute("Shards") or 0)
 	elseif coins >= hero.price then
 		go.Text, go.BackgroundColor3 = `КУПИТЬ ЗА {Data.text(hero.price)}`, Color3.fromRGB(214, 150, 30)
 	else
-		go.Text, go.BackgroundColor3 = `НУЖНО ЕЩЁ {Data.text(hero.price - coins)}`, Color3.fromRGB(110, 60, 62)
+		go.Text, go.BackgroundColor3 = `НУЖНО ЕЩЁ {Data.text(hero.price - coins)}`, Color3.fromRGB(186, 52, 78)
 	end
 end
 layout()

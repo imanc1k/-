@@ -14,19 +14,14 @@ local player = Players.LocalPlayer
 local home = player:WaitForChild("PlayerGui")
 local make, text, round, stroke, shade = Parts.make, Parts.text, Parts.round, Parts.stroke, Parts.shade
 local rgb = Color3.fromRGB
-local WHITE, SOFT, GOLD, VIOLET, GREEN, GREY = Color3.new(1, 1, 1), rgb(205, 212, 232), rgb(255, 205, 70), rgb(215, 165, 255), rgb(52, 178, 84), rgb(58, 65, 94)
+local WHITE, SOFT, GOLD, VIOLET, GREEN, GREY = Color3.new(1, 1, 1), rgb(232, 222, 255), rgb(255, 205, 70), rgb(235, 212, 255), Parts.kit.GREEN, Parts.kit.DULL
 local BLACK = Enum.Font.GothamBlack
 
 -- The button with the paw -----------------------------------------------------------------------------------------------
 local top = make("ScreenGui", home, { Name = "PetButton", ResetOnSpawn = false, DisplayOrder = 1 })
-local paw = Parts.disk(top, "K")
+local paw = Parts.sign(top, "K", "paw")
 paw.button.Name = "PetButton"
 paw.button.Position, paw.button.Size = Parts.spot(2)
-paw.fill.Color = ColorSequence.new(rgb(74, 150, 96), rgb(20, 52, 40))
-paw.edge.Color = rgb(150, 255, 180)
-for _, toe in { { 0.5, 0.64, 0.42, 0.34 }, { 0.22, 0.44, 0.17, 0.22 }, { 0.4, 0.27, 0.17, 0.23 }, { 0.6, 0.27, 0.17, 0.23 }, { 0.78, 0.44, 0.17, 0.22 } } do
-	round(make("Frame", paw.icon, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(toe[1], toe[2]), Size = UDim2.fromScale(toe[3], toe[4]), BackgroundColor3 = rgb(255, 240, 214) }))
-end
 local function hint() paw.key.Visible = UserInputService.KeyboardEnabled and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch end
 UserInputService.LastInputTypeChanged:Connect(hint)
 hint()
@@ -56,9 +51,9 @@ local function floorOf(kind: string): number return if Pets.list[kind].way == "f
 local function seat(kind: string): CFrame return CFrame.new(0, floorOf(kind), 0) * CFrame.Angles(0, if kind == "earth" then 0.75 else 0.35, 0) end
 
 -- The window -------------------------------------------------------------------------------------------------------------
-local sheet = Parts.sheet(home, "PetMenu", 21, "ПИТОМЦЫ", Vector2.new(900, 460))
+local sheet = Parts.sheet(home, "PetMenu", 21, "ПИТОМЦЫ", Vector2.new(900, 460), "paw")
 local menu, window, growth = sheet.gui, sheet.window, sheet.growth
-local note = text(window, "", 13, SOFT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -58, 0, 0), Size = UDim2.new(0.5, -40, 0, 44), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right })
+local note = text(window, "", 13, SOFT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -50, 0, 9), Size = UDim2.new(0.46, -40, 0, 36), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right })
 local field = make("Frame", window, { Position = UDim2.fromOffset(12, 48), Size = UDim2.new(1, -24, 1, -58), BackgroundTransparency = 1 })
 local EGGS = 0.31 -- of the width
 local eggs: { [string]: any }, cards: { [string]: any } = {}, {}
@@ -70,17 +65,15 @@ local function furnish() -- when it is opened for the first time
 		local e = Pets.EGGS[egg]
 		local card = make("Frame", field, { Name = "Egg_" .. egg, Position = UDim2.new((i - 1) * EGGS / 2, 0, 0, 0), Size = UDim2.new(EGGS / 2, -8, 1, 0), BackgroundColor3 = WHITE })
 		round(card, 14)
-		shade(card, if egg == "coin" then rgb(150, 98, 26) else rgb(92, 50, 150), rgb(26, 24, 44))
-		stroke(card, e.color, 2)
+		shade(card, if egg == "coin" then rgb(255, 188, 62) else rgb(178, 92, 255), if egg == "coin" then rgb(176, 66, 40) else rgb(66, 24, 140))
+		stroke(card, Parts.kit.INK, 3)
 		local shell = room(card, e.shape, 2.4, { Position = UDim2.new(0, 2, 0, 4), Size = UDim2.new(1, -4, 0.5, -4) })
 		shell.show(CFrame.Angles(0, 0.4, 0), 0)
-		text(card, e.name, 13, WHITE, { Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.new(1, -6, 0, 32), Font = BLACK, TextWrapped = true })
+		Parts.kit.ink(text(card, e.name, 13, WHITE, { Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.new(1, -6, 0, 32), Font = BLACK, TextWrapped = true }))
 		local about = text(card, "", 11, SOFT, { Position = UDim2.new(0, 4, 0.5, 34), Size = UDim2.new(1, -8, 0.5, -82), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 		local buy = make("TextButton", card, { Name = "Buy", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -10, 0, 40), BackgroundColor3 = GREEN, Text = "", Font = BLACK, TextSize = 14, TextColor3 = WHITE })
-		round(buy, 10)
-		local sign = make("Frame", buy, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 13, 0.5, 0), Size = UDim2.fromOffset(11, 11), Rotation = if egg == "shard" then 45 else 0, BackgroundColor3 = e.color }) -- a crystal or a coin
-		round(sign, if egg == "shard" then 2 else 6)
-		stroke(sign, rgb(30, 22, 44), 1.5)
+		Parts.button(buy)
+		local sign = Parts.kit.picture(buy, if egg == "shard" then "gem" else "coin", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 6, 0.5, -2), Size = UDim2.fromOffset(26, 26) })
 		eggs[egg] = { buy = buy, about = about, sign = sign, room = shell }
 		buy.Activated:Connect(function()
 			if os.clock() < waiting or not eggs[egg].can then return end
@@ -94,11 +87,13 @@ local function furnish() -- when it is opened for the first time
 		local card = make("TextButton", field, { Name = "Pet_" .. kind, Position = UDim2.new(EGGS + column * (1 - EGGS) / 5, 0, row / 2, if row == 0 then 0 else 4), Size = UDim2.new((1 - EGGS) / 5, -6, 0.5, -4), BackgroundColor3 = WHITE, Text = "", AutoButtonColor = false })
 		round(card, 12)
 		local fill = make("UIGradient", card, { Rotation = 90 })
-		local edge = stroke(card, GREY, 2)
+		local edge = stroke(card, Parts.kit.INK, 3)
 		local r = room(card, kind, pet.tall, { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -38) })
 		r.show(seat(kind), 2)
 		local name = text(card, pet.name, 12, WHITE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -18), Size = UDim2.new(1, -4, 0, 16), Font = BLACK })
+		Parts.kit.ink(name)
 		local line = text(card, "", 11, GOLD, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 2, 1, -3), Size = UDim2.new(1, -4, 0, 15), Font = BLACK })
+		Parts.kit.ink(line, 1.5)
 		cards[kind] = { fill = fill, edge = edge, view = r.frame, name = name, line = line, room = r }
 		card.Activated:Connect(function() if have[kind] then remote:FireServer("pet", kind) end end)
 	end
@@ -110,12 +105,12 @@ local function refresh()
 	local with = player:GetAttribute("Pet")
 	for kind, card in cards do
 		local level, pet = have[kind], Pets.list[kind]
-		card.fill.Color = if level then ColorSequence.new(pet.color:Lerp(rgb(30, 34, 54), 0.45), rgb(24, 26, 42)) else ColorSequence.new(rgb(36, 40, 60), rgb(20, 22, 36))
-		card.view.ImageColor3 = if level then WHITE else rgb(12, 13, 22) -- only its outline
-		card.name.TextColor3 = if level then WHITE else rgb(140, 148, 176)
+		card.fill.Color = if level then ColorSequence.new(pet.color:Lerp(rgb(96, 60, 180), 0.25), pet.color:Lerp(rgb(40, 18, 84), 0.7)) else ColorSequence.new(rgb(74, 48, 136), rgb(44, 26, 88))
+		card.view.ImageColor3 = if level then WHITE else rgb(24, 12, 40) -- only its outline
+		card.name.TextColor3 = if level then WHITE else rgb(178, 158, 220)
 		card.line.Text = if level then `УР. {level}  +{Pets.bonus(kind, level)}%` else `+{Pets.bonus(kind, 1)}%`
-		card.line.TextColor3 = if level then GOLD else rgb(140, 148, 176)
-		card.edge.Color, card.edge.Thickness = if with == kind then rgb(120, 255, 150) else GREY, if with == kind then 3 else 1.5
+		card.line.TextColor3 = if level then GOLD else rgb(178, 158, 220)
+		card.edge.Color, card.edge.Thickness = if with == kind then rgb(120, 255, 150) else Parts.kit.INK, 3
 	end
 	for egg, card in eggs do
 		local left = #Pets.inside(egg, have)

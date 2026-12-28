@@ -63,6 +63,7 @@ local function settle(time: number)
 	Sim.advance(time / 2)
 end
 settle(3)
+for _, text in Sim.errors do check("no errors at the start", false, text) end
 
 -- Everything visible with its place ---------------------------------------------------------------------------------------
 local SMALL = math.min(screen.w, screen.h) <= 500
@@ -188,6 +189,11 @@ local function dump(name: string)
 				item.text, item.size, item.color, item.faint = shown(c), c.TextSize * r.k, hex(if c:IsA("TextBox") and c.Text == "" then c.PlaceholderColor3 else c.TextColor3), c.TextTransparency
 				item.ax, item.ay, item.wrap = c.TextXAlignment.Name, c.TextYAlignment.Name, c.TextWrapped
 				if c.TextStrokeTransparency < 1 then item.ink = { hex(c.TextStrokeColor3), 1, c.TextStrokeTransparency } end
+			end
+			if c:IsA("ImageLabel") and c.Image ~= "" then
+				local from, size = c.ImageRectOffset, c.ImageRectSize
+				item.image, item.tint, item.dim, item.rect = c.Image, hex(c.ImageColor3), c.ImageTransparency, { from.X, from.Y, size.X, size.Y }
+				if c.ScaleType == R.Enum.ScaleType.Slice then item.slice, item.sliceK = { c.SliceCenter.Min.X, c.SliceCenter.Min.Y, c.SliceCenter.Max.X, c.SliceCenter.Max.Y }, c.SliceScale end
 			end
 			table.insert(list, item)
 			local inner = clip
@@ -414,6 +420,12 @@ home:FindFirstChild("AdminButton"):FindFirstChild("AdminButton").Activated:Fire(
 settle(1)
 moment("owner menu")
 local admin = home:FindFirstChild("AdminMenu")
+admin:FindFirstChild("give", true).Activated:Fire()
+settle(0.5)
+moment("owner menu, purchases")
+admin:FindFirstChild("rule", true).Activated:Fire()
+settle(0.5)
+moment("owner menu, rule")
 admin:FindFirstChild("restart", true).Activated:Fire()
 moment("owner menu, sure?")
 storage:FindFirstChild("Admin"):FireAllClients("Tvoy_Luchshiy_Drug_1: сейчас нет в игре, подожди пару секунд", false)

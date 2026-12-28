@@ -13,7 +13,7 @@ local player = Players.LocalPlayer
 local home = player:WaitForChild("PlayerGui")
 local make, text, round, stroke, shade, tween = Parts.make, Parts.text, Parts.round, Parts.stroke, Parts.shade, Parts.tween
 local rgb = Color3.fromRGB
-local WHITE, SOFT, GOLD, GREEN, GREY, CARD = Color3.new(1, 1, 1), rgb(205, 212, 232), rgb(255, 205, 70), rgb(52, 178, 84), rgb(58, 65, 94), rgb(34, 39, 62)
+local WHITE, SOFT, GOLD, GREEN, GREY, CARD = Color3.new(1, 1, 1), rgb(232, 222, 255), rgb(255, 205, 70), Parts.kit.GREEN, Parts.kit.INK, Parts.kit.CARD
 local PALE, PINK, LILAC = rgb(150, 255, 170), rgb(255, 150, 190), rgb(225, 185, 255)
 local BLACK = Enum.Font.GothamBlack
 local LEFT = Enum.TextXAlignment.Left
@@ -35,71 +35,72 @@ end
 
 -- The button -----------------------------------------------------------------------------------------------------------
 local top = make("ScreenGui", home, { Name = "GiftButtons", ResetOnSpawn = false, DisplayOrder = 1 })
-local gift = Parts.disk(top, "N")
+local gift = Parts.sign(top, "N", "gift")
 gift.button.Name = "GiftButton"
 gift.button.Position, gift.button.Size = Parts.spot(3)
-gift.fill.Color = ColorSequence.new(rgb(120, 74, 190), rgb(44, 26, 84))
-gift.edge.Color = rgb(200, 170, 255)
-gift.icon.Size = UDim2.fromScale(0.74, 0.74)
-Icons.other(gift.icon, "gift")
 local dot = make("Frame", gift.button, { Name = "Dot", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.88, 0.14), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = rgb(255, 70, 80), ZIndex = 7, Visible = false }) -- something is waiting
 round(dot)
 stroke(dot, WHITE, 1.5)
 local function hint() gift.key.Visible = UserInputService.KeyboardEnabled and UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch end
 UserInputService.LastInputTypeChanged:Connect(hint)
 hint()
-gift.key.Position = UDim2.fromScale(0.5, 1) -- the dot is at the top
 
 -- The window and its three pages -----------------------------------------------------------------------------------------
-local sheet = Parts.sheet(home, "GiftMenu", 22, "НАГРАДЫ", Vector2.new(860, 470))
+local sheet = Parts.sheet(home, "GiftMenu", 22, "НАГРАДЫ", Vector2.new(860, 470), "gift", 62)
 local menu, window, growth = sheet.gui, sheet.window, sheet.growth
-local pages: { [string]: Frame }, tabs: { [string]: TextButton } = {}, {}
+local pages: { [string]: Frame } = {}
 local current = "days"
-for i, tab in { { "days", "7 ДНЕЙ" }, { "quests", "ЗАДАНИЯ" }, { "best", "ЛУЧШИЕ" } } do
-	local b = make("TextButton", window, { Name = tab[1], Position = UDim2.new((i - 1) / 3, 12 - (i - 1) * 4, 0, 46), Size = UDim2.new(1 / 3, -16, 0, 34), Font = BLACK, TextSize = 14, TextColor3 = WHITE, Text = tab[2], BackgroundColor3 = GREY })
-	round(b, 10)
-	tabs[tab[1]] = b
-	pages[tab[1]] = make("Frame", window, { Name = "Page_" .. tab[1], Position = UDim2.fromOffset(12, 88), Size = UDim2.new(1, -24, 1, -98), BackgroundTransparency = 1 })
-end
+local TABS = { { "days", "7 ДНЕЙ" }, { "quests", "ЗАДАНИЯ" }, { "best", "ЛУЧШИЕ" } }
+for _, tab in TABS do pages[tab[1]] = make("Frame", window, { Name = "Page_" .. tab[1], Position = UDim2.fromOffset(16, 90), Size = UDim2.new(1, -32, 1, -102), BackgroundTransparency = 1 }) end
+local refresh: () -> ()
+local mark = Parts.tabs(window, TABS, function(name)
+	current = name
+	if name == "best" then remote:FireServer("tops") end
+	refresh()
+end)
 
 -- Seven days
-type Day = { card: Frame, edge: UIStroke, state: TextLabel }
+type Day = { card: Frame, fill: UIGradient, state: TextLabel, tick: ImageLabel, gems: Frame, scale: UIScale }
 local days: { Day } = {}
-local week = make("Frame", pages.days, { Size = UDim2.new(1, 0, 1, -96), BackgroundTransparency = 1 })
+local week = make("Frame", pages.days, { Size = UDim2.new(1, 0, 1, -58), BackgroundTransparency = 1 })
 local BOOST = { Power = "УРОН x2", Life = "ЖИЗНИ x2" }
 for i, prize in Data.DAYS do
 	local last = i == #Data.DAYS
-	local card = make("Frame", week, { Name = "Day" .. i, Position = UDim2.new((i - 1) / 7, 2, 0, 2), Size = UDim2.new(1 / 7, -5, 1, -4), BackgroundColor3 = WHITE })
+	local wide = 1 / 7.5 -- the seventh one is half as wide again
+	local card = make("Frame", week, { Name = "Day" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale((i - 1 + (if last then 0.75 else 0.5)) * wide, 0.5), Size = UDim2.new(wide * (if last then 1.5 else 1), -8, 1, -10), BackgroundColor3 = WHITE })
 	round(card, 12)
-	shade(card, if last then rgb(170, 60, 130) else rgb(66, 74, 124), if last then rgb(60, 22, 70) else rgb(28, 32, 54))
-	local edge = stroke(card, GREY, 2)
-	text(card, `ДЕНЬ {i}`, 12, WHITE, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 16), Font = BLACK })
-	local spot = make("Frame", card, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.new(0.8, 0, 1, -88), BackgroundTransparency = 1 })
-	local square = make("Frame", spot, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	local fill = make("UIGradient", card, { Rotation = 90 })
+	stroke(card, Parts.kit.INK, 3)
+	local scale = make("UIScale", card, {})
+	Parts.kit.ink(text(card, `ДЕНЬ {i}`, 12, WHITE, { Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 16), Font = BLACK }))
+	local space = make("Frame", card, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.new(0.96, 0, 1, -88), BackgroundTransparency = 1 })
+	local square = make("Frame", space, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	make("UIAspectRatioConstraint", square, { AspectRatio = 1 })
+	local middle = Vector2.new(0.5, 0.5)
 	if last then
-		Icons.other(square, "gift")
+		Parts.kit.picture(square, "chest", { AnchorPoint = middle, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.1, 1.1) })
 	else
-		for n, at in { { 0.3, 0.6, 0.3 }, { 0.72, 0.64, 0.26 }, { 0.5, 0.42, 0.44 } } do -- violet crystals, like the one under the coins
-			local crystal = make("Frame", square, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(at[1], at[2]), Size = UDim2.fromScale(at[3], at[3]), Rotation = 45, BackgroundColor3 = WHITE, ZIndex = n })
-			round(crystal, 3)
-			shade(crystal, rgb(240, 205, 255), rgb(130, 40, 235))
-			stroke(crystal, rgb(70, 14, 140), 2)
+		for _, at in ({ { { 0.5, 0.5, 0.74 } }, { { 0.28, 0.6, 0.54 }, { 0.68, 0.46, 0.7 } }, { { 0.2, 0.64, 0.5 }, { 0.8, 0.64, 0.5 }, { 0.5, 0.42, 0.72 } } })[math.clamp(prize.shards // 5, 1, 3)] do
+			Parts.kit.picture(square, "gem", { AnchorPoint = middle, Position = UDim2.fromScale(at[1], at[2]), Size = UDim2.fromScale(at[3], at[3]) })
 		end
 	end
-	text(card, `+{prize.shards}`, 16, LILAC, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -46), Size = UDim2.new(1, 0, 0, 16), Font = BLACK })
+	local tick = Parts.kit.picture(square, "check", { AnchorPoint = middle, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.95, 0.95), ZIndex = 2, Visible = false })
+	Parts.kit.ink(text(card, `+{prize.shards}`, 18, if last then WHITE else rgb(240, 222, 255), { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -45), Size = UDim2.new(1, 0, 0, 18), Font = BLACK }))
 	local names = {}
 	for _, key in { "Power", "Life" } do if prize.boosts and prize.boosts[key] then table.insert(names, BOOST[key]) end end
-	text(card, table.concat(names, "\n"), 9, PINK, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -22), Size = UDim2.new(1, 0, 0, 22), Font = BLACK })
-	local state = text(card, "", 11, PALE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -5), Size = UDim2.new(1, 0, 0, 14), Font = BLACK })
-	days[i] = { card = card, edge = edge, state = state }
+	Parts.kit.ink(text(card, table.concat(names, "\n"), 9, rgb(255, 230, 140), { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -22), Size = UDim2.new(1, 0, 0, 22), Font = BLACK }), 1.5)
+	local state = text(card, "", 10, PALE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -5), Size = UDim2.new(1, 0, 0, 14), Font = BLACK })
+	Parts.kit.ink(state, 1.5)
+	days[i] = { card = card, fill = fill, state = state, tick = tick, gems = square, scale = scale }
 end
-local claim = make("TextButton", pages.days, { Name = "Claim", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.new(0.6, 0, 0, 42), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 17, TextColor3 = WHITE, Text = "" })
-round(claim, 12)
-local wait = text(pages.days, "", 13, SOFT, { Name = "Wait", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.new(1, 0, 0, 42) })
-local mates = text(pages.days, "", 13, PALE, { Name = "Mates", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, 0), Size = UDim2.new(0.62, -8, 0, 38), TextXAlignment = LEFT, TextWrapped = true })
-local invite = make("TextButton", pages.days, { Name = "Invite", AnchorPoint = Vector2.new(1, 1), Position = UDim2.fromScale(1, 1), Size = UDim2.new(0.36, 0, 0, 38), BackgroundColor3 = rgb(60, 120, 215), Font = BLACK, TextSize = 13, TextColor3 = WHITE, Text = "ПОЗВАТЬ ДРУГА", Visible = false })
-round(invite, 10)
+local claim = make("TextButton", pages.days, { Name = "Claim", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(0.38, 0, 0, 48), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 20, TextColor3 = WHITE, Text = "" })
+Parts.button(claim)
+local wait = text(pages.days, "", 13, WHITE, { Name = "Wait", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(0.38, 0, 0, 44), Font = BLACK, TextWrapped = true })
+Parts.kit.ink(wait)
+local mates = text(pages.days, "", 11, PALE, { Name = "Mates", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 4, 1, 0), Size = UDim2.new(0.3, -12, 0, 46), Font = BLACK, TextXAlignment = LEFT, TextWrapped = true })
+Parts.kit.ink(mates, 1.5)
+local invite = make("TextButton", pages.days, { Name = "Invite", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, -3), Size = UDim2.new(0.28, 0, 0, 40), BackgroundColor3 = Parts.kit.BLUE, Font = BLACK, TextSize = 12, TextColor3 = WHITE, Text = "ПОЗВАТЬ ДРУГА", Visible = false })
+Parts.button(invite)
 
 -- The tasks of the day
 type Row = { edge: UIStroke, name: TextLabel, bar: Frame, count: TextLabel, prize: TextLabel }
@@ -107,9 +108,9 @@ local rows: { Row } = {}
 for i = 1, 3 do
 	local row = make("Frame", pages.quests, { Name = "Quest" .. i, Position = UDim2.new(0, 2, (i - 1) / 3, 2 - (i - 1) * 15), Size = UDim2.new(1, -4, 1 / 3, -22), BackgroundColor3 = CARD })
 	round(row, 12)
-	local edge = stroke(row, GREY, 2)
+	local edge = stroke(row, GREY, 3)
 	local name = text(row, "", 15, WHITE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 0.5, 2), Size = UDim2.new(0.68, -14, 0, 20), Font = BLACK, TextXAlignment = LEFT })
-	local track = make("Frame", row, { Position = UDim2.new(0, 14, 0.5, 7), Size = UDim2.new(0.52, -14, 0, 10), BackgroundColor3 = rgb(16, 18, 30) })
+	local track = make("Frame", row, { Position = UDim2.new(0, 14, 0.5, 7), Size = UDim2.new(0.52, -14, 0, 10), BackgroundColor3 = Parts.kit.INK })
 	round(track)
 	local bar = make("Frame", track, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD })
 	round(bar)
@@ -126,7 +127,7 @@ local columns: { [string]: Column } = {}
 for i, t in Data.TABLES do
 	local card = make("Frame", pages.best, { Name = t.key, Position = UDim2.new((i - 1) / 3, 2, 0, 2), Size = UDim2.new(1 / 3, -6, 1, -4), BackgroundColor3 = CARD })
 	round(card, 12)
-	stroke(card, GREY, 2)
+	stroke(card, GREY, 3)
 	text(card, t.name, 13, GOLD, { Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 18), Font = BLACK })
 	local list = make("ScrollingFrame", card, { Name = "List", Position = UDim2.fromOffset(6, 27), Size = UDim2.new(1, -9, 1, -55), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 3, CanvasSize = UDim2.new(), ScrollingDirection = Enum.ScrollingDirection.Y })
 	local mine = text(card, "", 12, PALE, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -4), Size = UDim2.new(1, -16, 0, 20), Font = BLACK })
@@ -141,7 +142,7 @@ local function fill(tables: any)
 		column.list.CanvasSize = UDim2.fromOffset(0, #lines * 22)
 		for i, line in lines do
 			local own = line.id == player.UserId
-			local row = make("Frame", column.list, { Name = "Line" .. i, Position = UDim2.fromOffset(0, (i - 1) * 22), Size = UDim2.new(1, -5, 0, 21), BackgroundColor3 = if own then rgb(44, 110, 70) else rgb(48, 54, 84), BackgroundTransparency = if own then 0 elseif i % 2 == 1 then 0.4 else 1 })
+			local row = make("Frame", column.list, { Name = "Line" .. i, Position = UDim2.fromOffset(0, (i - 1) * 22), Size = UDim2.new(1, -5, 0, 21), BackgroundColor3 = if own then rgb(44, 110, 70) else rgb(110, 76, 190), BackgroundTransparency = if own then 0 elseif i % 2 == 1 then 0.4 else 1 })
 			round(row, 5)
 			text(row, tostring(i), 12, MEDALS[i] or SOFT, { Size = UDim2.fromOffset(20, 21), Font = BLACK })
 			local wide = if key == "hill" then 84 else 52
@@ -153,26 +154,27 @@ local function fill(tables: any)
 end
 
 -- What is true right now -------------------------------------------------------------------------------------------------
-local function refresh()
+function refresh()
 	local income, ready, shown = player:GetAttribute("Income") or 0, player:GetAttribute("DayReady") == true, player:GetAttribute("DayRow") or 1
 	dot.Visible = ready
 	if not menu.Enabled then return end
-	for name, b in tabs do
-		b.BackgroundColor3 = if name == current then rgb(118, 84, 214) else GREY
-		pages[name].Visible = name == current
-	end
+	mark(current)
+	for name, page in pages do page.Visible = name == current end
 	local rest = Data.left(os.time())
 	if current == "days" then
 		for i, day in days do
 			local taken = i < shown or i == shown and not ready
 			day.state.Text = if taken then "ВЗЯТО" elseif i == shown then "СЕГОДНЯ" elseif i == shown + 1 and not ready then "ЗАВТРА" else ""
+			local now, last = i == shown and ready, i == #days
 			day.state.TextColor3 = if taken then PALE else WHITE
-			day.edge.Color = if i == shown and ready then GOLD elseif taken then GREEN else GREY
-			day.edge.Thickness = if i == shown and ready then 3.5 else 2
-			day.card.BackgroundTransparency = if taken then 0.45 else 0
+			day.fill.Color = if taken then ColorSequence.new(rgb(66, 134, 92), rgb(30, 66, 62)) elseif now then ColorSequence.new(rgb(255, 224, 116), rgb(255, 144, 32)) elseif last then ColorSequence.new(rgb(255, 122, 192), rgb(138, 31, 208)) else ColorSequence.new(rgb(112, 80, 220), rgb(52, 32, 128))
+			day.tick.Visible = taken
+			for _, gem in day.gems:GetChildren() do if gem:IsA("ImageLabel") and gem ~= day.tick then gem.ImageTransparency = if taken then 0.5 else 0 end end
+			day.card.ZIndex = 1
+			if day.scale.Scale <= 1.06 then day.scale.Scale = if now then 1.06 else 1 end
 		end
 		claim.Visible, wait.Visible = ready, not ready
-		claim.Text = "ЗАБРАТЬ ОСКОЛКИ"
+		claim.Text = `ЗАБРАТЬ +{Data.DAYS[shown] and Data.DAYS[shown].shards or 0}`
 		wait.Text = `Следующая награда через {long(rest)}`
 		local friends = player:GetAttribute("Friends") or 0
 		mates.Text = if friends > 0 then `Друзей рядом: {friends}. Монет больше на {math.floor(Data.FRIEND * math.min(friends, Data.FRIENDS) * 100 + 0.5)}%` else "Играй с другом: вам обоим +10% монет"
@@ -198,13 +200,6 @@ local function refresh()
 	end
 end
 for _, name in { "Income", "DayReady", "DayRow", "Friends", "Quest1", "Quest2", "Quest3", "QuestDate" } do player:GetAttributeChangedSignal(name):Connect(refresh) end
-for name, b in tabs do
-	b.Activated:Connect(function()
-		current = name
-		if name == "best" then remote:FireServer("tops") end
-		refresh()
-	end)
-end
 
 -- Opening and closing -------------------------------------------------------------------------------------------------------
 local function busy(): boolean return not player:GetAttribute("Hero") or player:GetAttribute("Menu") ~= nil or player:GetAttribute("Trial") ~= nil or Scene.running() or workspace:GetAttribute("Cutscene") == true end
@@ -242,8 +237,7 @@ remote.OnClientEvent:Connect(function(what: string, x: any)
 	if what == "tops" then
 		fill(x)
 	elseif what == "day" then
-		local card = days[x.row].card
-		local bounce = card:FindFirstChildOfClass("UIScale") or make("UIScale", card, {})
+		local bounce = days[x.row].scale
 		bounce.Scale = 1.15
 		tween(bounce, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
 		say(`Осколки затмения: +{x.shards}`, LILAC, 2.5)

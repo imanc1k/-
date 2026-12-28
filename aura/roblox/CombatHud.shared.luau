@@ -12,10 +12,11 @@ local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Icons = require(ReplicatedStorage:WaitForChild("HeroIcons")) :: any
 local Shop = require(ReplicatedStorage:WaitForChild("ShopData")) :: any
 local Rebirth = require(ReplicatedStorage:WaitForChild("RebirthData")) :: any
+local Kit = require(ReplicatedStorage:WaitForChild("UiKit")) :: any
 local player = Players.LocalPlayer
 
-local INK, PANEL, WHITE = Color3.fromRGB(10, 12, 20), Color3.fromRGB(20, 23, 36), Color3.new(1, 1, 1)
-local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 70), Color3.fromRGB(80, 220, 110), Color3.fromRGB(235, 95, 85)
+local INK, PANEL, WHITE = Kit.INK, Kit.CARD, Color3.new(1, 1, 1)
+local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 70), Kit.GREEN, Color3.fromRGB(235, 95, 85)
 local BOLD, BLACK = Enum.Font.GothamBold, Enum.Font.GothamBlack
 local GREETING = "ВЫБЕРИ СТИХИЮ"
 local Hud = {}
@@ -47,29 +48,53 @@ local function press(b: GuiButton, scale: UIScale) -- the button gives way under
 	b.MouseLeave:Connect(function() tween(scale, 0.18, { Scale = 1 }) end)
 end
 
--- One round button: picture, name, key, and a shadow that drains away while it cools down.
+-- A text button with a slanted plate that gives way under the finger. `shape`: "tile" for an upright one.
+local function button(b: TextButton, shape: string?): TextButton
+	Kit.button(b, shape)
+	press(b, b:FindFirstChildOfClass("UIScale") or make("UIScale", b, {}))
+	return b
+end
+
+-- One round button: dark ink outside, a rim in the colour of the hero (`edge`), a dark well with the picture, and a shadow that drains away while it cools down.
 type Disk = { button: ImageButton, icon: Frame, name: TextLabel, count: TextLabel, veil: UIGradient, cover: Frame, edge: UIStroke, fill: UIGradient, scale: UIScale, key: TextLabel, last: string }
+local RIM = 3.5
 local function disk(parent: Instance, key: string): Disk
-	local b = make("ImageButton", parent, { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = WHITE, BackgroundTransparency = 0.12, AutoButtonColor = false, Image = "" })
+	local middle, half = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	local b = make("ImageButton", parent, { AnchorPoint = middle, BackgroundColor3 = INK, AutoButtonColor = false, Image = "" })
 	round(b)
-	local fill = make("UIGradient", b, { Rotation = 90 })
-	local edge = stroke(b, WHITE, 2.5)
+	local shadow = make("Frame", b, { Name = "Shadow", BackgroundColor3 = Color3.fromRGB(20, 8, 30), BackgroundTransparency = 0.5, Position = UDim2.fromOffset(0, 3), Size = UDim2.fromScale(1, 1), ZIndex = 0 })
+	round(shadow)
+	local well = make("Frame", b, { Name = "Well", AnchorPoint = middle, Position = half, Size = UDim2.new(1, -12, 1, -12), BackgroundColor3 = WHITE })
+	round(well)
+	local fill = make("UIGradient", well, { Rotation = 90 })
+	local edge = stroke(well, WHITE, RIM)
+	make("UIGradient", edge, { Color = ColorSequence.new(WHITE, Color3.fromRGB(150, 140, 160)), Rotation = 90 })
 	local scale = make("UIScale", b, {})
-	local icon = make("Frame", b, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.96, 0.96) })
-	local cover = make("Frame", b, { BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.3, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 2 })
+	local icon = make("Frame", b, { BackgroundTransparency = 1, AnchorPoint = middle, Position = half, Size = UDim2.fromScale(0.92, 0.92) })
+	local cover = make("Frame", b, { AnchorPoint = middle, Position = half, BackgroundColor3 = Color3.fromRGB(14, 6, 22), BackgroundTransparency = 0.25, Size = UDim2.new(1, -5, 1, -5), Visible = false, ZIndex = 2 })
 	round(cover)
 	local veil = make("UIGradient", cover, { Rotation = 90 })
 	local count = text(b, "", 26, WHITE, { Font = BLACK, ZIndex = 4 })
-	make("UIStroke", count, { Color = INK, Thickness = 2.5 })
+	Kit.ink(count, 2.5)
 	local name = text(b, "", 11, WHITE, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 1), Size = UDim2.new(1.3, 0, 0, 13), Font = BLACK, ZIndex = 5 })
-	make("UIStroke", name, { Color = INK, Thickness = 2 })
-	local hint = text(b, key, 12, Color3.fromRGB(20, 24, 38), { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(if #key > 1 then 38 else 22, 19), BackgroundColor3 = Color3.fromRGB(235, 238, 248), BackgroundTransparency = 0, Font = BLACK, ZIndex = 6 })
+	Kit.ink(name)
+	local hint = text(b, key, 12, WHITE, { AnchorPoint = middle, Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(if #key > 1 then 38 else 22, 19), BackgroundColor3 = Kit.VIOLET, BackgroundTransparency = 0, Font = BLACK, ZIndex = 6 })
 	round(hint, 6)
+	stroke(hint, INK, 2)
 	press(b, scale)
 	return { button = b, icon = icon, name = name, count = count, veil = veil, cover = cover, edge = edge, fill = fill, scale = scale, key = hint, last = "" }
 end
--- Where the round buttons lie in the panel of the coins (TycoonClient, Purse): heroes, pets, rewards, settings.
-local function spot(place: number): (UDim2, UDim2) return UDim2.fromOffset(40 + (place - 1) * 48, 120), UDim2.fromOffset(42, 42) end
+local function sign(parent: Instance, key: string, picture: string?): Disk -- a button that is only its picture: the row of the menus
+	local d = disk(parent, key)
+	d.button.BackgroundTransparency = 1
+	for _, name in { "Shadow", "Well" } do (d.button:FindFirstChild(name) :: any).Visible = false end
+	d.icon.Size = UDim2.fromScale(1, 1)
+	d.key.Position = UDim2.fromScale(0.5, 1)
+	if picture then Kit.picture(d.icon, picture) end
+	return d
+end
+-- The row of the menus under Roblox's own buttons: heroes, pets, rewards, settings, and the crown of the owner.
+local function spot(place: number): (UDim2, UDim2) return UDim2.fromOffset(37 + (place - 1) * 48, 26), UDim2.fromOffset(44, 44) end
 local function dim(d: Disk, left: number) -- how much of the button still lies in the shadow, 0..1
 	d.cover.Visible = left > 0.001
 	if left <= 0.001 then return end
@@ -77,37 +102,68 @@ local function dim(d: Disk, left: number) -- how much of the button still lies i
 	d.veil.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(k, 1), NumberSequenceKeypoint.new(k + 0.002, 0), NumberSequenceKeypoint.new(1, 0) })
 end
 
--- A window over everything: dark behind it, heading, X. The hero menu and the menu of the owner (AdminClient) are such windows.
-local function sheet(home: Instance, name: string, order: number, words: string, most: Vector2): any
+-- A window over everything: the game dark behind it, a violet panel, its name on a red plate that sticks out at the top, X. `from`: where the panel begins;
+-- a window with tabs lets them stick out as well. The places in the window are counted from its upper edge, not from that of the panel.
+local function sheet(home: Instance, name: string, order: number, words: string, most: Vector2, picture: string?, from: number?): any
 	local gui = make("ScreenGui", home, { Name = name, ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = order, Enabled = false, ClipToDeviceSafeArea = false })
-	make("TextButton", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 400, 1, 400), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, Text = "", AutoButtonColor = false }) -- nothing behind it can be pressed; as far as the round corners of a phone
-	local window = make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(0.94, 0, 0.88, 0), BackgroundColor3 = WHITE })
+	make("TextButton", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 400, 1, 400), BackgroundColor3 = Color3.fromRGB(18, 6, 32), BackgroundTransparency = 0.35, Text = "", AutoButtonColor = false }) -- nothing behind it can be pressed; as far as the round corners of a phone
+	local window = make("Frame", gui, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(0.94, 0, 0.88, 0), BackgroundTransparency = 1 })
 	make("UISizeConstraint", window, { MaxSize = most })
-	round(window, 18)
-	shade(window, Color3.fromRGB(30, 34, 54), Color3.fromRGB(12, 14, 24))
-	stroke(window, Color3.fromRGB(95, 108, 150), 2)
+	local top = from or 8
+	local floor = make("Frame", window, { Name = "Floor", Position = UDim2.fromOffset(0, top + 6), Size = UDim2.new(1, 0, 1, -top), BackgroundColor3 = Color3.fromRGB(20, 8, 30), BackgroundTransparency = 0.35 }) -- its shadow
+	round(floor, 20)
+	local panel = make("Frame", window, { Name = "Panel", Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), BackgroundColor3 = WHITE })
+	round(panel, 20)
+	shade(panel, Kit.PLUM, Kit.DEEP)
+	stroke(panel, INK, 4)
+	round(Kit.stripes(panel), 20)
 	local growth = make("UIScale", window, {})
-	local heading = text(window, words, 22, WHITE, { Position = UDim2.fromOffset(18, 0), Size = UDim2.new(0.5, 0, 0, 44), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
-	local close = make("TextButton", window, { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(38, 34), BackgroundColor3 = Color3.fromRGB(150, 45, 50), Text = "X", Font = BLACK, TextSize = 18, TextColor3 = WHITE })
-	round(close, 10)
+	local plate = make("Frame", window, { Name = "Heading", BackgroundTransparency = 1, Rotation = -2 })
+	Kit.plate(plate, "slab", Kit.RED)
+	local heading = text(plate, words, 24, WHITE, { Position = UDim2.fromOffset(if picture then 34 else 18, 0), Size = UDim2.new(1, if picture then -48 else -36, 1, -4), Font = BLACK })
+	Kit.ink(heading, 3)
+	if picture then Kit.picture(plate, picture, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 12, 0.5, -2), Size = UDim2.fromOffset(52, 52), ZIndex = 2 }) end
+	local close = make("TextButton", window, { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, top - 8), Size = UDim2.fromOffset(44, 42), BackgroundColor3 = Kit.RED, Text = "", Font = BLACK, TextSize = 18, TextColor3 = WHITE, ZIndex = 3 })
+	button(close, "tile")
+	Kit.picture(close, "cross", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -1), Size = UDim2.fromOffset(28, 28), ZIndex = 3 })
 
-	local probe = home:FindFirstChild("TopbarProbe") or make("ScreenGui", home, { Name = "TopbarProbe", ResetOnSpawn = false, ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets }) -- the part of Roblox's row at the top that its own buttons leave free
-	local function header() -- the heading stands beside those buttons, not under them
+	local probe = Kit.row(home) -- the part of Roblox's row at the top that its own buttons leave free
+	local function header() -- the name stands beside those buttons, not under them
 		local at, free = window.AbsolutePosition, probe.AbsolutePosition
-		local under = at.Y + 6 < free.Y + probe.AbsoluteSize.Y
-		heading.Position = UDim2.fromOffset(if under then math.max((free.X - at.X) / growth.Scale + 10, 18) else 18, 0)
+		local under = at.Y - 6 < free.Y + probe.AbsoluteSize.Y
+		plate.Position = UDim2.fromOffset(if under then math.max((free.X - at.X) / growth.Scale + 24, 26) else 26, -6)
+		plate.Size = UDim2.fromOffset(math.max((utf8.len(heading.Text) or 0) * 19 + (if picture then 66 else 50), 170), 44)
 	end
 	window:GetPropertyChangedSignal("AbsolutePosition"):Connect(header)
 	probe:GetPropertyChangedSignal("AbsolutePosition"):Connect(header)
+	heading:GetPropertyChangedSignal("Text"):Connect(header)
 	header()
 	return { gui = gui, window = window, growth = growth, heading = heading, close = close }
 end
-Hud.parts = { make = make, tween = tween, round = round, stroke = stroke, text = text, shade = shade, press = press, disk = disk, sheet = sheet, spot = spot }
+-- Tabs that stick out of the upper edge of a window (sheet with `from` = 62). Gives back a function that shows which one is open.
+local function tabs(window: Instance, list: { { string } }, chosen: (string) -> ()): (string) -> ()
+	local all = {}
+	for i, tab in list do
+		local b = make("TextButton", window, { Name = tab[1], Font = BLACK, TextSize = 14, TextColor3 = WHITE, Text = tab[2], BackgroundColor3 = Kit.DULL, ZIndex = 2 })
+		button(b)
+		all[tab[1]] = { b = b, i = i }
+		b.Activated:Connect(function() chosen(tab[1]) end)
+	end
+	return function(name: string)
+		for key, tab in all do
+			local on = key == name
+			tab.b.BackgroundColor3, tab.b.TextColor3 = if on then Kit.GOLD else Kit.DULL, if on then WHITE else Color3.fromRGB(205, 188, 240)
+			tab.b.Position = UDim2.new(0.03 + (tab.i - 1) * 0.89 / #list, 0, 0, if on then 40 else 44)
+			tab.b.Size = UDim2.new(0.89 / #list, -8, 0, if on then 40 else 35)
+		end
+	end
+end
+Hud.parts = { make = make, tween = tween, round = round, stroke = stroke, text = text, shade = shade, press = press, disk = disk, sign = sign, sheet = sheet, spot = spot, button = button, tabs = tabs, kit = Kit }
 
--- Phones and tablets: three rows round Roblox's jump button, right of the hero. x and y of the middle from the lower right corner, width.
+-- Phones and tablets: an arc round the button of the blow, beside Roblox's jump button, right of the hero. x and y of the middle from the lower right corner, width.
 local TOUCH = {
-	small = { punch = { 143, 58, 82 }, dash = { 218, 48, 54 }, wave = { 236, 134, 58 }, rain = { 172, 134, 58 }, skill = { 108, 134, 58 }, four = { 44, 134, 58 }, five = { 104, 199, 58 }, stolen = { 246, 200, 58 }, gift = { 40, 196, 54 }, ult = { 176, 207, 72 } },
-	large = { punch = { 228, 140, 100 }, dash = { 322, 126, 68 }, wave = { 306, 255, 74 }, rain = { 224, 255, 74 }, skill = { 142, 255, 74 }, four = { 60, 255, 74 }, five = { 142, 337, 74 }, stolen = { 324, 341, 74 }, gift = { 60, 335, 70 }, ult = { 234, 346, 92 } },
+	small = { punch = { 143, 60, 78 }, dash = { 224, 36, 46 }, wave = { 227, 98, 50 }, rain = { 195, 151, 50 }, skill = { 141, 176, 50 }, four = { 85, 162, 50 }, five = { 41, 124, 50 }, stolen = { 252, 159, 54 }, gift = { 28, 190, 44 }, ult = { 87, 235, 64 } },
+	large = { punch = { 228, 140, 108 }, dash = { 342, 108, 66 }, wave = { 354, 196, 72 }, rain = { 304, 278, 72 }, skill = { 225, 318, 72 }, four = { 140, 302, 72 }, five = { 64, 252, 72 }, stolen = { 390, 288, 74 }, gift = { 58, 342, 66 }, ult = { 150, 407, 94 } },
 }
 
 -- api: attack(down), dash(), dashes(), cast(slot), gift(), aim(input), release(), pick(kind), buy(kind), mode(), aiming(), ready, total, touch(boolean), set(name, value)
@@ -119,24 +175,25 @@ function Hud.build(api: any): any
 	-- The row -----------------------------------------------------------------------------------------------------
 	local punch, dash = disk(gui, "ЛКМ"), disk(gui, "Q")
 	punch.button.Name, dash.button.Name = "Punch", "Dash"
-	Icons.other(punch.icon, "punch")
-	Icons.other(dash.icon, "dash")
+	Kit.picture(punch.icon, "punch", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86) })
+	Kit.picture(dash.icon, "dash", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.72, 0.72) })
 	punch.name.Text, dash.name.Text = "УДАР", "РЫВОК"
 	local slots: { [string]: Disk } = {}
 	for _, slot in Heroes.SLOTS do
 		slots[slot] = disk(gui, Heroes.KEYS[slot])
 		slots[slot].button.Name = if slot == "ult" then "Ult" else slot
 	end
+	local spikes = Kit.spikes(slots.ult.button, GOLD, { Name = "Spikes", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5), ZIndex = 0, Visible = false }) -- a crown of rays: the ultimate is ready
 	local stolen = disk(gui, Heroes.KEYS.stolen) -- only the thief has it: the power he has taken
 	stolen.button.Name, stolen.button.Visible = "Stolen", false
 	stolen.button.Activated:Connect(function() api.cast("stolen") end)
 	local gift = disk(gui, Rebirth.KEY) -- of the rebirth: only who has begun his base anew has it
 	gift.button.Name, gift.button.Visible = "Gift", false
-	gift.fill.Color = ColorSequence.new(Color3.fromRGB(122, 78, 16), Color3.fromRGB(40, 24, 8))
+	gift.fill.Color = ColorSequence.new(Color3.fromRGB(92, 58, 20), Color3.fromRGB(40, 20, 24))
 	gift.edge.Color = GOLD
 	gift.button.Activated:Connect(function() api.gift() end)
 	local function gifted(): any return Rebirth.GIFTS[Rebirth.gift(player:GetAttribute("Rebirths"), player:GetAttribute("Set_gift")) or 0] end
-	local tip = text(gui, "", 16, WHITE, { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, 40), Position = UDim2.new(0.5, 0, 1, -108), Font = BLACK, TextWrapped = true, TextTransparency = 1 })
+	local tip = text(gui, "", 16, WHITE, { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(420, 40), Position = UDim2.new(0.5, 0, 1, -108), ZIndex = 7, Font = BLACK, TextWrapped = true, TextTransparency = 1 })
 	local tipEdge = make("UIStroke", tip, { Color = INK, Thickness = 2, Transparency = 1 })
 	local tipMark = 0
 	function hud.say(words: string, color: Color3?, time: number?)
@@ -205,7 +262,7 @@ function Hud.build(api: any): any
 				put(if name == "punch" then punch elseif name == "dash" then dash elseif name == "stolen" then stolen elseif name == "gift" then gift else slots[name], table.unpack(spot))
 			end
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(1, 0), Enum.TextXAlignment.Right, Enum.TextYAlignment.Top -- above the buttons, right of the coins
-			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, if player:GetAttribute("Admin") then -468 else -414, 0, 60), if small then 15 else 18 -- the owner has one button more there
+			tip.Position, tip.Size, tip.TextSize = UDim2.new(1, -16, 0, 4), UDim2.new(1, -306, 0, 60), if small then 15 else 18 -- right of the row of the menus
 		else
 			tip.AnchorPoint, tip.TextXAlignment, tip.TextYAlignment = Vector2.new(0.5, 1), Enum.TextXAlignment.Center, Enum.TextYAlignment.Bottom
 			tip.Size, tip.TextSize = UDim2.fromOffset(460, 40), 16
@@ -237,7 +294,8 @@ function Hud.build(api: any): any
 		gift.button.Visible = worn ~= nil
 		if worn then
 			gift.name.Text = worn.name
-			Icons.other(gift.icon, worn.id)
+			for _, old in gift.icon:GetChildren() do old:Destroy() end
+			Kit.picture(gift.icon, worn.id, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.74, 0.74) })
 		end
 		layout()
 	end
@@ -292,7 +350,7 @@ function Hud.build(api: any): any
 		end
 		Icons.fade(d.icon, if kind then 0 else 0.7)
 		local number, words, left = "", "ПУСТО", 0
-		d.edge.Color, d.edge.Thickness = Color3.fromRGB(90, 110, 150), 2.5
+		d.edge.Color, d.edge.Thickness = Color3.fromRGB(90, 110, 150), RIM
 		if kind and slot then
 			local hero = Heroes.list[kind]
 			local out = Heroes.again(player.Character, kind, slot)
@@ -318,6 +376,8 @@ function Hud.build(api: any): any
 		local kind = api.mode()
 		if kind ~= shown then dress(kind) end
 		local now = os.clock()
+		local learns = not touch or player:GetAttribute("Trial") ~= nil or player:GetAttribute("Task") ~= nil -- on a phone the names are there only in the first minutes: they would cover the pictures
+		for _, d in { punch, dash, gift } do d.name.Visible = learns end
 		if kind == "void" then robbed(now) end
 		if worn then rests(now) end
 		local hero = Heroes.list[kind]
@@ -340,60 +400,60 @@ function Hud.build(api: any): any
 				if aiming then words = if aiming == "cancel" then "ОТМЕНА" else "ЦЕЛЬСЯ" end
 				if full < 1 and not shut then number = `{math.floor(full * 100)}%` end
 				d.edge.Color = if full >= 1 and hero then hero.main:Lerp(WHITE, 0.35 + 0.35 * math.sin(now * 6)) else Color3.fromRGB(120, 115, 100)
-				d.edge.Thickness = if full >= 1 then 4 + 1.2 * math.sin(now * 6) else 2.5
+				d.edge.Thickness = if full >= 1 then 4 + math.sin(now * 6) else RIM
+				spikes.Visible = full >= 1
+				if full >= 1 and hero then spikes.ImageColor3, spikes.Rotation = hero.main:Lerp(WHITE, 0.15), now * 14 % 360 end
 			else
 				local seconds = (api.ready[slot] or 0) - now
 				local out = Heroes.again(player.Character, kind, slot) -- something of his is still out: the same button gives it the next order
 				if out then words = out end
 				d.edge.Color = if not hero then WHITE elseif out then hero.main:Lerp(WHITE, 0.35 + 0.35 * math.sin(now * 9)) else hero.main
-				d.edge.Thickness = if out then 4 + 1.2 * math.sin(now * 9) else 2.5
+				d.edge.Thickness = if out then 4 + math.sin(now * 9) else RIM
 				if seconds > 0 and not out then
 					left = math.clamp(seconds / math.max(api.total[slot] or 1, 0.1), 0, 1)
 					if seconds > 0.95 or left < 0.9 then number = if seconds >= 1 then tostring(math.ceil(seconds)) else string.format("%.1f", seconds) end
 				end
 			end
 			if not shut and Heroes.waits(player.Character, kind, slot) then words, number, left = "ЖДЁТ", "⌛", 1 end
-			if shut then number, left = "🔒", 1 end
+			if shut then number, left = " ", 1 end
+			if shut and not d.lock then d.lock = Kit.picture(d.button, "padlock", { Name = "Lock", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.5, 0.5), ZIndex = d.count.ZIndex }) end
+			if d.lock then d.lock.Visible = shut == true end
 			dim(d, left)
 			if d.count.Text ~= number then
-				if number == "" and d.last ~= "" and d.last ~= "🔒" then -- ready again
+				if number == "" and d.last ~= "" and d.last ~= " " then -- ready again
 					d.scale.Scale = 1.18
 					tween(d.scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 				end
 				d.count.Text, d.last = number, number
 			end
 			if d.name.Text ~= words then d.name.Text = words end
+			d.name.Visible = learns or hero == nil or words ~= hero.powers[slot].name
 			Icons.fade(d.icon, if shut then 0.6 else 0)
 		end
 	end)
 
 	-- The buttons in the panel of the coins --------------------------------------------------------------------------
 	local top = make("ScreenGui", home, { Name = "HeroButtons", ResetOnSpawn = false, DisplayOrder = 1 })
-	local heroes = disk(top, "H")
+	local heroes = sign(top, "H")
 	heroes.button.Name = "HeroButton"
 	heroes.button.Position, heroes.button.Size = spot(1)
-	heroes.name.Text = "СТИХИИ"
 	own = heroes
 	layout()
-	local gear = disk(top, "")
+	local gear = sign(top, "", "gear")
 	gear.button.Name = "SettingsButton"
 	gear.key.Visible = false
 	gear.button.Position, gear.button.Size = spot(4)
-	gear.fill.Color = ColorSequence.new(Color3.fromRGB(70, 78, 104), Color3.fromRGB(28, 32, 48))
-	gear.edge.Color = Color3.fromRGB(190, 200, 225)
-	gear.icon.Size = UDim2.fromScale(0.72, 0.72)
-	Icons.other(gear.icon, "gear")
 
 	-- The list of heroes --------------------------------------------------------------------------------------------------
-	local frame = sheet(home, "HeroMenu", 20, GREETING, Vector2.new(1020, 580))
+	local frame = sheet(home, "HeroMenu", 20, GREETING, Vector2.new(1020, 580), "fire")
 	local menu, window, growth, heading, close = frame.gui, frame.window, frame.growth, frame.heading, frame.close
-	local purse = text(window, "", 18, GOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -62, 0, 0), Size = UDim2.new(0.4, 0, 0, 44), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
+	local purse = text(window, "", 18, GOLD, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -56, 0, 8), Size = UDim2.new(0.4, 0, 0, 36), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Right })
 
 	local grid = make("Frame", window, { Position = UDim2.fromOffset(12, 46), Size = UDim2.new(0.6, -18, 1, -58), BackgroundTransparency = 1 })
 	make("UIGridLayout", grid, { CellSize = UDim2.new(0.25, -6, 1 / 3, -6), CellPadding = UDim2.fromOffset(7, 8), SortOrder = Enum.SortOrder.LayoutOrder })
-	local side = make("Frame", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 46), Size = UDim2.new(0.4, -10, 1, -58), BackgroundColor3 = PANEL, BackgroundTransparency = 0.2, ClipsDescendants = true })
+	local side = make("Frame", window, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 46), Size = UDim2.new(0.4, -10, 1, -58), BackgroundColor3 = PANEL, ClipsDescendants = true })
 	round(side, 14)
-	local sideEdge = stroke(side, WHITE, 2)
+	local sideEdge = stroke(side, WHITE, 3)
 	local title = text(side, "", 24, WHITE, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 28), Font = BLACK, TextXAlignment = Enum.TextXAlignment.Left })
 	local about = text(side, "", 13, Color3.fromRGB(205, 212, 232), { Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 34), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top })
 	local list = make("ScrollingFrame", side, { Position = UDim2.fromOffset(8, 72), Size = UDim2.new(1, -12, 1, -128), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })
@@ -403,7 +463,7 @@ function Hud.build(api: any): any
 	local asked: string? = nil -- on a phone: the power whose words are shown
 	local refresh: () -> ()
 	for i, slot in Heroes.SLOTS do
-		local row = make("TextButton", list, { Name = slot, Size = UDim2.new(1, -8, 0, 42), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.72, LayoutOrder = i, Text = "", AutoButtonColor = false })
+		local row = make("TextButton", list, { Name = slot, Size = UDim2.new(1, -8, 0, 42), BackgroundColor3 = INK, BackgroundTransparency = 0.55, LayoutOrder = i, Text = "", AutoButtonColor = false })
 		round(row, 10)
 		local plate = make("Frame", row, { Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = WHITE })
 		round(plate, 9)
@@ -449,16 +509,14 @@ function Hud.build(api: any): any
 	end
 	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	local go = make("TextButton", side, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9), Size = UDim2.new(1, -20, 0, 42), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 18, TextColor3 = WHITE, TextTruncate = Enum.TextTruncate.AtEnd, Text = "" })
-	round(go, 12)
-	make("UIStroke", go, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
+	button(go)
 
-	local robux = make("TextButton", side, { Name = "Robux", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -9), Size = UDim2.new(0.42, -14, 0, 42), BackgroundColor3 = Color3.fromRGB(52, 178, 84), Font = BLACK, TextSize = 17, TextColor3 = WHITE, Text = "", Visible = false })
-	round(robux, 12)
-	make("UIStroke", robux, { Color = INK, Thickness = 1.5, Transparency = 0.3 })
+	local robux = make("TextButton", side, { Name = "Robux", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -10, 1, -9), Size = UDim2.new(0.42, -14, 0, 42), BackgroundColor3 = GREEN, Font = BLACK, TextSize = 17, TextColor3 = WHITE, Text = "", Visible = false })
+	button(robux)
 	local looking = "dragon"
 	local cards: { [string]: any } = {}
 	local function owned(kind: string): boolean return Heroes.owns(player, kind) end
-	local GREY, RED = Color3.fromRGB(70, 78, 104), Color3.fromRGB(110, 60, 62)
+	local GREY, RED = Kit.DULL, Color3.fromRGB(186, 52, 78)
 	function refresh()
 		local coins, current = player:GetAttribute("Coins") or 0, player:GetAttribute("Hero")
 		local shards = player:GetAttribute("Shards") or 0
@@ -468,8 +526,8 @@ function Hud.build(api: any): any
 		for kind, card in cards do
 			local hero = Heroes.list[kind]
 			local mine = owned(kind)
-			card.edge.Color = if kind == looking then WHITE else hero.main
-			card.edge.Thickness = if kind == looking then 3.5 elseif kind == current then 2.5 else 1.2
+			card.edge.Color = if kind == looking then GOLD elseif kind == current then GREEN else INK
+			card.edge.Thickness = 3
 			card.veil.BackgroundTransparency = if mine then 1 else 0.45 -- those that are not bought yet stand in the shadow
 			local taken = Heroes.holder(kind, player) ~= nil
 			card.price.Text = if kind == current then "ТВОЯ" elseif taken then "ЗАНЯТО" elseif mine then "ОТКРЫТ" elseif hero.shards then `{hero.shards} осколков` else Data.text(hero.price)
@@ -491,21 +549,21 @@ function Hud.build(api: any): any
 		if looking == current then
 			go.Text, go.BackgroundColor3 = "ТЫ УЖЕ ИГРАЕШЬ ЗА НЕГО", GREY
 		elseif current and owned(looking) and hero.shards then
-			go.Text, go.BackgroundColor3 = "ИГРАТЬ", Color3.fromRGB(52, 178, 84) -- he is paid for: his owner may change to him at any time
+			go.Text, go.BackgroundColor3 = "ИГРАТЬ", GREEN -- he is paid for: his owner may change to him at any time
 		elseif current and owned(looking) then
 			go.Text, go.BackgroundColor3 = "ВЫБОР ПРИ ВХОДЕ", GREY -- picked once for the whole visit
 		elseif not current and Heroes.holder(looking, player) then
 			go.Text, go.BackgroundColor3 = `ЗАНЯТО: {(Heroes.holder(looking, player) :: Player).DisplayName}`, RED
 		elseif not current and not owned(looking) and Heroes.lent(player) == looking then
-			go.Text, go.BackgroundColor3 = "ИГРАТЬ В ЭТОТ РАЗ", Color3.fromRGB(52, 178, 84)
+			go.Text, go.BackgroundColor3 = "ИГРАТЬ В ЭТОТ РАЗ", GREEN
 		elseif owned(looking) then
-			go.Text, go.BackgroundColor3 = "ИГРАТЬ", Color3.fromRGB(52, 178, 84)
+			go.Text, go.BackgroundColor3 = "ИГРАТЬ", GREEN
 		elseif hero.shards then
 			go.Text, go.BackgroundColor3 = Heroes.offer(hero, shards)
 		elseif coins >= hero.price then
 			go.Text, go.BackgroundColor3 = `КУПИТЬ ЗА {Data.text(hero.price)}`, Color3.fromRGB(214, 150, 30)
 		else
-			go.Text, go.BackgroundColor3 = `НУЖНО ЕЩЁ {Data.text(hero.price - coins)}`, Color3.fromRGB(110, 60, 62)
+			go.Text, go.BackgroundColor3 = `НУЖНО ЕЩЁ {Data.text(hero.price - coins)}`, Color3.fromRGB(186, 52, 78)
 		end
 		local good = if hero.shards and not owned(looking) then Shop.hero(looking) else nil -- the second way to him
 		robux.Visible = good ~= nil
@@ -519,7 +577,7 @@ function Hud.build(api: any): any
 		local card = make("ImageButton", grid, { Name = kind, LayoutOrder = i, BackgroundColor3 = WHITE, AutoButtonColor = false, Image = "", ClipsDescendants = true })
 		round(card, 12)
 		shade(card, hero.deep:Lerp(hero.dark, 0.2), hero.dark:Lerp(Color3.new(0, 0, 0), 0.3))
-		local edge = stroke(card, hero.main, 1.5)
+		local edge = stroke(card, INK, 3)
 		local face = make("Frame", card, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -12), Size = UDim2.fromScale(1, 1) })
 		make("UIAspectRatioConstraint", face, { AspectRatio = 1, AspectType = Enum.AspectType.ScaleWithParentSize, DominantAxis = Enum.DominantAxis.Width })
 		Icons.face(face, kind)
@@ -601,14 +659,14 @@ function Hud.build(api: any): any
 	heroChanged()
 
 	-- Settings ----------------------------------------------------------------------------------------------------------------
-	local box = make("Frame", top, { Position = UDim2.fromOffset(220, 8), Size = UDim2.fromOffset(262, 206), BackgroundColor3 = PANEL, BackgroundTransparency = 0.05, Visible = false })
+	local box = make("Frame", top, { Position = UDim2.fromOffset(266, 4), Size = UDim2.fromOffset(262, 206), BackgroundColor3 = PANEL, Visible = false })
 	round(box, 14)
-	stroke(box, Color3.fromRGB(95, 108, 150), 2)
+	stroke(box, INK, 4)
 	text(box, "Качество эффектов", 13, WHITE, { Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -24, 0, 18), TextXAlignment = Enum.TextXAlignment.Left })
 	local levels = {}
 	for i, level in { { "AUTO", "Авто" }, { "LOW", "Низк." }, { "MEDIUM", "Сред." }, { "HIGH", "Выс." }, { "ULTRA", "Ультра" } } do
-		local b = make("TextButton", box, { Position = UDim2.fromOffset(10 + (i - 1) * 49, 28), Size = UDim2.fromOffset(46, 32), BackgroundColor3 = Color3.fromRGB(48, 54, 78), Text = level[2], Font = BOLD, TextSize = 12, TextColor3 = WHITE })
-		round(b, 8)
+		local b = make("TextButton", box, { Position = UDim2.fromOffset(10 + (i - 1) * 49, 28), Size = UDim2.fromOffset(46, 32), BackgroundColor3 = Kit.DULL, Text = level[2], Font = BLACK, TextSize = 9, TextColor3 = WHITE })
+		button(b, "tile")
 		levels[level[1]] = b
 		b.Activated:Connect(function() api.set("quality", level[1]) end)
 	end
@@ -616,7 +674,7 @@ function Hud.build(api: any): any
 	for i, s in { { "shake", "Тряска камеры" }, { "flash", "Вспышки экрана" }, { "music", "Музыка" } } do
 		text(box, s[2], 13, WHITE, { Position = UDim2.fromOffset(12, 30 + i * 42), Size = UDim2.new(1, -96, 0, 34), TextXAlignment = Enum.TextXAlignment.Left })
 		local b = make("TextButton", box, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 30 + i * 42), Size = UDim2.fromOffset(74, 34), Font = BLACK, TextSize = 13, TextColor3 = WHITE, Text = "" })
-		round(b, 10)
+		button(b)
 		switches[s[1]] = b
 		b.Activated:Connect(function() api.set(s[1], not api.settings[s[1]]) end)
 	end
@@ -625,8 +683,8 @@ function Hud.build(api: any): any
 	text(giftRow, "Дар перерождения", 13, WHITE, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 0, 18), TextXAlignment = Enum.TextXAlignment.Left })
 	local gifts = {}
 	for i, g in Rebirth.GIFTS do
-		local b = make("TextButton", giftRow, { Name = g.id, Position = UDim2.fromOffset(10 + (i - 1) * 82, 21), Size = UDim2.fromOffset(78, 34), BackgroundColor3 = Color3.fromRGB(48, 54, 78), Text = g.name, Font = BLACK, TextSize = 11, TextColor3 = WHITE })
-		round(b, 8)
+		local b = make("TextButton", giftRow, { Name = g.id, Position = UDim2.fromOffset(10 + (i - 1) * 82, 21), Size = UDim2.fromOffset(78, 34), BackgroundColor3 = Kit.DULL, Text = g.name, Font = BLACK, TextSize = 9, TextColor3 = WHITE })
+		button(b)
 		gifts[i] = b
 		b.Activated:Connect(function() if i <= (player:GetAttribute("Rebirths") or 0) then api.set("gift", i) end end)
 	end
@@ -637,16 +695,16 @@ function Hud.build(api: any): any
 		box.Size = UDim2.fromOffset(262, if count >= 2 then 268 else 202)
 		for i, b in gifts do
 			b.Visible = i <= count
-			b.BackgroundColor3 = if i == now then Color3.fromRGB(52, 178, 84) else Color3.fromRGB(48, 54, 78)
+			b.BackgroundColor3 = if i == now then GREEN else Kit.DULL
 		end
 	end
 	for _, name in { "Rebirths", "Set_gift" } do player:GetAttributeChangedSignal(name):Connect(choice) end
 	choice()
 	function hud.settings() -- shows what is chosen
-		for level, b in levels do b.BackgroundColor3 = if api.settings.quality == level then Color3.fromRGB(52, 178, 84) else Color3.fromRGB(48, 54, 78) end
+		for level, b in levels do b.BackgroundColor3 = if api.settings.quality == level then GREEN else Kit.DULL end
 		for name, b in switches do
 			b.Text = if api.settings[name] then "ВКЛ" else "ВЫКЛ"
-			b.BackgroundColor3 = if api.settings[name] then Color3.fromRGB(52, 178, 84) else Color3.fromRGB(110, 60, 62)
+			b.BackgroundColor3 = if api.settings[name] then GREEN else Color3.fromRGB(186, 52, 78)
 		end
 	end
 	gear.button.Activated:Connect(function()

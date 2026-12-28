@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local StarterGui = game:GetService("StarterGui")
 local Scene = require(game:GetService("ReplicatedStorage"):WaitForChild("UltScene")) :: any
+local Kit = require(game:GetService("ReplicatedStorage"):WaitForChild("UiKit")) :: any
 local player = Players.LocalPlayer
 local home = player:WaitForChild("PlayerGui")
 local Ui = {}
@@ -32,7 +33,8 @@ local skipButton = make("TextButton", gui, {
 	AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -70, 0.89, 0), Size = UDim2.fromOffset(150, 46), BackgroundColor3 = Color3.fromRGB(16, 19, 30), BackgroundTransparency = 0.35,
 	TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.GothamBold, TextSize = 16, Text = "ПРОПУСТИТЬ",
 })
-make("UICorner", skipButton, { CornerRadius = UDim.new(0, 12) })
+skipButton.BackgroundColor3 = Kit.VIOLET
+Kit.button(skipButton)
 local running, skip = false, false
 skipButton.Activated:Connect(function() skip = true end)
 function Ui.running(): boolean return running end
@@ -162,21 +164,28 @@ function Ui.say(text: string, time: number, color: Color3)
 	end)
 end
 local shownBars: { Frame } = {}
+local seat = { x = 0, y = 14, wide = 300 } -- in the row of the coins (Kit.lane)
+local function stand() -- both bosses at once: one below the other
+	for i, one in shownBars do one.Position, one.Size = UDim2.fromOffset(seat.x, seat.y + (i - 1) * 42), UDim2.fromOffset(seat.wide, 14) end
+end
+Kit.lane(hud, home, function(x, wide)
+	seat = { x = x, y = Kit.row(home).AbsolutePosition.Y - hud.AbsolutePosition.Y + 12, wide = math.min(wide, 440) - 8 }
+	stand()
+end)
 -- A thin bar at the upper edge, above the heads of the bosses. Gives back a function that shows how much is left (nil hides it).
 function Ui.bar(name: string, pale: Color3, main: Color3, rage: Color3): (number?, boolean?) -> ()
-	local bar = make("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 14), Size = UDim2.new(0.34, 0, 0, 12), BackgroundColor3 = Color3.fromRGB(16, 19, 34), BackgroundTransparency = 0.2, Visible = false })
-	make("UISizeConstraint", bar, { MaxSize = Vector2.new(440, 12), MinSize = Vector2.new(180, 12) })
-	make("UIStroke", bar, { Color = main, Thickness = 2 })
+	local bar = make("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.fromRGB(52, 26, 70), Visible = false })
+	make("UIStroke", bar, { Color = Kit.INK, Thickness = 3 })
 	local lost = make("Frame", bar, { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }) -- what was taken just now
 	local fill = make("Frame", bar, { BackgroundColor3 = main, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 	for _, item in { bar, lost, fill } do make("UICorner", item, { CornerRadius = UDim.new(1, 0) }) end
-	make("TextLabel", bar, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 3), Size = UDim2.fromOffset(300, 18), Font = Enum.Font.GothamBlack, TextSize = 14, TextColor3 = pale, TextStrokeTransparency = 0.4, Text = name })
+	Kit.ink(make("TextLabel", bar, { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 3), Size = UDim2.fromOffset(300, 18), Font = Enum.Font.GothamBlack, TextSize = 13, TextColor3 = pale, Text = name, ZIndex = 3 }))
 	local shown, behind = 1, 1
 	return function(left: number?, angry: boolean?)
 		if bar.Visible ~= (left ~= nil) then
 			bar.Visible = left ~= nil
 			if left then table.insert(shownBars, bar) else table.remove(shownBars, table.find(shownBars, bar)) end
-			for i, one in shownBars do one.Position = UDim2.new(0.5, 0, 0, 14 + (i - 1) * 42) end -- both bosses at once: one below the other
+			stand()
 		end
 		if not left then
 			shown, behind = 1, 1

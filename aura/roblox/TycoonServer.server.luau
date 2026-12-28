@@ -37,7 +37,7 @@ world.Name = "Tycoon"
 world.Parent = workspace
 
 type Base = { index: number, origin: CFrame, model: Model, builds: Folder, pads: Folder, owner: Player?, kind: string? }
-type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string?, rebirths: number }
+type Profile = { player: Player, new: boolean, trial: boolean, beaten: number, coins: number, shards: number, bank: number, owned: { [string]: boolean }, heroes: { [string]: boolean }, settings: { [string]: any }, income: number, base: Base?, on: string?, collected: number, health: number, struck: number, guard: boolean, canSave: boolean, ready: boolean, passes: { [string]: boolean }, given: { [string]: boolean }, receipts: { string }, boosts: { [string]: number }, daily: any, pets: { [string]: number }, pet: string?, rebirths: number }
 local bases: { Base } = {}
 local profiles: { [Player]: Profile } = {}
 
@@ -502,6 +502,8 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 	for kind in p.heroes do table.insert(heroes, kind) end
 	local coins, shards, receipts = p.coins + math.floor(p.bank), p.shards, table.clone(p.receipts)
 	local pets, pet, rebirths = table.clone(p.pets), p.pet, p.rebirths
+	local given = {} -- passes that the owner of the game has given: Roblox does not know about them
+	for key in p.given do table.insert(given, key) end
 	local daily = p.daily -- never changed, only replaced (TycoonDaily)
 	local boosts = {} -- seconds left
 	for key, ends in p.boosts do boosts[key] = math.max(math.floor(ends - os.clock()), 0) end
@@ -513,7 +515,7 @@ local function save(p: Profile, leaving: boolean): boolean -- is it in the cloud
 				if not mine then return nil end -- another server has taken over
 				old.coins, old.items, old.heroes, old.settings, old.time = coins, list, heroes, p.settings, os.time()
 				old.receipts, old.boosts, old.shards, old.daily = receipts, boosts, shards, daily
-				old.pets, old.pet, old.rebirths = pets, pet, rebirths
+				old.pets, old.pet, old.rebirths, old.given = pets, pet, rebirths, given
 				old.session = if leaving then nil else game.JobId
 				return old
 			end)
@@ -783,6 +785,12 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	table.clear(p.owned)
 	table.clear(p.pets)
 	p.pet, p.rebirths = nil, 0
+	for key in p.given do -- presents go, what was paid for stays
+		p.passes[key] = nil
+		p.player:SetAttribute("Pass_" .. key, nil)
+	end
+	table.clear(p.given)
+	passes(p)
 	p.settings.costume, p.settings.step, p.settings.gift, p.new = nil, nil, nil, true
 	p.player:SetAttribute("Set_gift", nil)
 	lead(p)
@@ -799,29 +807,77 @@ local function restart(p: Profile) -- everything from the beginning, as for some
 	pads(p, base)
 	if p.player.Character then home(p, p.player.Character) end
 end
-local GRANTS: { [string]: (Profile, any) -> () } = {
+local function lend(p: Profile, key: string): string? -- a pass for nothing, and the same button takes it away again. Gives back what went wrong
+	local good = Shop.byKey(key)
+	if not good or not good.pass or good.hero then return "такой покупки нет" end
+	if not p.passes[key] then
+		p.given[key] = true
+		pass(p, good)
+		return nil
+	end
+	if not p.given[key] or owns(p.player, good) then return "это куплено за робуксы, забрать нельзя" end
+	p.given[key], p.passes[key] = nil, nil
+	p.player:SetAttribute("Pass_" .. key, nil)
+	unlock(p)
+	show(p)
+	return nil
+end
+local GRANTS: { [string]: (Profile, any) -> string? } = {
+	shards = function(p, sum)
+		p.shards = math.min(p.shards + sum, Shards.MOST)
+		show(p)
+		return nil
+	end,
+	boost = function(p, key)
+		local good = Shop.byKey(key)
+		if not good or good.pass then return "такого усиления нет" end
+		boost(p, key, (good.minutes or 15) * 60)
+		boosts(p)
+		return nil
+	end,
+	pass = lend,
+	egg = function(p, egg) return if hatch(p, egg) then nil else "из этого яйца всё уже собрано" end,
+	pets = function(p)
+		for kind in Pets.list do p.pets[kind] = Pets.TOP end
+		unlock(p)
+		show(p)
+		return nil
+	end,
 	coins = function(p, sum)
 		p.coins = math.min(p.coins + sum, MOST)
 		show(p)
+		return nil
 	end,
-	base = complete,
-	heroes = function(p) for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then own(p, kind) end end end,
+	base = function(p)
+		complete(p)
+		return nil
+	end,
+	heroes = function(p) for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then own(p, kind) end end return nil end,
 	all = function(p)
 		complete(p)
 		for _, kind in Heroes.order do if Heroes.list[kind].price > 0 or Heroes.list[kind].shards then own(p, kind) end end
+		return nil
 	end,
-	restart = restart,
-	home = function(p) if p.player.Character then home(p, p.player.Character) end end,
+	restart = function(p)
+		restart(p)
+		return nil
+	end,
+	home = function(p)
+		if p.player.Character then home(p, p.player.Character) end
+		return nil
+	end,
 }
 local desk = Instance.new("BindableFunction")
 desk.Name = "TycoonAdmin"
 desk.OnInvoke = function(player: Player, what: string, value: any, from: Player): string? -- gives back what went wrong
 	local p = profiles[player]
 	if not p or not p.ready then return "сохранение ещё загружается" end
-	GRANTS[what](p, value)
-	if what == "home" then return nil end
-	if from ~= player then remote:FireClient(player, "gift", { what = what, sum = value, from = from.DisplayName }) end
-	if what ~= "coins" then task.spawn(save, p, false) end -- coins may come ten times in a row, they wait for the next round
+	local wrong = GRANTS[what](p, value)
+	if what == "home" or wrong then return wrong end
+	if from ~= player and what ~= "egg" and (what ~= "pass" or p.passes[value]) then -- the egg shows itself, and what is taken away is no present
+		remote:FireClient(player, "gift", { what = what, sum = value, from = from.DisplayName })
+	end
+	if what ~= "coins" and what ~= "shards" and what ~= "egg" then task.spawn(save, p, false) end -- coins may come ten times in a row, they wait for the next round
 	return nil
 end
 desk.Parent = ServerStorage
@@ -891,7 +947,7 @@ over.Parent = ServerStorage
 
 local function join(player: Player)
 	if profiles[player] then return end
-	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil, rebirths = 0 }
+	local p: Profile = { player = player, coins = 0, shards = 0, bank = 0, owned = {}, heroes = {}, settings = {}, income = 0, base = nil, on = nil, collected = 0, health = 0, struck = 0, guard = true, canSave = false, ready = false, new = false, trial = false, beaten = 0, passes = {}, given = {}, receipts = {}, boosts = {}, daily = nil, pets = {}, pet = nil, rebirths = 0 }
 	profiles[player] = p
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
@@ -958,6 +1014,13 @@ local function join(player: Player)
 		for _, id in if type(data.receipts) == "table" then data.receipts else {} do table.insert(p.receipts, id) end
 		for key, left in if type(data.boosts) == "table" then data.boosts else {} do
 			if type(left) == "number" and left > 0 then boost(p, key, left) end
+		end
+		for _, key in if type(data.given) == "table" then data.given else {} do
+			local good = Shop.byKey(key)
+			if good and good.pass and not good.hero then
+				p.given[key], p.passes[key] = true, true
+				player:SetAttribute("Pass_" .. key, true)
+			end
 		end
 		p.daily = data.daily
 		if type(data.rebirths) == "number" and data.rebirths >= 1 then p.rebirths = math.min(math.floor(data.rebirths), Rebirth.MOST) end

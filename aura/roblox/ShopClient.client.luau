@@ -13,16 +13,15 @@ local player = Players.LocalPlayer
 local home = player:WaitForChild("PlayerGui")
 local make, text, round, stroke, shade = Parts.make, Parts.text, Parts.round, Parts.stroke, Parts.shade
 local rgb = Color3.fromRGB
-local WHITE, SOFT, GOLD, GREEN, GREY = Color3.new(1, 1, 1), rgb(205, 212, 232), rgb(255, 205, 70), rgb(52, 178, 84), rgb(58, 65, 94)
+local WHITE, SOFT, GOLD, GREEN, GREY = Color3.new(1, 1, 1), rgb(232, 222, 255), rgb(255, 205, 70), Parts.kit.GREEN, Parts.kit.DULL
 local BLACK = Enum.Font.GothamBlack
 
 local purse = home:WaitForChild("TycoonGui"):WaitForChild("Purse")
-purse:SetAttribute("Room", 98) -- the number makes room for the button
-local plus = make("TextButton", purse, { Name = "ShopButton", Position = UDim2.fromOffset(152, 4), Size = UDim2.fromOffset(40, 33), BackgroundColor3 = GREEN, Text = "+", Font = BLACK, TextSize = 26, TextColor3 = WHITE })
-round(plus, 10)
-stroke(plus, rgb(150, 255, 170), 1.5)
+local plus = make("TextButton", purse, { Name = "ShopButton", Position = UDim2.fromOffset(156, 1), Size = UDim2.fromOffset(42, 39), BackgroundColor3 = GREEN, Text = "", Font = BLACK, ZIndex = 2 })
+Parts.button(plus)
+Parts.kit.picture(plus, "plus", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -2), Size = UDim2.fromOffset(25, 25), ZIndex = 2 })
 
-local sheet = Parts.sheet(home, "ShopMenu", 21, "МАГАЗИН", Vector2.new(860, 430))
+local sheet = Parts.sheet(home, "ShopMenu", 21, "МАГАЗИН", Vector2.new(860, 430), "coin")
 local menu, window, growth = sheet.gui, sheet.window, sheet.growth
 local field = make("Frame", window, { Position = UDim2.fromOffset(12, 48), Size = UDim2.new(1, -24, 1, -60), BackgroundTransparency = 1 })
 
@@ -33,30 +32,21 @@ local GAP = 8
 for i, good in shown do
 	local card = make("Frame", field, { Name = good.key, Position = UDim2.new((i - 1) / #shown, GAP / 2, 0, 0), Size = UDim2.new(1 / #shown, -GAP, 1, 0), BackgroundColor3 = WHITE })
 	round(card, 14)
-	shade(card, if good.pass then rgb(92, 62, 168) else rgb(150, 98, 26), rgb(26, 24, 44))
-	stroke(card, if good.pass then rgb(170, 140, 255) else GOLD, 2)
+	shade(card, if good.pass then rgb(150, 98, 246) else rgb(255, 188, 62), if good.pass then rgb(62, 34, 140) else rgb(176, 66, 40))
+	stroke(card, Parts.kit.INK, 3)
 	local picture = make("Frame", card, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 8), Size = UDim2.new(1, -16, 0.36, -8), BackgroundTransparency = 1 })
 	if good.picture then
 		local icon = make("Frame", picture, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 		make("UIAspectRatioConstraint", icon, { AspectRatio = 1 })
 		Icons.icon(icon, good.picture[1], good.picture[2])
 	else
-		for n = 1, 2 do -- two coins, one behind the other
-			local coin = make("Frame", picture, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if n == 1 then 0.58 else 0.44, if n == 1 then 0.42 else 0.54), Size = UDim2.fromScale(0.84, 0.84), BackgroundColor3 = if n == 1 then rgb(225, 150, 35) else GOLD, ZIndex = n })
-			make("UIAspectRatioConstraint", coin, { AspectRatio = 1 })
-			round(coin)
-			stroke(coin, rgb(120, 68, 8), 3)
-			if n == 1 then continue end
-			local inner = make("Frame", coin, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.78, 0.78), BackgroundColor3 = rgb(255, 224, 120), ZIndex = n })
-			round(inner)
-			stroke(inner, rgb(214, 140, 30), 2)
-			text(inner, good.sign or "", 26, rgb(120, 68, 8), { Font = BLACK, ZIndex = n })
-		end
+		for n = 1, 2 do Parts.kit.picture(picture, "coin", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(if n == 1 then 0.6 else 0.42, if n == 1 then 0.42 else 0.54), Size = UDim2.fromScale(0.94, 0.94) }) end -- one behind the other
+		Parts.kit.ink(text(picture, good.sign or "", 26, WHITE, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1.04), Size = UDim2.new(1, 0, 0, 28), Font = BLACK, ZIndex = 2 }), 3)
 	end
-	text(card, good.name, 14, WHITE, { Position = UDim2.new(0, 6, 0.36, 4), Size = UDim2.new(1, -12, 0, 32), Font = BLACK, TextWrapped = true })
+	Parts.kit.ink(text(card, good.name, 14, WHITE, { Position = UDim2.new(0, 6, 0.36, 4), Size = UDim2.new(1, -12, 0, 32), Font = BLACK, TextWrapped = true }))
 	local about = text(card, good.about, 12, SOFT, { Position = UDim2.new(0, 6, 0.36, 38), Size = UDim2.new(1, -12, 0.64, -88), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top })
 	local buy = make("TextButton", card, { Name = "Buy", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, 38), BackgroundColor3 = GREEN, Text = "КУПИТЬ", Font = BLACK, TextSize = 15, TextColor3 = WHITE })
-	round(buy, 10)
+	Parts.button(buy)
 	cards[good.key] = { buy = buy, about = about, price = nil }
 	buy.Activated:Connect(function()
 		if good.pass and (player:GetAttribute("Pass_" .. good.key) or good.hero and player:GetAttribute("Own_" .. good.hero)) then return end

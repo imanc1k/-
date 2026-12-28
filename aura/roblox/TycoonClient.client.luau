@@ -13,6 +13,7 @@ local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Tycoon") :: RemoteEvent
 local world = workspace:WaitForChild("Tycoon")
 local player = Players.LocalPlayer
+local Kit = require(ReplicatedStorage:WaitForChild("UiKit")) :: any
 local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 70), Color3.fromRGB(70, 215, 100), Color3.fromRGB(190, 55, 55)
 local GLOW, RING, FLOW = "rbxassetid://__GLOWWHITE__", "rbxassetid://__RINGWHITE__", "rbxassetid://__FLOW__"
 
@@ -24,105 +25,109 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "TycoonGui"
 gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-local function label(parent: Instance, position: UDim2, size: UDim2, textSize: number, color: Color3): TextLabel
+local home = player:WaitForChild("PlayerGui")
+gui.Parent = home
+local function label(parent: Instance, position: UDim2, size: UDim2, textSize: number, color: Color3): (TextLabel, UIStroke)
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
 	l.Position, l.Size = position, size
 	l.Font = Enum.Font.GothamBlack
 	l.TextSize = textSize
 	l.TextColor3 = color
-	l.TextStrokeTransparency = 0.5
 	l.TextXAlignment = Enum.TextXAlignment.Left
 	l.Text = ""
 	l.Parent = parent
-	return l
+	return l, Kit.ink(l, math.clamp(textSize * 0.13, 1.2, 2.4))
 end
+-- The row at the top, beside Roblox's own buttons: coins and income, shards of the bosses (ShardData), stars of the rebirths. The green plus comes from ShopClient.
+local PLUM = Color3.fromRGB(88, 52, 140)
 local panel = Instance.new("Frame")
 panel.Name = "Purse"
-panel.Position = UDim2.fromOffset(14, 8)
-panel.Size = UDim2.fromOffset(196, 138) -- coins, income, shards, and below them the row of the four round buttons (Hud.spot)
-panel.BackgroundColor3 = Color3.fromRGB(16, 19, 30)
-panel.BackgroundTransparency = 0.25
+panel.Size = UDim2.fromOffset(330, 40)
+panel.BackgroundTransparency = 1
 panel.Parent = gui
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(0, 14)
-corner.Parent = panel
-local parting = Instance.new("Frame")
-parting.Name = "Parting"
-parting.Position, parting.Size = UDim2.fromOffset(12, 83), UDim2.fromOffset(172, 1)
-parting.BackgroundColor3, parting.BackgroundTransparency, parting.BorderSizePixel = GOLD, 0.65, 0
-parting.Parent = panel
-local edge = Instance.new("UIStroke")
-edge.Color, edge.Thickness, edge.Transparency = GOLD, 2, 0.35
-edge.Parent = panel
-local coin = Instance.new("Frame") -- a drawn coin
-coin.AnchorPoint = Vector2.new(0.5, 0.5)
-coin.Position = UDim2.fromOffset(26, 22)
-coin.Size = UDim2.fromOffset(26, 26)
-coin.BackgroundColor3 = GOLD
-coin.Parent = panel
-local round = Instance.new("UICorner")
-round.CornerRadius = UDim.new(1, 0)
-round.Parent = coin
-local rim = Instance.new("UIStroke")
-rim.Color, rim.Thickness = Color3.fromRGB(170, 110, 20), 3
-rim.Parent = coin
-local pop = Instance.new("UIScale")
-pop.Parent = coin
-local coinsLabel = label(panel, UDim2.fromOffset(48, 6), UDim2.fromOffset(144, 32), 24, Color3.new(1, 1, 1))
-local incomeLabel = label(panel, UDim2.fromOffset(14, 38), UDim2.fromOffset(178, 18), 13, GOLD)
--- The shards of the bosses (ShardData) under the income: a violet crystal and their number.
-local chip = Instance.new("Frame")
-chip.Name = "Shards"
-chip.Position, chip.Size = UDim2.fromOffset(0, 57), UDim2.fromOffset(196, 24)
-chip.BackgroundTransparency = 1
-chip.Parent = panel
-local crystal = Instance.new("Frame")
-crystal.Name = "Crystal"
-crystal.AnchorPoint = Vector2.new(0.5, 0.5)
-crystal.Position, crystal.Size, crystal.Rotation = UDim2.fromOffset(23, 11), UDim2.fromOffset(10, 10), 45
-crystal.BackgroundColor3 = Color3.new(1, 1, 1)
-crystal.BorderSizePixel = 0
-crystal.Parent = chip
-local facet = Instance.new("UIGradient")
-facet.Color = ColorSequence.new(Color3.fromRGB(240, 205, 255), Color3.fromRGB(130, 40, 235))
-facet.Parent = crystal
-local crystalRim = Instance.new("UIStroke")
-crystalRim.Color, crystalRim.Thickness = Color3.fromRGB(70, 14, 140), 2
-crystalRim.Parent = crystal
-local crystalPop = Instance.new("UIScale")
-crystalPop.Parent = crystal
-local shardsLabel = label(chip, UDim2.fromOffset(38, 0), UDim2.fromOffset(150, 22), 15, Color3.fromRGB(235, 212, 255))
-local function shardsChanged() shardsLabel.Text = Data.text(player:GetAttribute("Shards") or 0) end
-player:GetAttributeChangedSignal("Shards"):Connect(shardsChanged)
-shardsChanged()
-local starsLabel = label(chip, UDim2.fromOffset(134, 0), UDim2.fromOffset(52, 22), 15, GOLD) -- how often he has begun anew
-starsLabel.Name, starsLabel.TextXAlignment = "Stars", Enum.TextXAlignment.Right
-local function starsChanged()
-	local count = player:GetAttribute("Rebirths") or 0
-	starsLabel.Text = if count > 0 then `★ {count}` else ""
+Kit.plate(panel, "slab", PLUM, { Name = "Plate", Position = UDim2.fromOffset(18, 3), Size = UDim2.fromOffset(166, 36) })
+local MIDDLE = Vector2.new(0.5, 0.5)
+local function badge(parent: Instance, name: string, x: number, size: number): UIScale
+	local scale = Instance.new("UIScale")
+	scale.Parent = Kit.picture(parent, name, { AnchorPoint = MIDDLE, Position = UDim2.fromOffset(x, 20), Size = UDim2.fromOffset(size, size) })
+	return scale
 end
-player:GetAttributeChangedSignal("Rebirths"):Connect(starsChanged)
-starsChanged()
-local goalLabel = label(gui, UDim2.fromOffset(18, 152), UDim2.fromOffset(260, 36), 14, Color3.new(1, 1, 1))
-goalLabel.TextWrapped, goalLabel.TextYAlignment = true, Enum.TextYAlignment.Top
-local toast = label(gui, UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(460, 44), 26, Color3.new(1, 1, 1))
+local pop = badge(panel, "coin", 22, 46)
+local coinsLabel = label(panel, UDim2.fromOffset(46, 4), UDim2.fromOffset(114, 21), 18, Color3.new(1, 1, 1))
+local incomeLabel, incomeInk = label(panel, UDim2.fromOffset(46, 23), UDim2.fromOffset(114, 12), 10, Color3.fromRGB(150, 255, 165))
+incomeInk.Thickness = 1.2
+type Chip = { frame: Frame, plate: ImageLabel, words: TextLabel, pop: UIScale, wide: number }
+local function chip(name: string, picture: string): Chip
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.BackgroundTransparency = 1
+	frame.Size = UDim2.fromOffset(60, 40)
+	frame.Parent = panel
+	local plate = Kit.plate(frame, "slab", PLUM, { Name = "Plate", Position = UDim2.fromOffset(13, 6), Size = UDim2.fromOffset(40, 29) })
+	local scale = badge(frame, picture, 15, 34)
+	return { frame = frame, plate = plate, words = label(frame, UDim2.fromOffset(32, 7), UDim2.fromOffset(60, 25), 14, Color3.new(1, 1, 1)), pop = scale, wide = 0 }
+end
+local shards, stars = chip("Shards", "gem"), chip("Stars", "star")
+local crystalPop = shards.pop
+local row = Kit.row(home)
+local function short(sum: number): string return if sum < 1e5 then Data.text(sum) elseif sum < 1e6 then `{sum // 1e3}K` else `{math.floor(sum / 1e5) / 10}M` end
+local function chips() -- one after the other, as wide as their numbers
+	local x = 202
+	shards.words.Text, stars.words.Text = short(player:GetAttribute("Shards") or 0), tostring(player:GetAttribute("Rebirths") or 0)
+	stars.frame.Visible = (player:GetAttribute("Rebirths") or 0) > 0 -- how often he has begun anew
+	for _, c in { shards, stars } do
+		if not c.frame.Visible then continue end
+		local wide = #c.words.Text * 10 + 32
+		c.frame.Position, c.frame.Size = UDim2.fromOffset(x, 0), UDim2.fromOffset(13 + wide, 40)
+		c.plate.Size, c.words.Size = UDim2.fromOffset(wide, 29), UDim2.fromOffset(wide - 22, 25)
+		x += wide + 17
+	end
+	panel.Size = UDim2.fromOffset(x, 40)
+	row:SetAttribute("Taken", if panel.Visible then x + 4 else 0)
+end
+for _, name in { "Shards", "Rebirths" } do player:GetAttributeChangedSignal(name):Connect(chips) end
+panel:GetPropertyChangedSignal("Visible"):Connect(chips)
+chips()
+
+-- The next thing to do, on a ribbon under the menus: a small line and a large one.
+local goal = Instance.new("Frame")
+goal.Name = "Goal"
+goal.BackgroundTransparency = 1
+goal.Position, goal.Size = UDim2.fromOffset(26, 56), UDim2.fromOffset(226, 40)
+goal.Visible = false
+goal.Parent = gui
+local ribbon = Kit.plate(goal, "slab", GREEN, { Name = "Plate" })
+Kit.picture(goal, "hammer", { AnchorPoint = MIDDLE, Position = UDim2.new(0, 4, 0.5, -1), Size = UDim2.fromOffset(44, 44) })
+local goalSmall, smallInk = label(goal, UDim2.fromOffset(30, 4), UDim2.new(1, -48, 0, 12), 9, Color3.new(1, 1, 1))
+smallInk.Thickness = 1.2
+local goalLabel = label(goal, UDim2.fromOffset(30, 15), UDim2.new(1, -46, 1, -20), 12, Color3.new(1, 1, 1))
+goalLabel.TextWrapped = true
+local quiet = false -- a message stands in its place
+local function aim(small: string, large: string, color: Color3)
+	goalSmall.Text, goalLabel.Text, ribbon.ImageColor3 = small, large, color
+	goal.Size = UDim2.fromOffset(226, if (utf8.len(large) or 0) > 21 then 52 else 40)
+	goal.Visible = large ~= "" and not quiet
+end
+local toast, toastInk = label(gui, UDim2.fromScale(0.5, 0.24), UDim2.fromOffset(460, 44), 26, Color3.new(1, 1, 1))
 toast.AnchorPoint = Vector2.new(0.5, 0.5)
 toast.TextXAlignment = Enum.TextXAlignment.Center
-toast.TextTransparency, toast.TextStrokeTransparency = 1, 1
+toast.TextTransparency, toastInk.Transparency = 1, 1
 
 toast.TextWrapped = true
 local low = false -- the screen of a phone: messages take the place of the goal under the coins, nothing in front of the hero
 local function place()
 	low = math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) <= 500
 	toast.AnchorPoint = if low then Vector2.zero else Vector2.new(0.5, 0.5)
-	toast.Position, toast.Size = if low then UDim2.fromOffset(18, 152) else UDim2.fromScale(0.5, 0.24), if low then UDim2.fromOffset(250, 56) else UDim2.fromOffset(math.min(760, gui.AbsoluteSize.X - 2 * 226), 64) -- between the panel and its like on the right
-	goalLabel.Size = UDim2.fromOffset(if gui.AbsoluteSize.X <= 1000 then 206 else 260, 54) -- as wide as the panel in a small window
+	toast.Position, toast.Size = if low then UDim2.fromOffset(20, 58) else UDim2.fromScale(0.5, 0.24), if low then UDim2.fromOffset(238, 56) else UDim2.fromOffset(math.min(760, gui.AbsoluteSize.X - 2 * 226), 64) -- between the panel and its like on the right
+	local at, free = gui.AbsolutePosition, row.AbsolutePosition
+	panel.Position = UDim2.fromOffset(free.X - at.X + 6, free.Y - at.Y + math.max(row.AbsoluteSize.Y, 44) / 2 - 18) -- in the row of Roblox's own buttons, right of them
 	toast.TextXAlignment = if low then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 	toast.TextYAlignment = if low then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
 end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+for _, one in { gui, row } do
+	for _, key in { "AbsoluteSize", "AbsolutePosition" } do one:GetPropertyChangedSignal(key):Connect(place) end
+end
 place()
 
 local toastMark = 0
@@ -130,16 +135,20 @@ local function say(text: string, color: Color3, time: number?)
 	toastMark += 1
 	local mark = toastMark
 	local size = if low then 16 else 26
-	goalLabel.Visible = not low and gui.AbsoluteSize.X > 1000 -- in a small window the two would touch
+	quiet = low or gui.AbsoluteSize.X <= 1200 -- in a small window the two would touch
+	if quiet then goal.Visible = false end
 	toast.Text, toast.TextColor3 = text, color
-	toast.TextTransparency, toast.TextStrokeTransparency = 0, 0.3
+	toast.TextTransparency, toastInk.Transparency = 0, 0
 	toast.TextSize = size * 1.3
 	tween(toast, 0.25, { TextSize = size }, Enum.EasingStyle.Back)
 	task.delay(time or 1.6, function()
 		if toastMark ~= mark then return end
-		tween(toast, 0.4, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		tween(toast, 0.4, { TextTransparency = 1 })
+		tween(toastInk, 0.4, { Transparency = 1 })
 		task.wait(0.4)
-		if toastMark == mark then goalLabel.Visible = true end
+		if toastMark ~= mark then return end
+		quiet = false
+		goal.Visible = goalLabel.Text ~= ""
 	end)
 end
 
@@ -214,11 +223,12 @@ local PLACES: { [string]: () -> Vector3? } = { -- where a task leads to that has
 	end,
 }
 local BLUE = Color3.fromRGB(110, 205, 255)
+local READY, ORANGE = Color3.fromRGB(38, 176, 78), Color3.fromRGB(226, 132, 30) -- the ribbon
 
 local function refresh()
 	local base = myBase()
 	local coins, bank, income = player:GetAttribute("Coins") or 0, player:GetAttribute("Bank") or 0, player:GetAttribute("Income") or 0
-	incomeLabel.Text = `+{Data.text(income)} в сек · в кассе {Data.text(bank)}`
+	incomeLabel.Text = `+{Data.text(income)} в сек`
 	for _, other in world:GetChildren() do -- only the own pads are shown
 		local pads = other:FindFirstChild("Pads")
 		if not pads or other == base then continue end
@@ -229,9 +239,10 @@ local function refresh()
 		end
 	end
 	goalAt, goalLevel = nil, 1
-	goalLabel.Text = ""
+	local small, large, tone = "", "", PLUM -- what the ribbon says
+	local function show() aim(small, large, tone) end
 	panel.Visible = player:GetAttribute("Trial") == nil -- no coins on the island of the trial
-	if not base or not panel.Visible then return end
+	if not base or not panel.Visible then show() return end
 	local job = Trial.TASKS[player:GetAttribute("Task") or 0]
 	local best: BasePart?, price = nil, math.huge
 	local pads = base:FindFirstChild("Pads")
@@ -256,8 +267,8 @@ local function refresh()
 	if sum then sum.Text = Data.text(bank) end
 	if job and (best or job.what ~= "buy") then -- the first minutes: the arrow follows the task
 		local count = if job.count then ` ({player:GetAttribute("Beaten") or 0}/{job.count})` elseif job.what == "buy" and price > 0 then ` ({Data.text(math.min(coins + bank, price))}/{Data.text(price)})` else ""
-		goalLabel.Text = `Задание {player:GetAttribute("Task")}/{#Trial.TASKS}: {job.text}{count}`
-		goalLabel.TextColor3 = Color3.fromRGB(255, 225, 130)
+		small, large, tone = `ЗАДАНИЕ {player:GetAttribute("Task")}/{#Trial.TASKS}`, job.text .. count, ORANGE
+		show()
 		local place = PLACES[job.what]
 		local pad = if job.what == "collect" or job.what == "buy" and coins < price then collect else best
 		if place then goalAt = place() elseif job.what == "buy" and coins + bank < price then goalAt = nil elseif pad then goalAt = pad.Position end
@@ -265,12 +276,12 @@ local function refresh()
 		return
 	end
 	if not best then
-		if not pads or income == 0 then return end
+		if not pads or income == 0 then show() return end
 		local stand = base:FindFirstChild("Altar")
 		local plate = stand and stand:FindFirstChild("Plate") :: BasePart?
 		if plate then
-			goalLabel.Text = `Всё построено! Алтарь на крыше: перерождение, доход x{Rebirth.times((player:GetAttribute("Rebirths") or 0) + 1)}`
-			goalLabel.TextColor3 = Color3.fromRGB(255, 225, 130)
+			small, large, tone = "ВСЁ ПОСТРОЕНО", `Алтарь на крыше: доход x{Rebirth.times((player:GetAttribute("Rebirths") or 0) + 1)}`, ORANGE
+			show()
 			goalAt, goalLevel = plate.Position, Rebirth.ALTAR[3]
 			path.Color = ColorSequence.new(GOLD)
 			return
@@ -280,14 +291,16 @@ local function refresh()
 			local hero = Heroes.list[kind]
 			if hero.price > 0 and not player:GetAttribute("Own_" .. kind) and (not next or hero.price < next.price) then next = hero end
 		end
-		goalLabel.Text = if next then `Цель: стихия {next.name} — {Data.text(next.price)}` else "Всё построено, все стихии твои!"
-		goalLabel.TextColor3 = if next and coins >= next.price then Color3.fromRGB(150, 255, 170) else Color3.new(1, 1, 1)
+		small, large = if next then "НОВАЯ СТИХИЯ" else "ВСЁ ПОСТРОЕНО", if next then `{next.name}  {Data.text(next.price)}` else "Все стихии твои!"
+		tone = if next and coins >= next.price then READY else PLUM
+		show()
 		if collect and bank > income * 30 then goalAt = collect.Position end
 		path.Color = ColorSequence.new(GOLD)
 		return
 	end
-	goalLabel.Text = if coins >= price then `Можно строить: {Data.name(Data.byId[best.Name], player:GetAttribute("Hero"))}` else `Цель: {Data.name(Data.byId[best.Name], player:GetAttribute("Hero"))} — {Data.text(price)}`
-	goalLabel.TextColor3 = if coins >= price then Color3.fromRGB(150, 255, 170) else Color3.new(1, 1, 1)
+	local named = Data.name(Data.byId[best.Name], player:GetAttribute("Hero"))
+	small, large, tone = if coins >= price then "МОЖНО СТРОИТЬ" else "ЦЕЛЬ", if coins >= price then named else `{named}  {Data.text(price)}`, if coins >= price then READY else PLUM
+	show()
 	local go = if coins >= price then best elseif coins + bank >= price then collect else nil
 	if go then
 		goalAt = go.Position
@@ -364,7 +377,7 @@ RunService.RenderStepped:Connect(function(dt: number)
 		shown = if math.abs(target - shown) < 1 then target else shown + step
 	end
 	coinsLabel.Text = Data.text(shown + 0.5)
-	coinsLabel.TextSize = math.min(24, 240 * (panel:GetAttribute("Room") or 144) / 144 // #coinsLabel.Text) -- a billion has to fit in as well
+	coinsLabel.TextSize = math.min(18, 172 // #coinsLabel.Text) -- a billion has to fit in as well
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local now = os.clock()
 	for _, m in movers do
@@ -532,7 +545,7 @@ local events: { [string]: (any) -> () } = {
 		FX.burst(at, math.clamp(math.floor(sum / 5), 6, 24), { Texture = GLOW, Color = ColorSequence.new(GOLD), Lifetime = NumberRange.new(0.4, 0.8), Speed = NumberRange.new(8, 16), SpreadAngle = Vector2.new(40, 40), Acceleration = Vector3.new(0, -20, 0), Size = NumberSequence.new(0.7, 0), Brightness = 2.5 })
 	end,
 	gift = function(g) -- from the owner of the game (AdminServer)
-		local words = { coins = `дарит тебе {Data.text(g.sum or 0)} монет!`, heroes = "открывает тебе все стихии!", base = "достраивает всю твою базу!", all = "открывает тебе всех героев и всю базу!" }
+		local words = { coins = `дарит тебе {Data.text(g.sum or 0)} монет!`, shards = `дарит тебе осколки: {Data.text(g.sum or 0)}`, boost = "усиливает тебя на 15 минут!", pass = "дарит тебе покупку из магазина!", pets = "дарит тебе всех питомцев!", heroes = "открывает тебе все стихии!", base = "достраивает всю твою базу!", all = "открывает тебе всех героев и всю базу!" }
 		say(`{g.from} {words[g.what]}`, Color3.fromRGB(255, 225, 130), 3.5)
 		local root = rootOf()
 		if not root then return end

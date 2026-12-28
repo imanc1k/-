@@ -159,7 +159,7 @@ for i, job in Trial.TASKS do
 	go(2.2)
 	check(`task {i}: {job.text}`, player:GetAttribute("Task") == i, player:GetAttribute("Task"))
 	local line = nil
-	for _, l in goal:GetChildren() do if l.ClassName == "TextLabel" and string.find(l.Text, "Задание " .. i) then line = l.Text end end
+	for _, l in goal:GetDescendants() do if l.ClassName == "TextLabel" and string.find(l.Text, "ЗАДАНИЕ " .. i, 1, true) then line = l.Text end end
 	check("     it stands on the screen", line ~= nil, line)
 	if job.what == "buy" then
 		local item = Data.byId[job.item]
