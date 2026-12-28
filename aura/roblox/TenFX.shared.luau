@@ -1,5 +1,5 @@
--- The ultimate of the thief on the screen: he rises into deep blue night and opens a black hole over the arena, a black shadow in a ring of glowing gas. It swallows the powers of all ten elements, the stones of the floor and
--- those he has caught. Then he pulls it into his hand, everything gets dark and quiet, he closes his fist, and all of it breaks out behind him, with wings of light as big as a house.
+-- The ultimate of the thief on the screen: he rises into deep blue night and throws his sword into the sky. There it breaks into its splinters, they whirl ever closer and become a black hole, a black shadow in a ring of glowing gas. It tears up the ground with grass and trees, swallows the powers of all ten elements and
+-- those he has caught. Then he pulls it into his hand, everything gets dark and quiet, he closes his fist and has his sword again, and all of it breaks out behind him, with wings of light as big as a house.
 -- Whom it catches is decided by HeroVoid after the same times (Moves.TEN). The night is built only for the hero and those he has caught; everybody else sees the hole and the burst.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -94,18 +94,24 @@ local function watch(f: any)
 		local s = begin + age
 		if s > S.rest + 0.1 then return nil, nil, nil end
 		local hero = f.hero() :: Vector3
-		if s < S.call - 0.05 then -- up with him, from behind: his wings open
-			local k = smooth(0, S.call, s)
+		if s < S.toss - 0.02 then -- up with him, from behind: his wings open, the arm goes back
+			local k = smooth(0, S.toss, s)
 			return CFrame.lookAt(hero - look * (12 - 1.5 * k) * wide + side * (6 - 3 * k) - up(1 + 3 * k), hero + up(1.5 + k) + look * 4), 62, 11
+		elseif s < S.call - 0.05 then -- from before him: the sword flies over his head into the sky and breaks
+			local k, far = smooth(S.toss - 0.02, S.tear + 0.1, s), smooth(S.tear + 0.05, S.call - 0.05, s)
+			return CFrame.lookAt(hero:Lerp(top, k) + look * (17 + 11 * k + 19 * far) * wide + side * (12 - 3 * k) - up(5 + 2 * k - 10 * far), hero:Lerp(top + up(9 - 6 * far), k) + up(3 * (1 - k)) + side * k), 60, 18 + 27 * k
 		elseif s < S.squeeze then -- he hangs before the hole, whoever is caught flies past him into it
 			local k = smooth(S.call - 0.05, S.full, s)
-			return CFrame.lookAt(top + look * (47 - 6 * k) * wide + side * (9 - 9 * k) - up(9), top + up(7.5) + side * (1 - k)), 58 + 4 * k, 45
+			local low = smooth(S.call + 0.5, S.full, s) -- first the ground under the hole is in the picture too
+			return CFrame.lookAt(top + look * (47 - 6 * k) * wide + side * (9 - 9 * k) + up(3 - 12 * low), top + up(3 + 4.5 * low) + side * (1 - k)), 58 + 4 * k, 45
 		elseif s < S.cut + 0.04 then -- it is in his hand
 			local k = smooth(S.squeeze, S.cut, s)
 			return CFrame.lookAt(top + look * (14 - 6 * k) * wide + side * (2 - 1.5 * k) - up(1.5 - k), top + up(2)), 58, 9
 		end
 		local k = smooth(S.cut, S.rest - 0.6, s) ^ 0.4 -- behind him everything breaks out
-		return CFrame.lookAt(hero + look * (10 + 16 * k) * wide + side * (4 - 3 * k) - up(3.2), hero + up(4.5)), 62, 20
+		local at = hero + look * (10 + 16 * k) * wide + side * (4 - 3 * k) - up(3.2)
+		local lowest = ground.Y + 3 + 5 * smooth(S.rest - 1.1, S.rest - 0.5, s) -- he comes down again: the camera stays over the floor and over the heads
+		return CFrame.lookAt(V(at.X, math.max(at.Y, lowest), at.Z), hero + up(4.5 - 3 * smooth(S.rest - 1.1, S.rest - 0.5, s))), 62, 20
 	end)
 end
 
@@ -125,12 +131,18 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 		shows[c.character] = f
 		f.hero = function(): Vector3 return if c.root.Parent then c.root.Position else stand + up(S.high) end
 		if c.own then watch(f) end
-		local function later(s: number, what: () -> ()) task.delay(s, what) end
+		local function later(s: number, what: any, ...: any) task.delay(s, what, ...) end
 		local function sound(name: string, volume: number, speed: number) Kit.sound(if f.watched then SoundService else at, name, volume, speed) end
 		local top, ground = stand + up(S.top), Kit.ground(at)
 		local side = f.side :: Vector3
 		Void.wings(c.character, 1, S.rest - 0.4)
-		Void.sword(c.character, 0, S.rest - 0.3)
+		Void.sword(c.character, 1.35, S.toss)
+		Void.draw(c.character, S.toss + 0.1)
+		later(S.toss, Void.sword, c.character, 0, S.cut - S.toss + 0.02)
+		later(S.cut + 0.03, function() -- what was the hole is his sword again, longer than before
+			Void.sword(c.character, 1.5, S.rest - S.cut - 0.3)
+			Void.draw(c.character, S.rest - S.cut - 0.4)
+		end)
 		Void.shut(c.character, S.rest - 0.3)
 		Void.crack(Kit.ground(c.from.Position), 12, 1.6)
 		Void.seal(Kit.ground(c.from.Position), 18, 1.4)
@@ -144,12 +156,91 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 		local hole = stand - look * 17 + up(S.top + 12)
 		local lean = CFrame.lookAlong(Vector3.zero, look) * A(-0.2, 0, 0) -- the plane of its disk; X and Z lie in it
 		local function mid(s: number): Vector3 return hole:Lerp(Kit.palm(limbs.right) + up(1.6), smooth(S.squeeze, S.squeeze + 0.3, s) ^ 1.5) end
+		-- First it is his sword: it flies up, turns over and grows, then its splinters let go of each other and run round one point until nothing is left but black.
+		later(S.toss, function()
+			local life = S.call - S.toss + 0.06
+			local function pair_(name: string, x: number): any return { Kit.mesh(name, HIDDEN, 0.1, life + 0.1), Kit.mesh(name .. "Lit", HIDDEN, 0.1, life + 0.1, Void.lit(Void.tint(c.character, x))), x } end
+			local hilt, pieces = pair_("PrismHilt", 0.05), {}
+			for i = 1, 8 do pieces[i] = pair_("PrismSplinter" .. (i - 1) % 4 + 1, 0.05 + ((i - 1) % 4 + 1) * 0.13) end -- each of them twice: the second set shows itself only in the whirl
+			local tail = Void.beam(3, Void.tint(c.character, 0.3), S.tear - S.toss + 0.1, { bright = 2.2, clear = 0.15 })
+			local from = Kit.palm(limbs.right)
+			local middle = hole - up(9)
+			local function way(k: number): Vector3 return from:Lerp(middle, k) + up(7 * math.sin(k * math.pi)) end
+			sound("Whoosh", 1.4, 0.6)
+			sound("VoidCut", 1.2, 0.7)
+			local broken = false
+			during(life, function(t)
+				local s = S.toss + t * life
+				local fly = 1 - (1 - math.clamp((s - S.toss) / (S.tear - S.toss), 0, 1)) ^ 2.2
+				local whirl = math.clamp((s - S.tear) / (S.call - S.tear), 0, 1)
+				local long = 9 + 19 * fly
+				local at_ = way(fly)
+				local camera = workspace.CurrentCamera
+				local flat_ = CFrame.lookAt(at_, at_ + look) -- the plane in which it turns stands before the camera
+				local blade = flat_ * A(0, 0, -(1 - fly) * 4.5 * math.pi)
+				local thick = V(long, long, long * 1.3)
+				if whirl <= 0 then
+					for n = 1, 2 do Kit.put(hilt[n], blade, thick) end
+					for i = 1, 4 do for n = 1, 2 do Kit.put(pieces[i][n], blade * C(0, long * 0.03 * i * smooth(0.6, 1, fly), 0), thick) end end
+					tail.set(way(math.max(fly - 0.35, 0)), at_ + up(long * 0.4 * fly), 1 - smooth(0.8, 1, fly))
+					return
+				end
+				if not broken then
+					broken = true
+					for n = 1, 2 do Kit.hide(hilt[n]) end
+					sound("VoidShatter", 1.6, 0.6)
+					sound("VoidRecall", 1.4, 0.6)
+					Void.flare(hole, 26, 0.24, nil, Void.paints(c.character, 9))
+					Void.frames(hole, 14, 2.6, 44, 0.7, Void.paints(c.character, 6))
+					Kit.light(hole, WHITE, 50, 3, 0.25)
+					Kit.shake(top, 1.6, 0.25)
+				end
+				local eye = CFrame.lookAt(hole, if camera then camera.CFrame.Position else hole + look)
+				local out = 19 * (0.35 + 0.65 * smooth(0, 0.3, whirl)) * (1 - whirl ^ 2.2)
+				local small = 28 * (1 - 0.75 * whirl ^ 1.6)
+				for i, p in pieces do
+					local k = (i - 1) % 4 + 1
+					local a = i / 8 * TAU + whirl ^ 1.6 * 13
+					local mid_ = ({ 0.256, 0.479, 0.679, 0.936 })[k]
+					local cf = eye * A(0, 0, a) * C(out, 0, 0) * A(0, 0, -0.35 * (1 - whirl)) * C(0, -mid_ * small, 0) -- points along its way
+					for n = 1, 2 do Kit.put(p[n], cf, V(small, small, small * 1.3)) end
+					p[2].Color = Void.tint(c.character, p[3]):Lerp(GAS[2], whirl)
+				end
+			end, function()
+				for _, p in { hilt, table.unpack(pieces) } do
+					p[1]:Destroy()
+					p[2]:Destroy()
+				end
+			end)
+			for i = 1, math.ceil(12 * FX.quality) do -- everything runs together into the point
+				later(S.tear + 0.05 + (S.call - S.tear) * 0.7 * i / 12 - S.toss, function()
+					local out = (around(i * 2.4, 1, rng:NextNumber(-0.8, 0.8))).Unit
+					Void.ray(hole + out * 34, hole + out * 3, 1.4, Void.hue(i / 12), 0.22, { grow = 0.14 })
+				end)
+			end
+		end)
+		later(S.call - 0.08, function() -- and out of the point it opens
+			for i = 1, 2 do
+				local part, images = Kit.picture(ID.Ring, 2.4, 0.6)
+				during(0.5, function(t)
+					local wide_ = (if i == 1 then 120 else 80) * (1 - (1 - t) ^ 3) + 2
+					local camera = workspace.CurrentCamera
+					part.CFrame, part.Size = CFrame.lookAt(hole, if camera then camera.CFrame.Position else hole + look) * (if i == 1 then CFrame.identity else A(math.pi / 2 - 0.13, 0, 0)), V(wide_, wide_, 0.05)
+					for _, image in images do image.ImageColor3, image.ImageTransparency = GAS[i + 1], smooth(0.2, 1, t) end
+				end, function() part:Destroy() end)
+			end
+		end)
 		later(S.call - 0.1, function()
 			local begin = S.call - 0.1
 			local life = S.cut - begin
 			local shadow, shadows = Kit.picture(ID.PrismHole, 1.25, life + 0.1) -- always turned to who looks: the light bends round it from everywhere
 			local disk, gas = Kit.picture(ID.PrismDisk, 1.6, life + 0.1)
 			local cloud, clouds = Kit.picture(ID.PrismCloud, 1.3, life + 0.1)
+			local far, bows = Kit.picture(ID.PrismSwirl, 1.7, life + 0.1) -- the stars behind it are drawn out into arcs
+			local near, bends = Kit.picture(ID.PrismSwirl, 1.9, life + 0.1)
+			local rim, colours = Kit.picture(ID.PrismWheel, 1.3, life + 0.1) -- the outer edge of the disk keeps the colours of his sword
+			local jets = {}
+			for i = 1, 4 do jets[i] = Dawn.beam(1, if i <= 2 then rgb(150, 190, 255) else WHITE, life, { bright = 2, clear = 0.1 }) end -- two rays of light shoot out along its axis
 			local dust = Kit.spot(C(hole), 0.4, life)
 			for i, color in GAS do
 				Kit.emitter(dust, { Texture = ID.DawnChip, Color = ColorSequence.new(color), LightEmission = 1, LightInfluence = 0, Brightness = 3, Rate = 26 * FX.quality, Lifetime = range(0.6, 1.1), Speed = range(-46, -26), Shape = Enum.ParticleEmitterShape.Sphere,
@@ -173,6 +264,20 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 				shadow.CFrame, shadow.Size = roll, V(wide_, wide_, 0.05)
 				disk.CFrame, disk.Size = roll * A(math.pi / 2 - 0.13, 0, 0) * A(0, 0, -s * 1.5), V(wide_ * 1.75, wide_ * 1.75, 0.05)
 				cloud.CFrame, cloud.Size = roll * C(0, 0, 9 * k), V(230 * k, 150 * k, 0.05)
+				far.CFrame, far.Size = roll * C(0, 0, 7 * k) * A(0, 0, s * 0.55), V(190 * k, 190 * k, 0.05)
+				near.CFrame, near.Size = roll * C(0, 0, 4 * k) * A(0, 0, s * 1.5), V(118 * k, 118 * k, 0.05)
+				rim.CFrame, rim.Size = roll * A(math.pi / 2 - 0.13, 0, 0) * C(0, 0, 0.3) * A(0, 0, -s * 0.9), V(wide_ * 1.5, wide_ * 1.5, 0.05)
+				local gone = smooth(0, 0.7, shut)
+				for _, image in bows do image.ImageTransparency = 0.4 + 0.6 * gone end
+				for _, image in bends do image.ImageTransparency = 0.1 + 0.9 * gone end
+				for _, image in colours do image.ImageTransparency = 0.55 + 0.45 * gone end
+				local axis = (roll * A(-0.13, 0, 0)).UpVector
+				local shot = smooth(begin + 0.25, begin + 0.6, s) * (1 - gone)
+				for i, jet in jets do
+					local way = axis * (if i % 2 == 0 then 1 else -1)
+					local thin = if i > 2 then 0.35 else 1
+					jet.set(at_ + way * CORE * 1.02 * k, at_ + way * (CORE + 62 * shot + 3 * math.sin(s * 31 + i)), math.max(shot, 0.001) * thin * (4.4 + 0.7 * math.sin(s * 43)))
+				end
 				for _, image in shadows do image.ImageTransparency = 0 end
 				for _, image in gas do image.ImageTransparency = 0.3 end
 				for _, image in clouds do image.ImageTransparency = 0.25 + 0.75 * smooth(0, 0.6, shut) end
@@ -181,6 +286,9 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 				shadow:Destroy()
 				disk:Destroy()
 				cloud:Destroy()
+				far:Destroy()
+				near:Destroy()
+				rim:Destroy()
 			end)
 		end)
 		local paints = {}
@@ -199,10 +307,10 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 			local paint, pale = paints[i], Heroes.list[kind].pale
 			local path = spiral(math.pi * (0.75 + 1.5 * (i * 0.37 % 1)), 46, 9 * math.sin(i * 2.1), 0.75)
 			later(taken(i) - FLIGHT, function()
-				for n = 0, if FX.quality >= 0.6 then 2 else 0 do
-					later(taken(i) - FLIGHT + n * 0.05, function() Void.quill(FLIGHT, 7 - 2 * n, function(t) return path(t) + up(n * 2.2 * (1 - t)) end, nil, i + n, if n == 1 then pale else paint) end)
+				for n = 0, 0 do -- one each: sword, hole and ground come first
+					later(taken(i) - FLIGHT + n * 0.05, function() Void.quill(FLIGHT, 5, function(t) return path(t) + up(n * 2.2 * (1 - t)) end, nil, i + n, if n == 1 then pale else paint) end)
 				end
-				sign(kind, path(0), 6, 14, 3.4)
+				sign(kind, path(0), 3, 12, 2.6)
 				sound("Whoosh", 0.5, 0.7 + i * 0.06)
 			end)
 			later(taken(i), function()
@@ -212,21 +320,48 @@ function Ten.bind(Void: any): ((any) -> (), (any, string, { any }) -> ())
 				sound("DawnGlint", 0.7, 0.5 + i * 0.07)
 			end)
 		end
-		for i = 1, math.ceil(26 * FX.quality) do -- the floor breaks up and flies in
-			local foot = ground + around(i * 2.4, 5 + 22 * (i * 0.37 % 1)) - look * 8
-			local begin = S.call + 0.1 + 0.95 * (i * 0.61 % 1)
+		-- The ground: it cracks, whole pieces of it with grass on top come loose, hang for a moment and are pulled in, stones and trees with them.
+		later(S.call - 0.05, function()
+			local time = S.squeeze - S.call + 0.4
+			Void.crack(ground, 74, time, GAS[2])
+			Void.crack(ground - look * 6, 46, time, GAS[3])
+			Kit.shake(ground, 2.4, 0.6)
+			sound("VoidDrop", 1.5, 0.5)
+			sound("VoidFall", 1.3, 0.6)
+		end)
+		local SOIL = rgb(122, 84, 58)
+		local clods = math.ceil(30 * FX.quality)
+		for i = 1, clods do
+			local kind = if i % 7 == 3 then "tree" elseif i % 3 == 0 then "stone" else "sod"
+			local size = if kind == "sod" then 5 + 5 * (i * 0.29 % 1) elseif kind == "tree" then 7.5 else 1.8 + 2.4 * (i * 0.29 % 1)
+			local foot = ground - look * (8 + 22 * (i * 0.37 % 1)) + side * 38 * math.sin(i * 2.4) -- never between him and the camera
+			local begin = S.call - 0.05 + (S.full - S.call - 0.95) * (i * 0.61 % 1)
 			later(begin, function()
-				local stone = i % 3 ~= 0
-				local part = if stone then Kit.mesh("Boulder", HIDDEN, 0.1, 1.3, { Material = Enum.Material.Rock, TextureID = "", Color = rgb(58, 62, 96) }) else Kit.mesh("PrismCrystal", HIDDEN, 0.1, 1.3, Void.lit(Void.hue(i / 26)))
-				local size, whirl = 1.6 + 2.4 * (i * 0.29 % 1), spiral(i * 1.7, 44, 0, 0.5)
-				during(0.9 + 0.3 * (i * 0.43 % 1), function(t)
-					local p = (foot + up(16 * t)):Lerp(whirl(t), smooth(0.15, 0.75, t))
-					Kit.put(part, C(p) * A(t * 7 + i, t * 5, i), Vector3.one * (size * math.min(t * 8, 1) * (1 - 0.8 * smooth(0.75, 1, t)) + 0.005))
-				end, function() part:Destroy() end)
+				local life = 1 + 0.25 * (i * 0.43 % 1)
+				local piece = if kind == "stone" then Kit.mesh("Boulder", HIDDEN, 0.1, life + 0.1, { Material = Enum.Material.Rock, TextureID = "", Color = rgb(112, 108, 124) })
+					else Kit.mesh(if kind == "tree" then "LandTree" elseif i % 2 == 0 then "LandSodA" else "LandSodB", HIDDEN, 0.1, life + 0.1)
+				local sense = if i % 5 == 0 then -1 else 1
+				during(life, function(t)
+					local free = smooth(0, 0.32, t) -- it breaks out and tilts
+					local pull = smooth(0.26, 0.86, t) ^ 1.3
+					local off = foot + up(6 * free + 7 * t) - hole
+					local deep = off:Dot(look)
+					local flat_ = (off - look * deep) * (1 - 0.72 * pull) -- it runs round the hole, ever closer
+					local p = hole + CFrame.fromAxisAngle(look, sense * 3.4 * pull ^ 1.4):VectorToWorldSpace(flat_) + look * (deep + (3 - deep) * pull)
+					local turn = A(0.35 * free * math.sin(i) + pull * 6, i + pull * 5, 0.35 * free * math.cos(i * 1.7))
+					local k = 1 - 0.9 * smooth(0.7, 1, t)
+					Kit.put(piece, C(p) * turn, V(size * k, size * k * (1 + 0.9 * smooth(0.7, 1, t)), size * k)) -- the pull draws it out
+				end, function() piece:Destroy() end)
 			end)
 		end
-		for i = 1, math.ceil(30 * FX.quality) do -- light itself is drawn in
-			later(S.call + 0.2 + (S.full - S.call) * i / math.ceil(30 * FX.quality), function()
+		for i = 1, math.ceil(12 * FX.quality) do -- dust in long threads from the ground up into it
+			later(S.call + 0.1 + (S.full - S.call - 0.3) * i / math.ceil(12 * FX.quality), function()
+				local foot = ground + around(i * 2.4, 8 + 20 * (i * 0.37 % 1)) - look * 6
+				Void.ray(foot, hole + (foot - hole).Unit * CORE, 2.6, SOIL:Lerp(GAS[2], 0.45), 0.55, { grow = 0.34, clear = 0.35 })
+			end)
+		end
+		for i = 1, math.ceil(20 * FX.quality) do -- light itself is drawn in
+			later(S.call + 0.2 + (S.full - S.call) * i / math.ceil(20 * FX.quality), function()
 				local way = (look * rng:NextNumber(-0.2, 1) + around(rng:NextNumber(0, TAU), 1, rng:NextNumber(-0.8, 0.8))).Unit
 				Void.ray(hole + way * rng:NextNumber(48, 80), hole + way * CORE, 1.3, GAS[i % #GAS + 1], 0.4, { grow = 0.22 })
 			end)

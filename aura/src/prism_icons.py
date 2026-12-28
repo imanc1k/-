@@ -50,7 +50,7 @@ class Icon:
         self.lay(mask, col, .7)
 
 NIGHT, STEEL, ICE = (52, 44, 112), (112, 96, 196), (235, 250, 255)
-def sword(k, at, scale, angle, light=(60, 220, 255), roll=0): k.shape('PrismSword', at, scale, (0, roll, angle), NIGHT, STEEL); k.shape('PrismSwordLit', at, scale, (0, roll, angle), light, ICE)
+def sword(k, at, scale, angle, light=(60, 220, 255), roll=0): k.shape('PrismBrand', at, scale, (0, roll, angle), NIGHT, STEEL); k.shape('PrismBrandLit', at, scale, (0, roll, angle), light, ICE)
 def feather(k, name, at, scale, angle, x): c = hue(x); k.shape('PrismShard' + name, at, scale, (0, 0, angle), c, c * .5 + 127); k.shape('PrismCore' + name, at, scale * np.array((.8, .9, 1)), (0, 0, angle), ICE, soft=0, bare=True)
 icons = []
 k = Icon(); k.arc(.92, .2, 200, 340, lambda t: hue(.5 + .4 * t)); k.shape('PrismCrystal', (.06, .3), np.array((.95, .56, .9)), (0, 20, -12), (255, 110, 30), (255, 226, 90)); k.shape('PrismHand', (.12, -.86), 1.0, (8, 0, 4), (92, 50, 190), (190, 90, 255)); icons.append(k)  # the theft
