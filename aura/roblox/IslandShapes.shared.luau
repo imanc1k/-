@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
 local Styles = require(ReplicatedStorage:WaitForChild("BaseStyles")) :: any
+local Pillar = require(ReplicatedStorage:WaitForChild("PillarFX")) :: any
 local block, V, C, A = Kit.block, Vector3.new, CFrame.new, CFrame.Angles
 local M = Enum.Material
 local function rgb(r: number, g: number, b: number): Color3 return Color3.fromRGB(r, g, b) end
@@ -305,7 +306,7 @@ local function blossom(m: Instance, at: CFrame, k: number) -- a cherry tree
 	for n = 0, 2 do block(m, at, V(2.6 - n * 0.5, 5.6, 2.6 - n * 0.5) * k, C(V(n * 0.7, 2.4 + n * 5, 0) * k) * A(0, 0, -0.14), rgb(108, 72, 60), M.Wood) end
 	for n, b in { { 1.6, 20, 0, 14 }, { 8, 16.6, 3, 10 }, { -5.6, 16.6, -2, 11 }, { 2.4, 15.6, -7, 10 } } do round(m, at * (V(b[1], b[2], b[3]) * k), b[4] * k, if n % 2 == 0 then ROSE else PINK) end
 end
-local FLOW = "rbxassetid://__FLOW__"
+local FLOW = "rbxassetid://__STREAM__"
 local function waterfall(m: Instance, at: CFrame, high: number) -- from an island down into a pond, `at`: the middle of the pond
 	local sheet = soft(block(m, at, V(8, high, 0.8), C(0, high / 2, 2), rgb(120, 206, 250), M.Glass))
 	sheet.Transparency = 0.35
@@ -393,19 +394,7 @@ local function windpad(m: Instance, at: Vector3)
 	disc(m, o, 0, 0, 11, 0.2, STONE, M.Marble)
 	disc(m, o, 0, 0, 9.4, 0.24, rgb(126, 206, 214), M.SmoothPlastic)
 	disc(m, o, 0, 0, 5, 0.28, PALE, M.Marble)
-	for k, wide in { 7, 4 } do -- the wind itself
-		local foot = soft(block(m, o, V(0.2, 0.2, 0.2), C(0, 0.3, 0), PALE))
-		foot.Transparency = 1
-		local low, top = Instance.new("Attachment"), Instance.new("Attachment")
-		top.Position = V(0, 30 - k * 8, 0)
-		low.Parent, top.Parent = foot, foot
-		local beam = Instance.new("Beam")
-		beam.Attachment0, beam.Attachment1 = low, top
-		beam.Width0, beam.Width1, beam.Segments, beam.FaceCamera = wide, wide * 0.6, 1, true
-		beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = FLOW, Enum.TextureMode.Wrap, 14, 1.1 + k * 0.4
-		beam.Color, beam.Transparency = ColorSequence.new(rgb(214, 250, 246)), NumberSequence.new(0.35, 1)
-		beam.LightInfluence, beam.LightEmission, beam.Parent = 0.3, 0.4, foot
-	end
+	Pillar.wind(m, at + V(0, 0.4, 0), rgb(70, 214, 236))
 end
 -- Old ruins on the meadow: something to hide behind and to run round. Out of the arena, beside the roads.
 local function ruins(m: Instance)

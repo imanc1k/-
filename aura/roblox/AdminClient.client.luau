@@ -58,7 +58,7 @@ hint()
 -- The window -----------------------------------------------------------------------------------------------------------
 local sheet = Parts.sheet(home, "AdminMenu", 21, "АДМИНКА", Vector2.new(940, 540), "crown", 62)
 local menu, window, growth = sheet.gui, sheet.window, sheet.growth
-local note = text(window, "", 13, SOFT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0.5, 0, 0, 38), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, Font = BLACK })
+local note = text(window, "", 13, SOFT, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 0), Size = UDim2.new(0.42, 0, 0, 38), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, Font = BLACK })
 Parts.kit.ink(note)
 local chosen = player
 local refresh: () -> ()

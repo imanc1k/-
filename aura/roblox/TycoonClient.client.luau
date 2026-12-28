@@ -15,7 +15,7 @@ local world = workspace:WaitForChild("Tycoon")
 local player = Players.LocalPlayer
 local Kit = require(ReplicatedStorage:WaitForChild("UiKit")) :: any
 local GOLD, GREEN, RED = Color3.fromRGB(255, 205, 70), Color3.fromRGB(70, 215, 100), Color3.fromRGB(190, 55, 55)
-local GLOW, RING, FLOW = "rbxassetid://__GLOWWHITE__", "rbxassetid://__RINGWHITE__", "rbxassetid://__FLOW__"
+local GLOW, RING, FLOW = "rbxassetid://__GLOWWHITE__", "rbxassetid://__RINGWHITE__", "rbxassetid://__STREAM__"
 
 local function tween(item: Instance, time: number, goal: { [string]: any }, style: Enum.EasingStyle?)
 	TweenService:Create(item, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()

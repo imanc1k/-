@@ -7,6 +7,7 @@ local Data = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Tycoon = require(ReplicatedStorage:WaitForChild("TycoonData")) :: any
 local Heroes = require(ReplicatedStorage:WaitForChild("HeroData")) :: any
+local Pillar = require(ReplicatedStorage:WaitForChild("PillarFX")) :: any
 local FX = require(ReplicatedStorage:WaitForChild("CombatFX")) :: any
 local Scene = require(ReplicatedStorage:WaitForChild("UltScene")) :: any
 local remote = ReplicatedStorage:WaitForChild("Hill") :: RemoteEvent
@@ -145,7 +146,7 @@ end
 
 -- Crates --------------------------------------------------------------------------------------------------------------------------
 type Piece = { part: BasePart, kind: string, home: CFrame }
-type Chest = { model: Instance, pieces: { Piece }, place: CFrame, born: number, at: Vector3, gold: boolean, color: Color3, lamp: BasePart, ray: Beam, landed: boolean, opened: number?, burst: boolean, phase: number }
+type Chest = { model: Instance, pieces: { Piece }, place: CFrame, born: number, at: Vector3, gold: boolean, color: Color3, lamp: BasePart, ray: BasePart, landed: boolean, opened: number?, burst: boolean, phase: number }
 local chests: { Chest } = {}
 local yard = world:WaitForChild("Crates")
 local BLUE = Color3.fromRGB(120, 200, 255)
@@ -165,10 +166,7 @@ local function arrive(m: Instance)
 	local lamp = solid(Vector3.one * 0.2, color) -- a ray that can be seen from every base
 	lamp.Name, lamp.Transparency, lamp.CFrame = "CrateLight", 1, C(at + V(0, 4, 0))
 	lamp.Parent = m
-	local ray = ribbon(lamp, V(0, -3.6, 0), V(0, 85, 0), if gold then 9 else 6, FLOW)
-	ray.TextureMode, ray.TextureLength, ray.TextureSpeed = Enum.TextureMode.Static, 40, 0.4
-	ray.Color, ray.Transparency = ColorSequence.new(color), NumberSequence.new(if gold then 0.1 else 0.25, 1)
-	ray.Width1 = 1.5
+	local ray = Pillar.light(m, at + V(0, 0.4, 0), color, gold)
 	table.insert(chests, { model = m, pieces = pieces, place = place, born = m:GetAttribute("Born"), at = at, gold = gold, color = color, lamp = lamp, ray = ray, landed = false, burst = false, phase = at.X })
 	if workspace:GetAttribute("Event") ~= "rain" and workspace:GetServerTimeNow() - m:GetAttribute("Born") < 2 then
 		if m:GetAttribute("High") then
@@ -246,7 +244,7 @@ local function spill(c: Chest) -- the moment the lid flies open
 		local spot = ringOut(c.at + V(0, 2.2, 0), c.color, if c.gold then 22 else 13)
 		FX.sound(spot, "HitSound", 0.7, 0.8)
 		FX.sound(spot, "DawnGlint", 0.9, if c.gold then 0.8 else 1)
-		local shaft = ribbon(c.lamp, V(0, -2.2, 0), V(0, 9, 0), 3.4, FLOW) -- light out of the open chest
+		local shaft = ribbon(c.lamp, V(0, -2.2, 0), V(0, 9, 0), 5, "rbxassetid://__DAWNSHINE__") -- light out of the open chest
 		shaft.TextureMode, shaft.TextureLength, shaft.TextureSpeed = Enum.TextureMode.Static, 14, 1.4
 		shaft.Color, shaft.Width1 = ColorSequence.new(PALE, c.color), 6.5
 		shaft.Transparency = NumberSequence.new(0.35, 1)
@@ -274,7 +272,7 @@ local function crates(server: number) -- every frame
 		local opened = c.model:GetAttribute("Opened")
 		if opened and not c.opened then
 			c.opened = os.clock() -- his own clock from here on: the message may come a little late, nothing of it is left out
-			c.ray.Enabled = false
+			Pillar.stop(c.ray)
 			if (eye - c.at).Magnitude < 160 then FX.sound(c.lamp, "Whoosh", 0.5, 0.7) end
 		end
 		if c.opened then
