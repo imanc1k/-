@@ -1024,6 +1024,32 @@ local DUMMIES: { Dummy } = {
 }
 local SIGHT, LEASH, RANGE = 14, 18, 5.5 -- when it notices a player, how far from its place it follows, when it hits
 local dummies: { [Model]: boolean } = {}
+-- Two bodies inside each other each take the other for the ground and rise into the sky together. So bots are air to each other, and they keep apart.
+local BOTS, APART, HIGH = "Bots", 5.5, 14 -- the group, the room each of them wants, how far above his place he can only have got by mistake
+local Physics = game:GetService("PhysicsService")
+Physics:RegisterCollisionGroup(BOTS)
+Physics:CollisionGroupSetCollidable(BOTS, BOTS, false)
+local function join(dummy: Model) -- also what is put on him later
+	local function one(p: Instance) if p:IsA("BasePart") then p.CollisionGroup = BOTS end end
+	for _, p in dummy:GetDescendants() do one(p) end
+	dummy.DescendantAdded:Connect(one)
+end
+local function room(dummy: Model, root: BasePart): Vector3 -- the way out of the others
+	local push = Vector3.zero
+	for other in dummies do
+		local his = if other ~= dummy and other.Parent == dummy.Parent then other:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+		if not his then continue end
+		local way = (root.Position - his.Position) * Vector3.new(1, 0, 1)
+		local far = way.Magnitude
+		if far >= APART or math.abs(root.Position.Y - his.Position.Y) > 12 then continue end
+		if far < 0.1 then -- exactly in one place: each goes his own way
+			local turn = (dummy:GetAttribute("Number") or 0) * 2.4
+			way, far = Vector3.new(math.cos(turn), 0, math.sin(turn)), 1
+		end
+		push += way.Unit * (APART - math.min(far, APART))
+	end
+	return push
+end
 
 local function findPlayer(from: Vector3, home: Vector3, sight: number?): BasePart?
 	local best, nearest = nil, sight or SIGHT
@@ -1039,7 +1065,7 @@ local function findPlayer(from: Vector3, home: Vector3, sight: number?): BasePar
 end
 
 local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dummy, home: Vector3)
-	local index, nextHit = 0, 0
+	local index, nextHit, aloft = 0, 0, 0
 	while dummy.Parent and root.Parent and humanoid.Health > 0 do
 		task.wait(0.1)
 		if workspace:GetAttribute("Event") == "eclipse" and not info.once and not dummy:GetAttribute("Caged") then -- the giant needs the arena
@@ -1052,7 +1078,10 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 			dummy.Parent = workspace
 			root:SetNetworkOwner(nil)
 		end
-		if root.Position.Y < home.Y - 25 then -- fell off the map
+		local free = not root.Anchored and not humanoid.PlatformStand and readyRoot(dummy) ~= nil
+		aloft = if free and root.Position.Y > home.Y + HIGH then aloft + 1 else 0 -- a power may lift him, but then he is not free
+		if root.Position.Y < home.Y - 25 or aloft > 15 then -- fell off the map, or hangs in the sky
+			aloft = 0
 			root.AssemblyLinearVelocity = Vector3.zero
 			dummy:PivotTo(CFrame.new(home))
 		end
@@ -1063,7 +1092,10 @@ local function live(dummy: Model, humanoid: Humanoid, root: BasePart, info: Dumm
 		local target = if info.fights then findPlayer(root.Position, home, info.sight) else nil
 		local goal = if target then target.Position else home
 		local way = (goal - root.Position) * Vector3.new(1, 0, 1)
-		if way.Magnitude > (if target then RANGE * 0.8 else 2) then
+		local out = room(dummy, root)
+		if out.Magnitude > 0.8 then
+			humanoid:MoveTo(root.Position + out.Unit * 4 + (if way.Magnitude > RANGE * 0.8 then way.Unit * 3 else Vector3.zero))
+		elseif way.Magnitude > (if target then RANGE * 0.8 else 2) then
 			humanoid:MoveTo(goal)
 		else
 			humanoid:MoveTo(root.Position)
@@ -1129,6 +1161,7 @@ local function dress(dummy: Model, info: Dummy)
 	end
 end
 
+local count = 0
 local function spawnDummy(info: Dummy): Model?
 	if info.wanted and not info.wanted() then return nil end
 	local home = info.home or Vector3.new(info.x, 4, workspace:GetAttribute("DummyRow") or -33) -- so far from the hill in the middle that he leaves its king alone. The attribute is for the tests
@@ -1152,6 +1185,9 @@ local function spawnDummy(info: Dummy): Model?
 	dummy.Parent = workspace
 	local root = dummy:FindFirstChild("HumanoidRootPart") :: BasePart
 	root:SetNetworkOwner(nil)
+	count += 1
+	dummy:SetAttribute("Number", count)
+	join(dummy)
 	dummies[dummy] = true
 	CollectionService:AddTag(dummy, "Dummy")
 	task.spawn(live, dummy, humanoid, root, info, home)

@@ -380,6 +380,8 @@ function M:SetTextureOffset(offset) self._offset = offset end
 function M:Emit(count) Sim.emit(self, count or 16) end
 function M:Clear() if self._list then table.clear(self._list) end end
 function M:TakeDamage(d) self.Health -= d end
+function M:RegisterCollisionGroup() end
+function M:CollisionGroupSetCollidable() end
 function M:MoveTo(goal) self._goal = goal end
 function M:ChangeState(new)
 	local old = self._state or Enum.HumanoidStateType.Running
