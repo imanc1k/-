@@ -1209,10 +1209,10 @@ Moves.stances.light = newStance(1.3, J({ -- hangs in the air with open palms
 	Root = { 3, 0, 0 }, P = { 0, 0.85, 0 }, W = { 3, 0, 0 }, N = { -6, 0, 0 }, RS = { 16, 0, 40 }, RE = 22, LS = { 16, 0, -40 }, LE = 22,
 	RH = { 12, 0, 3 }, RK = -34, LH = { -4, 0, -3 }, LK = -14,
 }), { P = { 0, 0.4, 0 }, Root = -4, RS = { 6, 0, 12 }, LS = { 6, 0, -12 }, RH = -5, RK = 10, LH = -3, LK = -8 }, J({ W = { -8, 0, 0 }, N = { 8, 0, 0 }, RS = { -30, 0, 34 }, RE = 14, LS = { -30, 0, -34 }, LE = 14 }), { P = { 0, 2.4, 0 } })
-Moves.stances.void = newStance(1.3, J({ -- hangs on his wings, the blade low behind him, the left hand open: it wants something
-	Root = { 2, -16, 0 }, P = { 0, 0.55, 0 }, W = { 6, -8, 0 }, N = { -6, 20, 0 }, RS = { -14, 0, 34 }, RE = 16, LS = { 34, 0, -26 }, LE = 44,
+Moves.stances.void = newStance(1.3, J({ -- hangs on his wings, the right arm out and low so that arm and blade are one line, the left hand open: it wants something
+	Root = { 2, -16, 0 }, P = { 0, 0.55, 0 }, W = { 6, -8, 0 }, N = { -6, 20, 0 }, RS = { -8, 0, 52 }, RE = 6, LS = { 34, 0, -26 }, LE = 44,
 	RH = { 20, 0, 4 }, RK = -48, LH = { -8, 0, -5 }, LK = -16,
-}), { P = { 0, 0.32, 0 }, Root = -4, RS = { 5, 0, 8 }, LS = { 7, 0, -8 }, LE = -8, RH = -5, RK = 9, LH = -3, LK = -8 }, J({ W = { -22, 0, 0 }, N = { 22, 0, 0 }, RS = { -40, 0, 30 }, RE = 10, LS = { -34, 0, -24 }, LE = 18 }), { P = { 0, 2.4, 0 } })
+}), { P = { 0, 0.32, 0 }, Root = -4, RS = { 3, 0, 5 }, LS = { 7, 0, -8 }, LE = -8, RH = -5, RK = 9, LH = -3, LK = -8 }, J({ W = { -22, 0, 0 }, N = { 22, 0, 0 }, RS = { -34, 0, 50 }, RE = 6, LS = { -34, 0, -24 }, LE = 18 }), { P = { 0, 2.4, 0 } })
 Moves.stances.poison = newStance(1, J(with({ -- a snake about to strike
 	Root = { 0, -30, 0 }, P = { 0, -0.42, 0 }, W = { -14, -10, 0 }, N = { 12, 38, 0 }, RS = { 104, -18, 8 }, RE = 78, LS = { 62, 12, -18 }, LE = 92,
 }, LEFT_FORWARD)), with({ W = { 4, 8, 0 }, RS = { -12, 10, 4 }, RE = 16, LS = { 14, -8, 0 }, LE = -18 }, LOWER_LEFT), J({ W = { -16, 0, 0 }, N = { 14, 0, 0 }, RS = { 40, 0, 20 }, RE = 88, LS = { 26, 0, -20 }, LE = 88 }), {})

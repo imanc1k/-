@@ -60,25 +60,42 @@ def bone_lit():
     return m
 
 
-# The sword: hand at 0, point at 1. One long back of night with teeth, before it a blade of light that is wider than the back; between them a gap one can see through.
-SPINE = np.linspace(.14, 1, 12)
-def sword():
-    q = (SPINE - .14) / .86; w = np.interp(q, (0, .08, .5, .82, 1), (.05, .068, .056, .042, 0)); m = leaf([(-.012 - .02 * math.sin(math.pi * t) + .035 * t ** 3, z) for t, z in zip(q, SPINE)], w * 1.05, w * .3, [(.62, .24)] * 12, thick=.02, ridge=1.5)
-    for i, z in enumerate((.3, .45, .59, .72)):  # teeth on the back
-        k = 1 - .17 * i; m = m + leaf([(-.055, z), (-.095 * k - .01, z + .045), (-.125 * k - .012, z + .105)], (.026 * k, .018 * k, 0), (.026 * k, .018 * k, 0), [(.7, .3)] * 3, thick=.014, ridge=1.5)
-    for s in (1, -1):  # guard: two horns on each side, the front one sweeps along the blade
-        for ang, long, w0 in ((74, .22, .034), (118, .13, .026)):
-            a = math.radians(ang); u = np.linspace(0, 1, 6); c = [(s * math.sin(a - .75 * t) * long * t, .1 + math.cos(a - .75 * t) * long * t) for t in u]; w = w0 * np.array([.8, 1, .9, .66, .36, 0]); m = m + leaf(c, w, w, [(.75 - .1 * t, .3) for t in u], thick=.02, ridge=1.4)
-    m = m + sweep([(0, 0, .13), (0, 0, .07), (0, 0, -.16)], (.022, .016, .013), 6, (.4, .3, .2), L, flat=True)
-    for z in (-.12, -.08, -.04, 0): m = m + sweep([(0, 0, z - .006), (0, 0, z + .006)], (.018, .018), 6, .55, L, flat=True)
+# The sword: hand at 0, point at 1, both edges alike. The blade is not one piece: four splinters float over a hilt with wings, each an arrowhead with a back of night and two edges of light.
+# They hang loose while he rests and snap together when he strikes (VoidFX moves them), so every splinter is a shape of its own; the gaps have the form of a V and a thread of light runs through them.
+CUTS = ((.15, .375), (.385, .585), (.595, .775), (.785, 1.1))
+WIDE = lambda z: np.interp(z, (.15, .3, .6, .8, .93, 1.1), (.092, .084, .076, .074, .056, 0))
+def swept(m, k=.62): m.v[:, 2] -= k * np.abs(m.v[:, 0]); return m
+
+
+def splinter(i):  # (night, light)
+    a, b = CUTS[i]; last = i == 3; q = np.linspace(0, 1, 9); z = a + (b - a) * q
+    w = WIDE(z) * (np.interp(q, (0, .13, .3, 1), (.62, 1.22, 1.02, .98)) if not last else np.interp(q, (0, .1, .24, 1), (.62, 1.24, 1.04, 1))); core = np.interp(q, (0, .16, .8, 1), (.02, .054, .05, .03)) * (1 if not last else np.interp(q, (0, .72, 1), (1, .1, 0)))
+    dark = swept(leaf(np.column_stack([z * 0, z]), core, core, [(.5, .2)] * 9, thick=.02)); lit = None
+    for s in (1, -1):
+        mid, half = (core + w) / 2 + .003, np.maximum((w - core) / 2, 0); e = leaf(np.column_stack([s * mid, z]), half, half, .8, thick=.009); lit = e if lit is None else lit + e
+        x = w[1] * 1.0; u = np.linspace(0, 1, 4); lit = lit + leaf(np.column_stack([s * (x + .026 * u - .002), a + (b - a) * .13 - .02 + .07 * u ** 1.5]), np.array([.016, .014, .008, 0]), np.array([.016, .014, .008, 0]), .8, thick=.008)  # a hook where it is widest
+    lit = swept(lit); m = (a + b) / 2 - .03 - (.05 if last else 0); return dark, lit + swept(leaf([(0, m - .034), (0, m), (0, m + .034)], (0, .012, 0), (0, .012, 0), .95, thick=.03))  # and a rune on its back
+
+
+SPLINTERS = [splinter(i) for i in range(4)]
+def hilt():  # guard: three feathers of night on each side that rise towards the blade; the grip with its rings; a claw at the end
+    m = sweep([(0, 0, .15), (0, 0, .09), (0, 0, .03), (0, 0, -.17)], (.03, .036, .017, .014), 6, (.45, .35, .22, .2), L, flat=True, squash=[(1, .8)] * 4)
+    for s in (1, -1):
+        for ang, long, w0, z0 in ((88, .3, .03, .085), (62, .2, .022, .11), (118, .17, .021, .06)):
+            a = math.radians(ang); u = np.linspace(0, 1, 7); c = [(s * math.sin(a - .8 * t) * long * t, z0 + math.cos(a - .8 * t) * long * t) for t in u]; w = w0 * np.array([.7, 1, .95, .8, .56, .28, 0]); m = m + leaf(c, w, w, [(.72, .3)] * 7, thick=.02)
+        m = m + leaf([(s * .008, -.16), (s * .034, -.2), (s * .022, -.255)], (.011, .013, 0), (.011, .013, 0), [(.6, .3)] * 3, thick=.016)
+    for z in (-.14, -.1, -.06, -.02): m = m + sweep([(0, 0, z - .006), (0, 0, z + .006)], (.02, .02), 6, .55, L, flat=True)
     return m
 
 
-def sword_lit():
-    q = (SPINE - .14) / .86; w = np.interp(q, (0, .07, .3, .62, .86, 1), (.03, .078, .07, .066, .05, 0)); m = leaf([(.032 - .012 * math.sin(math.pi * t) - .006 * t, z + .012) for t, z in zip(q, SPINE)], w * .16, w, .8, thick=.012, ridge=1.6)
-    m = m + sweep([(0, 0, .06), (0, 0, .1), (0, 0, .15)], (0, .044, 0), 4, 1, L, flat=True) + sweep([(0, 0, -.16), (0, 0, -.19), (0, 0, -.25)], (.008, .03, 0), 4, 1, L, flat=True)  # hearts in guard and pommel
-    for z in (.34, .48, .61): m = m + leaf([(-.03, z), (-.03, z + .03), (-.024, z + .06)], (0, .01, 0), (0, .01, 0), .9, thick=.03)  # holes in the back, light behind them
+def hilt_lit():
+    m = sweep([(0, 0, .035), (0, 0, .095), (0, 0, .165)], (0, .036, 0), 4, 1, L, flat=True, squash=[(1, 1.5)] * 3) + sweep([(0, 0, -.18), (0, 0, -.215), (0, 0, -.27)], (0, .022, 0), 4, 1, L, flat=True) + sweep([(0, 0, .1), (0, 0, .6), (0, 0, 1)], (.007, .006, .002), 4, 1, L)
+    for s in (1, -1):
+        a = math.radians(88); u = np.linspace(.2, 1.1, 6); c = [(s * math.sin(a - .8 * t) * .3 * t, .085 + math.cos(a - .8 * t) * .3 * t) for t in u]; w = np.array([.004, .009, .009, .008, .006, 0]); m = m + leaf(c, w, w, .9, thick=.03)
     return m
+def whole(part, k):
+    for one in SPLINTERS: part = part + one[k]
+    return part
 
 
 def tone(seed, lift=0.):
@@ -173,7 +190,8 @@ def pair(name, two): return {name: lambda: two[0], name + 'Lit': lambda: two[1]}
 def mirrored(m): return m.move(size=(-1, 1, 1))
 P_ = pauldron()
 PARTS = {'PrismShardA': lambda: shard(.24, 4, 2), 'PrismShardB': lambda: shard(.12, 5, 7), 'PrismCoreA': lambda: shard(.24, 4, 2, True), 'PrismCoreB': lambda: shard(.12, 5, 7, True), 'PrismBone': bone, 'PrismBoneLit': bone_lit, 'PrismBoneL': lambda: mirrored(bone()), 'PrismBoneLitL': lambda: mirrored(bone_lit()),
-         'PrismSword': sword, 'PrismSwordLit': sword_lit, **pair('PrismPlate', plate()), 'PrismPauldron': lambda: P_[0], 'PrismPauldronLit': lambda: P_[1], 'PrismPauldronL': lambda: mirrored(P_[0]), 'PrismPauldronLitL': lambda: mirrored(P_[1]),
+         'PrismBrand': lambda: whole(hilt(), 0), 'PrismBrandLit': lambda: whole(hilt_lit(), 1), 'PrismHilt': hilt, 'PrismHiltLit': hilt_lit,
+         **{f'PrismSplinter{i + 1}{n}': (lambda i=i, k=k: SPLINTERS[i][k]) for i in range(4) for k, n in enumerate(('', 'Lit'))}, **pair('PrismPlate', plate()), 'PrismPauldron': lambda: P_[0], 'PrismPauldronLit': lambda: P_[1], 'PrismPauldronL': lambda: mirrored(P_[0]), 'PrismPauldronLitL': lambda: mirrored(P_[1]),
          **pair('PrismBracer', bracer()), **pair('PrismCrown', crown()), 'PrismCrystal': crystal, 'PrismHand': lambda: hand(False), 'PrismHandLit': lambda: hand(True), 'PrismArc': arc, 'PrismArrow': arrow}
 
 if __name__ == '__main__':

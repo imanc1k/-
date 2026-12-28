@@ -228,6 +228,63 @@ function Void.hole(at: Vector3, size: number, life: number, character: Model?, g
 	end)
 end
 
+-- The light of his sword without its body: a blade that flies, falls or stands somewhere. path: where its hand is (point along +Y) and how long it is, 0 to 1.
+function Void.ghost(life: number, paint: Color3, path: (number) -> (CFrame, number), clear: number?)
+	local part = Kit.mesh("PrismBrandLit", HIDDEN, 0.1, life + 0.1, lit(paint:Lerp(WHITE, 0.4)))
+	during(life, function(t)
+		local cf, long = path(t)
+		part.Transparency = math.max(clear or 0.2, smooth(0.75, 1, t))
+		Kit.put(part, cf, V(long, long, long * 1.4) + Vector3.one * 0.005)
+	end, function() part:Destroy() end)
+end
+-- A blade falls out of the sky, sticks in the floor and goes out.
+function Void.plant(foot: Vector3, lean: Vector3, long: number, stay: number, paint: Color3)
+	local way = (lean - up(1)).Unit
+	local fall, whole = 0.13, 0.13 + stay
+	Void.ghost(whole, paint, function(t)
+		local now = t * whole
+		local k = math.min(now / fall, 1)
+		local shiver = 0.05 * math.exp(-math.max(now - fall, 0) * 11) * math.sin(now * 80) * k
+		return Kit.upright(foot - way * (long * 0.9 + 22 * (1 - k * k)), way, V(0, 0, 1)) * A(0, 0, shiver), long
+	end, 0.08)
+	task.delay(fall, function()
+		Void.flare(foot + up(0.3), long * 0.5, 0.22, nil, { paint, paint:Lerp(WHITE, 0.5) })
+		Kit.floor(foot, ID.PrismWheel, long * 0.3, long * 0.75, 0.1, stay, paint, { bright = 1.7, high = 0.2 })
+	end)
+end
+-- The wheel of all colours stands up in the air and turns: the sign that a power of his has struck.
+function Void.dial(at: Vector3, size: number, life: number, paint: Color3, goal: BasePart?)
+	local part, images = Kit.picture(ID.PrismWheel, 1.8, life + 0.1)
+	for _, image in images do image.ImageColor3 = paint:Lerp(WHITE, 0.35) end
+	during(life, function(t)
+		local now = t * life
+		if goal and goal.Parent then at = goal.Position end
+		local camera = workspace.CurrentCamera
+		local wide = size * (1 - math.exp(-now * 16) * math.cos(now * 22)) * (1 - 0.6 * smooth(0.75, 1, t)) + 0.01
+		part.CFrame, part.Size = CFrame.lookAt(at, if camera then camera.CFrame.Position else at + V(0, 0, 1)) * A(0, 0, now * 3 + 2 * math.exp(-now * 9)), V(wide, wide, 0.05)
+		for _, image in images do image.ImageTransparency = 0.1 + 0.9 * smooth(0.6, 1, t) end
+	end, function() part:Destroy() end)
+end
+-- A flower of feathers opens out of one point.
+function Void.bloom(at: Vector3, size: number, life: number, character: Model)
+	local count = math.max(math.ceil(12 * FX.quality), 6)
+	local list = {}
+	for i = 1, count do list[i] = Kit.mesh(if i % 2 == 0 then "PrismShardA" else "PrismShardB", HIDDEN, 0.1, life + 0.1, lit(tint(character, i / count):Lerp(WHITE, 0.12))) end
+	during(life, function(t)
+		local now = t * life
+		local camera = workspace.CurrentCamera
+		local face = CFrame.lookAt(at, if camera then camera.CFrame.Position else at + V(0, 0, 1))
+		for i, part in list do
+			local inner = i % 2 == 0
+			local on = smooth(if inner then 0.05 else 0, if inner then 0.26 else 0.18, now)
+			local long = size * (if inner then 0.62 else 1) * on * (1 + 0.12 * math.sin(math.min(now * 9, math.pi)))
+			local cf = face * A(0, 0, i / count * TAU + now * 0.9) * A(-0.9 + 0.75 * on, 0, 0) * C(0, size * 0.08 + size * 0.7 * smooth(0.7, 1, t), 0)
+			part.Transparency = smooth(0.6, 1, t)
+			Kit.put(part, cf, V(long * 1.7, long, long) + Vector3.one * 0.005)
+		end
+	end, function() for _, part in list do part:Destroy() end end)
+end
+
 -- What he wears ------------------------------------------------------------------------------------------------------------------------------------
 function Void.wings(character: Model, open: number, time: number) -- they spread for a while
 	local s = states[character]
@@ -304,7 +361,7 @@ Void.aura = Kit.aura("void", function(character: Model, root: BasePart, limbs: a
 	end
 	local function pair(name: string, x: number, left: boolean?): { BasePart } return { wearing("Prism" .. name .. (if left then "L" else "")), glowing("Prism" .. name .. "Lit" .. (if left then "L" else ""), x, 0.1) } end
 	local function wear(list: { BasePart }, cf: CFrame, size: Vector3) for _, part in list do Kit.put(part, cf, size) end end
-	local plate, crown, blade = pair("Plate", 0), pair("Crown", 0.1), pair("Sword", 0.02)
+	local plate, crown, blade = pair("Plate", 0), pair("Crown", 0.1), pair("Hilt", 0.02)
 	local cuffs, caps, bones = { pair("Bracer", 0.05), pair("Bracer", 0.05) }, { pair("Pauldron", 0.05), pair("Pauldron", 0.05, true) }, { pair("Bone", 0), pair("Bone", 0, true) }
 	local shards, cores, plumes = {}, {}, {}
 	for i = 1, 2 do
@@ -315,6 +372,17 @@ Void.aura = Kit.aura("void", function(character: Model, root: BasePart, limbs: a
 			if rich or n % 2 == 1 then cores[at] = glowing("PrismCore" .. kind, x, 0.72) end
 		end
 	end
+	-- his blade: four splinters over the hilt, and a sheet of light round them
+	local splinters = {}
+	for i = 1, 4 do splinters[i] = { wearing("PrismSplinter" .. i), wearing(`PrismSplinter{i}Lit`, lit(WHITE)) } end
+	local shine = Kit.carrier(keep, 0.2)
+	table.insert(mine, shine)
+	local root0, tip0 = Instance.new("Attachment"), Instance.new("Attachment")
+	root0.Parent, tip0.Parent = shine, shine
+	local sheet = Instance.new("Beam")
+	sheet.Attachment0, sheet.Attachment1, sheet.Texture, sheet.TextureMode, sheet.TextureLength, sheet.TextureSpeed = root0, tip0, ID.PrismPlume, Enum.TextureMode.Stretch, 1, 0
+	sheet.FaceCamera, sheet.LightEmission, sheet.LightInfluence, sheet.Brightness, sheet.ZOffset, sheet.Width0, sheet.Width1, sheet.Transparency = true, 1, 0, 1.2, -0.3, 1.5, 2.4, NumberSequence.new(0.45, 0.7)
+	sheet.Parent = shine
 	-- light behind the wings: this is what glows on every device
 	local back = Kit.carrier(keep, 0.2)
 	table.insert(mine, back)
@@ -353,6 +421,7 @@ Void.aura = Kit.aura("void", function(character: Model, root: BasePart, limbs: a
 			Void.aura.veil(character, hidden)
 			for _, e in dust:GetChildren() do if e:IsA("ParticleEmitter") then e.Enabled = not hidden end end
 			for _, p in plumes do p.beam.Enabled = not hidden end
+			sheet.Enabled = not hidden
 			if hidden then for _, part in mine do Kit.hide(part) end end
 		end
 		if hidden then return end
@@ -399,12 +468,34 @@ Void.aura = Kit.aura("void", function(character: Model, root: BasePart, limbs: a
 			floor = Kit.ground(root.Position).Y
 		end
 		local high = root.Position.Y - floor
-		-- the sword hangs behind him, its point just over the floor; in a fight it looks ahead
+		-- The sword goes on where the arm ends: he only lifts the wrist so far that its point stays over the floor.
 		local palm = (arms[1].CFrame * C(0, if old then -0.95 else -0.5, 0)).Position
-		local rest = Kit.upright(palm, root.CFrame:VectorToWorldSpace(V(0.75, -0.28 - 0.1 * math.min(high, 4), 0.55)).Unit, root.CFrame.RightVector) * A(0, math.pi / 2, 0)
-		local grip = rest:Lerp(arms[1].CFrame.Rotation * A(-math.pi / 2 + 0.12, 0, 0) * A(0, math.pi / 2, 0) + palm, state.point)
 		local k = math.max(state.blade, 0.001) * grow
-		wear(blade, grip, V(6.4 * math.min(k, 1.5), 6.6 * k, 6.4 * math.min(k, 1.5)))
+		local long = 6.6 * k
+		local ahead = arms[1].CFrame:VectorToWorldSpace(V(0, -0.94, -0.34 * state.point)) + root.CFrame:VectorToWorldSpace(V(0.9, 0, 0)) * (1 - state.point)
+		local flatly = ahead * FLAT
+		flatly = if flatly.Magnitude > 0.05 then flatly.Unit else root.CFrame.RightVector
+		local lowest = math.clamp((palm.Y - floor - 0.5) / math.max(long, 1), -0.2, 0.95)
+		local steep = math.max(ahead.Unit.Y, -lowest)
+		local way = (flatly * math.sqrt(1 - steep * steep) + up(steep)).Unit
+		state.way = if state.way then state.way:Lerp(way, math.min(dt * (12 + 40 * state.point), 1)) else way
+		way = if state.way.Magnitude > 0.1 then state.way.Unit else way
+		local grip = Kit.upright(palm, way, root.CFrame.LookVector * 0.86 - up(0.5)) -- its broad side to the camera
+		if state.point > 0.5 ~= state.tight then -- the splinters snap together, or let go of each other
+			state.tight, state.turned = state.point > 0.5, now
+		end
+		local since = now - (state.turned or -9)
+		wear(blade, grip, V(6.4 * math.min(k, 1.5), long, 6.4 * math.min(k, 1.5)))
+		local loose = 1 - state.point
+		for i, pieces in splinters do
+			local apart = loose * (0.016 * i + 0.011 * math.sin(t * 1.9 - i * 0.9)) + 0.05 * i * math.exp(-since * 9) * math.sin(math.min(since * 14, math.pi)) * (if state.tight then 1 else 0)
+			local spin = if state.tight then 0 else TAU * smooth(0.05 * i, 0.4 + 0.07 * i, since) -- letting go, each of them turns once round itself
+			local cf = grip * C(loose * 0.05 * math.sin(t * 1.4 - i * 1.1), long * apart, 0) * A(0, spin + loose * 0.16 * math.sin(t * 1.3 - i * 0.8), 0)
+			for _, part in pieces do Kit.put(part, cf, V(6.4 * math.min(k, 1.5), long, 6.4 * math.min(k, 1.5))) end
+		end
+		shine.CFrame = grip
+		root0.WorldPosition, tip0.WorldPosition = palm + way * long * 0.08, palm + way * long * (1.06 + 0.06 * loose)
+		sheet.Width0, sheet.Width1 = 1.7 * k, 2.4 * k
 
 		local near = 1 - smooth(5, 14, high)
 		wheel.CFrame = C(root.Position.X, floor + 0.09, root.Position.Z) * A(0, t * 0.5, 0)
@@ -435,6 +526,11 @@ Void.aura = Kit.aura("void", function(character: Model, root: BasePart, limbs: a
 			for _, g in glows do g[1].Color = toned(tint(character, g[2]):Lerp(WHITE, math.min(g[3] + 0.3 * state.flash, 1))) end
 			for _, p in plumes do p.beam.Color = ColorSequence.new(tint(character, p.x or 0)) end
 			local whole = WHITE:Lerp(state.pale:Lerp(state.main, 0.5), state.mix)
+			for i, pieces in splinters do -- all colours along the blade, and a pulse of light that runs from the hand to the point
+				local pulse = math.exp(-((t * 2.4 - i) % 6) * 3.2)
+				pieces[2].Color = toned(tint(character, 0.05 + i * 0.13):Lerp(WHITE, math.min(0.1 + 0.55 * pulse + 0.3 * state.flash + 0.6 * math.exp(-(now - (state.turned or -9)) * 7), 1)))
+			end
+			sheet.Color = colors(tint(character, 0.1), tint(character, 0.55))
 			disc.Color3 = Color3.new(whole.R * 1.5, whole.G * 1.5, whole.B * 1.5)
 			for _, image in irises do image.ImageColor3 = whole end
 		end
@@ -529,9 +625,17 @@ function Void.strike(root: BasePart, index: number)
 	local side = look:Cross(up(1))
 	local at = root.Position + up(0.5)
 	local a, b = tint(character, 0), tint(character, 0.22)
-	if index < 4 then -- where the blade has passed the air stays open for a moment
-		local axis = if index == 3 then (up(1) + side * 0.25).Unit else (side + up(if index == 1 then 0.45 else -0.45)).Unit
-		Void.rift(at + look * 5.5 + up(1.4), axis, 12, 2.2, 0.3, b)
+	for i = 1, if index == 4 then 3 else 2 do -- his blade strikes more than once: swords of light follow it, each in its own colour
+		task.delay(0.045 * i, function()
+			local from, to = if index < 3 then 80 else -35, if index < 3 then -80 else 120
+			if index == 2 or index == 4 then from, to = to, from end
+			local shift = if index == 4 then side * (i - 2) * 3.4 else V(0, 0, 0)
+			Void.ghost(0.24, tint(character, 0.2 + i * 0.27), function(t)
+				local a = math.rad(from + (to - from) * smooth(0, 0.8, t))
+				local way = if index < 3 then look * math.cos(a) + side * math.sin(a) + up(0.12 * i) else look * math.cos(a) + up(math.sin(a)) + side * 0.18 * (i - 1.5)
+				return Kit.upright(at + shift + way.Unit * (1.4 + 0.5 * i), way, up(1)), 7.6 + 0.9 * i
+			end, 0.1)
+		end)
 	end
 	if index < 3 then -- from side to side: two crescents, one inside the other
 		local way = if index == 1 then 1 else -1
@@ -551,8 +655,6 @@ function Void.strike(root: BasePart, index: number)
 		local stand = CFrame.fromMatrix(at + look * 1.2, up(1), look, up(1):Cross(look)) * A(0, -0.6, 0)
 		Void.arc(stand * A(0, 0, math.rad(-50)), 7, 11.5, 0.36, a, 80)
 		Void.arc(stand * A(0, 0.3, math.rad(-35)), 5.5, 9, 0.3, b, 70)
-		Void.rift(goal + up(0.3), look, 15, 4.4, 0.85, a, up(1))
-		Void.rift(goal + look * 3 + up(6), up(1), 15, 4.6, 0.5, b)
 		Void.seal(goal, 11, 1, a)
 		Void.crack(goal, 15, 1.3, b)
 		Void.flare(goal + up(0.4), 9, 0.34, nil, Void.paints(character, 5))
@@ -643,8 +745,7 @@ function Void.cue.wave(c: any, what: string, target: any, kind: string?)
 	Void.frames(from, 9, 1.1, 18, 0.7, paints)
 	Kit.sound(from, "VoidShatter", 0.9, 1)
 	-- the power itself: a stone of light in the colour of its hero, torn out of the chest, with three trails twisted round it
-	Void.hole(root.Position + up(4.6) + c.look * 2, 3.3, p.home + 0.2) -- over his head a hole opens and pulls at everything he has
-	Void.rift(from + up(1.5), up(1), 10, 2.6, 0.34, hero.main)
+	Void.dial(from, 11, p.home + 0.15, hero.main, root) -- the wheel turns behind him like a lock that is being opened
 	local stone, heart = Kit.mesh("PrismCrystal", HIDDEN, 0.1, p.home + 0.2, lit(hero.main)), Kit.mesh("PrismCrystal", HIDDEN, 0.1, p.home + 0.2, lit(hero.pale:Lerp(WHITE, 0.6)))
 	stone.Transparency = 0.25
 	local rays = {}
@@ -668,7 +769,7 @@ function Void.cue.wave(c: any, what: string, target: any, kind: string?)
 		local hand, floor = Kit.palm(limbs.left), Kit.ground(c.root.Position)
 		Void.wings(c.character, 1, 0.8) -- the attribute comes now: wings, seams, wheel and eye take the colour
 		Void.beat(c.character)
-		Void.hole(hand, 0.8, 0.42, c.character, limbs.left)
+		Void.bloom(hand, 4.2, 0.6, c.character)
 		Void.seal(floor, 14, 0.9, hero.main)
 		Void.ring(floor, 5.5, 8, 1.3, 0.8, nil)
 		comets(hand, 10, 0.8, 28, 0.6, { paints = paints, fall = 2 })
@@ -728,13 +829,12 @@ function Void.cast.rain(c: any)
 				local floor = Kit.ground(at)
 				Void.seal(floor, 13, 0.9)
 				Void.ring(floor, 5, 8, 1.6, 0.8, c.character)
-				Void.hole(at + up(3.4), 3.2, 0.55, c.character)
+				Void.bloom(at + up(2.5), 7.5, 0.75, c.character)
 				Void.arc(CFrame.lookAlong(at, up(1), way), 2, 7, 0.3, paint, 90)
 				kick(c, at, 1.8, 0.35)
 				Kit.sound(at, "VoidShatter", 1, 0.8)
 			else
 				if not root then Void.crack(Kit.ground(at), 4, 0.8, paint) end
-				if i % 2 == 1 then Void.rift(at, (up(1) + side * math.sin(i * 2.6)).Unit, 5, 1.1, 0.24, paint) end
 				Kit.shake(at, 0.7, 0.1)
 			end
 			Kit.sound(at, "VoidHit", 0.5, 0.8 + i * 0.06)
@@ -760,7 +860,7 @@ function Void.cast.skill(c: any)
 	Void.wings(c.character, -0.9, 0.9) -- folded: he must see what lies before him
 	Kit.sound(root, "VoidCut", 1.3, 0.6)
 	Kit.sound(root, "VoidRecall", 0.8, 1.2)
-	local blade, edge = Kit.mesh("PrismSword", HIDDEN, 0.1, 1.05), Kit.mesh("PrismSwordLit", HIDDEN, 0.1, 1.05, lit(tint(c.character, 0)))
+	local blade, edge = Kit.mesh("PrismBrand", HIDDEN, 0.1, 1.05), Kit.mesh("PrismBrandLit", HIDDEN, 0.1, 1.05, lit(tint(c.character, 0)))
 	local rim = Void.beam(4.5, tint(c.character, 0.1), 1, { bright = 1.4, clear = 0.35 })
 	local size = far + 4
 	local function pose(k: number): CFrame -- k: 0 over his head, 1 on the floor
@@ -799,12 +899,16 @@ function Void.cast.skill(c: any)
 		local _, hot = Dawn.seam(a, b, 2.6, 1.5, WHITE, 2, 0.19)
 		Kit.tween(seam, 1.8, { Transparency = 1 })
 		Kit.tween(hot, 1.3, { Transparency = 1 })
-		Void.rift((a + b) / 2 + up(0.32), c.look, (b - a).Magnitude * 1.12, 7.5, 1.35, tint(c.character, 0.05), up(1)) -- the floor itself is torn open, one sees the stars in it
-		task.delay(0.07, function() -- and at its end the sky: so high that he sees it over his own head
-			Void.rift(b + up(10), (up(1) + side * 0.12).Unit, 27, 11, 1.15, tint(c.character, 0.05))
-			Void.hole(b + up(11), 3.6, 0.95, c.character)
-			Void.frames(b + up(9), 12, 2, 26, 0.9, Void.paints(c.character, 6))
-		end)
+		local count = math.max(math.ceil(7 * FX.quality), 4)
+		for i = 1, count do -- seven swords of light fall after it, one behind the other, and stay in the floor
+			local s = if i % 2 == 0 then 1 else -1
+			task.delay(0.06 + 0.055 * i, function()
+				local foot = Kit.ground(from + c.look * (5 + (far - 5) * i / count) + side * s * (3 + 0.3 * i))
+				Void.plant(foot, side * -s * 0.32 - c.look * 0.12, 10 + 7 * i / count, 0.95 - 0.04 * i, tint(c.character, i / count))
+				Kit.sound(foot, "VoidHit", 0.45, 0.8 + 0.08 * i)
+			end)
+		end
+		Void.dial(b + up(9), 19, 0.9, tint(c.character, 0.05)) -- and at its end the wheel rises: so high that he sees it over his own head
 		local steps, list = math.ceil(far / 3.6), {}
 		for i = 1, steps do -- stones break out along both sides of the cut, all colours one after the other
 			for s = -1, 1, 2 do
@@ -871,7 +975,7 @@ function Void.cast.four(c: any)
 		local way, paint = (to - from).Unit, tint(c.character, i / p.cuts)
 		task.delay(start - 0.09, Void.rift, from, (up(1) + side * math.sin(i * 2.2) * 0.5).Unit, 8, 3.4, 0.36, paint)
 		task.delay(start - 0.03, function()
-			local blade, edge = Kit.mesh("PrismSword", HIDDEN, 0.1, 0.3), Kit.mesh("PrismSwordLit", HIDDEN, 0.1, 0.3, lit(paint:Lerp(WHITE, 0.3)))
+			local blade, edge = Kit.mesh("PrismBrand", HIDDEN, 0.1, 0.3), Kit.mesh("PrismBrandLit", HIDDEN, 0.1, 0.3, lit(paint:Lerp(WHITE, 0.3)))
 			during(0.13, function(t)
 				local cf = Kit.upright(from:Lerp(to, t) - way * 4, way, up(1)) * A(0, i, 0)
 				local size = V(6, 9, 6) * (1 - 0.6 * smooth(0.7, 1, t))
@@ -895,7 +999,7 @@ function Void.cast.four(c: any)
 	end
 	task.delay(p.out - 0.1, function()
 		Void.rift(out - look * 1.6 + up(0.6), up(1), 10.5, 5.4, 0.5, tint(c.character, 0.3))
-		Void.hole(middle, 2.4, p.time - p.out + 0.12, c.character)
+		Void.dial(middle, 12, p.time - p.out + 0.2, tint(c.character, 0.5))
 	end)
 	task.delay(p.out, function()
 		Void.wings(c.character, 1, 0.6)
@@ -942,7 +1046,9 @@ function Void.cast.five(c: any)
 	Kit.sound(root, "VoidGlass", 1.1, 1.2)
 	Kit.sound(root, "VoidRecall", 0.7, 1.5)
 	Void.seal(Kit.ground(root.Position), 13, p.time + 0.2)
-	local disk, gas = Kit.picture(ID.PrismDisk, 1.8, p.time + 0.7) -- glowing gas runs round him
+	local guards = {} -- six swords of light go round the glass and wait
+	for i = 1, 6 do guards[i] = Kit.mesh("PrismBrandLit", HIDDEN, 0.1, p.time + 0.8, lit(tint(c.character, i / 6 + 0.08):Lerp(WHITE, 0.15))) end
+	s.guards = guards
 	local panes = {}
 	for i = 1, 6 do
 		local paint = tint(c.character, i / 6)
@@ -955,8 +1061,13 @@ function Void.cast.five(c: any)
 		s.flash *= 0.88
 		local on = smooth(0, 0.1, now) * (1 - smooth(p.time, p.time + 0.25, now))
 		local reach = 4.3 + 3 * (1 - on) + 0.7 * s.flash
-		disk.CFrame, disk.Size = C(root.Position - up(1.2)) * A(math.pi / 2 + 0.12, 0, 0) * A(0, 0, now * 5), V(17 * on + 5 * s.flash, 17 * on + 5 * s.flash, 0.05)
-		for _, image in gas do image.ImageTransparency = 0.4 end
+		for i, part in guards do
+			local a = i / 6 * TAU - now * 2.6
+			local out = around(a, 1)
+			local long = 5.4 * on + 0.01
+			part.Transparency = 0.12
+			Kit.put(part, Kit.upright(root.Position + out * (reach + 2) + up(2.6 + 0.3 * math.sin(now * 5 + i)), out * (0.12 + 0.5 * s.flash) - up(1), out) , V(long, long, long * 1.3))
+		end
 		local function corner(i: number): Vector3 return root.Position + around((i + 0.5) / 6 * TAU + now * 1.6, reach * 1.155) end
 		for i, pane in panes do
 			local at = root.Position + around(i / 6 * TAU + now * 1.6, reach, 0.2)
@@ -973,7 +1084,7 @@ function Void.cast.five(c: any)
 			pane.out:Destroy()
 			pane.edge:Destroy()
 		end
-		disk:Destroy()
+		for _, part in guards do part:Destroy() end
 	end)
 end
 function Void.cue.five(c: any, what: string, attacker: any)
@@ -994,8 +1105,15 @@ function Void.cue.five(c: any, what: string, attacker: any)
 	kick(c, at, 2.4, 0.35)
 	for i = -2, 2 do Void.ray(at + V(0, i * 0.9, 0), other.Position + V(0, i * 0.3, 0), if i == 0 then 2.4 else 0.9, if i == 0 then WHITE else tint(c.character, i * 0.2 + 0.5), 0.36, { grow = 0.05 }, other) end
 	Void.arc(CFrame.lookAlong(at, up(1), way), 2, 7, 0.32, tint(c.character, 0.2), 60)
-	Void.hole(at + up(0.4), 1.7, 0.45, c.character) -- it has swallowed the blow
-	Void.rift(other.Position, (up(1) + way * 0.3).Unit, 9, 2.2, 0.4, tint(c.character, 0.6))
+	for i = -1, 1 do -- the blow comes back as three swords
+		local from = at + way:Cross(up(1)) * i * 2.6 + up(1.4 - math.abs(i))
+		Void.ghost(0.26, tint(c.character, 0.5 + i * 0.3), function(t)
+			local goal = other.Position
+			local fly = (goal - from).Unit
+			return Kit.upright(from:Lerp(goal - fly * 5, smooth(0, 0.55, t) ^ 1.4), fly, up(1)), 6
+		end, 0.1)
+	end
+	Void.dial(other.Position, 9, 0.45, tint(c.character, 0.6), other)
 	Void.flare(other.Position, 8, 0.32, way, Void.paints(c.character, 5))
 	comets(other.Position, 10, 0.9, 42, 0.7, { way = way, spread = 38, paints = Void.paints(c.character, 5) })
 	Void.frames(at, 9, 1.4, 22, 0.7, Void.paints(c.character, 5))
