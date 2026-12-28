@@ -108,6 +108,15 @@ def cloud(w=1024, h=1024):
         q = 1 + int(k > 0.6); alpha[i:i + q, j:j + q] = np.maximum(alpha[i:i + q, j:j + q], 0.35 + 0.65 * k); rgb[i:i + q, j:j + q] = (1, 0.93, 0.85)
     save('prism_cloud', rgb, alpha)
 
+def swirl(n=1024):  # the stars behind the hole, drawn out into arcs: gold near it, blue and violet far out
+    r, a = polar(n); s = np.random.default_rng(31); rgb, al = np.zeros((n, n, 3), np.float32), np.zeros((n, n), np.float32)
+    for _ in range(190):
+        q = 0.2 + 0.76 * s.random() ** 0.8; long = s.uniform(0.35, 1.5) * (1.15 - 0.5 * q); at = s.uniform(0, TAU); w = s.uniform(0.0012, 0.0042) * (1 if s.random() < .85 else 2)
+        d = (at - a) % TAU; v = np.exp(-((r - q) / w) ** 2) * np.clip(1 - d / long, 0, 1) ** 1.6 * s.uniform(0.35, 1)  # bright at the head, thin at the tail
+        k = np.clip((q - 0.24) / 0.5, 0, 1); c = np.array([1, 0.72, 0.36]) * (1 - k) + (np.array([0.35, 0.6, 1]) if s.random() < .6 else np.array([0.78, 0.4, 1])) * k
+        rgb = rgb * (al / np.maximum(al + v, 1e-5))[..., None] + c * (v / np.maximum(al + v, 1e-5))[..., None]; al = np.minimum(al + v, 1)
+    save('prism_swirl', np.clip(rgb + 0.45 * np.clip(al - 0.6, 0, 1)[..., None], 0, 1), al * (1 - ss(0.86, 0.99, r)) * ss(0.17, 0.24, r))
+
 def rift(w=512, h=1024):  # a tear in the air: black inside with a few stars, a white edge; the game gives the edge its colour
     y, x = np.mgrid[0:h, 0:w].astype(np.float32); x = (x + 0.5) / w * 2 - 1; y = 1 - (y + 0.5) / h * 2
     n = np.random.default_rng(12); bend = gaussian_filter1d(n.normal(size=h), 60); bend *= 0.07 / np.abs(bend).max()
@@ -127,4 +136,4 @@ def rift(w=512, h=1024):  # a tear in the air: black inside with a few stars, a 
     value = np.maximum(light, cloud * inside)
     end = ss(1, 0.86, np.abs(x)) * ss(1, 0.86, np.abs(y))
     save('prism_rift', np.clip(value, 0, 1)[..., None] * np.ones(3) * inside[..., None] + (1 - inside[..., None]), np.maximum(light, inside * 0.97) * end)
-hole(); disk(); cloud(); rift()
+hole(); disk(); cloud(); rift(); swirl()

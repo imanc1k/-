@@ -212,7 +212,7 @@ function Void.bind(api: any)
 			local angle = i / #caught * 2 * math.pi
 			local cf = CFrame.lookAlong(at + UP * (s.high + 1.6 * math.sin(i * 2.4)) + Vector3.new(math.cos(angle), 0, math.sin(angle)) * wide, -look)
 			t.back = api.floorAt(t.root.Position) + UP * 3
-			local leaves = after(s.lift) + 0.45 + 0.7 * i / #caught -- one after the other they fly past him into the hole
+			local leaves = after(s.call) + 0.4 + 0.6 * i / #caught -- one after the other they fly past him into the hole
 			local round = CFrame.lookAlong(stand + UP * (s.top + 4) + side * (if i % 2 == 0 then 20 else -20), look)
 			return { { after(s.lift) + 0.25, cf, "out" }, { leaves, cf + UP * 0.8 }, { leaves + 0.42, round, "in" }, { leaves + 0.72, hole, "out" }, { after(s.cut) + 0.08, hole } }
 		end)
