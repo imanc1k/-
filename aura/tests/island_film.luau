@@ -14,6 +14,7 @@ for _, item in Data.ITEMS do table.insert(items, item.id) end
 for i = 1, 10 do Sim.saves["p" .. i] = { coins = 0, items = items, heroes = { KINDS[i] }, time = 0 } end
 Sim.start("server", "TycoonServer.server.luau")
 Sim.start("server", "IslandServer.server.luau")
+Sim.start("server", "HillServer.server.luau")
 local function join(i: number): any
 	local player, spawnBody = Sim.join("Hero" .. i, CF.new(0, 3.5, 0), nil, i)
 	spawnBody()

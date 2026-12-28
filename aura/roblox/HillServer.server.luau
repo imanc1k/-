@@ -6,6 +6,7 @@ local Data = require(ReplicatedStorage:WaitForChild("HillData")) :: any
 local Island = require(ReplicatedStorage:WaitForChild("IslandShapes")) :: any
 local Event = require(ReplicatedStorage:WaitForChild("EventData")) :: any
 local Kit = require(ReplicatedStorage:WaitForChild("BaseKit")) :: any
+local Map = require(ReplicatedStorage:WaitForChild("MapShapes")) :: any
 local block, drum, glow, float = Kit.block, Kit.drum, Kit.glow, Kit.float
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
 local GOLD, PALE = Color3.fromRGB(255, 190, 50), Color3.fromRGB(255, 226, 140)
@@ -29,35 +30,22 @@ end
 local hill = Instance.new("Model")
 hill.Name = "Hill"
 local o = C(0, 0, 0)
-local DARK, STONE = Color3.fromRGB(44, 40, 60), Color3.fromRGB(94, 88, 116)
-drum(hill, o, 0.1, Data.RADIUS * 2 + 5, V(0, 0.05, 0), DARK)
-glow(drum(hill, o, 0.1, Data.RADIUS * 2 + 0.9, V(0, 0.08, 0), DARK), 1).Name = "Ring"
-drum(hill, o, 0.1, Data.RADIUS * 2, V(0, 0.11, 0), STONE, Enum.Material.Marble)
-glow(drum(hill, o, 0.1, 7.4, V(0, 0.13, 0), DARK), 1).Name = "Ring"
-drum(hill, o, 0.1, 6.8, V(0, 0.16, 0), DARK)
+local DARK = Color3.fromRGB(44, 40, 60)
+drum(hill, o, 0.1, Data.RADIUS * 2 + 2.4, V(0, 0.06, 0), DARK)
+glow(drum(hill, o, 0.1, Data.RADIUS * 2 + 1.4, V(0, 0.09, 0), DARK), 1).Name = "Ring"
+Map.put(hill, "HillStone", C(0, 0.12, 0), 1)
 Kit.each(4, function(way: CFrame)
 	local at = way * A(0, math.pi / 4, 0) * C(Data.RADIUS + 3.4, 0, 0)
-	block(hill, o, V(3, 0.9, 3), at * C(0, 0.45, 0), DARK)
-	block(hill, o, V(2, 4.6, 2), at * C(0, 3, 0), STONE)
-	block(hill, o, V(2.6, 0.6, 2.6), at * C(0, 5.5, 0), DARK)
-	for i = -1, 1, 2 do glow(block(hill, o, V(0.24, 3.4, 0.4), at * C(i * 1.02, 3, 0), DARK), 1).Name = "Ring" end
-	for i = 0, 2 do -- a small bunch of crystals in a golden setting
+	Map.put(hill, "HillPost", at, 1)
+	block(hill, o, V(2.8, 6, 2.8), at * C(0, 3, 0), DARK).Transparency = 1
+	for i = 0, 3 do glow(block(hill, o, V(0.3, 3, 0.2), at * A(0, i * math.pi / 2, 0) * C(0, 3.3, 0.9), DARK), 1).Name = "Ring" end
+	for i = 0, 2 do -- the light in the cup
 		local stem = at * A(0, i * math.pi * 2 / 3 + 0.4, 0) * C(0.34, 6.2, 0) * A(0, 0, -0.3)
 		glow(block(hill, o, V(0.42, if i == 0 then 2 else 1.4, 0.42), stem * C(0, if i == 0 then 0.6 else 0.35, 0), DARK), 1).Name = "Ring"
 	end
-	drum(hill, o, 0.4, 1.7, V(0, 0, 0), GOLD, Enum.Material.Metal).CFrame = at * C(0, 5.95, 0) * A(0, 0, math.pi / 2)
 end)
-local MIDDLE = 15 -- height of the crown: a hero below it never touches it with his effects
-Kit.each(10, function(way: CFrame, i: number)
-	local at = C(0, MIDDLE, 0) * way
-	for _, p in {
-		block(hill, o, V(1.75, 1, 0.5), at * C(0, 0, 2.6), GOLD, Enum.Material.Metal),
-		block(hill, o, V(0.9, if i % 2 == 0 then 2.4 else 1.5, 0.4), at * C(0, if i % 2 == 0 then 1.4 else 1, 2.6), GOLD, Enum.Material.Metal),
-		glow(block(hill, o, Vector3.one * (if i % 2 == 0 then 0.8 else 0.55), at * C(0, if i % 2 == 0 then 3 else 2.1, 2.6) * Kit.DIAMOND, DARK), 2),
-	} do
-		Kit.around(p, V(0, MIDDLE, 0), 0.6).Name = "Crown" -- HillClient hides it from whoever stands below
-	end
-end)
+local crownShape = Map.put(hill, "HillCrown", C(0, 15, 0), 1) -- a hero below it never touches it with his effects; HillClient hides it from whoever stands there
+if crownShape then Kit.float(crownShape, 0.6, 0.4) end
 for _, p in hill:GetChildren() do p.CanQuery = false end -- the floor below is what the powers look for
 hill.Parent = world
 

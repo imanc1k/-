@@ -12,58 +12,25 @@ local rng = Random.new()
 local FLAT = Vector3.new(1, 0, 1)
 local center: Vector3 = Data.CAVE.Position
 
--- Cave: the look is a mesh, here are the solid walls and the road. -----------------------------------
+-- The lair: IslandShapes shows it, here are only its walls. --------------------------------------------
 local cave = Instance.new("Folder")
 cave.Name = "BossCave"
 cave.Parent = workspace
-local function solid(size: Vector3, at: CFrame, seen: Color3?): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	p.Size, p.CFrame = size, at
-	p.Transparency = if seen then 0 else 1
-	p.Material = Enum.Material.Slate
-	if seen then p.Color = seen end
-	p.CastShadow = seen ~= nil
-	p.Parent = cave
-	return p
-end
 local SIDES = 24
 for i = 0, SIDES - 1 do -- the gap in the ring is the entrance, towards the arena
 	local angle = i / SIDES * 2 * math.pi
 	if math.min(angle, 2 * math.pi - angle) < math.rad(16) then continue end
-	solid(Vector3.new(2 * math.pi * (Data.RADIUS + 4) / SIDES + 1.5, 26, 4), Data.CAVE * CFrame.Angles(0, angle, 0) * CFrame.new(0, 13, -(Data.RADIUS + 4)))
+	local p = Instance.new("Part")
+	p.Anchored, p.Transparency, p.CastShadow = true, 1, false
+	p.Material = Enum.Material.Slate
+	p.Size, p.CFrame = Vector3.new(2 * math.pi * (Data.RADIUS + 4) / SIDES + 1.5, 40, 4), Data.CAVE * CFrame.Angles(0, angle, 0) * CFrame.new(0, 20, -(Data.RADIUS + 4))
+	p.Parent = cave
 end
-local roadFrom, roadTo = center.Z + Data.RADIUS - 2, -44
-solid(Vector3.new(12, 0.14, roadTo - roadFrom), CFrame.new(center.X, 0.01, (roadFrom + roadTo) / 2), Color3.fromRGB(54, 58, 76)).CanCollide = false
 
--- The meshes come from Blender (aura/src/boss_*.py) and lie in ReplicatedStorage. Without them the dragon would be invisible, so it stays at home.
-local look = ReplicatedStorage:WaitForChild("BossCaveMesh", 10)
-if not look or not ReplicatedStorage:WaitForChild("ThunderDragon", 10) then
-	warn("BossServer: ThunderDragon or BossCaveMesh is missing, the boss is off")
+-- The mesh comes from Blender (aura/src/boss_*.py) and lies in ReplicatedStorage. Without it the dragon would be invisible, so it stays at home.
+if not ReplicatedStorage:WaitForChild("ThunderDragon", 10) then
+	warn("BossServer: ThunderDragon is missing, the boss is off")
 	return
-end
-local shape = look:Clone() :: Model
-for _, p in shape:GetDescendants() do
-	if not p:IsA("BasePart") then continue end
-	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
-	local crystal = string.find(p.Name, "Crystal") ~= nil
-	p.Material = if crystal then Enum.Material.Neon else Enum.Material.Slate
-	p.Color = if p.Name == "CrystalBlue" then Color3.fromRGB(30, 105, 190) elseif crystal then Color3.fromRGB(78, 42, 180) else Color3.fromRGB(58, 56, 78)
-end
-shape:PivotTo(Data.CAVE)
-shape.Parent = cave
-local ground = solid(Vector3.new(0.12, 2 * Data.RADIUS + 6, 2 * Data.RADIUS + 6), CFrame.new(center) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(46, 45, 62))
-ground.Shape, ground.CanCollide = Enum.PartType.Cylinder, false
-local pool = solid(Vector3.new(0.3, 24, 24), CFrame.new(center + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(24, 104, 176)) -- it climbs out of this
-pool.Shape, pool.Material, pool.CanCollide = Enum.PartType.Cylinder, Enum.Material.Neon, false
-for i = 1, 6 do
-	local angle = i / 6 * 2 * math.pi + 0.5
-	local lamp = solid(Vector3.one, Data.CAVE * CFrame.Angles(0, angle, 0) * CFrame.new(0, 7, -34))
-	lamp.CanCollide = false
-	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness = if i % 2 == 0 then Color3.fromRGB(90, 160, 255) else Color3.fromRGB(150, 100, 255), 34, 0.8
-	light.Parent = lamp
 end
 
 type Fighter = { player: Player, character: Model, root: BasePart, humanoid: Humanoid, away: number }

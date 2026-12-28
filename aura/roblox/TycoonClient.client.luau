@@ -351,9 +351,15 @@ local function adopt(p: Instance)
 	if not p:IsA("BasePart") or p:GetAttribute("Spin") == nil then return end
 	movers[p] = { part = p, home = p.CFrame, spin = p:GetAttribute("Spin"), bob = p:GetAttribute("Bob") or 0, around = p:GetAttribute("Around"), phase = (p.CFrame.Position.X + p.CFrame.Position.Z) % 6 }
 end
-world.DescendantAdded:Connect(adopt)
-world.DescendantRemoving:Connect(function(p) movers[p] = nil end)
-for _, p in world:GetDescendants() do adopt(p) end
+local function turning(home: Instance)
+	home.DescendantAdded:Connect(adopt)
+	home.DescendantRemoving:Connect(function(p) movers[p] = nil end)
+	for _, p in home:GetDescendants() do adopt(p) end
+end
+turning(world)
+local function island(home: Instance?) if home and home.Name == "Island" then turning(home) end end -- the stones over the roads, the shaft of the dragon
+island(workspace:FindFirstChild("Island"))
+workspace.ChildAdded:Connect(island)
 
 type Orb = { part: Part, points: { Vector3 }, t: number }
 local orbs: { Orb } = {}

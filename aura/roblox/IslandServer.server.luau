@@ -16,6 +16,8 @@ world.Parent = workspace
 local common = Instance.new("Model")
 common.Name = "Common"
 Island.world(common, workspace:FindFirstChild("Baseplate"))
+local Boss = require(ReplicatedStorage:WaitForChild("BossData")) :: any
+Island.lair(common, Boss.CAVE, Boss.RADIUS)
 common.Parent = world
 
 local tycoon = workspace:WaitForChild("Tycoon")
@@ -36,6 +38,7 @@ for i = 1, Data.BASES do
 			local new = Instance.new("Model")
 			new.Name = "Land" .. i
 			Island.land(kind, new, Data.origin(i), i)
+			Island.piers(new, Data.origin(i), Heroes.list[kind].main)
 			new.Parent = world
 			land = new
 		end

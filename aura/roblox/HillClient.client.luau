@@ -100,7 +100,7 @@ local function clearView(hill: Instance?, body: BasePart?)
 	beneath = at ~= nil and at.Y < Data.HIGH and V(at.X, 0, at.Z).Magnitude < Data.RADIUS + 7
 	if inside then return end
 	for _, p in if hill then hill:GetChildren() else {} do
-		if p.Name == "Crown" then p.LocalTransparencyModifier += ((if beneath then 1 else 0) - p.LocalTransparencyModifier) * 0.5 end
+		if p.Name == "HillCrown" then p.LocalTransparencyModifier += ((if beneath then 1 else 0) - p.LocalTransparencyModifier) * 0.5 end
 	end
 end
 local function paintHill(hill: Instance?)
